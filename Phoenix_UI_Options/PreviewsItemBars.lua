@@ -19,7 +19,7 @@ local function get(key, fallback)
 end
 
 local function sampleIcon(cat)
-  if cat == "brez" then return C_Spell.GetSpellTexture(D.SAMPLE.brez) end
+  if cat == "brez" or cat == "teleport" then return C_Spell.GetSpellTexture(D.SAMPLE[cat]) end
   return C_Item.GetItemIconByID(D.SAMPLE[cat])
 end
 
@@ -150,4 +150,94 @@ function Previews.Update(owner, card, key)
     return Previews.PartyCD(card)
   end
   return basePreviewUpdate(owner, card, key)
+end
+
+-- Loot rolls: sample rows drawn at the chosen width and height.
+function Previews.LootRoll(card)
+  local bag = PX.Bag(card)
+  local w, h = math.min(380, get("loot.width", 300)), get("loot.height", 24)
+  local samples = { { "Sample Helm", 4, "639", "NGTP" }, { "Sample Trinket", 3, "626", "NGP" }, { "Sample Cloak", 2, "", "GP" } }
+  for i, smp in ipairs(samples) do
+    local k = "loot.row" .. i
+    local r = bag[k]
+    if not r then
+      r = CreateFrame("Frame", nil, card)
+      r.bg = r:CreateTexture(nil, "BACKGROUND"); r.bg:SetAllPoints()
+      r.fill = r:CreateTexture(nil, "ARTWORK")
+      r.text = r:CreateFontString(nil, "OVERLAY"); r.text:SetFontObject(PUI.Media:FontObject("small"))
+      r.btns = r:CreateFontString(nil, "OVERLAY"); r.btns:SetFontObject(PUI.Media:FontObject("small"))
+      bag[k] = r
+    end
+    r:SetSize(w, h)
+    r:ClearAllPoints()
+    r:SetPoint("TOP", card, "TOP", 0, -60 - (i - 1) * (h + 3))
+    r.bg:SetColorTexture(0.1, 0.1, 0.12, 1)
+    local cr, cg, cb = C_Item.GetItemQualityColor(smp[2])
+    r.fill:SetColorTexture(cr, cg, cb, 0.55)
+    r.fill:ClearAllPoints(); r.fill:SetPoint("TOPLEFT"); r.fill:SetPoint("BOTTOMLEFT"); r.fill:SetWidth(w * (1 - i * 0.25))
+    r.text:ClearAllPoints(); r.text:SetPoint("LEFT", 6, 0); r.text:SetText(smp[3] .. "  " .. smp[1])
+    r.btns:ClearAllPoints(); r.btns:SetPoint("RIGHT", -6, 0); r.btns:SetText(smp[4]:gsub(".", "%0 "))
+    r:Show()
+  end
+end
+local baseUpdateLoot = Previews.Update
+function Previews.Update(owner, card, key)
+  if owner == "LootRoll" then
+    for _, w in pairs(PX.Bag(card)) do w:Hide() end
+    return Previews.LootRoll(card)
+  end
+  return baseUpdateLoot(owner, card, key)
+end
+
+-- AFK screen: a scaled sample with the chosen darkness, model and details.
+function Previews.AFKScreen(card)
+  local bag = PX.Bag(card)
+  local f = bag["afk.sample"]
+  if not f then
+    f = CreateFrame("Frame", nil, card)
+    f.bg = f:CreateTexture(nil, "BACKGROUND"); f.bg:SetAllPoints()
+    f.band = f:CreateTexture(nil, "BORDER"); f.band:SetPoint("BOTTOMLEFT"); f.band:SetPoint("BOTTOMRIGHT"); f.band:SetHeight(46)
+    f.model = f:CreateTexture(nil, "ARTWORK"); f.model:SetSize(70, 110); f.model:SetPoint("BOTTOMRIGHT", -16, 10)
+    f.name = f:CreateFontString(nil, "OVERLAY"); f.name:SetFontObject(PUI.Media:FontObject("header")); f.name:SetPoint("BOTTOMLEFT", 14, 48)
+    f.info = f:CreateFontString(nil, "OVERLAY"); f.info:SetFontObject(PUI.Media:FontObject("small")); f.info:SetPoint("TOPLEFT", f.name, "BOTTOMLEFT", 0, -4)
+    f.info:SetJustifyH("LEFT")
+    f.timer = f:CreateFontString(nil, "OVERLAY"); f.timer:SetFontObject(PUI.Media:FontObject("number")); f.timer:SetPoint("BOTTOMLEFT", 14, 8)
+    bag["afk.sample"] = f
+  end
+  f:SetSize(340, 200)
+  f:ClearAllPoints()
+  f:SetPoint("TOP", card, "TOP", 0, -56)
+  f.bg:SetColorTexture(0.05, 0.06, 0.08, get("afk.dim", 0.75))
+  local ar, ag, ab = PUI.Theme:Color("accent")
+  f.band:SetColorTexture(ar or 1, ag or 0.5, ab or 0, 0.12)
+  f.model:SetColorTexture(0.3, 0.3, 0.35, 0.6)
+  f.model:SetShown(get("afk.model", true))
+  f.name:SetText(UnitName("player") or "Player")
+  f.info:SetText("Level 90 Mage\nItem level 678.4   Gold 12,345")
+  f.info:SetShown(get("afk.stats", true))
+  f.timer:SetText("Away 4:12")
+  f:Show()
+end
+
+-- Rare alerts: the chat line and which kinds alert.
+function Previews.Vignettes(card)
+  local line = PX.Line(card, "vg.sample", "body")
+  line:ClearAllPoints()
+  line:SetPoint("TOP", card, "TOP", 0, -70)
+  local parts = {}
+  if get("vignette.rare", true) then parts[#parts + 1] = "Rare: Old Bones" end
+  if get("vignette.treasure", true) then parts[#parts + 1] = "Treasure: Sunken Chest" end
+  if get("vignette.event", false) then parts[#parts + 1] = "Event: Storm Surge" end
+  local extra = {}
+  if get("vignette.sound", true) then extra[#extra + 1] = "sound" end
+  if get("vignette.flash", false) then extra[#extra + 1] = "taskbar flash" end
+  line:SetText((get("vignette.chat", true) and table.concat(parts, "\n") or "(no chat line)") .. "\n\n" .. table.concat(extra, " + "))
+end
+local baseUpdateQoL = Previews.Update
+function Previews.Update(owner, card, key)
+  if owner == "AFKScreen" or owner == "Vignettes" then
+    for _, w in pairs(PX.Bag(card)) do w:Hide() end
+    return Previews[owner](card)
+  end
+  return baseUpdateQoL(owner, card, key)
 end
