@@ -53,6 +53,8 @@ Core\Targeting.lua
 Core\Coexist.lua
 Core\Items.lua
 Core\Masque.lua
+Core\FocusKey.lua
+Core\Waypoint.lua
 Core\Movers.lua
 Core\Windows.lua
 Core\Queue.lua
@@ -65,6 +67,7 @@ Core\DiagExtras.lua
 Data\ApiManifest.lua
 Data\SchemaIndex.lua
 Data\ItemBarData.lua
+Data\PartyCooldowns.lua
 Tests\Runner.lua
 Tests\ClientGate_test.lua
 Tests\Kernel_test.lua
@@ -85,3 +88,4 @@ Tests\Deferred_test.lua
 Tests\Look_test.lua
 Tests\Plugins_test.lua
 Tests\Shaper_test.lua
+Tests\Waypoint_test.lua
