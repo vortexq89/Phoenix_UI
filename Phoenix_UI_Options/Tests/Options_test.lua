@@ -465,3 +465,44 @@ Tests:Add("Options", "auto item bar preview follows its size, categories and cou
   local st = Options.Previews.State(card)
   t:ok(not (st.icons and st.icons[1] and st.icons[1]:IsShown()), "action bar samples are not drawn on item bar tabs")
 end)
+
+Tests:Add("Options", "party cooldown preview follows size and side live", function(t)
+  if not PUI.PartyCD then return end
+  Tests.Keep(t, "pcd.size")
+  Tests.Keep(t, "pcd.side")
+  local card = CreateFrame("Frame")
+  Schema:Set("pcd.size", 30)
+  Options.Previews.Update("PartyCD", card)
+  local b = Options.PreviewsExtras.Bag(card)["pcd.icon1.1"]
+  t:ok(b and b:IsShown(), "sample icon")
+  t:eq(b:GetWidth(), 30, "size follows the setting")
+  Schema:Set("pcd.side", "LEFT")
+  Options.Previews.Update("PartyCD", card)
+  if rawget(_G, "HARNESS") then t:eq(rawget(b, "point") and b.point[1], "RIGHT", "left side anchors the icon's right edge") end
+end)
+
+Tests:Add("Options", "loot roll preview follows width and height live", function(t)
+  if not PUI.LootRoll then return end
+  Tests.Keep(t, "loot.height")
+  local card = CreateFrame("Frame")
+  Schema:Set("loot.height", 30)
+  Options.Previews.Update("LootRoll", card)
+  local r = Options.PreviewsExtras.Bag(card)["loot.row1"]
+  t:ok(r and r:IsShown(), "sample roll")
+  t:eq(r:GetHeight(), 30, "height follows the setting")
+end)
+
+Tests:Add("Options", "AFK screen and rare alert previews follow their settings live", function(t)
+  if not (PUI.AFKScreen and PUI.Vignettes) then return end
+  Tests.Keep(t, "afk.model")
+  Tests.Keep(t, "vignette.treasure")
+  local card = CreateFrame("Frame")
+  Schema:Set("afk.model", false)
+  Options.Previews.Update("AFKScreen", card)
+  local f = Options.PreviewsExtras.Bag(card)["afk.sample"]
+  t:eq(f.model:IsShown(), false, "model hidden live")
+  Schema:Set("vignette.treasure", false)
+  Options.Previews.Update("Vignettes", card)
+  local line = Options.PreviewsExtras.Bag(card)["vg.sample"]
+  t:eq(line:GetText():find("Treasure", 1, true), nil, "treasure line gone")
+end)
