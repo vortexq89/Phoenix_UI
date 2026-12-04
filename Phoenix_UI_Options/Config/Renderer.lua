@@ -961,8 +961,12 @@ local function buildPageHeader(page, m, schema)
         local f = Config.frame
         if f and f.footer and f.footer.layout then f.footer.layout.onClick() end
     end
-    if anchor then h.move:SetPoint("RIGHT", anchor, "LEFT", -16, 0) else h.move:SetPoint("TOPRIGHT", -56, -20) end
-    anchor = h.move
+    if anchor then h.move:SetPoint("RIGHT", anchor, "LEFT", -16, 0) else h.move:SetPoint("TOPRIGHT", -60, -30) end
+    if m.locked then
+        h.move:Hide() -- design v3: built-in pages (Profiles, Fonts …) move nothing
+    else
+        anchor = h.move
+    end
     if hasDefaults(m) then
         h.reset = W:IconButton(h, "reset", 30, L.RESET_MODULE, L.RESET_MODULE_DESC)
         h.reset:SetPoint("RIGHT", anchor, "LEFT", -4, 0)

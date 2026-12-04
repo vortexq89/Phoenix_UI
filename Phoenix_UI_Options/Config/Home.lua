@@ -6,7 +6,7 @@ local Config = ns.Config
     into 3 / 2 / 1 columns with no gaps: one card per rail group listing its modules (on/off switch and how many
     settings each has), this week (Great Vault and Mythic+ season), health (including which font is in use),
     quick actions and what's new. The group filter narrows the module rows. ]]
-local PAD, GAP, ROW_H, WEEK_H, HERO_H = 20, 12, 30, 132, 150
+local PAD, GAP, ROW_H, WEEK_H, HERO_H = 45, 14, 34, 132, 150 -- design v3: the page margins of every page
 local THREE_AT, TWO_AT = 980, 640
 local PRESETS = { "phoenix", "class" }
 
@@ -23,14 +23,16 @@ local function moduleCard(parent, m)
     c.icon = W.Icon(c, m.icon, 13)
     c.icon:SetPoint("CENTER", c.iconBg)
     c.art = ns.Art and ns.Art:AttachModuleIcon(c.icon, m.key, 16) -- v7.1 module icon art
+    c.iconBg:Hide(); c.icon:Hide() -- design v3: text rows, like the sidebar
+    if c.art then c.art:Hide() end
     c.label = W.Text(c, "body", "text.primary")
-    c.label:SetPoint("LEFT", c.iconBg, "RIGHT", 10, 0)
+    c.label:SetPoint("LEFT", 16, 0)
     c.label:SetText(L[m.label])
     c.label:SetWordWrap(false)
     c.now, c.target = Config:Depth(m.key)
     -- players see how many settings a module has; the plan-v2 depth target is a developer metric only
     c.depth = W.Text(c, "small", "text.muted", "RIGHT")
-    c.depth:SetText(tostring(c.now or 0))
+    c.depth:SetText("")
     if not m.locked then
         c.toggle = W:Toggle(c)
         c.toggle:SetPoint("RIGHT", -14, 0)
@@ -41,7 +43,7 @@ local function moduleCard(parent, m)
     end
     c.label:SetPoint("RIGHT", c.depth, "LEFT", -8, 0)
     c.dot = W:Dot(c, 5)
-    c.dot:SetPoint("TOPRIGHT", c.iconBg, "TOPRIGHT", 2, 2)
+    c.dot:SetPoint("RIGHT", c.label, "LEFT", -5, 0)
     c.status = W.Texture(c, "OVERLAY", 2) -- v7.1 status icon (flame / ash / warning / error)
     c.status:SetSize(16, 16)
     c.status:SetPoint("RIGHT", c.label, "LEFT", -6, 0)
@@ -53,14 +55,13 @@ local function moduleCard(parent, m)
         local on = m:IsEnabled()
         W.Color(self.bg, "bg.hover", self.hover and 0.9 or 0)
         W.TileColor(self.iconBg, self.icon, on and "accent.soft" or "bg.sunken", (not on) and 0.95 or nil)
-        local Art = ns.Art
-        if Art then Art:SyncModuleIcon(self.art) end
-        self.iconBg:SetShown(not (self.art and self.art:IsShown()))
+        self.iconBg:SetShown(false)
         W.Color(self.icon, on and "accent.primary" or "text.muted")
         Skin:Text(self.label, "body", on and "text.primary" or "text.secondary")
         Skin:Text(self.depth, "small", "text.muted")
         local token = (m.state == "errored" and "state.danger") or (m.needsReload and "state.warning")
-        local art = not m.locked and Art and Art.IconsEnabled() and Art:Icon(self.status, Art:StatusKey(m))
+        local art = false -- design v3: a dot only when something is wrong
+        self.status:Hide()
         self.status:SetShown(art and true or false)
         if token and not m.locked and not art then W.Color(self.dot, token); self.dot:Show() else self.dot:Hide() end
         if self.toggle then self.toggle:SetValue(m.db.enabled) end
@@ -197,7 +198,7 @@ local function statChip(parent, icon)
     s.label = W.Text(s, "small", "text.muted")
     s.label:SetPoint("TOPLEFT", s.value, "BOTTOMLEFT", 0, -3)
     Skin:Register(s, function(self)
-        Skin:Panel(self, "raised", { border = "border.subtle", art = "card", alpha = "card", round = 12 })
+        Skin:Panel(self, "raised", { border = false, round = 8 })
         W.Color(self.icon, "accent.primary")
         Skin:Text(self.value, "number", "text.primary", 16)
         Skin:Text(self.label, "small", "text.muted")
@@ -281,7 +282,7 @@ local function buildHero(parent)
     h.profiles:SetPoint("RIGHT", h.edit, "LEFT", -8, 0)
     h.profiles.onClick = function() Config:Show("profiles") end
     Skin:Register(h, function(self)
-        Skin:Panel(self, "raised", { border = "border.subtle", art = "card", alpha = "card" })
+        Skin:HidePanel(self) -- design v3: the brand sits on the page, not in a banner box
         -- v7.1: the fire logo (baked) in place of the flat wordmark; flat look keeps the wordmark
         local Art = ns.Art
         local fire = Art and Art.Enabled() and Art:Token("logo.enabled")
@@ -295,10 +296,11 @@ local function buildHero(parent)
         local r, g, b = Theme:Color("accent.primary")
         self.glow:SetVertexColor(1, 1, 1, 1)
         -- a cool graphite banner lit from the emblem side, no longer a brown wash (design v2)
-        self.glow:SetGradient("HORIZONTAL", CreateColor(r, g, b, 0.015), CreateColor(r, g, b, 0.09))
+        local lit = Art and Art.WindowArt()
+        self.glow:SetGradient("HORIZONTAL", CreateColor(r, g, b, lit and 0.015 or 0), CreateColor(r, g, b, lit and 0.09 or 0))
         self.flare:SetVertexColor(r, g, b, 0.7)
         self.flare:SetShown(Art and Art.WindowArt() and true or false)
-        W.Color(self.emblem, "accent.primary", 0.10)
+        W.Color(self.emblem, "accent.primary", (Art and Art.WindowArt()) and 0.10 or 0)
         Skin:Text(self.tagline, "desc", "text.secondary", 12)
         Skin:Text(self.accentLabel, "heading", "text.muted")
     end)
@@ -437,7 +439,7 @@ local function build(parent)
     page.groupCards, page.cards = {}, {}
     for _, g in ipairs(Config:Groups()) do
         local gc
-        for _, key in ipairs(g.entries) do
+        for _, key in ipairs(g.key == "home" and {} or g.entries) do
             local m = ns.modules[key]
             if m and not m.hidden and not m.locked then
                 if not gc then
@@ -469,6 +471,7 @@ local function build(parent)
     page.filter = W:Chips(child, filters)
     page.filter:SetValue("all")
     page.filter.onChange = function() page:Layout() end
+    page.filter:Hide() -- design v3: kept for callers; the sidebar already groups the pages
 
     local function passes(c)
         local f = page.filter:GetValue()
@@ -490,19 +493,14 @@ local function build(parent)
             s:SetPoint("TOPLEFT", child, "TOPLEFT", PAD + (i - 1) * (sw + GAP), -y)
             s:SetWidth(sw)
         end
-        y = y + 54 + GAP + 4
-        self.filter:ClearAllPoints()
-        self.filter:SetPoint("TOPLEFT", child, "TOPLEFT", PAD, -y)
-        self.filter:SetWidth(w)
-        self.filter:Arrange()
-        y = y + self.filter:GetHeight() + GAP
-        local cols = w >= THREE_AT and 3 or (w >= TWO_AT and 2 or 1)
+        y = y + 54 + GAP + 10
+        local cols = w >= THREE_AT + 160 and 3 or (w >= TWO_AT and 2 or 1) -- two calm columns at the usual size
         local cw = math.floor((w - (cols - 1) * GAP) / cols)
         self.side:Arrange(cw)
         -- the cards, in order; each goes into the shortest column (masonry: no gaps under short cards)
+        -- design v3 order: the modules first, then health, the week and what's new (quick actions are the
+        -- header, footer and sidebar now)
         local blocks = {}
-        if self.week then blocks[#blocks + 1] = self.week end
-        blocks[#blocks + 1] = self.side.health
         for _, gc in ipairs(self.groupCards) do
             local ry, k = 40, 0
             for _, c in ipairs(gc.rows) do
@@ -518,12 +516,15 @@ local function build(parent)
                 end
             end
             gc.count:Set(tostring(#gc.rows), "text.muted")
+            gc.count:Hide()
             gc:SetHeight(ry + 8)
             gc:SetShown(k > 0)
             if k > 0 then blocks[#blocks + 1] = gc end
         end
-        blocks[#blocks + 1] = self.side.actions
+        blocks[#blocks + 1] = self.side.health
+        if self.week then blocks[#blocks + 1] = self.week end
         blocks[#blocks + 1] = self.side.news
+        self.side.actions:Hide()
         local colY = {}
         for i = 1, cols do colY[i] = y end
         for _, b in ipairs(blocks) do
