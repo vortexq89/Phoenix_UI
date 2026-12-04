@@ -142,6 +142,13 @@ P:Register("unitframe", {
     module = "UnitFrames",
     width = W,
     height = H,
+    -- the frame, the texts above it and a row of auras, with the stage's even margin
+    estimate = function(m, page)
+        local key = page.scope and page.scope.unit or "player"
+        local ok, u = pcall(m.Unit, m, key)
+        local h = ok and u and tonumber(u.height) or 40
+        return math.floor(h + 44 + 2 * P.MARGIN)
+    end,
     states = {
         { key = "low", label = "PREVIEW_STATE_LOW", icon = "warning" },
         { key = "range", label = "PREVIEW_STATE_RANGE", icon = "opacity" },

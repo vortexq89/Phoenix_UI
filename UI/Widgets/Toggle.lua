@@ -13,9 +13,13 @@ function W:Toggle(parent)
     t.track = W.Texture(t, "ARTWORK", 0)
     t.track:SetAllPoints()
     ns.Skin:RoundFill(t, t.track, E.h / 2) -- a pill track and a round knob (design v2)
+    ns.Skin:SetRound(t, E.h / 2)
+    ns.Skin:Border(t) -- design v4: a hairline ring, so the off switch reads on any background
     t.knob = W.Texture(t, "OVERLAY", 2, ns.Media.textures.CIRCLE)
     local knob = E.h - E.pad * 2
     t.knob:SetSize(knob, knob)
+    t.shade = W.Texture(t, "OVERLAY", 1, ns.Media.textures.CIRCLE) -- a soft shadow under the knob
+    t.shade:SetSize(knob + 3, knob + 3)
     t.value = false
     t.progress = 0
 
@@ -24,12 +28,16 @@ function W:Toggle(parent)
         local x = mix(E.pad, self:GetWidth() - E.pad - knob, p)
         self.knob:ClearAllPoints()
         self.knob:SetPoint("LEFT", self, "LEFT", x, 0)
+        self.shade:ClearAllPoints()
+        self.shade:SetPoint("CENTER", self.knob, "CENTER", 0, -1)
+        self.shade:SetVertexColor(0, 0, 0, 0.45)
         local r, g, b = ns.Theme:Color("accent.primary")
         local off = E.offRGB
         local lift = self.hover and 0.1 or 0
         self.track:SetVertexColor(mix(off, r, p), mix(off, g, p), mix(off, b, p), math.min(1, mix(E.offA, E.onA, p) + lift))
         local ka = mix(E.knobOffA, E.knobOnA, p)
         self.knob:SetVertexColor(1, 1, 1, self.hover and math.min(1, ka + 0.2) or ka)
+        ns.Skin:SetBorderColor(self, mix(1, r, p), mix(1, g, p), mix(1, b, p), mix(0.12, 0.5, p))
     end
 
     local function paint(self, animate)

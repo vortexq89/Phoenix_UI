@@ -14,11 +14,12 @@ W.CONTROL_WIDTH = 200
 -- Control metrics (t222, specs/001-settings-window): measured sizes and alphas, in one place. Colours are white or
 -- black at these alphas over the theme surfaces, the accent, or a theme bg.* token named here (read with W.RGB).
 W.EUI = {
-    toggle = { w = 40, h = 20, pad = 2, slide = 0.075, offRGB = 0.267, offA = 0.65, onA = 0.75, knobOffA = 0.5, knobOnA = 1 },
+    toggle = { w = 40, h = 20, pad = 2, slide = 0.075, offRGB = 0.24, offA = 0.8, onA = 0.95, knobOffA = 0.5, knobOnA = 1 },
     checkbox = { box = "bg.control", borderA = 0.05, checkedBorderA = 0.15 },
-    slider = { trackA = 0.16, fillA = 0.75, input = "bg.sunken", inputA = 0.25, inputBorderA = 0.02 },
-    dropdown = { bg = "bg.hover", bgA = 0.9, bgHoverA = 0.98, borderA = 0.20, borderHoverA = 0.30,
-        textA = 0.50, textHoverA = 0.60, itemHoverA = 0.08, itemSelA = 0.04, maxHeight = 200, scrollW = 4 },
+    -- design v4: wells darker than the window and a visible hairline; values in near-white so they read at a glance
+    slider = { trackA = 0.12, fillA = 1, input = "bg.sunken", inputA = 0.55, inputBorderA = 0.12 },
+    dropdown = { bg = "bg.sunken", bgA = 0.55, bgHoverA = 0.8, borderA = 0.13, borderHoverA = 0.28,
+        textA = 0.82, textHoverA = 0.95, itemHoverA = 0.08, itemSelA = 0.04, maxHeight = 200, scrollW = 4 },
     button = { bg = "bg.raised", bgA = 0.6, bgHoverA = 0.9, borderA = 0.3, borderHoverA = 0.45,
         textA = 0.55, textHoverA = 0.70 },
     row = { h = 50, dualW = 350, dualGap = 42, tripleW = 180, tripleGap = 50, oddA = 0.1, evenA = 0.2 },

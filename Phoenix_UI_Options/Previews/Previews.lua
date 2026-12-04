@@ -109,7 +109,14 @@ function P:Create(kind, parent, m, page)
             local zoom = math.min(P.MAX_ZOOM, (width * 0.85) / cw, P.MAX_HEIGHT / ch)
             if zoom > 1.05 then scale = zoom end
         end
-        local inner = self.innerH or self.baseHeight or 120
+        -- before the first measure (and in the offline renderer, which has no child geometry) a preview can say
+        -- how tall its sample will be, so the band does not open at its full design height
+        local est
+        if not self.innerH and def and def.estimate then
+            local ok, v = pcall(def.estimate, m, page)
+            est = ok and tonumber(v) or nil
+        end
+        local inner = self.innerH or est or self.baseHeight or 120
         if inner * scale > P.MAX_HEIGHT then scale = P.MAX_HEIGHT / inner end
         scale = ns.Previews.ClampScale(scale)
         if math.abs((self:GetScale() or 1) - scale) > 0.001 then

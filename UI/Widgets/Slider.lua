@@ -28,12 +28,25 @@ function W:Slider(parent, min, max, step, isPercent)
     bar:SetPoint("RIGHT", -52, 0)
     bar:SetHeight(20)
     s.bar = bar
-    s.track = W.Texture(bar, "ARTWORK", 0)
-    s.track:SetPoint("LEFT"); s.track:SetPoint("RIGHT"); s.track:SetHeight(4)
-    s.fill = W.Texture(bar, "ARTWORK", 1)
-    s.fill:SetPoint("LEFT"); s.fill:SetHeight(4)
-    s.thumb = W.Texture(bar, "OVERLAY", 3, ns.Media.textures.CIRCLE) -- a round thumb (design v2)
-    s.thumb:SetSize(14, 14)
+    -- design v4: a rounded 4 px track, an accent fill, and a thumb made of an accent ring round a white core that
+    -- gets a soft accent glow while it is hovered or dragged
+    s.trackFrame = CreateFrame("Frame", nil, bar)
+    s.trackFrame:SetPoint("LEFT"); s.trackFrame:SetPoint("RIGHT"); s.trackFrame:SetHeight(4)
+    s.track = W.Texture(s.trackFrame, "ARTWORK", 0)
+    s.track:SetAllPoints()
+    Skin:RoundFill(s.trackFrame, s.track, 2)
+    s.fillFrame = CreateFrame("Frame", nil, bar)
+    s.fillFrame:SetPoint("LEFT"); s.fillFrame:SetHeight(4)
+    s.fill = W.Texture(s.fillFrame, "ARTWORK", 1)
+    s.fill:SetAllPoints()
+    Skin:RoundFill(s.fillFrame, s.fill, 2)
+    s.glow = W.Texture(bar, "OVERLAY", 1, ns.Media.textures.CIRCLE)
+    s.glow:SetSize(28, 28)
+    s.glow:SetBlendMode("ADD")
+    s.thumb = W.Texture(bar, "OVERLAY", 3, ns.Media.textures.CIRCLE)
+    s.thumb:SetSize(16, 16)
+    s.core = W.Texture(bar, "OVERLAY", 4, ns.Media.textures.CIRCLE)
+    s.core:SetSize(8, 8)
 
     local box = CreateFrame("EditBox", nil, s)
     box:SetSize(40, 26)
@@ -55,8 +68,14 @@ function W:Slider(parent, min, max, step, isPercent)
         local w = self.bar:GetWidth()
         local p = (self.max > self.min) and (self.value - self.min) / (self.max - self.min) or 0
         local x = math.max(0, math.min(w, w * p))
-        self.fill:SetWidth(math.max(0.01, x))
+        self.fillFrame:SetWidth(math.max(4, x))
         self.thumb:ClearAllPoints(); self.thumb:SetPoint("CENTER", self.bar, "LEFT", x, 0)
+        self.core:ClearAllPoints(); self.core:SetPoint("CENTER", self.bar, "LEFT", x, 0)
+        self.glow:ClearAllPoints(); self.glow:SetPoint("CENTER", self.bar, "LEFT", x, 0)
+        local hot = self.dragging or self.hover
+        local r, g, b = Theme:Color("accent.primary")
+        self.glow:SetVertexColor(r, g, b, hot and 0.35 or 0)
+        self.core:SetSize(hot and 9 or 7, hot and 9 or 7)
         if not self.box:HasFocus() then
             self.box:SetText(fmt(self.value, self.step, self.isPercent)); self.box:SetCursorPosition(0) -- the start, not the tail
         end
@@ -67,10 +86,10 @@ function W:Slider(parent, min, max, step, isPercent)
         local r, g, b = Theme:Color("accent.primary")
         self.fill:SetVertexColor(r, g, b, E.fillA)
         self.thumb:SetVertexColor(r, g, b, 1)
+        self.core:SetVertexColor(1, 1, 1, 1)
         Skin:SetBorderColor(self.box, 1, 1, 1, E.inputBorderA)
         self.box:SetFont(Theme:Font("number"))
-        local tr, tg, tb = Theme:Color("text.secondary")
-        self.box:SetTextColor(tr, tg, tb, 1)
+        self.box:SetTextColor(1, 1, 1, 0.92)
         -- the value box grows with General > Font scale, so "100%" is never cut (layout matrix, font x1.3)
         local fs = Theme.settings and tonumber(Theme.settings.fontScale) or 1
         local bw = math.floor(40 * math.max(1, fs) + 0.5)
@@ -90,6 +109,7 @@ function W:Slider(parent, min, max, step, isPercent)
             if self.onChange then self.onChange(self, v) end
         end
     end
+    s.Relayout = layout
 
     bar:SetScript("OnMouseDown", function()
         if s.disabled then return end
@@ -111,6 +131,8 @@ function W:Slider(parent, min, max, step, isPercent)
         if v ~= s.value then s.value = v; layout(s); if s.onChange then s.onChange(s, v) end end
     end)
     bar:SetScript("OnSizeChanged", function() layout(s) end)
+    bar:SetScript("OnEnter", function() s.hover = true; layout(s) end)
+    bar:SetScript("OnLeave", function() s.hover = false; layout(s) end)
 
     box:SetScript("OnEnterPressed", function(self)
         local text = self:GetText():gsub("%%", "")

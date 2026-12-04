@@ -7354,7 +7354,8 @@ end)
 try("EllesmereUI slider and button (specs/001 T004, T006)", function()
     local W = ns.Widgets
     local sl = W:Slider(env.UIParent, 0, 10, 1)
-    assert(not sl.glow and sl.thumb:GetWidth() == 14 and sl.box:GetWidth() == 40, "flat track, square thumb, 40 px box")
+    -- design v4: a 16 px ring thumb with a white core and a hover glow, the 40 px value box
+    assert(sl.glow and sl.core and sl.thumb:GetWidth() == 16 and sl.box:GetWidth() == 40, "ring thumb, glow, 40 px box")
     rawset(sl.bar, "SetScript", function(_, k, fn) assert(k ~= "OnUpdate" or fn == nil, "slider drag must not use OnUpdate") end)
     local down = sl.bar:GetScript("OnMouseDown"); if down then down(sl.bar) end
     assert(sl.dragTicker, "drag follows on a ticker")

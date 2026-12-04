@@ -589,11 +589,18 @@ function buildRow(card, page, m, item)
         if self.desc then Skin:Text(self.desc, "desc", "text.muted") end
     end)
     row:EnableMouse(true)
+    -- design v4: the row's small tools (cog, apply to all, reset) stay faint until the pointer is on the row
+    local function tools(self, a) for _, b in ipairs(sideIcons(self)) do b:SetAlpha(a) end end
     row:SetScript("OnEnter", function(self)
         W.Color(self.hl, "bg.hover", 0.55)
+        tools(self, 1)
         W.ShowTooltip(self.label, text(item.label), rowTip(page, m, item, not (self.desc and self.desc:IsShown())), true)
     end)
-    row:SetScript("OnLeave", function(self) W.Color(self.hl, "bg.hover", 0); W.HideTooltip() end)
+    row:SetScript("OnLeave", function(self)
+        if self:IsMouseOver() then return end -- the pointer went onto one of the row's own buttons
+        W.Color(self.hl, "bg.hover", 0); tools(self, 0.3); W.HideTooltip()
+    end)
+    tools(row, 0.3)
     attachReset(row, page, m, item)
 
     --[[ mode "line": label left, control right (description under the label)
