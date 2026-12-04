@@ -1179,6 +1179,50 @@ try("layout coverage", function()
     C:Show("SpellHistory")
     assert(C.navRows.SpellHistory:IsShown(), "showing a page did not open its group")
 end)
+-- Phoenix Studio S1 (docs/STUDIO.md): Player and Target on the canvas, their parts listed, a part opens only its rows
+try("studio unit frames", function()
+    local C, S = ns.Config, ns.Config.Studio
+    assert(S, "Studio did not load")
+    local function has(list, v) for _, x in ipairs(list) do if x == v then return true end end end
+    assert(has(S.PrefixesFor("units.@.width"), "height") and has(S.PrefixesFor("units.@.bar"), "absorb"), "part prefixes")
+    assert(S.Matches("units.@.portraitSize", { "portrait" }) and S.Matches("units.@.bar.texture", { "bar" })
+        and not S.Matches("units.@.barrier", { "bar" }), "a part takes its own keys and only those")
+    C:Show("ufstudio")
+    local page = C.pages.ufstudio
+    assert(page and page.st, "the Studio page was not built")
+    local st = page.st
+    assert(st.stages.player and st.stages.target and st.stages.player:IsShown() and st.stages.target:IsShown(),
+        "Player and Target are not both on the canvas")
+    local parts = {}
+    for _, r in ipairs(st.rows) do if r:IsShown() and r.key then parts[r.unit .. "|" .. r.key] = r end end
+    for _, k in ipairs({ "player|units.@.width", "player|units.@.bar", "player|units.@.powerBar", "player|units.@.tags.health",
+        "target|units.@.tags.name", "target|units.@.portrait" }) do
+        assert(parts[k], "the parts list misses " .. k)
+    end
+    -- choosing the target's health bar opens the target's health-bar rows and nothing else
+    local r = parts["target|units.@.bar"]
+    r:GetScript("OnClick")(r)
+    local p = st.pages["target|units.@.bar"]
+    assert(p and p:IsShown() and p.scope.unit == "target", "the inspector is not the target's")
+    local n = 0
+    for _, row in ipairs(p.rows) do
+        local k = row.item and row.item.key
+        if k then
+            n = n + 1
+            assert(S.Matches(k, { "bar", "absorb" }), "the health bar inspector shows " .. k)
+        end
+    end
+    assert(n >= 6, "the health bar inspector has only " .. n .. " rows")
+    assert(st.sel:IsShown(), "the chosen part has no outline")
+    -- another frame replaces the pair
+    page.picker:SetValue("focus")
+    page.picker.onChange(page.picker, "focus")
+    assert(st.stages.focus:IsShown() and not st.slots.player:IsShown(), "the frame picker did not swap the canvas")
+    assert(not st.current, "the choice survived a frame change")
+    C:Show("UnitFrames")
+    local h = C.pages.UnitFrames.header
+    assert(h.studio and h.studio:IsShown(), "the Unit Frames page has no way into Studio")
+end)
 -- search: multi-word queries, group names and built-in pages
 try("search pages and groups", function()
     local C = ns.Config

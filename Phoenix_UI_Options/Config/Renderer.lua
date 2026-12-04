@@ -973,6 +973,13 @@ local function buildPageHeader(page, m, schema)
         armReset(h.reset, L.RESET_MODULE_CONFIRM:format(text(m.label)), function() resetModule(page, m) end)
         anchor = h.reset
     end
+    if m.key == "UnitFrames" and Config.Studio then
+        -- Phoenix Studio (docs/STUDIO.md): the same settings, changed by clicking the frame's parts
+        h.studio = W:Button(h, L.STUDIO_OPEN, "primary", "editmode")
+        h.studio:SetPoint("RIGHT", anchor, "LEFT", -10, 0)
+        h.studio.onClick = function() Config:Show("ufstudio") end
+        anchor = h.studio
+    end
     h.changed = W:Badge(h, "", "accent.primary")
     h.changed:SetPoint("RIGHT", anchor, "LEFT", -10, 0)
     -- the breadcrumb and the title stop before the buttons (a long German title ran under "Modul zurücksetzen":

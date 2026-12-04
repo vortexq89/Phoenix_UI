@@ -12,7 +12,7 @@ Config.GROUPS = {
     -- design v3 (4 Dec): fixed rows at the top, then four plain groups, every page listed (EllesmereUI's sidebar)
     { key = "home", label = "HOME", icon = "home", entries = { "home", "Movers", "profiles" } },
     { key = "core", label = "RAIL_CORE", icon = "actionbars",
-      entries = { "ActionBars", "UnitFrames", "GroupFrames", "NamePlates", "CastBars", "Auras", "Tracker", "CooldownText",
+      entries = { "ActionBars", "UnitFrames", "ufstudio", "GroupFrames", "NamePlates", "CastBars", "Auras", "Tracker", "CooldownText",
                   "CombatText", "Encounters", "PvP", "MythicPlus" } },
     { key = "reskin", label = "RAIL_RESKIN", icon = "interface",
       entries = { "Minimap", "DataTexts", "Chat", "Bags", "Tooltip", "Quests", "Skins", "GroupFinder", "social", "ItemLevel" } },

@@ -125,6 +125,8 @@ end
 -- every part of the frame jumps to its own settings
 local function partHots(view, f)
     local L = ns.L
+    P.Hot(view, f.Health, "units.@.bar", L.STUDIO_HEALTH_BAR)
+    P.Hot(view, f.Power, "units.@.powerBar", L.STUDIO_POWER_BAR)
     P.Hot(view, f.NameText, "units.@.tags.name", L.UF_TAG_NAME)
     P.Hot(view, f.HealthText, "units.@.tags.health", L.UF_TAG_HEALTH)
     P.Hot(view, f.PowerText, "units.@.tags.power", L.UF_TAG_POWER)
