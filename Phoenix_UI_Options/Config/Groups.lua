@@ -9,18 +9,17 @@ local Config = ns.Config
     Sim on WoW Forever) simply drop out of their group. ]]
 -- specs/001 T009: EllesmereUI's sidebar order (ELLESMERE_REBUILD_MAP.md §7): Home, Core, QoL, UI Reskin, Phoenix.
 Config.GROUPS = {
-    { key = "home", label = "HOME", icon = "home", entries = { "home" } },
+    -- design v3 (4 Dec): fixed rows at the top, then four plain groups, every page listed (EllesmereUI's sidebar)
+    { key = "home", label = "HOME", icon = "home", entries = { "home", "Movers", "profiles" } },
     { key = "core", label = "RAIL_CORE", icon = "actionbars",
-      entries = { "ActionBars", "CooldownText", "NamePlates", "UnitFrames", "Auras", "Tracker", "CastBars", "GroupFrames",
-                  "Encounters", "PvP" } },
-    { key = "qol", label = "RAIL_QOL", icon = "content",
-      entries = { "Quality", "Automation", "social", "AFK", "CombatText", "DataTexts", "ItemLevel", "Sim" } },
+      entries = { "ActionBars", "UnitFrames", "GroupFrames", "NamePlates", "CastBars", "Auras", "Tracker", "CooldownText",
+                  "CombatText", "Encounters", "PvP", "MythicPlus" } },
     { key = "reskin", label = "RAIL_RESKIN", icon = "interface",
-      entries = { "Skins", "Tooltip", "GroupFinder", "DamageMeter", "SpellHistory", "MythicPlus", "Quests", "Minimap",
-                  "Chat", "Bags" } },
+      entries = { "Minimap", "DataTexts", "Chat", "Bags", "Tooltip", "Quests", "Skins", "GroupFinder", "social", "ItemLevel" } },
+    { key = "qol", label = "RAIL_QOL", icon = "content",
+      entries = { "Automation", "Quality", "AFK", "DamageMeter", "SpellHistory", "Sim" } },
     { key = "phoenix", label = "RAIL_PHOENIX", icon = "cat-phoenix",
-      entries = { "General", "colors", "fonts", "textures", "glows", "sounds", "profiles", "Movers", "plugins", "Bugs",
-                  "diagnostics", "about" } },
+      entries = { "General", "colors", "fonts", "textures", "glows", "sounds", "plugins", "Bugs", "diagnostics", "about" } },
 }
 
 --[[ How deep each page is planned to go (plan v2 target rows, GAP_MATRIX.md). The module list and Home show

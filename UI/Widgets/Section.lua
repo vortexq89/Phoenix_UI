@@ -46,6 +46,10 @@ function W:Card(parent, title, icon, flat)
                 round = ns.Art and ns.Art.WindowArt() and W.EUI.radius.card or 0 })
         end
         Skin:Text(self.header, "heading", "text.secondary")
+        -- design v3: on the flat window a section title is plain small caps, without the accent icon or tick
+        local plain = self.flat and not (ns.Art and ns.Art.WindowArt())
+        if self.icon then self.icon:SetShown(not plain) end
+        if self.tick then self.tick:SetShown(self.hasHeader and not plain) end
         self.titleA = W.EUI.section.textA
         self.header:SetTextColor(1, 1, 1, self.titleA) -- EllesmereUI section titles: white 0.41 caps (T012)
         if self.tick then

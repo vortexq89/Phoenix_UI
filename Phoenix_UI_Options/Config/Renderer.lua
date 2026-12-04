@@ -28,7 +28,7 @@ local U = ns.Util
 -- under it, and no gap between sections (the next title's own 40 px is the space)
 local PAD, CARD_GAP, ROW_H, ROW_H_DESC, TWO_COLUMNS_AT, THREE_COLUMNS_AT = 45, 12, 32, 48, 640, 980
 Config.CARD_GAP_MAX = CARD_GAP + 8 -- the page-spacing smoke test: more than this between two cards is an empty band
-local CELL_H, TOGGLE_CELL_H, PAIR_AT, HEADER_H = 60, 34, 560, 78
+local CELL_H, TOGGLE_CELL_H, PAIR_AT, HEADER_H = 60, 34, 560, 92
 local CARD_HEAD, CHIP_MAX = 40, 5
 Config.HEADER_H = HEADER_H
 -- the header grows with General > Font scale, so its description never runs into the first row (font x1.3)
@@ -913,6 +913,8 @@ local function buildPageHeader(page, m, schema)
         tile()
         h.bevel.onSync = tile
     end
+    h.iconBg:Hide(); h.icon:SetAlpha(0) -- design v3: no tile; the sidebar already says where you are
+    if h.bevel then h.bevel.onSync = nil end
     h.crumb = W.Text(h, "small", "text.muted")
     h.crumb:SetPoint("TOPLEFT", h.iconBg, "TOPRIGHT", 14, 2)
     h.crumb:SetWordWrap(false)
@@ -925,7 +927,7 @@ local function buildPageHeader(page, m, schema)
     -- full text is the tooltip of that line.
     -- (its own box from under the title to the header's right edge: the buttons' row is above it)
     h.descArea = CreateFrame("Frame", nil, h)
-    h.descArea:SetPoint("TOPLEFT", h.title, "BOTTOMLEFT", 0, -3)
+    h.descArea:SetPoint("TOPLEFT", h.title, "BOTTOMLEFT", 0, -6)
     h.descArea:SetPoint("BOTTOMRIGHT", h, "BOTTOMRIGHT", -56, 0)
     h.desc:SetPoint("TOPLEFT", h.descArea, "TOPLEFT")
     h.desc:SetPoint("TOPRIGHT", h.descArea, "TOPRIGHT")
@@ -948,26 +950,22 @@ local function buildPageHeader(page, m, schema)
     local anchor
     if not m.locked then
         h.toggle = W:Toggle(h)
-        h.toggle:SetPoint("TOPRIGHT", -56, -20)
+        h.toggle:SetPoint("TOPRIGHT", -60, -30)
         h.toggle.onChange = function(_, v) ns:SetModuleEnabled(m.key, v) end
         h.toggleLabel = W.Text(h, "small", "text.secondary", "RIGHT")
         h.toggleLabel:SetPoint("RIGHT", h.toggle, "LEFT", -8, 0)
         anchor = h.toggleLabel
     end
-    h.move = W:Button(h, L.LAYOUT_MODE, "secondary", "movers")
-    h.move:SetHeight(28)
+    h.move = W:IconButton(h, "movers", 30, L.LAYOUT_MODE, L.LAYOUT_MODE_DESC)
     h.move.onClick = function()
         local f = Config.frame
         if f and f.footer and f.footer.layout then f.footer.layout.onClick() end
     end
-    W.AttachTooltip(h.move, L.LAYOUT_MODE, L.LAYOUT_MODE_DESC)
-    if anchor then h.move:SetPoint("RIGHT", anchor, "LEFT", -18, 0) else h.move:SetPoint("TOPRIGHT", -56, -20) end
+    if anchor then h.move:SetPoint("RIGHT", anchor, "LEFT", -16, 0) else h.move:SetPoint("TOPRIGHT", -56, -20) end
     anchor = h.move
     if hasDefaults(m) then
-        h.reset = W:Button(h, L.RESET_MODULE, "ghost", "reset")
-        h.reset:SetHeight(28)
-        W.AttachTooltip(h.reset, L.RESET_MODULE, L.RESET_MODULE_DESC)
-        h.reset:SetPoint("RIGHT", anchor, "LEFT", -8, 0)
+        h.reset = W:IconButton(h, "reset", 30, L.RESET_MODULE, L.RESET_MODULE_DESC)
+        h.reset:SetPoint("RIGHT", anchor, "LEFT", -4, 0)
         armReset(h.reset, L.RESET_MODULE_CONFIRM:format(text(m.label)), function() resetModule(page, m) end)
         anchor = h.reset
     end
@@ -980,14 +978,15 @@ local function buildPageHeader(page, m, schema)
     -- (a box from the tile to the badges: TOP* anchors only, since a RIGHT anchor would also pin the text's
     -- vertical centre to the badge row)
     h.textArea = CreateFrame("Frame", nil, h)
-    h.textArea:SetPoint("TOPLEFT", h.iconBg, "TOPRIGHT", 14, 2)
+    h.textArea:SetPoint("TOPLEFT", h, "TOPLEFT", PAD, -26)
     h.textArea:SetPoint("BOTTOMRIGHT", h.state, "BOTTOMLEFT", -12, -40)
     h.crumb:ClearAllPoints()
     h.crumb:SetPoint("TOPLEFT", h.textArea, "TOPLEFT")
     h.crumb:SetPoint("TOPRIGHT", h.textArea, "TOPRIGHT")
+    h.crumb:SetAlpha(0) -- kept for callers (Crumb() still fills it)
     h.title:ClearAllPoints()
-    h.title:SetPoint("TOPLEFT", h.crumb, "BOTTOMLEFT", 0, -4)
-    h.title:SetPoint("TOPRIGHT", h.crumb, "BOTTOMRIGHT", 0, -4)
+    h.title:SetPoint("TOPLEFT", h.textArea, "TOPLEFT")
+    h.title:SetPoint("TOPRIGHT", h.textArea, "TOPRIGHT")
     for _, fs in ipairs({ h.crumb, h.title }) do
         fs:SetJustifyH("LEFT")
         fs:SetWordWrap(false)
@@ -1007,7 +1006,7 @@ local function buildPageHeader(page, m, schema)
     end)
     h.line = W.Texture(h, "BORDER")
     h.line:SetHeight(1)
-    h.line:SetPoint("BOTTOMLEFT", PAD, 0); h.line:SetPoint("BOTTOMRIGHT", -PAD, 0)
+    h.line:SetPoint("BOTTOMLEFT", 0, 0); h.line:SetPoint("BOTTOMRIGHT", 0, 0)
     -- design v2: the accent line under the header fades in from the left and flares on the right (Media/Window)
     h.flare = W.Texture(h, "OVERLAY", 0, Media.window.HEADER_GLOW)
     h.flare:SetBlendMode("ADD")
@@ -1018,13 +1017,14 @@ local function buildPageHeader(page, m, schema)
         W.Color(self.bg, "bg.base", Art and (Art.Enabled() or Art.WindowArt()) and Art:Token("panel.alpha.header") or nil)
         local r, g, b = ns.Theme:Color("accent.primary")
         self.glow:SetVertexColor(1, 1, 1, 1)
-        self.glow:SetGradient("HORIZONTAL", CreateColor(r, g, b, 0.06), CreateColor(r, g, b, 0))
+        local wash = Art and Art.WindowArt() and 0.06 or 0 -- design v3: no accent wash on the flat window
+        self.glow:SetGradient("HORIZONTAL", CreateColor(r, g, b, wash), CreateColor(r, g, b, 0))
         self.flare:SetShown(Art and Art.WindowArt() and true or false)
         self.flare:SetVertexColor(r, g, b, 0.85)
         W.TileColor(self.iconBg, self.icon, "accent.soft")
         W.Color(self.icon, "accent.primary")
         Skin:Text(self.crumb, "small", "text.muted")
-        Skin:Text(self.title, "title", "text.primary")
+        Skin:Text(self.title, "title", "text.primary", 26)
         Skin:Text(self.desc, "desc", "text.secondary")
         if self.toggleLabel then Skin:Text(self.toggleLabel, "small", "text.secondary") end
         Skin:Text(self.count, "small", "text.muted")
@@ -1378,10 +1378,11 @@ local function buildPreview(page, m, item)
     card.wash:SetAllPoints()
     card.rule = W.Texture(card, "BORDER", 0)
     card.rule:SetPoint("BOTTOMLEFT"); card.rule:SetPoint("BOTTOMRIGHT")
+    -- design v3: the preview is a stage inside the page margins (a sunken, rounded well), not a band across it
     Skin:Register(card, function(self)
-        Skin:HidePanel(self)
-        self.wash:SetColorTexture(0, 0, 0, 0.10)
-        self.rule:SetColorTexture(1, 1, 1, 0.06)
+        Skin:Panel(self, "sunken", { border = "border.subtle", round = W.EUI.radius.card })
+        self.wash:SetColorTexture(0, 0, 0, 0)
+        self.rule:SetColorTexture(1, 1, 1, 0)
         self.rule:SetHeight(PixelUtil.ConvertPixelsToUIForRegion(1, self))
     end)
     Skin:Register(card.shade, function(t)
@@ -1400,17 +1401,18 @@ local function buildPreview(page, m, item)
         it, the real frame centred with 20 px above and below, and one muted line under it that says a click on a part
         jumps to its setting (gone for good after the first such click). Phoenix's extras sit in a slim row at the top:
         the preview states on the left; Size & position, Show in world and fold on the right. ]]
-    local BAND_PAD, TOOL_ROW_H, HINT_H = 20, 26, 29
+    local BAND_PAD, TOOL_ROW_H, HINT_H, SPAD = 20, 26, 29, 16
     function card:Apply()
+        -- the stage's own inset (design v3: it already sits inside the page margins)
         local width = self:GetWidth()
         if not width or width < 50 then width = 360 end
-        local inner = width - 2 * PAD
+        local inner = width - 2 * SPAD
         local open = not self.collapsed
         local y = 12
         if self.states then
             self.states:SetShown(open)
             self.states:ClearAllPoints()
-            self.states:SetPoint("TOPLEFT", PAD, -y)
+            self.states:SetPoint("TOPLEFT", SPAD, -y)
             self.states:SetWidth(math.max(120, inner - 360))
         end
         if self.world then
@@ -1422,7 +1424,7 @@ local function buildPreview(page, m, item)
             self.size:ClearAllPoints()
             self.size:SetPoint("RIGHT", (self.world and self.world:IsShown()) and self.world or self.fold, "LEFT", -6, 0)
         end
-        self.fold:ClearAllPoints(); self.fold:SetPoint("TOPRIGHT", -PAD + 4, -y)
+        self.fold:ClearAllPoints(); self.fold:SetPoint("TOPRIGHT", -SPAD + 4, -y)
         local rowH = math.max(TOOL_ROW_H, open and self.states and self.states:GetHeight() or 0)
         y = y + rowH
         self.pane:SetShown(open)
@@ -1431,8 +1433,8 @@ local function buildPreview(page, m, item)
             local scale = self.pane:Fit(inner)
             local dx = -(self.pane.contentShift or 0) -- centre the drawn sample in the band
             self.pane:ClearAllPoints()
-            self.pane:SetPoint("TOPLEFT", self, "TOPLEFT", PAD / scale + dx, -y / scale)
-            self.pane:SetPoint("TOPRIGHT", self, "TOPRIGHT", -PAD / scale + dx, -y / scale)
+            self.pane:SetPoint("TOPLEFT", self, "TOPLEFT", SPAD / scale + dx, -y / scale)
+            self.pane:SetPoint("TOPRIGHT", self, "TOPRIGHT", -SPAD / scale + dx, -y / scale)
             y = y + self.pane:GetHeight() * scale + BAND_PAD
         end
         local hint = open and not ns.DB.sv.global.ui.previewHintDismissed
@@ -1642,7 +1644,9 @@ local function newCard(page, m, child, item, tab)
     local card = W:Card(child, isHead and text(item.label) or nil, isHead and item.icon or nil, true)
     card.headH = CARD_HEAD
     card.header:ClearAllPoints()
-    card.header:SetPoint("BOTTOMLEFT", card, "TOPLEFT", item.icon and isHead and 22 or 16, -(CARD_HEAD - 8))
+    -- design v3: titles start at the rows' inset (the accent icon only shows with Window art)
+    local iconGap = item.icon and isHead and ns.Art and ns.Art.WindowArt() and 22 or 16
+    card.header:SetPoint("BOTTOMLEFT", card, "TOPLEFT", iconGap, -(CARD_HEAD - 8))
     card.rows = {}
     card.tab = tab or 1
     card.wide = isHead and item.wide
@@ -1663,7 +1667,7 @@ local function countCards(page)
             local n = 0
             for _, row in ipairs(c.rows) do if row.compact ~= nil and row ~= c.gateRow then n = n + 1 end end
             c.count:Set(tostring(n), "text.muted")
-            c.count:SetShown(n > 0)
+            c.count:SetShown(false) -- design v3: no counts on section titles (the number is in the fold tooltip)
         end
     end
 end
@@ -1680,7 +1684,7 @@ local function makeRouter(page, key)
         for i, t in ipairs(page.tabList) do items[i] = { value = i, label = t.label } end
         local h = page.header
         h.tabBar = W:Tabs(h, items)
-        h.tabBar:SetPoint("BOTTOMLEFT", PAD - 12, 0); h.tabBar:SetPoint("BOTTOMRIGHT", -PAD, 0)
+        h.tabBar:SetPoint("BOTTOMLEFT", PAD - 12, 1); h.tabBar:SetPoint("BOTTOMRIGHT", -PAD, 1)
         h:SetHeight(headerHeight() + TAB_BAR_H)
         page.headerH = headerHeight() + TAB_BAR_H
         h.tabBar.onChange = function(_, v) page.tabs.onChange(page.tabs, v) end
@@ -1860,11 +1864,11 @@ function Config.BuildSchemaPage(parent, m, schema)
         self.bandHidden = tl and tl.noPreview or false
         if self.bandHidden then pc:Hide(); return top end
         pc:ClearAllPoints()
-        pc:SetPoint("TOPLEFT", self, "TOPLEFT", 0, -top)
-        pc:SetWidth(width + 2 * PAD)
+        pc:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -(top + 4))
+        pc:SetWidth(width)
         pc:Apply()
         pc:Show()
-        return top + pc:GetHeight()
+        return top + 4 + pc:GetHeight() + 8
     end
 
     function page:Layout()

@@ -2232,9 +2232,9 @@ local T = {
     BUGS_SOUND_PLAY = "Reproducir",
     ---------------------------------------------------------------- 2.0 S6: settings window v2, style library, profiles
     RAIL_PHOENIX = "Phoenix",
-    RAIL_CORE = "Núcleo",
-    RAIL_QOL = "Calidad de vida",
-    RAIL_RESKIN = "Reskin de IU",
+    RAIL_CORE = "HUD",
+    RAIL_QOL = "Utilidades",
+    RAIL_RESKIN = "Interfaz",
     BORDER_THEME = "Seguir apariencia",
     BORDER_PIXEL = "Píxel",
     BORDER_THICK = "Grueso",

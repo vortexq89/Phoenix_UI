@@ -1143,7 +1143,8 @@ try("layout coverage", function()
     assert(#C.GROUPS == 5, "expected 5 sidebar groups, have " .. #C.GROUPS)
     local order = {}
     for i, g in ipairs(C.GROUPS) do order[i] = g.key end
-    assert(table.concat(order, ",") == "home,core,qol,reskin,phoenix", "sidebar order " .. table.concat(order, ","))
+    -- design v3 (4 Dec): Home rows, then HUD, Interface, Utility, Phoenix
+    assert(table.concat(order, ",") == "home,core,reskin,qol,phoenix", "sidebar order " .. table.concat(order, ","))
     for _, g in ipairs(groups) do
         for _, key in ipairs(g.entries) do
             assert(not seen[key], key .. " is listed in two groups")
@@ -1187,7 +1188,7 @@ try("search pages and groups", function()
     end
     assert(find("unit frames texture", function(e) return e.key == "UnitFrames" and e.item end), "multi-word search failed")
     assert(find("export", function(e) return e.key == "profiles" and e.item end), "profiles page rows are not searchable")
-    local e = find(ns.L.RAIL_RESKIN:lower(), function(x) return x.key == "DamageMeter" end)
+    local e = find(ns.L.RAIL_QOL:lower(), function(x) return x.key == "DamageMeter" end)
     assert(e, "a rail group name does not find its pages")
     assert(find("hp", function(x) return x.item and (ns.L[x.item.label] or ""):lower():find("health") end),
         "the synonym hp does not find health options")
@@ -1206,11 +1207,13 @@ try("footer fit", function()
     -- the "changes save automatically" sentence gives way when the bar has no room; the slider box grows with the font
     ns.Config:Show("General")
     local ft = ns.Config.frame.footer
+    -- design v3: the bar never says "saved" (changes always save); the status line only speaks for a warning
     ft:SetWidth(1300); ft:Arrange()
-    assert(not ft.savedShort, "wide footer hides the sentence")
-    ft:SetWidth(700); ft:Arrange()
-    assert(ft.savedShort and ft.saved:GetStringWidth() == 0, "narrow footer keeps the sentence")
-    ft:SetWidth(1300); ft:Arrange()
+    assert(ft.saved:GetStringWidth() == 0 and not ft.layout:IsShown() and not ft.test:IsShown(), "the slim footer")
+    ns.Config:SetStatus("x", "state.warning")
+    assert(ft.status:IsShown(), "a warning shows in the footer")
+    ns.Config:SetStatus("x")
+    assert(not ft.status:IsShown(), "a plain status stays out of the footer")
     local was = ns.Theme.settings.fontScale
     ns.Theme.settings.fontScale = 1.3
     local sl = ns.Widgets:Slider(ns.Config.frame, 0, 1, 0.05, true)
@@ -4022,7 +4025,7 @@ try("settings quality pass", function()
     end
     assert(#problems == 0, table.concat(problems, "; "))
     -- v4 Flow window: resizable with a floor, the size it was given (1300 x 946 at first), scale changes re-measure borders
-    assert(ns.Config.RAIL_W == 295 and ns.Config.HEAD_H == 138 and ns.Config.FOOTER_H == 82, "EllesmereUI proportions (T008)")
+    assert(ns.Config.RAIL_W == 264 and ns.Config.HEAD_H == 122 and ns.Config.FOOTER_H == 56, "design v3 proportions")
     assert(ns.Config.DEFAULT_W == 1300 and ns.Config.DEFAULT_H == 946, "EllesmereUI base size (T008)")
     local C = ns.Config
     local f = C:Build()
@@ -4845,7 +4848,7 @@ try("global pages", function()
     -- the Phoenix group in the map's order (specs/002 T006)
     local ph
     for _, g in ipairs(C.GROUPS) do if g.key == "phoenix" then ph = table.concat(g.entries, ",") end end
-    assert(ph == "General,colors,fonts,textures,glows,sounds,profiles,Movers,plugins,Bugs,diagnostics,about", "Phoenix order " .. tostring(ph))
+    assert(ph == "General,colors,fonts,textures,glows,sounds,plugins,Bugs,diagnostics,about", "Phoenix order " .. tostring(ph))
     -- Profiles: three page tabs (specs/002 T008)
     local pr = C:Show("profiles")
     assert(pr.tabList and #pr.tabList == 3 and pr.tabList[3].label == ns.L.PROFILES_TAB_SHARE, "Profiles tabs")

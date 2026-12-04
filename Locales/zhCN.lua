@@ -2232,9 +2232,9 @@ local T = {
     BUGS_SOUND_PLAY = "播放",
     ---------------------------------------------------------------- 2.0 S6: settings window v2, style library, profiles
     RAIL_PHOENIX = "Phoenix",
-    RAIL_CORE = "核心",
-    RAIL_QOL = "便利功能",
-    RAIL_RESKIN = "界面换肤",
+    RAIL_CORE = "战斗界面",
+    RAIL_QOL = "实用工具",
+    RAIL_RESKIN = "界面",
     BORDER_THEME = "跟随外观",
     BORDER_PIXEL = "像素",
     BORDER_THICK = "粗",

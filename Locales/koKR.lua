@@ -2232,9 +2232,9 @@ local T = {
     BUGS_SOUND_PLAY = "재생",
     ---------------------------------------------------------------- 2.0 S6: settings window v2, style library, profiles
     RAIL_PHOENIX = "Phoenix",
-    RAIL_CORE = "핵심",
-    RAIL_QOL = "편의 기능",
-    RAIL_RESKIN = "UI 스킨",
+    RAIL_CORE = "HUD",
+    RAIL_QOL = "유틸리티",
+    RAIL_RESKIN = "인터페이스",
     BORDER_THEME = "외형 설정 따름",
     BORDER_PIXEL = "픽셀",
     BORDER_THICK = "두껍게",

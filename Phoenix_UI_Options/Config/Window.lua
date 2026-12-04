@@ -22,9 +22,9 @@ ns.Config = Config
 Config.loaded = true
 Config.pages, Config.builders, Config.navRows = {}, {}, {}
 
-local TOP_H, RAIL_W, LIST_W, FOOTER_H = 0, 295, 0, 82 -- EllesmereUI proportions (specs/001 T008)
-local HEAD_H = 138 -- the rail head: brand and search
-local NAV_ROW, NAV_HEAD, NAV_GROUP = 28, 22, 34
+local TOP_H, RAIL_W, LIST_W, FOOTER_H = 0, 264, 0, 56 -- design v3 (4 Dec): slimmer rail and footer
+local HEAD_H = 122 -- the rail head: brand and search
+local NAV_ROW, NAV_HEAD, NAV_GROUP = 30, 32, 34
 local DOCK_MIN, DOCK_MAX = 380, 460
 local MIN_SCALE, MAX_SCALE = 0.7, 1.4
 local DEFAULT_W, DEFAULT_H = 1300, 946
@@ -194,7 +194,7 @@ local function buildTopBar(f)
     h.emblem:SetSize(26, 26)
     ns.Icons:Brand(h.emblem, "emblem", 26)
     ns.EmblemFX:Attach(h.emblem, 26)
-    h.emblem:SetPoint("TOPLEFT", 16, -16)
+    h.emblem:SetPoint("TOPLEFT", 20, -22)
     h.brand = W.Text(h, "brand", "text.primary")
     h.brand:SetPoint("LEFT", h.emblem, "RIGHT", 8, 1)
     h.brand:SetText("PHOENIX")
@@ -220,8 +220,11 @@ local function buildTopBar(f)
     end
 
     h.search = W:Input(h, RAIL_W - 28, L.SEARCH_PLACEHOLDER)
-    h.search:SetHeight(30)
-    h.search:SetPoint("TOPLEFT", 14, -54)
+    h.search:SetHeight(34)
+    h.search:SetPoint("TOPLEFT", 14, -74)
+    h.rule = W.Texture(h, "BORDER")
+    h.rule:SetHeight(1)
+    h.rule:SetPoint("TOPLEFT", 0, -64); h.rule:SetPoint("TOPRIGHT", -1, -64)
     h.search:SetTextInsets(32, 12, 0, 0)
     h.search.placeholder:ClearAllPoints()
     h.search.placeholder:SetPoint("LEFT", 32, 0)
@@ -248,6 +251,7 @@ local function buildTopBar(f)
         Skin:Text(self.brand, "brand", "text.primary", 16)
         Skin:Text(self.brandUI, "heading", "accent.primary")
         W.Color(self.searchIcon, "text.muted")
+        W.Color(self.rule, "border.subtle")
     end)
 end
 
@@ -335,21 +339,21 @@ function Config:BuildRail()
     for _, b in ipairs(r.buttons) do b:Hide() end
     wipe(r.buttons)
     for _, g in ipairs(self:Groups()) do
-        if not (#g.entries == 1 and g.entries[1] == g.key) then r.buttons[#r.buttons + 1] = groupHead(c, g) end
+        -- Home is the fixed rows at the top (Home, Layout mode, Profiles): no head, no heading
+        if g.key ~= "home" then r.buttons[#r.buttons + 1] = groupHead(c, g) end
     end
 end
 
 ---------------------------------------------------------------- page rows
 -- the row's on/off mark: the v7.1 status icon (flame / ash / warning / error), or the dot in the flat look
+-- design v3: a module that runs needs no mark; one that is off says Off, one in trouble shows a coloured dot
 local function paintStatus(self, m)
-    if not (m and not m.locked) then self.dot:Hide(); self.status:Hide(); return end
+    self.status:Hide()
+    if not (m and not m.locked) then self.dot:Hide(); self.off:Hide(); return end
     local token = (m.state == "errored" and "state.danger") or (m.needsReload and "state.warning")
-        or (m:IsEnabled() and "state.success") or "text.muted"
-    W.Color(self.dot, token, m:IsEnabled() and 1 or 0.3) -- off reads clearly as off (specs/003 T002)
-    local Art = ns.Art
-    local art = Art and Art.IconsEnabled() and Art:Icon(self.status, Art:StatusKey(m))
-    self.status:SetShown(art and true or false)
-    self.dot:SetShown(not art)
+    self.dot:SetShown(token ~= nil)
+    if token then W.Color(self.dot, token, 1) end
+    self.off:SetShown(not token and not m:IsEnabled())
 end
 
 -- One page row: icon, name and the on/off dot.
@@ -364,17 +368,15 @@ local function navRow(parent, key)
     r.bar = W.Texture(r, "ARTWORK")
     r.bar:SetPoint("TOPLEFT", r.bg, "TOPLEFT"); r.bar:SetPoint("BOTTOMLEFT", r.bg, "BOTTOMLEFT")
     r.bar:SetWidth(2)
-    r.icon = W.Icon(r, icon, 15)
-    -- v7.1 module icon art (UI/Art.lua); modules without one keep their Ember Bevel icon
-    r.art = ns.Art and ns.Art:AttachModuleIcon(r.icon, key, 18)
-    r.bevel = not r.art and ns.ChromeBevel and ns.ChromeBevel:Attach(r.icon, "module-" .. tostring(key):lower(), 17) or nil
+    r.icon = W.Icon(r, icon, 15) -- kept for callers; design v3 rows are text only
+    r.icon:SetAlpha(0)
     r.hl = W.Texture(r, "BACKGROUND", 1)
     r.hl:SetPoint("TOPLEFT", r.bg); r.hl:SetPoint("BOTTOMRIGHT", r.bg)
     r.hl:Hide()
     r.icon:SetPoint("LEFT", 16, 0)
     r.label = W.Text(r, "body", "text.secondary")
-    r.label:SetPoint("LEFT", r.icon, "RIGHT", 9, 0)
-    r.label:SetPoint("RIGHT", -28, 0)
+    r.label:SetPoint("LEFT", 24, 0)
+    r.label:SetPoint("RIGHT", -44, 0)
     r.label:SetText(label)
     r.label:SetWordWrap(false)
     r.dot = W:Dot(r, 6)
@@ -383,12 +385,16 @@ local function navRow(parent, key)
     r.status:SetSize(16, 16)
     r.status:SetPoint("CENTER", r.dot, "CENTER")
     r.status:Hide()
+    r.off = W.Text(r, "small", "text.muted", "RIGHT")
+    r.off:SetPoint("RIGHT", -16, 0)
+    r.off:SetText(L.OFF)
+    r.off:Hide()
     -- the dot is the module's switch, as EllesmereUI's sidebar toggles: click turns the module on or off
     local m0 = ns.modules[key]
     if m0 and not m0.locked then
         r.switch = CreateFrame("Button", nil, r)
-        r.switch:SetSize(20, 20)
-        r.switch:SetPoint("CENTER", r.dot, "CENTER")
+        r.switch:SetSize(32, 20)
+        r.switch:SetPoint("RIGHT", -8, 0)
         r.switch:SetScript("OnClick", function()
             PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
             ns:SetModuleEnabled(key, not m0.db.enabled)
@@ -401,26 +407,23 @@ local function navRow(parent, key)
     end
     function r:Paint()
         local m = ns.modules[self.key]
-        local Art = ns.Art
         local hl = false -- the atlas highlight gave way to the rounded pill (design v2)
         self.hl:SetShown(false)
-        if Art then Art:SyncModuleIcon(self.art) end
+        local mod = ns.modules[self.key]
+        local off = mod and not mod.locked and not mod:IsEnabled()
         if self.active then
-            local ar, ag, ab = Theme:Color("accent.primary")
-            self.bg:SetVertexColor(ar, ag, ab, hl and 0 or 0.14)
-            self.bar:SetVertexColor(1, 1, 1, 1)
-            Skin:Gradient(self.bar, "VERTICAL", "accent.secondary", "accent.primary")
+            self.bg:SetVertexColor(1, 1, 1, hl and 0 or 0.06)
+            W.Color(self.bar, "accent.primary")
             self.bar:Show()
-            W.Color(self.icon, "accent.primary")
-            if self.bevel then ns.ChromeBevel:State(self.bevel, "hover") end
             Skin:Text(self.label, "body", "text.primary")
         else
-            W.Color(self.bg, "bg.hover", self.hover and 0.9 or 0)
+            self.bg:SetVertexColor(1, 1, 1, self.hover and 0.04 or 0)
             self.bar:Hide()
-            W.Color(self.icon, self.hover and "text.primary" or "text.muted")
-            if self.bevel then ns.ChromeBevel:State(self.bevel, self.hover and "hover" or "normal") end
             Skin:Text(self.label, "body", self.hover and "text.primary" or "text.secondary")
+            if off and not self.hover then self.label:SetAlpha(0.55) else self.label:SetAlpha(1) end
         end
+        if self.active then self.label:SetAlpha(1) end
+        Skin:Text(self.off, "small", "text.muted", 11)
         self.now, self.target = Config:Depth(self.key)
         paintStatus(self, m)
     end
@@ -441,7 +444,7 @@ local function heading(parent)
     fs.line:SetHeight(1)
     fs.line:SetPoint("LEFT", fs, "RIGHT", 8, 0)
     fs.line:SetPoint("RIGHT", parent, "RIGHT", -14, 0)
-    Skin:Register(fs, function(t) Skin:Text(t, "small", "text.muted", 10); W.Color(t.line, "border.subtle", 0.6) end)
+    Skin:Register(fs, function(t) Skin:Text(t, "heading", "text.muted", 11); W.Color(t.line, "border.subtle", 0) end)
     return fs
 end
 
@@ -497,9 +500,9 @@ function Config:LayoutSidebar()
         local fs = sb.headings[n] or heading(c)
         sb.headings[n] = fs
         fs:ClearAllPoints()
-        fs:SetPoint("TOPLEFT", c, "TOPLEFT", 40, -(y + 6))
+        fs:SetPoint("TOPLEFT", c, "TOPLEFT", 22, -(y + 14))
         fs:SetText((L[textKey] or textKey):upper())
-        fs:Show(); fs.line:Show()
+        fs:Show(); fs.line:Hide()
         y = y + NAV_HEAD
     end
     for _, g in ipairs(self:Groups()) do
@@ -508,37 +511,22 @@ function Config:LayoutSidebar()
             -- Home: a plain page row at the top
             for _, key in ipairs(g.entries) do
                 local row = self.navRows[key]
-                if row then row.active = key == self.current; place(row, NAV_ROW + 4); row:Paint() end
+                if row then row.active = key == self.current; place(row, NAV_ROW + 2); row:Paint() end
             end
-            y = y + 6
+            y = y + 2
         else
-            local open = self.group == g.key
+            -- design v3: every group is open under its heading (one list to scan, as in EllesmereUI)
             local names = {}
             for _, key in ipairs(g.entries) do names[#names + 1] = (self:EntryInfo(key)) end
-            b.count:SetText(tostring(#g.entries))
-            -- GUI polish plan §2: a closed group is one clean line (icon, name, count, chevron); the wrapped page
-            -- list under it ran into the next group (layout_lint), so the pages are the head's tooltip now
-            b.line:SetText(table.concat(names, " \194\183 "))
-            b.line:Hide()
             b.pages = table.concat(names, "\n")
-            b.lines = 0
-            place(b, NAV_GROUP)
-            b:Paint()
-            if open then
-                local single = #g.sections == 1
-                for i, section in ipairs(g.sections) do
-                    if i > 1 then y = y + 2 end
-                    if not single and section.heading then head(section.heading) end
-                    for _, key in ipairs(section.entries) do
-                        local row = self.navRows[key]
-                        if row then
-                            row.active = key == self.current
-                            place(row, NAV_ROW, 14)
-                            row:Paint()
-                        end
-                    end
+            head(g.label)
+            for _, key in ipairs(g.entries) do
+                local row = self.navRows[key]
+                if row then
+                    row.active = key == self.current
+                    place(row, NAV_ROW, 0)
+                    row:Paint()
                 end
-                y = y + 8
             end
         end
     end
@@ -701,25 +689,27 @@ local function buildFooter(f)
     local h = f.header
     -- the tools: profile, Layout mode, Test frames (the header fields stay for callers)
     ft.profileDD = W:Dropdown(ft, profileItems, nil, 172)
-    ft.profileDD:SetPoint("LEFT", 14, 0)
-    ft.profileDD:SetHeight(26)
+    ft.profileDD:SetPoint("LEFT", 16, 0)
+    ft.profileDD:SetHeight(30)
     ft.profileDD.onChange = function(d, name) ns.DB:SetProfile(name); d:SetValue(name) end
     ft.profileDD:SetValue(ns.DB:GetProfileName())
     W.AttachTooltip(ft.profileDD, L.PROFILE, L.PROFILE_SWITCH_DESC)
     ft.layout = W:Button(ft, L.LAYOUT_MODE, "secondary", "layout")
     ft.layout:SetHeight(26)
     ft.layout:SetPoint("LEFT", ft.profileDD, "RIGHT", 8, 0)
+    ft.layout:Hide()
     ft.layout.onClick = function() layoutMode(f) end
     W.AttachTooltip(ft.layout, L.LAYOUT_MODE, L.LAYOUT_MODE_DESC)
     ft.test = W:Button(ft, L.TEST_FRAMES, "secondary", "test")
     ft.test:SetHeight(26)
     ft.test:SetPoint("LEFT", ft.layout, "RIGHT", 6, 0)
+    ft.test:Hide()
     ft.test.onClick = toggleTestFrames
     W.AttachTooltip(ft.test, L.TEST_FRAMES, L.TEST_FRAMES_DESC)
     -- Undo: takes back the last change made in this window (Renderer.lua keeps the steps)
     ft.undo = W:Button(ft, L.UNDO, "ghost", "reset")
-    ft.undo:SetHeight(26)
-    ft.undo:SetPoint("LEFT", ft.test, "RIGHT", 6, 0)
+    ft.undo:SetHeight(30)
+    ft.undo:SetPoint("LEFT", ft.profileDD, "RIGHT", 8, 0)
     ft.undo.onClick = function() Config:Undo() end
     W.AttachTooltip(ft.undo, L.UNDO, function()
         local top = Config.undo and Config.undo[#Config.undo]
@@ -731,7 +721,7 @@ local function buildFooter(f)
     Config:UpdateUndo()
     -- Simple view: hides the fine-tuning rows on every page (Renderer.lua decides which)
     ft.simple = W:Button(ft, L.SIMPLE_VIEW, "ghost", "hide", 160)
-    ft.simple:SetHeight(26)
+    ft.simple:SetHeight(30)
     ft.simple:SetPoint("LEFT", ft.undo, "RIGHT", 6, 0)
     W.AttachTooltip(ft.simple, L.SIMPLE_VIEW, L.SIMPLE_VIEW_DESC)
     function Config:SetSimple(on)
@@ -756,7 +746,7 @@ local function buildFooter(f)
     ft.saved:SetPoint("LEFT", ft.savedIcon, "RIGHT", 6, 0)
     ft.saved:SetText(L.AUTO_SAVED)
     ft.statusIcon = W.Icon(ft, "preview", 12, "text.muted")
-    ft.statusIcon:SetPoint("LEFT", ft.saved, "RIGHT", 14, 0)
+    ft.statusIcon:SetPoint("LEFT", ft.simple, "RIGHT", 18, 0)
     ft.statusArt = W.Texture(ft, "OVERLAY", 2)
     ft.statusArt:SetSize(14, 14)
     ft.statusArt:SetPoint("CENTER", ft.statusIcon, "CENTER")
@@ -808,16 +798,12 @@ local function buildFooter(f)
         self.scale:SetPoint("RIGHT", -30, 0)
         -- the pixel-perfect hint lives in the scale tooltip; as footer text it crowded the bar (specs/003 T007)
         self.pixel:SetText("")
-        -- "Changes save automatically" gives way when the bar is too narrow for it (small window, long languages):
-        -- the tick stays and carries the sentence as its tooltip
-        local used = 14 + self.profileDD:GetWidth() + 8 + self.layout:GetWidth() + 6 + self.test:GetWidth() + 6
-            + self.undo:GetWidth() + 6 + self.simple:GetWidth() + 18 + 12 + 6
-        local right = 30 + self.scale:GetWidth() + 8 + self.scaleLabel:GetStringWidth() + 18 + 16
-        local total = self:GetWidth()
-        self.saved:SetText(L.AUTO_SAVED)
-        local fits = type(total) ~= "number" or total <= 0 or used + self.saved:GetStringWidth() + right <= total
-        if not fits then self.saved:SetText("") end
-        self.savedShort = not fits
+        -- design v3: changes always save, so the bar does not say so; the tick's tooltip still does
+        self.saved:SetText("")
+        self.savedShort = true
+        -- the status line speaks only for a warning (combat) or an error, and only where it has room
+        local quiet = (self.statusToken or "text.muted") == "text.muted"
+        self.status:SetShown(not quiet); self.statusIcon:SetShown(not quiet)
     end
     ft.savedHit = CreateFrame("Frame", nil, ft)
     ft.savedHit:SetAllPoints(ft.savedIcon)
@@ -826,10 +812,7 @@ local function buildFooter(f)
     f.footer = ft
     Skin:Register(ft, function(self)
         Skin:Panel(self, "sunken", { border = "border.subtle", alpha = "footer" })
-        W.Color(self.savedIcon, "state.success")
-        local art = ns.Art and ns.Art.IconsEnabled() and ns.Art:Icon(self.savedArt, "status_enabled")
-        self.savedArt:SetShown(art and true or false)
-        self.savedIcon:SetAlpha(art and 0 or 1)
+        self.savedIcon:SetAlpha(0); self.savedArt:Hide() -- design v3: no "saved" mark in the bar
         Skin:Text(self.saved, "small", "text.secondary")
         Skin:Text(self.status, "small", self.statusToken or "text.muted")
         W.Color(self.statusIcon, self.statusToken or "text.muted")
@@ -861,6 +844,7 @@ function Config:SetStatus(text, token, icon)
     ft.statusArt:SetShown(art and true or false)
     ft.statusIcon:SetAlpha(art and 0 or 1)
     ft.statusIcon:SetShown((text or "") ~= "")
+    ft:Arrange() -- design v3: the line shows only for a warning or an error
 end
 
 function Config:UpdateFooter()
@@ -917,7 +901,7 @@ function Config:Build()
     f.content = content
     f.ambient = W.Texture(content, "BACKGROUND", 1, Media.textures.FADE_V)
     f.ambient:SetPoint("TOPLEFT"); f.ambient:SetPoint("TOPRIGHT"); f.ambient:SetHeight(160)
-    Skin:Register(f.ambient, function(t) W.Color(t, "accent.primary", 0.04) end)
+    Skin:Register(f.ambient, function(t) W.Color(t, "accent.primary", ns.Art and ns.Art.WindowArt() and 0.04 or 0) end)
     buildArt(f)
     f:PaintArt()
 

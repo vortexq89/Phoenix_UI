@@ -2258,9 +2258,9 @@ ns.RegisterLocale("enUS", {
     BUGS_SOUND_PLAY = "Play",
     ---------------------------------------------------------------- 2.0 S6: settings window v2, style library, profiles
     RAIL_PHOENIX = "Phoenix",
-    RAIL_CORE = "Core",
-    RAIL_QOL = "Quality of Life",
-    RAIL_RESKIN = "UI Reskin",
+    RAIL_CORE = "HUD",
+    RAIL_QOL = "Utility",
+    RAIL_RESKIN = "Interface",
     BORDER_THEME = "Follow Appearance",
     BORDER_PIXEL = "Pixel",
     BORDER_THICK = "Thick",
