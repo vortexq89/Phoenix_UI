@@ -31,6 +31,11 @@ Config.CARD_GAP_MAX = CARD_GAP + 8 -- the page-spacing smoke test: more than thi
 local CELL_H, TOGGLE_CELL_H, PAIR_AT, HEADER_H = 60, 34, 560, 78
 local CARD_HEAD, CHIP_MAX = 40, 5
 Config.HEADER_H = HEADER_H
+-- the header grows with General > Font scale, so its description never runs into the first row (font x1.3)
+local function headerHeight()
+    local fs = ns.Theme and ns.Theme.settings and tonumber(ns.Theme.settings.fontScale) or 1
+    return HEADER_H + math.floor(math.max(0, fs - 1) * 30 + 0.5)
+end
 local POPOVER_W = 400
 -- rows that can share a line: no description, a control that fits half a card
 local COMPACT = { toggle = true, range = true, select = true, font = true, texture = true, sound = true, style = true,
@@ -888,7 +893,7 @@ Config.ChangedCount = changedCount
 
 local function buildPageHeader(page, m, schema)
     local h = CreateFrame("Frame", nil, page)
-    h:SetHeight(HEADER_H)
+    h:SetHeight(headerHeight())
     h:SetFrameLevel(page:GetFrameLevel() + 20)
     if Config.DragHandle then Config.DragHandle(h) end -- the page header moves the window (t213 #22)
     h.bg = W.Texture(h, "BACKGROUND", 0)
@@ -1676,8 +1681,8 @@ local function makeRouter(page, key)
         local h = page.header
         h.tabBar = W:Tabs(h, items)
         h.tabBar:SetPoint("BOTTOMLEFT", PAD - 12, 0); h.tabBar:SetPoint("BOTTOMRIGHT", -PAD, 0)
-        h:SetHeight(HEADER_H + TAB_BAR_H)
-        page.headerH = HEADER_H + TAB_BAR_H
+        h:SetHeight(headerHeight() + TAB_BAR_H)
+        page.headerH = headerHeight() + TAB_BAR_H
         h.tabBar.onChange = function(_, v) page.tabs.onChange(page.tabs, v) end
         function page.tabs:SetValue(v) self.value = v; page.tab = v; h.tabBar:SetValue(v) end
         function page.tabs:GetValue() return self.value end
@@ -1724,7 +1729,8 @@ function Config.BuildSchemaPage(parent, m, schema)
     local key = m.key
     local page = CreateFrame("Frame", nil, parent)
     page.scroll = W:Scroll(page)
-    page.scroll:SetPoint("TOPLEFT", 0, -HEADER_H)
+    page.headerH = headerHeight()
+    page.scroll:SetPoint("TOPLEFT", 0, -page.headerH)
     page.scroll:SetPoint("BOTTOMRIGHT", -10, 0)
     local child = page.scroll.child
     schema = schema or {}

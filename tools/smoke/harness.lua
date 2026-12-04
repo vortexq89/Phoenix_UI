@@ -5329,6 +5329,22 @@ try("dev diagnostics", function()
         for _, i in ipairs(r2.issues) do if i.kind == "button-scale" then found = true end end
         assert(found, "button scale 0.6 not reported")
     end
+    -- a secret IsVisible / IsShown answer (Forever, in game) is read as "not visible", never tested raw
+    do
+        local SECRET, was = {}, ns.Secret.IsSecret
+        ns.Secret.IsSecret = function(v) return v == SECRET end
+        local mm = env.PhoenixUI_MinimapButton
+        local o1, o2 = mm and rawget(mm, "IsVisible"), mm and rawget(mm, "IsShown")
+        if mm then rawset(mm, "IsVisible", function() return SECRET end); rawset(mm, "IsShown", function() return SECRET end) end
+        local rs = D:Audit("test")
+        if mm then rawset(mm, "IsVisible", o1); rawset(mm, "IsShown", o2) end
+        ns.Secret.IsSecret = was
+        for _, i in ipairs(rs.issues) do
+            assert(i.kind ~= "diag-failed", "audit step failed on a secret: " .. tostring(i.detail))
+            assert(not (i.kind == "hidden-enabled" and i.sev < 4), "a frame hidden by design is a note, not a fault")
+        end
+        for _, fr in ipairs(rs.frames) do assert(fr.name ~= "minimap button", "a secret-visible frame was measured") end
+    end
     -- missing locale keys hit at runtime are counted
     D.HookLocale()
     local _ = ns.L.PUI_DEV_TEST_MISSING_KEY

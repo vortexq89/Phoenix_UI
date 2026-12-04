@@ -29,6 +29,8 @@ local sessionStart = time()
 local taint, localeMiss, localeOrder = {}, {}, {}
 
 local function isSecret(v) local f = ns.Secret and ns.Secret.IsSecret; return f and f(v) and true or false end
+-- IsVisible / IsShown can return a secret boolean on game frames (seen in game on Forever, 20 Nov): never test it raw
+local function yes(v) if isSecret(v) then return false end return v and true or false end
 local function num(v) if isSecret(v) or type(v) ~= "number" then return nil end return v end
 local function api(name, space)
     local t = space and _G[space]
@@ -93,9 +95,9 @@ local function auditText(root, where)
     local stack, phys = { root }, physicalScale()
     while #stack > 0 and textSeen < MAX_TEXT do
         local f = table.remove(stack)
-        if f:IsVisible() then
+        if yes(f:IsVisible()) then
             for _, r in ipairs({ f:GetRegions() }) do
-                if r.GetObjectType and r:GetObjectType() == "FontString" and r:IsVisible() then
+                if r.GetObjectType and r:GetObjectType() == "FontString" and yes(r:IsVisible()) then
                     textSeen = textSeen + 1
                     local text = r:GetText()
                     if text and not isSecret(text) and text ~= "" then
@@ -143,8 +145,10 @@ end
 
 local function auditOneFrame(x, shown, sw, sh)
     local f = x.f
-    if x.active and not f:IsShown() then issue(3, "hidden-enabled", x.label, "enabled but not shown") end
-    if not f:IsVisible() then return end
+    -- a note, not a fault: pet bar without a pet, weapon imbues with none applied and the like hide by design
+    local isShown = f:IsShown()
+    if x.active and not isSecret(isShown) and not isShown then issue(4, "hidden-enabled", x.label, "enabled, hidden right now") end
+    if not yes(f:IsVisible()) then return end
     local l, b, w, h = rect(f)
     if not l then issue(4, "unresolved", x.label, "no position"); return end
     report.frames[#report.frames + 1] = { name = x.label, rect = rectText(l, b, w, h) }
@@ -176,7 +180,7 @@ local function auditOverlaps(shown)
     end
     for _, name in ipairs(BLIZZARD) do
         local bf = _G[name]
-        if bf and bf.IsVisible and bf:IsVisible() then
+        if bf and bf.IsVisible and yes(bf:IsVisible()) then
             local l, b, w, h = rect(bf)
             if l then
                 for _, a in ipairs(shown) do
@@ -193,7 +197,7 @@ end
 ---------------------------------------------------------------- action bars, icons
 local function auditButton(def, b, h, i)
     local btn = _G[def.prefix .. i]
-    if not (btn and btn:IsVisible()) then return end
+    if not (btn and yes(btn:IsVisible())) then return end
     local w, s = num(btn:GetWidth()), num(btn:GetScale())
     local eff = w and s and w * s * (num(h:GetScale()) or 1)
     local where = def.key .. " " .. def.prefix .. i
@@ -214,7 +218,7 @@ local function auditBars()
     for _, def in ipairs(AB.BARS) do
         local b = AB.db.bars[def.key]
         local h = _G["PhoenixUI_ActionBar_" .. def.key]
-        if b and b.enabled and h and h:IsVisible() and def.prefix then
+        if b and b.enabled and h and yes(h:IsVisible()) and def.prefix then
             for i = 1, math.min(b.buttons or 0, def.count or 12) do auditButton(def, b, h, i) end
         end
     end
@@ -223,11 +227,11 @@ end
 local function auditPreviews()
     local P = ns.Previews
     for _, stage in ipairs(P and P.stages or {}) do
-        if stage:IsVisible() then
+        if yes(stage:IsVisible()) then
             local sl, sb, sw, sh = rect(stage)
             if sl then
                 for _, c in ipairs({ stage:GetChildren() }) do
-                    if c:IsVisible() then
+                    if yes(c:IsVisible()) then
                         local l, b, w, h = rect(c)
                         if l and w > 1 and h > 1 and (l < sl - 2 or b < sb - 2 or l + w > sl + sw + 2 or b + h > sb + sh + 2) then
                             issue(3, "preview-fit", (stage.kind or "?") .. " " .. nameOf(c),
@@ -384,7 +388,7 @@ function D:Audit(reason)
         steps[#steps + 1] = auditPreviews
         steps[#steps + 1] = function()
             local cfg = _G.PhoenixUI_Config
-            if cfg and cfg:IsVisible() then auditText(cfg, "options") end
+            if cfg and yes(cfg:IsVisible()) then auditText(cfg, "options") end
         end
     end
     for _, fn in ipairs(steps) do
@@ -443,7 +447,7 @@ local function stepIssues(label)
     report = { issues = {} }
     textSeen = 0
     local cfg = _G.PhoenixUI_Config
-    if cfg and cfg:IsVisible() then auditText(cfg, label) end
+    if cfg and yes(cfg:IsVisible()) then auditText(cfg, label) end
     pcall(auditPreviews)
     return report.issues
 end
@@ -514,7 +518,7 @@ local function expand(page, key)
         end }
     end
     if card and card.states and card.states.chips then
-        for _, it in ipairs(card.states.chips) do if it:IsShown() then
+        for _, it in ipairs(card.states.chips) do if yes(it:IsShown()) then
             out[#out + 1] = { page = key, label = key .. " preview " .. tostring(it.value), run = function()
                 card.states:SetValue({ [it.value] = true }); card.states.onChange(card.states, card.states:GetValue())
             end }
