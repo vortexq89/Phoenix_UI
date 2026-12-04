@@ -1223,6 +1223,17 @@ try("studio unit frames", function()
     local h = C.pages.UnitFrames.header
     assert(h.studio and h.studio:IsShown(), "the Unit Frames page has no way into Studio")
 end)
+-- Phoenix Hall (prototype): the player's and the target's real models with their frames over them; nothing live once hidden
+try("phoenix hall", function()
+    local C = ns.Config
+    C:Show("hall")
+    local page = C.pages.hall
+    assert(page and page.hall and page.hall.models.player and page.hall.models.target, "the Hall has no models")
+    assert(page.hall.stages.player and page.hall.stages.target, "the frames do not float over the models")
+    page:GetScript("OnHide")(page)
+    assert(not page.hall.models.player.ticker, "a turn ticker outlived the page")
+    C:Show("home")
+end)
 -- search: multi-word queries, group names and built-in pages
 try("search pages and groups", function()
     local C = ns.Config

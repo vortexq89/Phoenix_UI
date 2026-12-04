@@ -71,6 +71,7 @@ M.textures = {
     MINIMAP_RECT80 = T .. "MinimapRect80", MINIMAP_RECT90 = T .. "MinimapRect90",
     -- rounded corners (design v2): a quarter disc for fills and quarter rings for 1 px borders, per radius
     ROUND_CORNER = T .. "RoundCorner",
+    SOFT_GLOW = T .. "SoftGlow", -- a soft pool of light (tools/media/gen_window_art.py)
     ROUND_ARC4 = T .. "RoundArc4", ROUND_ARC6 = T .. "RoundArc6", ROUND_ARC10 = T .. "RoundArc10",
 }
 

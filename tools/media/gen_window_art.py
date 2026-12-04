@@ -194,8 +194,17 @@ def round_pieces():
         save_alpha(ring, "RoundArc%d.tga" % radius, TEX, tga=True)
 
 
+def soft_glow():
+    """Media/Textures/SoftGlow.tga 256x256: a white disc whose alpha falls off smoothly to nothing at the edge, for
+    pools of light (the Hall's stage and pedestals)."""
+    n = 256
+    d = radial(n, n, n / 2, n / 2, n / 2, n / 2)
+    a = np.clip(1 - d, 0, 1) ** 2.2
+    save_alpha(a, "SoftGlow.tga", TEX, tga=True)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    surface(); rail(); header_glow(); corner(); embers(); round_pieces()
+    surface(); rail(); header_glow(); corner(); embers(); round_pieces(); soft_glow()
     for f in sorted(os.listdir(OUT)):
         print(f, os.path.getsize(os.path.join(OUT, f)) // 1024, "KB")
