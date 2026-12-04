@@ -203,12 +203,28 @@ local function moveKeys(sv)
     for _, profile in pairs(sv.profiles) do moveProfile(profile) end
 end
 
+-- Audit C14: auto repair and auto sell junk no longer start switched on (plan 5.14: anything that acts for the
+-- player defaults to off). A profile that existed before keeps what it was doing: the old defaults are written out.
+local function keepAutomation(sv)
+    for _, profile in pairs(sv.profiles) do
+        if type(profile) == "table" then
+            profile.modules = type(profile.modules) == "table" and profile.modules or {}
+            local a = type(profile.modules.Automation) == "table" and profile.modules.Automation or {}
+            profile.modules.Automation = a
+            if a.repair == nil then a.repair = "player" end
+            if a.sellJunk == nil then a.sellJunk = true end
+        end
+    end
+end
+Mg.KeepAutomation = keepAutomation
+
 -- Profiles imported from an older export string get the same upgrade.
 function Mg:UpgradeProfile(profile, schema)
     if (tonumber(schema) or 0) < ns.C.SCHEMA then
         ns.SafeCall(moveProfile, profile)
         if (tonumber(schema) or 0) < 8 then ns.SafeCall(oneTheme, { profiles = { profile } }) end
         if (tonumber(schema) or 0) < 9 then ns.SafeCall(phoenixColors, { profiles = { profile } }) end
+        if (tonumber(schema) or 0) < 10 then ns.SafeCall(keepAutomation, { profiles = { profile } }) end
     end
     return profile
 end
@@ -223,15 +239,22 @@ Mg.steps = {
     { version = 7, run = moveKeys },   -- Quality.markers -> GroupFrames.markers.show (MODULE_MOVES)
     { version = 8, run = oneTheme },   -- t213 #5: one theme
     { version = 9, run = phoenixColors }, -- Phoenix colours: ember default accent, graphite surfaces
+    { version = 10, run = keepAutomation }, -- audit C14: repair / sell junk default off, existing profiles keep theirs
 }
 
 function Mg:Run(sv)
     for _, step in ipairs(self.steps) do
         if sv.schema < step.version then
-            ns.SafeCall(step.run, sv)
+            -- Audit C12: a step that fails is not stamped. It is reported (ns.ErrorHandler, the Bugs page), runs
+            -- again at the next login, and the later steps wait for it since they build on its result.
+            if not ns.SafeCall(step.run, sv) then
+                self.failed = step.version
+                break
+            end
             sv.schema = step.version
         end
     end
-    -- Legacy tables are dropped from disk once read (they stay listed in the TOC for one release).
-    Phoenix_UIDB, Phoenix_UIPerCharDB = nil, nil
+    -- Legacy tables are dropped from disk once read (they stay listed in the TOC for one release); kept while
+    -- the import step itself has not succeeded.
+    if sv.schema >= 1 then Phoenix_UIDB, Phoenix_UIPerCharDB = nil, nil end
 end

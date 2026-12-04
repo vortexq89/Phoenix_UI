@@ -1,6 +1,11 @@
 local _, ns = ...
 local Style, Secret = ns.Style, ns.Secret
 
+-- The unit a frame shows. Phoenix's own unit frames keep it in f.puiUnit: the game's ping code reads frame.unit
+-- before the secure "unit" attribute, and a field written by an addon would taint the ping (audit C2).
+-- Nameplates and cast bars are not pingable; they keep f.unit and share this reader.
+local function unitOf(f) return f.puiUnit or f.unit end
+
 --[[ UnitFrames v2 (plan v2 S8): Phoenix-owned unit frames with a Blizzard fallback.
 
     mode "phoenix"   Phoenix builds its own secure unit buttons (SecureUnitButtonTemplate) for the player, target,
@@ -208,6 +213,7 @@ local M = ns:NewModule("UnitFrames", {
     label = "UNITFRAMES", desc = "UNITFRAMES_DESC", category = "interface", order = 20, reloadOnToggle = true,
     defaults = DEFAULTS,
 })
+M.UnitOf = unitOf
 M.UNITS, M.TOKENS, M.GROUP, M.LEGACY, M.SMALL, M.DEFAULTS = UNITS, TOKENS, GROUP, LEGACY, SMALL, DEFAULTS
 -- other modules shape their own frames' settings like a unit's (Group Frames profiles)
 M.NewUnitSettings = unit
@@ -328,7 +334,7 @@ tag("spec", "%s", function(f, s) return s:SpecName(f) end)
 tag("target", "%s", function(f, s) return s:TargetName(f) end)
 -- the arena opponent's number (arena3 -> 3), as sArena's arena numbers (specs/029)
 tag("arena:number", "%s", function(f)
-    local n = tostring(f.token or f.unit or ""):match("^arena(%d)$")
+    local n = tostring(f.token or unitOf(f) or ""):match("^arena(%d)$")
     return n or (f.sample and tostring(f.index or 1)) or ""
 end)
 -- list for the options help, in a stable order

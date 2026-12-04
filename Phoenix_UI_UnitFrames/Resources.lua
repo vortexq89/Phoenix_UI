@@ -168,8 +168,8 @@ function M:BuildResources(parent, opts)
     opts = opts or {}
     local f = CreateFrame("Frame", opts.name, parent)
     f:SetSize(220, 40)
-    -- (Live and Sample sources read f.unit / f.unitKey / f.sample: this frame is "the player")
-    f.unit, f.unitKey, f.sample, f.detached, f.noLayout = "player", "player", opts.sample, true, true
+    -- (Live and Sample sources read unitOf(f) / f.unitKey / f.sample: this frame is "the player")
+    f.puiUnit, f.unitKey, f.sample, f.detached, f.noLayout = "player", "player", opts.sample, true, true
     f.rows = { health = bar(f, true), power = bar(f), mana = bar(f), spec = bar(f) }
     f.ClassPower = CreateFrame("Frame", nil, f)
     f.ClassPower.pips = {}

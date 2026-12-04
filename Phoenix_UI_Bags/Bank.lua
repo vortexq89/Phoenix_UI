@@ -20,7 +20,7 @@ local COLS, PAD, HEAD, RAIL, FOOT = 14, 10, 30, 30, 26
 local win, holders, buttons = nil, {}, {}
 local bankType, tabID
 
-local function on() return M:IsEnabled() and M.db.bankWindow and true or false end
+local function on() return M:IsEnabled() and M.db.bankWindow and ns:Supports("bankWindow") and true or false end
 M.BankWindowOn = on
 
 -- Purchased tabs for a bank type: { { ID, name, icon } } (empty when none is bought or the API is missing).
@@ -102,6 +102,11 @@ end
 
 function M:LayoutBank()
     if not (win and win:IsShown()) then return end
+    -- item buttons are protected: no layout in combat, it runs when combat ends (Window.lua, M:Layout)
+    if InCombatLockdown() then
+        ns.Combat:Run("Bags.LayoutBank", function() M:LayoutBank() end)
+        return
+    end
     local list = types()
     if bankType == nil then bankType = list[1].kind end
     for i, def in ipairs(list) do

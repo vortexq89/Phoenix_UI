@@ -1,5 +1,6 @@
 local _, ns = ...
 local M = ns.modules.UnitFrames
+local unitOf = M.UnitOf
 
 --[[ Arena II (plan v2 S18, sArena Reloaded parity; original code — sArena ships without a licence, so nothing of
     it is reused, only its feature list).
@@ -53,7 +54,7 @@ local MODIFIERS = { shift = true, ctrl = true, alt = true }
 -- Applies the click actions to one secure frame (out of combat: SetAttribute on a protected frame).
 function M.ApplyClicks(f)
     if not (f and f.SetAttribute) or InCombatLockdown() then return end
-    local token = f.token or f.unit
+    local token = f.token or unitOf(f)
     local key = f.unitKey
     if key == "arena" or key == "arenapet" then
         local c = M:Unit("arena").click

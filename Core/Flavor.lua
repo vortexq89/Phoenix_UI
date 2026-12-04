@@ -36,6 +36,9 @@ ns.FEATURES = {
     sim = { retail = true },
     -- Skyriding (bonus bar 5 paging on bar 1): Forever's Azeroth has no dragonriding.
     skyriding = { retail = true },
+    -- The Phoenix bank window is built on retail's tabbed bank (C_Bank tabs). Forever keeps the classic bank frame
+    -- (Blizzard_UIPanels_Game/Camelot/BankFrame), where it would open empty over Blizzard's bank (audit C10).
+    bankWindow = { retail = true },
     -- Swing timer: PLAYER_SWING and C_SwingTimer exist on WoW Forever only (Blizzard_SwingTimer).
     swingTimer = { forever = true },
     -- Map reveal: the shipped overlay data is Forever's (Modules/Minimap/RevealData.lua, tools/mapreveal/build.py).

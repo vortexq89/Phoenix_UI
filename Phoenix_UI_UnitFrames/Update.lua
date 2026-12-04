@@ -1,6 +1,7 @@
 local _, ns = ...
 local L, Theme, Skin = ns.L, ns.Theme, ns.Skin
 local M = ns.modules.UnitFrames
+local unitOf = M.UnitOf
 local active -- out-of-combat fade exceptions, defined with the fading
 
 --[[ Element updates. Each one reads its facts from a source: Live (the game, through secret-safe calls) or Sample
@@ -36,7 +37,7 @@ local CLASSIFICATION = { worldboss = "B", rareelite = "R+", elite = "+", rare = 
 local Live = {}
 M.Live = Live
 
-function Live:Exists(f) return yes(UnitExists(f.unit)) end
+function Live:Exists(f) return yes(UnitExists(unitOf(f))) end
 -- A plain name's nickname (General list "Name=Nick"), else the name itself.
 function M.Nickname(name)
     if not plain(name) or type(name) ~= "string" then return name end
@@ -45,12 +46,12 @@ function M.Nickname(name)
     return M.ParseNicknames(nicks)[name] or name
 end
 function Live:Name(f, n)
-    local name = UnitName(f.unit)
+    local name = UnitName(unitOf(f))
     if name == nil then return "" end
     return M.Truncate(M.Nickname(name), n or M:Unit(f.unitKey).nameLength)
 end
 function Live:Level(f)
-    local lvl = UnitEffectiveLevel(f.unit)
+    local lvl = UnitEffectiveLevel(unitOf(f))
     if plain(lvl) and type(lvl) == "number" and lvl <= 0 then return "??" end
     return lvl or ""
 end
@@ -62,11 +63,11 @@ function M.ColorLevel(lvl)
     if not c then return tostring(lvl) end
     return ("|cff%02x%02x%02x%d|r"):format(math.floor(c.r * 255), math.floor(c.g * 255), math.floor(c.b * 255), lvl)
 end
-function Live:LevelColored(f) return M.ColorLevel(UnitEffectiveLevel(f.unit)) end
+function Live:LevelColored(f) return M.ColorLevel(UnitEffectiveLevel(unitOf(f))) end
 -- The player's threat on the unit as a percentage (0-100; may be secret: it only reaches the format string).
 function Live:ThreatPercent(f)
-    if f.unit == "player" then return 0 end
-    local _, _, pct = UnitDetailedThreatSituation("player", f.unit)
+    if unitOf(f) == "player" then return 0 end
+    local _, _, pct = UnitDetailedThreatSituation("player", unitOf(f))
     if pct == nil then return 0 end
     return pct
 end
@@ -78,36 +79,36 @@ function M.ArenaSpecID(unit)
     return nil
 end
 function Live:SpecName(f)
-    local specID = M.ArenaSpecID(f.unit)
+    local specID = M.ArenaSpecID(unitOf(f))
     if not specID then return "" end
     local _, name = GetSpecializationInfoByID(specID)
     return name or ""
 end
 function Live:TargetName(f)
-    local name = UnitName(f.unit .. "target")
+    local name = UnitName(unitOf(f) .. "target")
     if name == nil then return "" end
     return M.Truncate(M.Nickname(name), M:Unit(f.unitKey).nameLength)
 end
 function Live:Classification(f)
-    local c = UnitClassification(f.unit)
+    local c = UnitClassification(unitOf(f))
     return plain(c) and CLASSIFICATION[c] or ""
 end
 function Live:ClassName(f)
-    if not yes(UnitIsPlayer(f.unit)) then return "" end
-    local name = UnitClass(f.unit)
+    if not yes(UnitIsPlayer(unitOf(f))) then return "" end
+    local name = UnitClass(unitOf(f))
     return name or ""
 end
-function Live:IsPlayer(f) return yes(UnitIsPlayer(f.unit)) end
+function Live:IsPlayer(f) return yes(UnitIsPlayer(unitOf(f))) end
 function Live:ClassFile(f)
     if not self:IsPlayer(f) then return nil end
-    local _, file = UnitClass(f.unit)
+    local _, file = UnitClass(unitOf(f))
     return plain(file) and file or nil
 end
-function Live:Reaction(f) return UnitReaction(f.unit, "player") end
-function Live:Tapped(f) return yes(UnitIsTapDenied(f.unit)) end
-function Live:Dead(f) return yes(UnitIsDeadOrGhost(f.unit)) end
-function Live:Ghost(f) return yes(UnitIsGhost(f.unit)) end
-function Live:Offline(f) return yes(UnitIsPlayer(f.unit)) and not yes(UnitIsConnected(f.unit)) end
+function Live:Reaction(f) return UnitReaction(unitOf(f), "player") end
+function Live:Tapped(f) return yes(UnitIsTapDenied(unitOf(f))) end
+function Live:Dead(f) return yes(UnitIsDeadOrGhost(unitOf(f))) end
+function Live:Ghost(f) return yes(UnitIsGhost(unitOf(f))) end
+function Live:Offline(f) return yes(UnitIsPlayer(unitOf(f))) and not yes(UnitIsConnected(unitOf(f))) end
 function Live:Status(f)
     if self:Offline(f) then return L.UF_OFFLINE end
     if self:Ghost(f) then return L.UF_GHOST end
@@ -115,18 +116,18 @@ function Live:Status(f)
     return ""
 end
 function Live:Group(f)
-    local idx = UnitInRaid(f.unit)
+    local idx = UnitInRaid(unitOf(f))
     if not (plain(idx) and idx) then return "" end
     local _, _, sub = GetRaidRosterInfo(idx)
     return plain(sub) and sub or ""
 end
 function Live:Away(f)
-    if yes(UnitIsAFK(f.unit)) then return L.UF_AFK end
-    if yes(UnitIsDND(f.unit)) then return L.UF_DND end
+    if yes(UnitIsAFK(unitOf(f))) then return L.UF_AFK end
+    if yes(UnitIsDND(unitOf(f))) then return L.UF_DND end
     return ""
 end
 function Live:Guild(f)
-    local guild = GetGuildInfo(f.unit)
+    local guild = GetGuildInfo(unitOf(f))
     if guild == nil then return "" end
     return guild
 end
@@ -140,36 +141,36 @@ function M.TitleFromLines(lines, levelWord)
     return text
 end
 function Live:Title(f)
-    if yes(UnitIsPlayer(f.unit)) or not (C_TooltipInfo and C_TooltipInfo.GetUnit) then return "" end
-    local ok, data = pcall(C_TooltipInfo.GetUnit, f.unit)
+    if yes(UnitIsPlayer(unitOf(f))) or not (C_TooltipInfo and C_TooltipInfo.GetUnit) then return "" end
+    local ok, data = pcall(C_TooltipInfo.GetUnit, unitOf(f))
     if not ok or not plain(data) or type(data) ~= "table" then return "" end
     return M.TitleFromLines(data.lines, LEVEL)
 end
 function Live:GuildOrTitle(f)
-    if yes(UnitIsPlayer(f.unit)) then return self:Guild(f) end
+    if yes(UnitIsPlayer(unitOf(f))) then return self:Guild(f) end
     return self:Title(f)
 end
-function Live:Health(f) return UnitHealth(f.unit) end
-function Live:HealthMax(f) return UnitHealthMax(f.unit) end
+function Live:Health(f) return UnitHealth(unitOf(f)) end
+function Live:HealthMax(f) return UnitHealthMax(unitOf(f)) end
 function Live:HealthText(f, kind)
-    local u = f.unit
+    local u = unitOf(f)
     if kind == "max" then return M:Number(UnitHealthMax(u)) end
     if kind == "deficit" then return M:Number(UnitHealthMissing(u, true)) end
     return M:Number(UnitHealth(u))
 end
-function Live:HealthPercent(f) return ScaleTo100 and UnitHealthPercent(f.unit, true, ScaleTo100) or 0 end
-function Live:AbsorbText(f) return M:Number(UnitGetTotalAbsorbs(f.unit)) end
-function Live:Absorbs(f) return UnitGetTotalAbsorbs(f.unit) end
-function Live:HealAbsorbs(f) return UnitGetTotalHealAbsorbs(f.unit) end
+function Live:HealthPercent(f) return ScaleTo100 and UnitHealthPercent(unitOf(f), true, ScaleTo100) or 0 end
+function Live:AbsorbText(f) return M:Number(UnitGetTotalAbsorbs(unitOf(f))) end
+function Live:Absorbs(f) return UnitGetTotalAbsorbs(unitOf(f)) end
+function Live:HealAbsorbs(f) return UnitGetTotalHealAbsorbs(unitOf(f)) end
 function Live:IncomingHeals(f, mine)
-    local v = UnitGetIncomingHeals(f.unit, mine and "player" or nil)
+    local v = UnitGetIncomingHeals(unitOf(f), mine and "player" or nil)
     if plain(v) and v == nil then return 0 end
     return v
 end
 -- The cost, in the unit's current power, of the spell the player is casting now; nil when there is none or a value
 -- is secret. Channels are left out: their cost is already paid when the channel starts.
 function Live:SpellCost(f, kind)
-    if f.unit ~= "player" or not (C_Spell and C_Spell.GetSpellPowerCost) then return nil end
+    if unitOf(f) ~= "player" or not (C_Spell and C_Spell.GetSpellPowerCost) then return nil end
     local spellID = select(9, UnitCastingInfo("player"))
     if not plain(spellID) or type(spellID) ~= "number" then return nil end
     local ok, costs = pcall(C_Spell.GetSpellPowerCost, spellID)
@@ -180,71 +181,71 @@ function Live:SpellCost(f, kind)
     return nil
 end
 function Live:PowerType(f)
-    local kind, token = UnitPowerType(f.unit)
+    local kind, token = UnitPowerType(unitOf(f))
     return plain(kind) and kind or 0, plain(token) and token or nil
 end
-function Live:Power(f, kind) return UnitPower(f.unit, kind) end
-function Live:PowerMax(f, kind) return UnitPowerMax(f.unit, kind) end
+function Live:Power(f, kind) return UnitPower(unitOf(f), kind) end
+function Live:PowerMax(f, kind) return UnitPowerMax(unitOf(f), kind) end
 function Live:PowerText(f, kind)
-    if kind == "max" then return M:Number(UnitPowerMax(f.unit)) end
-    return M:Number(UnitPower(f.unit))
+    if kind == "max" then return M:Number(UnitPowerMax(unitOf(f))) end
+    return M:Number(UnitPower(unitOf(f)))
 end
-function Live:PowerPercent(f) return ScaleTo100 and UnitPowerPercent(f.unit, nil, false, ScaleTo100) or 0 end
+function Live:PowerPercent(f) return ScaleTo100 and UnitPowerPercent(unitOf(f), nil, false, ScaleTo100) or 0 end
 function Live:AltPowerID(f)
-    local id = UnitPowerBarID(f.unit)
+    local id = UnitPowerBarID(unitOf(f))
     return plain(id) and id or 0
 end
 function Live:AltPowerText(f)
     if self:AltPowerID(f) == 0 then return "" end
-    return M:Number(UnitPower(f.unit, PT.Alternate or 10))
+    return M:Number(UnitPower(unitOf(f), PT.Alternate or 10))
 end
 function Live:HealthColorFromCurve(f)
     local curve = M:HealthCurve()
     if not curve then return nil end
-    local ok, color = pcall(UnitHealthPercent, f.unit, true, curve)
+    local ok, color = pcall(UnitHealthPercent, unitOf(f), true, curve)
     if ok and type(color) == "table" and color.GetRGB then return color end
     return nil
 end
 function Live:HealthFraction() return nil end
-function Live:Leader(f) return yes(UnitIsGroupLeader(f.unit)) end
-function Live:RaidMarker(f) return GetRaidTargetIndex(f.unit) end
+function Live:Leader(f) return yes(UnitIsGroupLeader(unitOf(f))) end
+function Live:RaidMarker(f) return GetRaidTargetIndex(unitOf(f)) end
 function Live:Role(f)
     -- arena enemies have no group role: their spec's role
-    local specID = M.ArenaSpecID(f.unit)
+    local specID = M.ArenaSpecID(unitOf(f))
     if specID and GetSpecializationRoleByID then
         local role = GetSpecializationRoleByID(specID)
         return plain(role) and role ~= "NONE" and role or nil
     end
-    local r = UnitGroupRolesAssigned(f.unit)
+    local r = UnitGroupRolesAssigned(unitOf(f))
     return plain(r) and r ~= "NONE" and r or nil
 end
-function Live:InCombat(f) return yes(UnitAffectingCombat(f.unit)) end
-function Live:Resting(f) return f.unit == "player" and yes(IsResting()) end
+function Live:InCombat(f) return yes(UnitAffectingCombat(unitOf(f))) end
+function Live:Resting(f) return unitOf(f) == "player" and yes(IsResting()) end
 function Live:PvP(f)
-    local u = f.unit
+    local u = unitOf(f)
     if yes(UnitIsPVPFreeForAll(u)) then return "ffa" end
     if yes(UnitIsPVP(u)) then return "pvp" end
     return nil
 end
 function Live:RawClassification(f)
-    local c = UnitClassification(f.unit)
+    local c = UnitClassification(unitOf(f))
     return plain(c) and c or "normal"
 end
 function Live:Threat(f)
-    local s = UnitThreatSituation(f.unit)
+    local s = UnitThreatSituation(unitOf(f))
     return plain(s) and s or nil
 end
 function Live:ReadyCheck(f)
-    local status = GetReadyCheckStatus(f.unit)
+    local status = GetReadyCheckStatus(unitOf(f))
     if plain(status) and status then return status end
-    if C_IncomingSummon and C_IncomingSummon.HasIncomingSummon and yes(C_IncomingSummon.HasIncomingSummon(f.unit)) then
+    if C_IncomingSummon and C_IncomingSummon.HasIncomingSummon and yes(C_IncomingSummon.HasIncomingSummon(unitOf(f))) then
         return "summon"
     end
-    if yes(UnitHasIncomingResurrection(f.unit)) then return "res" end
+    if yes(UnitHasIncomingResurrection(unitOf(f))) then return "res" end
     return nil
 end
 function Live:InRange(f)
-    local u = f.unit
+    local u = unitOf(f)
     if u == "player" then return true end
     local grouped = yes(UnitInParty(u)) or (plain(UnitInRaid(u)) and UnitInRaid(u) ~= nil)
     if grouped then return UnitInRange(u) end -- may be secret: only ever passed to SetAlphaFromBoolean
@@ -259,13 +260,13 @@ function Live:InRange(f)
     if ok and plain(near) then return near and true or false end
     return true
 end
-function Live:IsTarget(f) return f.unit ~= "target" and yes(UnitIsUnit(f.unit, "target")) end
-function Live:IsFocus(f) return f.unit ~= "focus" and yes(UnitIsUnit(f.unit, "focus")) end
+function Live:IsTarget(f) return unitOf(f) ~= "target" and yes(UnitIsUnit(unitOf(f), "target")) end
+function Live:IsFocus(f) return unitOf(f) ~= "focus" and yes(UnitIsUnit(unitOf(f), "focus")) end
 -- Who of my group targets this unit: class files of the player and party members (max 5).
 function Live:TargetedBy(f)
     local out = {}
     for _, who in ipairs({ "player", "party1", "party2", "party3", "party4" }) do
-        if yes(UnitExists(who)) and yes(UnitIsUnit(who .. "target", f.unit)) then
+        if yes(UnitExists(who)) and yes(UnitIsUnit(who .. "target", unitOf(f))) then
             local _, file = UnitClass(who)
             out[#out + 1] = plain(file) and file or "PRIEST"
         end
@@ -273,7 +274,7 @@ function Live:TargetedBy(f)
     return out
 end
 -- Out of sight (stealth, arena pillars): the unit exists but cannot be seen.
-function Live:Hidden(f) return not yes(UnitIsVisible(f.unit)) end
+function Live:Hidden(f) return not yes(UnitIsVisible(unitOf(f))) end
 
 ---------------------------------------------------------------- sample source
 -- f.sample = { name, level, class, classification, hp, hpMax, absorb, healAbsorb, heal, power, powerMax, powerToken,
@@ -516,8 +517,8 @@ function M:UpdateAltPower(f, src)
         f.AltPower:SetMinMaxValues(0, 100)
         f.AltPower:SetValue(f.sample.alt or 0)
     else
-        f.AltPower:SetMinMaxValues(0, UnitPowerMax(f.unit, kind))
-        f.AltPower:SetValue(UnitPower(f.unit, kind))
+        f.AltPower:SetMinMaxValues(0, UnitPowerMax(unitOf(f), kind))
+        f.AltPower:SetValue(UnitPower(unitOf(f), kind))
     end
     local r, g, b = Theme:Color("state.info")
     f.AltPower:SetStatusBarColor(r, g, b)
@@ -555,7 +556,7 @@ function M:UpdateTexts(f, src)
         if u.hideFull and f.sample then
             f.HealthText:SetAlpha(src:HealthFraction(f) >= 1 and 0 or 1)
         elseif curve and not f.sample then
-            local ok, a = pcall(UnitHealthPercent, f.unit, true, curve)
+            local ok, a = pcall(UnitHealthPercent, unitOf(f), true, curve)
             if ok then f.HealthText:SetAlpha(a) end
         else
             f.HealthText:SetAlpha(1)
@@ -585,7 +586,7 @@ function M:UpdatePortrait(f, src)
             f.Model:ClearModel()
             f.Model:SetUnit("player")
         else
-            f.Model:SetUnit(f.unit)
+            f.Model:SetUnit(unitOf(f))
         end
         f.Model:SetPortraitZoom(1)
         f.Model:SetCamDistanceScale(1)
@@ -608,7 +609,7 @@ function M:UpdatePortrait(f, src)
             SetPortraitTexture(tex, "player")
         end
     else
-        SetPortraitTexture(tex, f.unit)
+        SetPortraitTexture(tex, unitOf(f))
     end
 end
 
@@ -711,7 +712,7 @@ function M.UpdateHappiness(f, ic)
     local h
     if f.unitKey == "pet" and ic.happiness then
         if f.sample then h = M.HasHappiness and 3 or nil
-        elseif getHappiness and f.unit and UnitExists(f.unit) then h = getHappiness() end
+        elseif getHappiness and unitOf(f) and UnitExists(unitOf(f)) then h = getHappiness() end
     end
     local x = HAPPY_X[h]
     f.Happiness:SetShown(x ~= nil)
@@ -850,12 +851,12 @@ function M:UpdateAuras(f)
                 end
             elseif C_UnitAuras and C_UnitAuras.GetUnitAuras then
                 local filter = FILTERS[kind][a[kind == "buffs" and "buffFilter" or "debuffFilter"]] or FILTERS[kind].all
-                local ok, list = pcall(C_UnitAuras.GetUnitAuras, f.unit, filter, a.max)
+                local ok, list = pcall(C_UnitAuras.GetUnitAuras, unitOf(f), filter, a.max)
                 if ok and type(list) == "table" then
                     for i = 1, math.min(#list, a.max) do
                         local aura = list[i]
                         if aura then
-                            ns.SafeCall(showAura, M.AuraButton(container, i), f.unit, aura, kind, a)
+                            ns.SafeCall(showAura, M.AuraButton(container, i), unitOf(f), aura, kind, a)
                             shown = i
                         end
                     end
@@ -1181,7 +1182,7 @@ local function classIcon(f, u, src)
     local ci = f.ClassIcon
     if not (ci and u.classIcon) then return end
     local file = src:ClassFile(f)
-    local specID = f.sample and f.sample.specID or M.ArenaSpecID(f.unit)
+    local specID = f.sample and f.sample.specID or M.ArenaSpecID(unitOf(f))
     local atlas = file and GetClassAtlas and GetClassAtlas(file)
     if atlas then
         ci.Icon:SetAtlas(atlas)
@@ -1197,7 +1198,7 @@ local function classIcon(f, u, src)
         local sa = f.sample.iconAura
         if sa then aura, kind = sa, sa.kind end
     else
-        aura, kind = M.FindIconAura(f.unit)
+        aura, kind = M.FindIconAura(unitOf(f))
     end
     ci.Aura:SetShown(aura ~= nil)
     ci.Glow:SetShown(aura ~= nil and u.auraGlow)
@@ -1206,7 +1207,7 @@ local function classIcon(f, u, src)
     if f.sample then
         ci.Cooldown:SetCooldown(GetTime() - (aura.elapsed or 0), aura.duration or 6)
     else
-        local ok, d = pcall(C_UnitAuras.GetAuraDuration, f.unit, aura.auraInstanceID)
+        local ok, d = pcall(C_UnitAuras.GetAuraDuration, unitOf(f), aura.auraInstanceID)
         if ok and d then ci.Cooldown:SetCooldownFromDurationObject(d) else ci.Cooldown:Clear() end
     end
     if u.auraGlow then
@@ -1220,7 +1221,7 @@ local function racial(f, u)
     if not (f.Racial and u.racial) then return end
     local race
     if f.sample then race = f.sample.race else
-        local _, file = UnitRace(f.unit)
+        local _, file = UnitRace(unitOf(f))
         race = plain(file) and file or nil
     end
     local entry = race and RACIALS[race]
@@ -1353,7 +1354,7 @@ function M:UpdateArena(f)
     end
     M.DrawSampleDR(f, u) -- (no sample: hides the sample icons)
     if u.trinket and not f.trinketAdopted and C_PvP and C_PvP.GetArenaCrowdControlInfo then
-        local ok, spellID, start, duration = pcall(C_PvP.GetArenaCrowdControlInfo, f.unit)
+        local ok, spellID, start, duration = pcall(C_PvP.GetArenaCrowdControlInfo, unitOf(f))
         -- restricted (secret) in rated play: then the game's own trinket (adopted, Arena.lua) draws it
         if ok and plain(spellID) and spellID then
             local icon = C_Spell and C_Spell.GetSpellTexture and C_Spell.GetSpellTexture(spellID)
@@ -1364,12 +1365,12 @@ function M:UpdateArena(f)
         end
     end
     if u.spec then
-        local specID = M.ArenaSpecID(f.unit)
+        local specID = M.ArenaSpecID(unitOf(f))
         if specID then
             local _, _, _, icon = GetSpecializationInfoByID(specID)
             if icon then
                 f.Spec.Icon:SetTexture(icon)
-                ns.SpecIcon:Apply(f.Spec.Icon, "global", select(2, UnitClass(f.unit)))
+                ns.SpecIcon:Apply(f.Spec.Icon, "global", select(2, UnitClass(unitOf(f))))
             end
         end
     end
@@ -1403,20 +1404,28 @@ function M:UpdateAll(f)
 end
 
 ---------------------------------------------------------------- mouse
+-- GameTooltip calls owner.UpdateTooltip while the pointer rests on the frame, so the tooltip follows the unit.
+function M.RefreshFrameTooltip(f)
+    local unit = unitOf(f)
+    if unit and GameTooltip:GetOwner() == f then GameTooltip:SetUnit(unit) end
+end
+
 function M:OnEnterFrame(f)
     local u = self:Unit(f.unitKey)
     if u.highlight then f.Highlight:Show() end
-    if f.sample or not f.unit then return end
+    if f.sample or not unitOf(f) then return end
     local mode = u.tooltip
     if mode == "never" or (mode == "ooc" and InCombatLockdown()) then return end
-    if UnitFrame_OnEnter then
-        f.unit = f.unit -- (Blizzard's handler reads self.unit)
-        UnitFrame_OnEnter(f)
-    end
+    -- the game's UnitFrame_OnEnter reads self.unit, which these frames no longer carry: the tooltip is set here
+    local unit = unitOf(f)
+    GameTooltip_SetDefaultAnchor(GameTooltip, f)
+    GameTooltip:SetUnit(unit)
+    f.UpdateTooltip = M.RefreshFrameTooltip
 end
 
 function M:OnLeaveFrame(f)
     f.Highlight:Hide()
     if f.sample then return end
-    if UnitFrame_OnLeave then UnitFrame_OnLeave(f) else GameTooltip:Hide() end
+    f.UpdateTooltip = nil
+    GameTooltip:Hide()
 end

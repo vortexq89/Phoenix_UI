@@ -2,6 +2,7 @@ local _, ns = ...
 local L, Media = ns.L, ns.Media
 local M = ns.modules.GroupFrames
 local UF = ns.modules.UnitFrames
+local unitOf = UF.UnitOf
 
 --[[ The group parts of a button (on top of Unit Frames' own): dispel highlight, phase icon, HoT corners / buff row,
     debuff row or centre, big defensive, private aura anchors, power bar by role and the role icon hidden in combat.
@@ -151,7 +152,7 @@ function M:AnchorPrivate(b)
         if slot.anchorID and api and api.RemovePrivateAuraAnchor then pcall(api.RemovePrivateAuraAnchor, slot.anchorID) end
         slot.anchorID = nil
     end
-    if b.sample or not b.unit or not (api and api.AddPrivateAuraAnchor) then return end
+    if b.sample or not unitOf(b) or not (api and api.AddPrivateAuraAnchor) then return end
     local pa = UF:Unit(b.unitKey).groupAuras.private
     if not pa.enabled then return end
     if not b.partsDone then self:LayoutParts(b) end
@@ -159,7 +160,7 @@ function M:AnchorPrivate(b)
         local slot = b.Private.slots[i]
         if slot then
             local ok, id = pcall(api.AddPrivateAuraAnchor, {
-                unitToken = b.unit, auraIndex = i, parent = slot,
+                unitToken = unitOf(b), auraIndex = i, parent = slot,
                 showCountdownFrame = pa.countdown, showCountdownNumbers = pa.numbers,
                 iconInfo = { iconWidth = pa.size, iconHeight = pa.size,
                     iconAnchor = { point = "CENTER", relativeTo = slot, relativePoint = "CENTER", offsetX = 0, offsetY = 0 } },
@@ -190,11 +191,11 @@ local function dispel(b, p)
     end
     local api = C_UnitAuras
     if not (api and api.GetUnitAuras and api.GetAuraDispelTypeColor) then hl:Hide(); return end
-    local ok, list = pcall(api.GetUnitAuras, b.unit, M.DispelFilter(p.dispel.mine), 1)
+    local ok, list = pcall(api.GetUnitAuras, unitOf(b), M.DispelFilter(p.dispel.mine), 1)
     local aura = ok and type(list) == "table" and list[1] or nil
     local curve = aura and UF.DispelCurve()
     if not curve then hl:Hide(); return end
-    local okc, color = pcall(api.GetAuraDispelTypeColor, b.unit, aura.auraInstanceID, curve)
+    local okc, color = pcall(api.GetAuraDispelTypeColor, unitOf(b), aura.auraInstanceID, curve)
     if okc and color and color.GetRGBA then paint(b, color:GetRGBA()) else hl:Hide() end
 end
 
@@ -209,11 +210,11 @@ local function fill(c, b, filter, kind, a, samples)
                 shown = i
             end
         elseif C_UnitAuras and C_UnitAuras.GetUnitAuras then
-            local ok, list = pcall(C_UnitAuras.GetUnitAuras, b.unit, filter, n)
+            local ok, list = pcall(C_UnitAuras.GetUnitAuras, unitOf(b), filter, n)
             if ok and type(list) == "table" then
                 for i = 1, math.min(#list, n) do
                     if list[i] then
-                        ns.SafeCall(UF.ShowAura, UF.AuraButton(c, i), b.unit, list[i], kind, a)
+                        ns.SafeCall(UF.ShowAura, UF.AuraButton(c, i), unitOf(b), list[i], kind, a)
                         shown = i
                     end
                 end
@@ -243,8 +244,8 @@ local function phase(b, p)
         if b.sample then
             show = b.sample.phase and true or false
         else
-            local reason = UnitPhaseReason(b.unit)
-            show = (plain(reason) and reason ~= nil) or yes(UnitInOtherParty(b.unit))
+            local reason = UnitPhaseReason(unitOf(b))
+            show = (plain(reason) and reason ~= nil) or yes(UnitInOtherParty(unitOf(b)))
         end
     end
     b.Phase:SetShown(show)
@@ -256,10 +257,10 @@ end
 
 -- Everything on one button (live or sample).
 function M:UpdateButton(b)
-    if not (b.unit or b.sample) or not b.unitKey then return end
+    if not (unitOf(b) or b.sample) or not b.unitKey then return end
     local p = UF:Unit(b.unitKey)
     local src = UF:SourceOf(b)
-    if b.unit and not b.sample and not yes(UnitExists(b.unit)) then return end
+    if unitOf(b) and not b.sample and not yes(UnitExists(unitOf(b))) then return end
     -- power bar by role: a change re-lays the button out (its power bar is not protected)
     local noPower = not M.PowerFor(p, src:Role(b))
     if noPower ~= (b.noPower or false) then b.noPower = noPower; b.layoutDone = nil end

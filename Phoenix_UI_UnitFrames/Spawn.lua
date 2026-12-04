@@ -1,6 +1,7 @@
 local _, ns = ...
 local L = ns.L
 local M = ns.modules.UnitFrames
+local unitOf = M.UnitOf
 
 --[[ Phoenix mode: the secure unit buttons, Blizzard's frames parked, events, Test frames and Layout mode.
 
@@ -258,7 +259,7 @@ local HANDLER = {
     -- spell cost prediction: only the player frame with the option on listens further
     cast = function(f, unit, _, spellID)
         if f.Racial and unit ~= "player" then M:OnArenaCast(f, spellID); return end
-        if f.unit ~= "player" or not M:Unit(f.unitKey).powerBar.cost then return end
+        if unitOf(f) ~= "player" or not M:Unit(f.unitKey).powerBar.cost then return end
         local s = M:SourceOf(f)
         M:UpdateCost(f, s, (s:PowerType(f)))
     end,
@@ -271,7 +272,7 @@ local HANDLER = {
 local function watchUnit(f, unit, extra)
     f.ev = f.ev or {}
     ns.Events:OffAll(f.ev)
-    f.unit = unit
+    f.puiUnit = unit
     if not unit then return end
     local function add(group, ev, fn)
         ns.Events:OnUnit(ev, f.ev, function(_, _, ...)

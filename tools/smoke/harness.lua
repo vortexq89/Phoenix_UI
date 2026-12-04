@@ -2040,6 +2040,33 @@ end)
 try("schema and import", function()
     local steps = ns.Migrations.steps
     assert(steps[#steps].version == ns.C.SCHEMA, "ns.C.SCHEMA is not the last migration step")
+    -- C12: a failing step is not stamped, later steps wait, and the next run finishes the job
+    do
+        local M2, n, boom = ns.Migrations, #steps, true
+        local quiet = ns.ErrorHandler
+        ns.ErrorHandler = function() end
+        steps[n + 1] = { version = n + 1, run = function() if boom then error("x") end end }
+        steps[n + 2] = { version = n + 2, run = function() end }
+        local sv2 = { schema = n, profiles = {} }
+        M2:Run(sv2)
+        assert(sv2.schema == n and M2.failed == n + 1, "a failed migration step was stamped: " .. tostring(sv2.schema))
+        boom = false
+        M2:Run(sv2)
+        assert(sv2.schema == n + 2, "the retry did not finish the steps")
+        steps[n + 1], steps[n + 2], M2.failed = nil, nil, nil
+        ns.ErrorHandler = quiet
+    end
+    -- C14: repair and sell junk start off; a profile from before keeps doing what it did
+    do
+        local A = ns.modules.Automation
+        assert(A.defaults.repair == "off" and A.defaults.sellJunk == false, "automation that acts for the player must start off")
+        local sv3 = { profiles = { Old = { modules = { Automation = { sellJunk = false } } }, Bare = {} } }
+        ns.Migrations.KeepAutomation(sv3)
+        assert(sv3.profiles.Old.modules.Automation.repair == "player" and sv3.profiles.Old.modules.Automation.sellJunk == false
+            and sv3.profiles.Bare.modules.Automation.sellJunk == true, "existing profiles lost their automation choices")
+    end
+    -- C10: the Phoenix bank window is retail's tabbed bank only
+    assert(ns:Supports("bankWindow") == (ns.flavor == "retail"), "bank window gating")
     assert(ns.DB.sv.schema == ns.C.SCHEMA, "saved schema " .. tostring(ns.DB.sv.schema) .. " after migrations")
     local payload, err = ns.Profiles:Decode(ns.Profiles:Export())
     assert(payload, "a fresh export does not decode: " .. tostring(err))
@@ -3235,6 +3262,12 @@ try("phoenix bank window", function()
     assert(#B.BankTabs(0) == 1 and B.BankTabs(0)[1].ID == 6, "bank tabs read")
     B.db.bankWindow = true; B:SyncBank()
     local win = B:GetBankWindow()
+    if not ns:Supports("bankWindow") then -- Forever keeps Blizzard's classic bank (audit C10)
+        assert(not (win and win:IsShown()) and not ns.Skin:IsTucked(bf), "the Phoenix bank window opened on Forever")
+        env.C_Container, env.C_Bank, env.BankFrame, env.C_CurrencyInfo = saved[1], saved[2], saved[3], saved[4]
+        rawset(env.Enum, "BankType", saved[5])
+        return
+    end
     assert(win and win:IsShown(), "bank window not shown while the bank is open")
     assert(ns.Skin:IsTucked(bf), "Blizzard's bank not tucked")
     B:LayoutBank()
@@ -6132,7 +6165,9 @@ try("group frames phoenix", function()
     assert(b.dressed and b.Health and b.DispelHL and b.HoTs and b.Private and h.buttons[1] == b, "the button was not dressed")
     assert(rawget(env, "ClickCastFrames") and env.ClickCastFrames[b], "the button is not offered to click-cast addons")
     M:SetButtonUnit(b, "party1")
-    assert(b.unit == "party1" and b.layoutDone and b.partsDone, "the button did not lay out for its unit")
+    assert(b.puiUnit == "party1" and b.layoutDone and b.partsDone, "the button did not lay out for its unit")
+    -- C2: the game's ping code reads frame.unit; Phoenix must leave that field alone on its pingable frames
+    assert(rawget(b, "unit") == nil, "frame.unit was written on a pingable button")
     for _, ev in ipairs({ "UNIT_AURA", "UNIT_PHASE", "UNIT_HEALTH", "UNIT_NAME_UPDATE", "UNIT_IN_RANGE_UPDATE",
         "UNIT_THREAT_SITUATION_UPDATE" }) do fire(ev, "party1") end
     for _, ev in ipairs({ "GROUP_ROSTER_UPDATE", "READY_CHECK", "PLAYER_ROLES_ASSIGNED", "PLAYER_REGEN_DISABLED",
@@ -6146,7 +6181,7 @@ try("group frames phoenix", function()
     p.roleCombat = true; M:UpdateButton(b); p.roleCombat = false
     M.db.tanks.enabled, M.db.pets.enabled = true, true; M:Refresh(); M.db.pets.enabled = false
     M:SetButtonUnit(b, nil)
-    assert(not b.unit, "the button kept its unit")
+    assert(not b.puiUnit and rawget(b, "unit") == nil, "the button kept its unit")
     -- movers
     local movers = ns:GetModule("Movers")
     local e = movers and movers:GetEntry("gf.party")
@@ -7793,6 +7828,33 @@ try("bags window (S13b)", function()
         B:Layout()
         B:RefreshWindow()
         assert(win.free:GetText() ~= nil, "footer free count")
+    end
+    -- C1: item buttons are protected. In combat no button is created or laid out (a bigger bag looted mid-pull);
+    -- the layout runs when combat ends, and a closed window is warmed out of combat.
+    do
+        local made, realCreate, realCombat = 0, env.CreateFrame, env.InCombatLockdown
+        env.CreateFrame = function(kind, ...) if kind == "ItemButton" then made = made + 1 end return realCreate(kind, ...) end
+        local slots = 4
+        env.C_Container.GetContainerNumSlots = function(bag) return bag == 0 and slots or (bag == 5 and 2 or 0) end
+        env.C_Container.GetContainerItemInfo = function(_, slot) -- every slot holds an item (free slots collapse to one)
+            return { itemID = slot, quality = 1, stackCount = 1, iconFileID = 1, itemName = "I" .. slot, hyperlink = "x" }
+        end
+        local win = B:GetWindow()
+        win:Show(); B:Layout()
+        made, slots = 0, 6
+        env.InCombatLockdown = function() return true end
+        B:Layout()
+        assert(made == 0, "item buttons were created in combat: " .. made)
+        env.InCombatLockdown = realCombat
+        fire("PLAYER_REGEN_ENABLED")
+        assert(made == 2, "the layout did not run after combat: " .. made)
+        win:Hide()
+        made, slots = 0, 8
+        B:Layout()
+        assert(made == 0, "a closed window lays out only when asked")
+        B:Layout(true)
+        assert(made == 2, "the closed window was not warmed: " .. made)
+        env.CreateFrame = realCreate
     end
     B.SyncWindow()
     assert(B.BlizzardBagsOpen() == false, "no Blizzard bag frame is open in the harness")

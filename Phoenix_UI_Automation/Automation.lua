@@ -11,7 +11,7 @@ local Secret = ns.Secret
 local M = ns:NewModule("Automation", {
     label = "AUTOMATION", desc = "AUTOMATION_DESC", category = "utility", order = 20,
     defaults = {
-        repair = "player", sellJunk = true, fillDelete = true,
+        repair = "off", sellJunk = false, fillDelete = true, -- acting for the player starts off (audit C14)
         bulkBuy = true, rareAlert = true, alreadyKnown = true, undercut = false, declineDuels = false, acceptInvites = false,
         acceptResurrect = false, autoRelease = false, skipCinematics = false,
         fastLoot = false, confirmBoP = false, gossip = false, declinePetDuels = false, declineGuild = false,

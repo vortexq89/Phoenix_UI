@@ -2,6 +2,7 @@ local _, ns = ...
 local L = ns.L
 local M = ns.modules.GroupFrames
 local UF = ns.modules.UnitFrames
+local unitOf = UF.UnitOf
 
 --[[ Phoenix mode: secure group headers, their buttons, Blizzard's group frames parked, movers and events.
 
@@ -99,7 +100,7 @@ end
 
 function M:SetButtonUnit(b, unit)
     if type(unit) ~= "string" or unit == "" then unit = nil end
-    if unit == b.unit and b.watching then return end
+    if unit == unitOf(b) and b.watching then return end
     b.watching = unit ~= nil
     UF.WatchUnit(b, unit, EXTRA_EVENTS)
     self:AnchorPrivate(b) -- Update.lua
@@ -327,7 +328,7 @@ M.MoverStore = store
 
 ---------------------------------------------------------------- events
 local function eachShown(fn)
-    for _, b in ipairs(buttons) do if b:IsVisible() and b.unit then fn(b) end end
+    for _, b in ipairs(buttons) do if b:IsVisible() and unitOf(b) then fn(b) end end
 end
 function M:UpdateAllButtons() eachShown(function(b) M:UpdateButton(b) end) end
 

@@ -1,6 +1,7 @@
 local _, ns = ...
 local Theme, Skin, Media = ns.Theme, ns.Skin, ns.Media
 local M = ns.modules.UnitFrames
+local unitOf = M.UnitOf
 
 --[[ One unit frame's widgets (M:Build) and their layout from the saved settings (M:Layout). The real frames, the
     Test frames and the options preview are all built here, so what the preview shows is the frame itself:
@@ -85,7 +86,7 @@ function M:Build(parent, key, opts)
     else
         f = CreateFrame("Button", opts.name, parent)
     end
-    f.unitKey, f.token, f.unit, f.sample = key, opts.token, opts.token, opts.sample
+    f.unitKey, f.token, f.puiUnit, f.sample = key, opts.token, opts.token, opts.sample
     f.secure = (opts.secure or opts.frame) and true or nil
     -- header children: the header owns their size and place (protected), so Layout leaves both alone and may run in combat
     f.headerChild = opts.frame and true or nil
@@ -704,7 +705,7 @@ function M.DressArt(f)
     if f.headerChild then
         A:DressGroup(f, tostring(f.unitKey or ""):find("raid") ~= nil)
     else
-        A:DressUnit(f, f.unit)
+        A:DressUnit(f, unitOf(f))
     end
 end
 

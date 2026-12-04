@@ -222,10 +222,39 @@ function M:UpdateFooter()
     win.free:SetText(db.freeCount and L.BAGS_FREE:format(freeCount()) or "")
 end
 
+-- Slots the pool was last laid out for, so a closed window is warmed again only when the bags changed size.
+local warmed
+local function slotTotal()
+    local n = 0
+    for _, bag in ipairs(bagList()) do n = n + (C_Container.GetContainerNumSlots(bag) or 0) end
+    return n
+end
+
+-- In combat (looting in a dungeon, a bag opened mid-pull) the item buttons cannot be created, sized, moved, shown
+-- or hidden: they are protected. Each existing button only repaints what its own slot holds; the real layout
+-- runs when combat ends.
+local function repaintInCombat(self)
+    for _, sec in ipairs(self:Sections(self:ReadSlots())) do
+        for _, rec in ipairs(sec.slots) do
+            local b = buttons[rec.bag] and buttons[rec.bag][rec.slot]
+            if b then updateButton(b, rec) end
+        end
+    end
+    self:UpdateFooter()
+end
+
 -- Lays every button out for the current view; cheap enough for BAG_UPDATE_DELAYED (one pass, no new frames
--- once every slot has been seen).
-function M:Layout()
-    if not (win and win:IsShown()) then return end
+-- once every slot has been seen). force = lay out while the window is closed (the pool is built out of combat:
+-- at login and when the bags change size, so a bag opened in combat already has its buttons).
+function M:Layout(force)
+    if not win then return end
+    if InCombatLockdown() then
+        if win:IsShown() then repaintInCombat(self) end
+        ns.Combat:Run("Bags.Layout", function() M:Layout(true) end)
+        return
+    end
+    if not (force or win:IsShown()) then return end
+    warmed = slotTotal()
     local db = self.db
     local size, gap, cols = db.slotSize, db.spacing, db.columns
     local used = {}
@@ -436,7 +465,10 @@ local pending
 local function soonLayout()
     if pending then return end
     pending = true
-    C_Timer.After(0.05, function() pending = nil; M:Layout() end)
+    C_Timer.After(0.05, function()
+        pending = nil
+        M:Layout(win and not win:IsShown() and warmed ~= slotTotal())
+    end)
 end
 
 local tuckParent
