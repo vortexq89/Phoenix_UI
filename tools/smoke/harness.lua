@@ -5446,7 +5446,8 @@ try("entry points", function()
     Lc:SetShown(true); assert(Lc:IsShown(), "minimap button did not come back")
     assert(ns.DB.sv.launcher and ns.DB.sv.launcher.angle, "button angle not saved")
 end)
--- paired cells: compact rows sit two per line on a wide card, one per line on a narrow one
+-- paired cells: compact rows sit two per line on a wide card (design v4: every plain control row, its description in
+-- the tooltip), one per line on a narrow one
 try("paired cells", function()
     local C = ns.Config
     local page = C:Show("UnitFrames")
@@ -5454,11 +5455,11 @@ try("paired cells", function()
     rawset(page.scroll.child, "GetWidth", function() return 1100 end)
     page:Layout()
     local cells = 0
-    for _, r in ipairs(page.rows) do if r:IsShown() and r.mode == "cell" then cells = cells + 1 end end
+    for _, r in ipairs(page.rows) do if r:IsShown() and r.paired then cells = cells + 1 end end
     assert(cells >= 2, "no paired cells on a wide page")
     rawset(page.scroll.child, "GetWidth", function() return 400 end)
     page:Layout()
-    for _, r in ipairs(page.rows) do assert(not (r:IsShown() and r.card and r.card:IsShown()) or r.mode ~= "cell", "a narrow page still pairs rows") end
+    for _, r in ipairs(page.rows) do assert(not (r:IsShown() and r.card and r.card:IsShown()) or not r.paired, "a narrow page still pairs rows") end
     rawset(page.scroll.child, "GetWidth", nil)
 end)
 -- ⇄ apply to all copies a scoped row to every element

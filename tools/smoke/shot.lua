@@ -420,7 +420,18 @@ function S.Run(ctx)
     shoot("UnitFrames", "unitframes")
     shoot("home", "home")
     -- PUI_SHOT_PAGES="DamageMeter,Chat": extra pages, one scene each (named after the page key, lower case)
-    for key in want:gmatch("[^,%s]+") do shoot(key, key:lower()) end
+    -- "UnitFrames__tab2": that page on its second tab
+    for key in want:gmatch("[^,%s]+") do
+        local base, tab = key:match("^(.-)__tab(%d+)$")
+        if base then
+            local page = C:Show(base)
+            if page and page.tabs then page.tabs.onChange(page.tabs, tonumber(tab)) end
+            shoot(base, key:lower())
+            if page and page.tabs then page.tabs.onChange(page.tabs, 1) end
+        else
+            shoot(key, key:lower())
+        end
+    end
 end
 
 return S

@@ -525,11 +525,17 @@ local function sideIcons(row)
     return out
 end
 
+-- design v4 (5 Dec, owner): dense rows as in EllesmereUI. A plain control row shows its label and control only and
+-- keeps its description for the tooltip, so two rows share a line and a screen holds three times the settings.
+-- Full-width rows (lists, text, previews) keep their description under the label.
+function Config.Dense() return true end
+
 function buildRow(card, page, m, item)
     m = ownerOf(m, item)
     local row = CreateFrame("Frame", nil, card)
     row.item = item
-    local hasDesc = item.desc ~= nil
+    local denseRow = Config.Dense() and COMPACT[item.type] and not item.fullWidth and not item.gate
+    local hasDesc = item.desc ~= nil and not denseRow
     row.compact = COMPACT[item.type] and not hasDesc and not item.fullWidth and not item.gate and true or false
     row:SetHeight(item.height or (hasDesc and ROW_H_DESC or ROW_H))
     row.hl = W.Texture(row, "BACKGROUND", 2)
@@ -1499,6 +1505,16 @@ end
 local function hiddenIn(c, row) return row.hiddenState or c.collapsed end
 
 -- Rows of one card, laid out: paired rows two per line when the card is wide enough. Returns the height.
+-- Whether `row` shares its line with `nextRow`, and whether it takes a half line (paired, or a plain row left over
+-- in a dense section).
+local function pairWith(row, nextRow, pair, dense)
+    local kind = row.compact and (row.item.type == "toggle" and "toggle" or "control")
+    if not (pair and kind) then return false, false end
+    local nextKind = nextRow and nextRow.compact and (nextRow.item.type == "toggle" and "toggle" or "control")
+    local together = (dense and nextKind ~= nil) or kind == nextKind
+    return together, together or dense
+end
+
 local function layoutRows(c, width)
     local cy = c.hasHeader and (CARD_HEAD + 1) or 0
     -- EllesmereUI two-up lines (specs/001 T012): two 350 wide halves 42 apart, every line at least 50 high
@@ -1518,17 +1534,18 @@ local function layoutRows(c, width)
     local i, first, n = 1, true, 0
     while i <= #visible do
         local row, nextRow = visible[i], visible[i + 1]
-        local kind = row.compact and (row.item.type == "toggle" and "toggle" or "control")
-        local nextKind = nextRow and nextRow.compact and (nextRow.item.type == "toggle" and "toggle" or "control")
-        local together = pair and kind and kind == nextKind
+        local dense = Config.Dense()
+        local together, half = pairWith(row, nextRow, pair, dense)
         local rows = together and { row, nextRow } or { row }
         local h = 0
         for j, r in ipairs(rows) do
             r:Show()
             r:ClearAllPoints()
-            local w = together and cellW or width
+            -- a plain row left over at the end of a dense section keeps the left half, so its control lines up
+            local w = half and cellW or width
             r:SetWidth(w)
-            r:Arrange(together and "cell" or "line", w)
+            r.paired = together and true or false
+            r:Arrange((together and not dense) and "cell" or "line", w)
             r:Measure()
             r:SetPoint("TOPLEFT", c, "TOPLEFT", (j - 1) * (cellW + R.dualGap), -cy)
             lineLook(r, first, n)

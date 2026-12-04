@@ -106,15 +106,16 @@ def surface():
     w, h = 1600, 1200
     stone = fbm(w, h, 7, 3)
     cloud = fbm(w, h, 4, 2, 0.6)
-    L = 19 + (stone - 0.5) * 9 + (cloud - 0.5) * 7
-    L += np.clip(1 - radial(w, h, w * 0.5, -h * 0.15, w * 0.75, h * 0.7), 0, 1) ** 1.5 * 12  # light from the top
-    L -= np.clip(radial(w, h, w / 2, h / 2, w * 0.62, h * 0.66) - 0.55, 0, 1) * 13  # vignette
-    L += wings_mask(w, h, 0.78) * 13  # Phoenix watermark, grey on grey
+    # design v4 (5 Dec): a warm, visibly worked dark stone like a WoW panel, not flat graphite
+    L = 27 + (stone - 0.5) * 16 + (cloud - 0.5) * 10
+    L += np.clip(1 - radial(w, h, w * 0.5, -h * 0.15, w * 0.75, h * 0.7), 0, 1) ** 1.5 * 10  # light from the top
+    L -= np.clip(radial(w, h, w / 2, h / 2, w * 0.62, h * 0.66) - 0.5, 0, 1) * 18  # vignette
+    L += wings_mask(w, h, 0.78) * 9  # Phoenix watermark, a shade lighter than the stone
     hx = hexgrid(w, h, 26)
     fade = np.clip(1.15 - radial(w, h, w, h, w * 0.55, h * 0.75), 0, 1) ** 2
     L += hx * fade * 9
-    L += grain(h, w, 1.6)
-    rgb = np.dstack([L * 1.0, L * 0.985, L * 0.97])  # a breath of warmth: graphite, not blue-black
+    L += grain(h, w, 2.2)
+    rgb = np.dstack([L * 1.06, L * 0.95, L * 0.84])  # warm umber stone
     save_rgb(rgb, "Surface.png")
 
 
@@ -123,12 +124,12 @@ def rail():
     streak = np.asarray(Image.fromarray((rng.random((h // 8, w)) * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC),
                         np.float32) / 255  # vertical brushing
     stone = fbm(w, h, 6, 2)
-    L = 13 + (streak - 0.5) * 4 + (stone - 0.5) * 5
+    L = 19 + (streak - 0.5) * 6 + (stone - 0.5) * 9
     L += np.clip(1 - radial(w, h, w * 0.2, 0, w * 1.2, h * 0.5), 0, 1) ** 2 * 5
     hx = hexgrid(w, h, 20)
     L += hx * np.clip((np.mgrid[0:h, 0:w][0] / h - 0.62) / 0.38, 0, 1) ** 2 * 8
     L += grain(h, w, 1.4)
-    save_rgb(np.dstack([L, L * 0.985, L * 0.97]), "Rail.png")
+    save_rgb(np.dstack([L * 1.06, L * 0.95, L * 0.84]), "Rail.png")
 
 
 def header_glow():
