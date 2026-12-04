@@ -94,7 +94,8 @@ local function dress(c, kind, item)
     c.item = item
     c.strip:Hide(); c.sample:Hide(); c.play:Hide()
     c.name:ClearAllPoints()
-    c.name:SetText(item.label)
+    -- a texture another addon shares names that addon ("Smooth · ElvUI"), so players know where it lives
+    c.name:SetText(item.source and (item.label .. "  \194\183  " .. item.source) or item.label)
     if kind == "statusbar" then
         c.strip:ClearAllPoints()
         c.strip:SetPoint("TOPLEFT", 8, -8)
@@ -184,7 +185,9 @@ local function getPopup()
         local out = {}
         for _, item in ipairs(self.items) do
             local okCat = not self.category or self.category == "all" or filterKey(self.kind, item) == self.category
-            if okCat and (q == "" or tostring(item.label):lower():find(q, 1, true)) then out[#out + 1] = item end
+            local hit = q == "" or tostring(item.label):lower():find(q, 1, true)
+                or (item.source and item.source:lower():find(q, 1, true))
+            if okCat and hit then out[#out + 1] = item end
         end
         self.visible, self.offset = out, 0
         self:Render()

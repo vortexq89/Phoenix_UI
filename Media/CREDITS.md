@@ -31,8 +31,16 @@ in Phoenix, and nothing else has a clear licence.
 | Questie `Icons` (18 pfQuest files) | MIT (Shagu, `Icons/MIT.txt`) | allowed, not imported: no Phoenix feature uses them yet, and the media check forbids unused files |
 | Questie `Icons` (all other files) | "all rights reserved" per its LICENSE.md | skipped |
 | EllesmereUI suite (incl. WindTools fonts, icons, minimap masks) | all rights reserved | skipped (studied only) |
+| ElvUI (checked 2026-12-04, `LICENSE.md` on GitHub) | all rights reserved, excluding third-party resources | skipped: shown in the pickers when ElvUI is installed (LibSharedMedia), never copied |
+| SpartanUI (checked 2026-12-04, `LICENSE`) | Mozilla Public License 2.0 | not imported: its status bars that are clearly its author's own (Flat, Stripes, 2026) duplicate Phoenix faces; the older ones (2022 "More Statusbars!") have no stated origin |
 | MikScrollingBattleText `Fonts`, `Sounds`, `Artwork` | no licence file | skipped: unclear |
 | MoveAny `media` (incl. Prototype.ttf) | no licence file | skipped: unclear |
 | PremadeGroupsFilter `Textures` | no licence file | skipped: unclear |
 | sArena_Reloaded `Textures` (incl. arialn.ttf, a commercial Arial face) | no licence file | skipped |
 | Simulationcraft `logo.tga` | branding | skipped (no logos) |
+
+## Other addons' media at runtime (4 Dec 2026)
+
+Phoenix never copies media it has no licence for. Instead its font, texture and sound pickers list everything that
+installed addons register with LibSharedMedia (ElvUI, SharedMedia, texture packs, …), each named with the addon it
+comes from, and the files stay in that addon's folder. Expressway is used the same way (Core/Media.lua).

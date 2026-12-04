@@ -1270,6 +1270,7 @@ local T = {
     MEDIA_STYLE_PIXEL = "Pixel",
     MEDIA_STYLE_BOLD = "Kräftig",
     MEDIA_STYLE_PATTERN = "Muster",
+    MEDIA_STYLE_CLASSIC = "Klassisch",
     MEDIA_CAT_CORE = "Spielschriften",
     MEDIA_CAT_SANS = "Serifenlos",
     MEDIA_CAT_CONDENSED = "Schmal",

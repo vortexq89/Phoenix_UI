@@ -193,6 +193,17 @@ end
 -- Soft 9-slice glow source: "Soft" (the shadow), "Tight" or "Wide".
 function M:Glow(key) return glows[key] or glows.Soft end
 
+-- The addon a shared file comes from, read from its path ("Interface\\AddOns\\ElvUI\\…" gives "ElvUI"); the
+-- game's own files say "Blizzard". The pickers show it beside the name, and search finds it.
+local function sourceOf(path)
+    if type(path) ~= "string" then return nil end
+    local addon = path:gsub("/", "\\"):match("^[Ii]nterface\\[Aa][Dd][Dd][Oo][Nn][Ss]\\([^\\]+)\\")
+    if addon then return addon end
+    if path:find("^[Ii]nterface\\") or type(tonumber(path)) == "number" then return "Blizzard" end
+    return nil
+end
+M.SourceOf = sourceOf
+
 --[[ Lists for the font and texture pickers: our media first, then everything other addons registered.
     Items carry what the picker needs to draw a live sample: font = path, texture = path, group = heading. ]]
 function M:List(kind)
@@ -205,7 +216,8 @@ function M:List(kind)
         end
         for _, name in ipairs(LSM:List("sound")) do
             if not seen[name] and name ~= "None" then
-                out[#out + 1] = { value = name, label = name, sound = LSM:Fetch("sound", name, true), group = "LibSharedMedia" }
+                local path = LSM:Fetch("sound", name, true)
+                out[#out + 1] = { value = name, label = name, sound = path, group = "LibSharedMedia", source = sourceOf(path) }
             end
         end
         return out
@@ -229,7 +241,7 @@ function M:List(kind)
         if not seen[name] then
             local path = LSM:Fetch(lsmKind, name, true)
             out[#out + 1] = { value = name, label = name, font = kind == "font" and path or nil,
-                texture = kind ~= "font" and path or nil, group = "LibSharedMedia" }
+                texture = kind ~= "font" and path or nil, group = "LibSharedMedia", source = sourceOf(path) }
         end
     end
     return out

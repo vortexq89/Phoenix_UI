@@ -1270,6 +1270,7 @@ local T = {
     MEDIA_STYLE_PIXEL = "픽셀",
     MEDIA_STYLE_BOLD = "강조",
     MEDIA_STYLE_PATTERN = "패턴",
+    MEDIA_STYLE_CLASSIC = "클래식",
     MEDIA_CAT_CORE = "게임 글꼴",
     MEDIA_CAT_SANS = "산세리프",
     MEDIA_CAT_CONDENSED = "좁은 폭",

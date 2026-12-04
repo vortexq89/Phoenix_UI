@@ -9950,7 +9950,11 @@ end)
 -- media: every bundled font and bar resolves to a file of ours, old keys still work, pickers open
 try("media", function()
     local M = ns.Media
-    assert(#M.fonts >= 80 and #M.bars >= 20, "bundled media lists are short")
+    assert(#M.fonts >= 80 and #M.bars >= 52, "bundled media lists are short")
+    -- shared media names the addon it comes from (the pickers show "Name · ElvUI" and search finds it)
+    assert(M.SourceOf("Interface\\AddOns\\ElvUI\\Media\\Textures\\Melli.tga") == "ElvUI"
+        and M.SourceOf("interface/addons/SharedMedia/statusbar/Aluminium.tga") == "SharedMedia"
+        and M.SourceOf("Interface\\TargetingFrame\\UI-StatusBar") == "Blizzard" and M.SourceOf(nil) == nil, "media source names")
     for _, f in ipairs(M.fonts) do
         assert(M:Font(f.key):find("Phoenix_UI", 1, true), "font " .. f.key .. " does not resolve")
         assert(f.name:find("^Phoenix "), "font " .. f.key .. " is not registered under Phoenix")

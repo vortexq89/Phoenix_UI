@@ -1270,6 +1270,7 @@ local T = {
     MEDIA_STYLE_PIXEL = "Pixel",
     MEDIA_STYLE_BOLD = "Marqué",
     MEDIA_STYLE_PATTERN = "Motif",
+    MEDIA_STYLE_CLASSIC = "Classique",
     MEDIA_CAT_CORE = "Polices du jeu",
     MEDIA_CAT_SANS = "Sans empattement",
     MEDIA_CAT_CONDENSED = "Condensée",

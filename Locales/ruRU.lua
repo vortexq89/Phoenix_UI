@@ -1270,6 +1270,7 @@ local T = {
     MEDIA_STYLE_PIXEL = "Пиксели",
     MEDIA_STYLE_BOLD = "Яркие",
     MEDIA_STYLE_PATTERN = "Узоры",
+    MEDIA_STYLE_CLASSIC = "Классика",
     MEDIA_CAT_CORE = "Шрифты игры",
     MEDIA_CAT_SANS = "Без засечек",
     MEDIA_CAT_CONDENSED = "Узкие",

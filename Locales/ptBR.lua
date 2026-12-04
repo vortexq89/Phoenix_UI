@@ -1270,6 +1270,7 @@ local T = {
     MEDIA_STYLE_PIXEL = "Pixel",
     MEDIA_STYLE_BOLD = "Marcante",
     MEDIA_STYLE_PATTERN = "Padrão gráfico",
+    MEDIA_STYLE_CLASSIC = "Clássico",
     MEDIA_CAT_CORE = "Fontes do jogo",
     MEDIA_CAT_SANS = "Sem serifa",
     MEDIA_CAT_CONDENSED = "Condensada",

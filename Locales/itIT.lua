@@ -1270,6 +1270,7 @@ local T = {
     MEDIA_STYLE_PIXEL = "Pixel",
     MEDIA_STYLE_BOLD = "Deciso",
     MEDIA_STYLE_PATTERN = "Motivo",
+    MEDIA_STYLE_CLASSIC = "Classico",
     MEDIA_CAT_CORE = "Caratteri del gioco",
     MEDIA_CAT_SANS = "Senza grazie",
     MEDIA_CAT_CONDENSED = "Condensato",

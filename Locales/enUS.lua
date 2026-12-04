@@ -1296,6 +1296,7 @@ ns.RegisterLocale("enUS", {
     MEDIA_STYLE_PIXEL = "Pixel",
     MEDIA_STYLE_BOLD = "Bold",
     MEDIA_STYLE_PATTERN = "Pattern",
+    MEDIA_STYLE_CLASSIC = "Classic",
     MEDIA_CAT_CORE = "Game fonts",
     MEDIA_CAT_SANS = "Sans-serif",
     MEDIA_CAT_CONDENSED = "Condensed",

@@ -1270,6 +1270,7 @@ local T = {
     MEDIA_STYLE_PIXEL = "像素",
     MEDIA_STYLE_BOLD = "醒目",
     MEDIA_STYLE_PATTERN = "圖案",
+    MEDIA_STYLE_CLASSIC = "經典",
     MEDIA_CAT_CORE = "遊戲字型",
     MEDIA_CAT_SANS = "無襯線",
     MEDIA_CAT_CONDENSED = "窄體",

@@ -75,7 +75,19 @@ def smooth(t): return t * t * (3 - 2 * t)
 rng = random.Random(1203)
 NOISE = [[rng.random() for _ in range(W)] for _ in range(H)]
 STREAK = [rng.random() for _ in range(H)]
-def noise(x, y): return NOISE[y][x]
+def noise(x, y): return NOISE[y % H][x % W]
+
+# smooth value noise in octaves, periodic in x (256) and y (32) so every face tiles
+def vnoise(x, y, cell):
+    gx, gy = x / cell, y / cell
+    x0, y0 = int(math.floor(gx)), int(math.floor(gy))
+    fx, fy = smooth(gx - x0), smooth(gy - y0)
+    nw, nh = max(1, W // cell), max(1, H // cell)
+    def g(i, j): return NOISE[(j % nh) % H][(i % nw) % W]
+    a = g(x0, y0) + (g(x0 + 1, y0) - g(x0, y0)) * fx
+    b = g(x0, y0 + 1) + (g(x0 + 1, y0 + 1) - g(x0, y0 + 1)) * fx
+    return a + (b - a) * fy
+def fbm(x, y): return (vnoise(x, y, 32) * 0.5 + vnoise(x, y, 16) * 0.3 + vnoise(x, y, 8) * 0.2)
 
 BAR_SET = [
     # (file, LSM name suffix, style label key, formula)
@@ -116,6 +128,23 @@ BAR_SET = [
     ("BarRain", "Rain", "pattern", lambda x, y: 0.60 - 0.10 * ty(y) + (0.38 if (x + 3 * y) % 24 < 4 and ((x + 3 * y) // 24 + y // 11) % 2 == 0 else 0.0)),
     ("BarDots", "Dots", "pattern", lambda x, y: 0.62 - 0.08 * ty(y) + (0.36 if math.hypot((x % 16) - 7.5, (y % 16) - 7.5) < 4.2 else 0.0)),
     ("BarSegments", "Segments", "pattern", lambda x, y: (0.30 if x % 32 in (0, 1) else 0.94 - 0.24 * ty(y))),
+    # 4 Dec 2026: sixteen more faces in the spirit of the classic UI packs, all drawn here (no third-party art)
+    ("BarAluminium", "Aluminium", "metal", lambda x, y: 0.86 + 0.08 * (STREAK[y] - 0.5) + 0.04 * (noise(x, y) - 0.5) - 0.18 * ty(y) + (0.10 if y < 3 else 0.0)),
+    ("BarSteel", "Steel", "metal", lambda x, y: 0.74 + 0.20 * math.cos(ty(y) * math.pi * 2.0) * 0.5 + 0.06 * (STREAK[y] - 0.5) - 0.06 * ty(y)),
+    ("BarClean", "Clean", "minimal", lambda x, y: 1.0 if y == 0 else (0.70 if y == H - 1 else 0.90 - 0.06 * ty(y))),
+    ("BarCrystal", "Crystal", "glass", lambda x, y: 0.70 + 0.28 * (1 - ty(y)) * (0.6 + 0.4 * (((x + 2 * y) // 12) % 3) / 2)),
+    ("BarSilk", "Silk", "soft", lambda x, y: 0.82 + 0.10 * math.sin(ty(y) * math.pi * 5 + x / W * math.pi * 2) * (1 - ty(y)) - 0.08 * ty(y)),
+    ("BarVelvet", "Velvet", "soft", lambda x, y: 0.55 + 0.42 * math.sin(ty(y) * math.pi) ** 1.8 + 0.03 * (noise(x, y) - 0.5)),
+    ("BarSmoke", "Smoke", "classic", lambda x, y: 0.66 + 0.30 * fbm(x, y) - 0.10 * ty(y)),
+    ("BarStone", "Stone", "classic", lambda x, y: 0.58 + 0.34 * fbm(x * 2, y * 2) - 0.14 * (1 - smooth(min(1.0, min(y, H - 1 - y) / 5.0)))),
+    ("BarMarble", "Marble", "classic", lambda x, y: 0.78 + 0.18 * abs(math.sin((x / W) * math.pi * 6 + 5.0 * fbm(x, y))) - 0.10 * ty(y)),
+    ("BarWood", "Wood", "classic", lambda x, y: 0.62 + 0.26 * (0.5 + 0.5 * math.sin(y * 0.9 + 3.0 * fbm(x, y * 3))) - 0.08 * ty(y)),
+    ("BarPlasma", "Plasma", "bold", lambda x, y: 0.40 + 0.60 * math.exp(-((ty(y) - 0.5) / 0.22) ** 2) * (0.75 + 0.25 * fbm(x * 2, y))),
+    ("BarWaves", "Waves", "pattern", lambda x, y: 0.70 + 0.22 * (0.5 + 0.5 * math.sin(x / W * math.pi * 16 + ty(y) * math.pi * 2)) - 0.10 * ty(y)),
+    ("BarGrid", "Grid", "pattern", lambda x, y: (0.52 if x % 16 == 0 or y % 8 == 0 else 0.90) - 0.10 * ty(y)),
+    ("BarChecker", "Checker", "pattern", lambda x, y: (0.92 if ((x // 8) + (y // 8)) % 2 == 0 else 0.74) - 0.10 * ty(y)),
+    ("BarWeave", "Weave", "pattern", lambda x, y: 0.70 + (0.22 * (1 - abs((y % 8) - 3.5) / 3.5) if ((x // 8) + (y // 8)) % 2 == 0 else 0.22 * (1 - abs((x % 8) - 3.5) / 3.5)) - 0.08 * ty(y)),
+    ("BarBrick", "Brick", "pattern", lambda x, y: (0.48 if y % 16 == 0 or (x + (8 if (y // 16) % 2 else 0)) % 32 == 0 else 0.86 - 0.04 * noise(x, y)) - 0.10 * ty(y)),
 ]
 
 # periodic helpers for the patterned faces (period divides 256 so the bar tiles cleanly)
