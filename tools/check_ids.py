@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Game-ID check: every hard-coded game reference in Phoenix exists in the pinned 12.1.5 snapshot.
+"""Game-ID check: every hard-coded game reference in Phoenix exists in the pinned 12.1.7 snapshot.
 
 Covers interface file paths (Interface\\Icons\\..., Interface\\Buttons\\...), atlas names (SetAtlas,
 CreateAtlasMarkup, *ATLAS tables, GetClassAtlas results), spell IDs (lines tagged `-- spellIDs: Name, Name`, or `-- spellIDs(retail|forever):` for one game;

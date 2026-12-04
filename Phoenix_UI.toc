@@ -1,4 +1,4 @@
-## Interface: 120105
+## Interface: 120107
 ## Title: |cffff6a1aPhoenix|r |cffffb23fUI|r
 ## Notes: Restyles the default interface and adds small quality-of-life features. Type /pui for settings.
 ## Notes-deDE: Gestaltet die Standardoberfläche neu und ergänzt kleine Komfortfunktionen. Gib /pui für die Einstellungen ein.

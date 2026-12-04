@@ -8,13 +8,21 @@ local M = ns:GetModule("Skins")
 
 local function on() return M:IsEnabled() and M.db.friends and true or false end
 
-M.FRIEND_LISTS = { { "FriendsListFrame", "ScrollBox" }, { "WhoFrame", "ScrollBox" }, { "QuickJoinFrame", "ScrollBox" },
+-- Forever's Friends window is its own file (Blizzard_FriendsFrame/Camelot): it has no Who tab. Who lives in the
+-- load-on-demand group finder there (LFGWhoListFrame), so that list is skinned once the window exists.
+local FOREVER = ns.flavor == "forever"
+M.FRIEND_LISTS = { { "FriendsListFrame", "ScrollBox" }, { "QuickJoinFrame", "ScrollBox" },
     { "RecruitAFriendFrame", "RecruitList", "ScrollBox" } }
+if not FOREVER then table.insert(M.FRIEND_LISTS, 2, { "WhoFrame", "ScrollBox" }) end
 
 function M:SkinFriends()
     local isOn = on()
     for _, path in ipairs(self.FRIEND_LISTS) do
         M.KitScrollBox(M.FramePath(_G, path), on, function(row, o) M.KitRow(row, o, { alpha = 0.4 }) end)
+    end
+    local who = FOREVER and rawget(_G, "LFGWhoListFrame")
+    if who then
+        M.KitScrollBox(M.FramePath(who, { "ScrollBox" }), on, function(row, o) M.KitRow(row, o, { alpha = 0.4 }) end)
     end
     M.SkinPopupButton(_G.FriendsFrameAddFriendButton, "primary", isOn)
     M.SkinPopupButton(_G.FriendsFrameSendMessageButton, "secondary", isOn)

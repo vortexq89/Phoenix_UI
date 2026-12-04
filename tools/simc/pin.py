@@ -12,7 +12,7 @@ digest of every artifact. This tool
   4. writes the entry (size and SHA-256 of both) into uploader/simc.json.
 
 The app then refuses any download whose size or SHA-256 differ, whichever mirror it came from.
-Usage:  tools/simc/pin.py [--artifact ID] [--wow-build 12.1.5.70448] [--check]
+Usage:  tools/simc/pin.py [--artifact ID] [--wow-build 12.1.7.71263] [--check]
   --check only confirms that the pinned artifact still exists with the pinned digest (no download).
 Needs: python3; for pinning also gh (authenticated, artifact downloads need a token) and py7zr (pip install py7zr, in a venv).
 """
@@ -118,7 +118,7 @@ def pin(a, wow_build):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--artifact", type=int, help="artifact ID (default: newest successful Nightly)")
-    ap.add_argument("--wow-build", default="12.1.5.70448", help="WoW build the nightly targets")
+    ap.add_argument("--wow-build", default="12.1.7.71263", help="WoW build the nightly targets")
     ap.add_argument("--check", action="store_true", help="only confirm the pinned artifacts are unchanged")
     args = ap.parse_args()
     manifest = json.loads(MANIFEST.read_text())

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Rebuild tools/ids/snapshot.json from live game data for every game reference Phoenix uses.
 
-    python3 tools/ids/refresh.py [--build 12.1.5.70448] [--ui-source PATH] [--cache DIR]
-    python3 tools/ids/refresh.py --flavor forever [--build 1.60.1.70532] ...   # -> snapshot_forever.json
+    python3 tools/ids/refresh.py [--build 12.1.7.71263] [--ui-source PATH] [--cache DIR]
+    python3 tools/ids/refresh.py --flavor forever [--build 1.60.1.71139] ...   # -> snapshot_forever.json
 
 Sources (all public):
   * wago.tools DB2 CSV: ManifestInterfaceData (interface file paths -> fileDataID), UiTextureAtlasElement +

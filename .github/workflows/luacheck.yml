@@ -20,13 +20,13 @@ jobs:
           sudo apt-get install -y lua5.1 luarocks
           sudo luarocks install luacheck
 
-      - name: luacheck (12.1.5 std, zero warnings)
+      - name: luacheck (12.1.7 std, zero warnings)
         run: luacheck . --formatter plain
 
       - name: API reference check
         run: python3 tools/check_api.py
 
-      - name: Game ID check (pinned 12.1.5 snapshot)
+      - name: Game ID check (pinned 12.1.7 snapshot)
         run: python3 tools/check_ids.py
 
       - name: Locale coverage

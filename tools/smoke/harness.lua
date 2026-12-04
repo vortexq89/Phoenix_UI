@@ -218,8 +218,8 @@ local api = {
         return tostring(math.floor(v))
     end,
     GetLocale = function() return "enUS" end, GetTime = function() return os.clock() end,
-    GetBuildInfo = RETAIL and function() return "12.1.5", "70448", "Oct 2026", 120105 end
-        or function() return "1.60.1", "70532", "Oct 2026", 16001 end,
+    GetBuildInfo = RETAIL and function() return "12.1.7", "71263", "Dec 2026", 120107 end
+        or function() return "1.60.1", "71139", "Nov 2026", 16001 end,
     UnitName = function() return "Tester", "Realm" end, GetRealmName = function() return "Realm" end,
     GetNormalizedRealmName = function() return "Realm" end,
     BreakUpLargeNumbers = function(n) return tostring(n) end,

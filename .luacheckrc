@@ -1,9 +1,9 @@
--- Phoenix_UI luacheck config — WoW Retail 12.1.5 (TOC 120105, build 70448)
--- The `wow` std is GENERATED from the 12.1.5 client UI source (C API docs + mainline FrameXML +
+-- Phoenix_UI luacheck config — WoW Retail 12.1.7 (TOC 120107, build 71263)
+-- The `wow` std is GENERATED from the 12.1.7 client UI source (C API docs + mainline FrameXML +
 -- GlobalStrings, Blizzard_Deprecated* excluded). Regenerate per patch: see tools/audit/README.md.
 -- Any "accessing undefined variable" (W113) or "undefined field" (W143) on a Blizzard name means the
--- API does not exist in 12.1.5 -> fix the code, never whitelist it here.
-stds.wow = dofile(".luacheck/wow_std_12.1.5.lua")
+-- API does not exist in 12.1.7 -> fix the code, never whitelist it here.
+stds.wow = dofile(".luacheck/wow_std_12.1.7.lua")
 -- WoW Forever 1.60.1, generated the same way from the forever branch: `luacheck --std lua51+wowf .`
 -- (tools/check_flavors.py runs every check for both games).
 stds.wowf = dofile(".luacheck/wow_std_forever_1.60.1.lua")

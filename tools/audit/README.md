@@ -1,13 +1,13 @@
 # tools/audit — API verification toolchain
 
-Generates the luacheck std (`.luacheck/wow_std_12.1.5.lua`) that defines **every global that exists in the
-Retail 12.1.5 client** and nothing else, so luacheck reports removed/renamed/invented APIs as W113/W143.
+Generates the luacheck std (`.luacheck/wow_std_12.1.7.lua`) that defines **every global that exists in the
+Retail 12.1.7 client** and nothing else, so luacheck reports removed/renamed/invented APIs as W113/W143.
 
 Inputs (clone once into `$PUI_REF`, default `/workspace/ref`):
 
 | Dir | Source | Branch |
 |---|---|---|
-| `wow-ui-source/` | https://github.com/Gethe/wow-ui-source | `live` (must say `12.1.5 (70448)` or newer) |
+| `wow-ui-source/` | https://github.com/Gethe/wow-ui-source | `live` (must say `12.1.7 (71263)` or newer) |
 | `bir/` | https://github.com/Ketho/BlizzardInterfaceResources | `live` |
 
 Steps (repo root as cwd):
@@ -16,8 +16,8 @@ Steps (repo root as cwd):
 export PUI_REF=/workspace/ref
 lua5.1 tools/audit/dump_api.lua $PUI_REF/wow-ui-source/Interface/AddOns/Blizzard_APIDocumentationGenerated $PUI_REF/api_dump.tsv  # C API/events/enums + Secret* flags from Blizzard_APIDocumentationGenerated
 python3 tools/audit/mainline_files.py                      # resolve files the *mainline* client loads (TOC + XML includes)
-python3 tools/audit/gen_globals.py                         # -> $PUI_REF/wow_std_12.1.5.lua (+ json)
-cp $PUI_REF/wow_std_12.1.5.lua .luacheck/
+python3 tools/audit/gen_globals.py                         # -> $PUI_REF/wow_std_12.1.7.lua (+ json)
+cp $PUI_REF/wow_std_12.1.7.lua .luacheck/
 luacheck .                                                 # uses .luacheckrc
 ```
 
@@ -28,15 +28,15 @@ luacheck --config $PUI_REF/audit.luacheckrc --formatter plain . | sed 's#^\./##'
 python3 tools/audit/summarize.py && python3 tools/audit/gen_api_appendix.py   # -> docs/audit/API_FINDINGS.md
 ```
 
-`.luacheck/deprecated_12.1.5.json` maps 371 names that only exist in `Blizzard_Deprecated*` (not loaded by default
-since 12.1.5 / only with `loadDeprecationFallbacks`) to their replacement — treat them as **unavailable**.
+`.luacheck/deprecated_12.1.7.json` maps 371 names that only exist in `Blizzard_Deprecated*` (not loaded by default
+since 12.1.7 / only with `loadDeprecationFallbacks`) to their replacement — treat them as **unavailable**.
 
 Look up a single symbol quickly:
 
 ```bash
 grep -P "\tC_Spell\.GetSpellInfo\t" $PUI_REF/api_dump.tsv          # exists? secret flags?
 rg -n "SetTimerDuration" $PUI_REF/wow-ui-source/Interface/AddOns/Blizzard_APIDocumentationGenerated
-jq '.["GetSpellInfo"]' .luacheck/deprecated_12.1.5.json
+jq '.["GetSpellInfo"]' .luacheck/deprecated_12.1.7.json
 ```
 
 Known limits: widget methods (`StatusBar:SetTimerDuration` …) are not in the std. Verify them in
@@ -50,7 +50,7 @@ the `[Game]` value `Camelot`, the game types that load, and the output names):
 
 | Dir | Source | Branch |
 |---|---|---|
-| `wow-ui-source-forever/` | https://github.com/Gethe/wow-ui-source | `forever` (1.60.1 (70450) or newer) |
+| `wow-ui-source-forever/` | https://github.com/Gethe/wow-ui-source | `forever` (1.60.1 (71139) or newer) |
 | `bir_forever/` | https://github.com/Ketho/BlizzardInterfaceResources | `forever` |
 
 ```bash

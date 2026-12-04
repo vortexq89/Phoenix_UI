@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Runs every check for both games Phoenix supports and prints one line per check.
 
-  retail   World of Warcraft: Midnight 12.1.5 (Phoenix_UI.toc)
+  retail   World of Warcraft: Midnight 12.1.7 (Phoenix_UI.toc)
   forever  WoW Forever 1.60.1               (Phoenix_UI_Forever.toc)
 
 Per game: luacheck with that client's generated std (wow / wowf in .luacheckrc), check_api against that

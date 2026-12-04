@@ -1,4 +1,4 @@
-## Interface: 120105
+## Interface: 120107
 ## Title: |cffff6a1aPhoenix|r |cffffb23fUI|r Bags
 ## Notes: Phoenix UI plugin: Bags. Turn it on or off in /pui > Plugins.
 ## Author: VortexQ8

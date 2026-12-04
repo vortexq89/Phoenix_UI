@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build name-level reference sets for 12.1.5 mainline that luacheck cannot check:
+"""Build name-level reference sets for 12.1.7 mainline that luacheck cannot check:
 widget/mixin method names, events, CVars, XML templates, atlases. Output: .luacheck/reference_<tag>.json (flavor.py)"""
 import os, re, json
 from flavor import UI, BIR, FILES, TAG, FLAVOR
@@ -22,7 +22,7 @@ for p in main:
         for m in re.finditer(r'<\w+\s[^>]*\bname="([A-Za-z_]\w*)"', s): templates.add(m.group(1))  # named frames usable as parents
 cv = open(f"{BIR}/Resources/CVars.lua", errors="ignore").read()
 for m in re.finditer(r'\["(\w+)"\]\s*=', cv): cvars.add(m.group(1))
-# 12.0/12.1.5 additions documented on the wiki but newer than the BIR 12.1.0 dump
+# 12.0/12.1.7 additions documented on the wiki but newer than the BIR 12.1.0 dump
 if FLAVOR == "retail":
   cvars |= {"secretCombatRestrictionsForced", "secretEncounterRestrictionsForced", "secretChallengeModeRestrictionsForced",
           "secretPvPMatchRestrictionsForced", "secretMapRestrictionsForced", "addonChatRestrictionsForced",

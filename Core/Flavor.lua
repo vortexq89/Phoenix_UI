@@ -2,7 +2,7 @@ local _, ns = ...
 
 --[[ ns.flavor: which game this client is. Phoenix ships one code base for two games that share Mainline's UI
     architecture (docs/research/wow-forever.md):
-      "retail"  — World of Warcraft: Midnight (Interface 120105, Phoenix_UI.toc)
+      "retail"  — World of Warcraft: Midnight (Interface 120107, Phoenix_UI.toc)
       "forever" — WoW Forever (Interface 16001, game type "forever"/"camelot", Phoenix_UI_Forever.toc)
     The client's own interface number decides: it is always plain and set before any addon code runs, while
     WOW_PROJECT_ID read the same as Mainline's on early Forever builds.
@@ -74,7 +74,7 @@ ns.FEATURES = {
     encounterWarnings = available(C_EncounterWarnings),
 }
 -- Choosing a specialization (and so per-spec profiles): WoW Forever can switch it off per class.
--- C_SpecializationInfo.IsSpecSelectionEnabled only exists on Forever 1.60.1 (absent on retail 12.1.5).
+-- C_SpecializationInfo.IsSpecSelectionEnabled only exists on Forever 1.60.1 (absent on retail 12.1.7).
 ns.FEATURES.specSelection = function()
     local api = C_SpecializationInfo
     local check = api and api.IsSpecSelectionEnabled -- luacheck: ignore 143 (Forever-only API)

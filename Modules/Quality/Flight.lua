@@ -254,7 +254,8 @@ function M:SetupFlight()
     if not bar then build(); bar:Hide() end -- registered with Layout mode from the start
     hooksecurefunc("TakeTaxiNode", M.FlightPicked)
     hooksecurefunc("TaxiRequestEarlyLanding", function() if flight then flight.early = true end end)
-    if type(TaxiNodeOnButtonEnter) == "function" then
+    -- the classic taxi window: gone from retail in 12.1.7 (the flight map below serves it), still in Forever
+    if type(rawget(_G, "TaxiNodeOnButtonEnter")) == "function" then
         hooksecurefunc("TaxiNodeOnButtonEnter", function(button)
             if button and button.GetID and TaxiNodeGetType(button:GetID()) == "REACHABLE" then ns.SafeCall(tipTime, button:GetID()) end
         end)

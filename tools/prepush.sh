@@ -41,7 +41,7 @@ harness() { # the harness prints problems but must also end with "0 errors"
 }
 
 step "syntax" syntax
-step "luacheck retail (12.1.5 std)" luacheck . --formatter plain
+step "luacheck retail (12.1.7 std)" luacheck . --formatter plain
 step "check_api retail" python3 tools/check_api.py
 step "check_ids retail" python3 tools/check_ids.py
 step "check_locales" python3 tools/check_locales.py

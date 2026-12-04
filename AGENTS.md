@@ -11,10 +11,10 @@ session, the page checklist, the backlog and the log). Do one turn of that loop 
 | | |
 |---|---|
 | Game | World of Warcraft **Retail**, Midnight; and **WoW Forever** (same Mainline UI, ARCHITECTURE §17) |
-| Patch / TOC | **12.1.5 → `## Interface: 120105`**; Forever **1.60.1 → 16001** (`*_Forever.toc`, generated) |
-| Build | **12.1.5.70448** (wago.tools `wow`, 2026-10-16); Forever **1.60.1.70532** (`wowf`) |
-| Lua | 5.1 (WoW dialect) + 12.1.5 natives (`string.startswith/endswith/split/trim`, `table.contains/count`, `math.clamp/round/lerp` …) |
-| Not targeted | Classic (Era, Anniversary, Mists …), PTR (12.1.7 is on `wowt` — do not use PTR-only API) |
+| Patch / TOC | **12.1.7 → `## Interface: 120107`**; Forever **1.60.1 → 16001** (`*_Forever.toc`, generated) |
+| Build | **12.1.7.71263** (wago.tools `wow`, 2026-12-02); Forever **1.60.1.71139** (`wowf`) |
+| Lua | 5.1 (WoW dialect) + 12.x natives (`string.startswith/endswith/split/trim`, `table.contains/count`, `math.clamp/round/lerp` …) |
+| Not targeted | Classic (Era, Anniversary, Mists …), PTR (`wowt` — do not use PTR-only API) |
 
 When a new patch ships: update the TOC number, regenerate the std (`tools/audit/README.md`), run luacheck, read the
 wiki "Patch X API changes" page, and use `docs/PROMPTS.md` → *API update*.
@@ -22,7 +22,7 @@ wiki "Patch X API changes" page, and use `docs/PROMPTS.md` → *API update*.
 ## 2. How to verify an API (never from memory)
 
 In order of authority:
-1. `Blizzard_APIDocumentationGenerated` in Gethe **wow-ui-source `live`** (12.1.5.70448), e.g.
+1. `Blizzard_APIDocumentationGenerated` in Gethe **wow-ui-source `live`** (12.1.7.71263), e.g.
    `rg -n 'Name = "SetTimerDuration"' $PUI_REF/wow-ui-source/Interface/AddOns/Blizzard_APIDocumentationGenerated`.
    The `SecretReturns`, `SecretArguments`, `SecretWhen*` and `HasRestrictions` fields tell you the Midnight behaviour.
 2. FrameXML Lua for mixins/utils (`ActionBarActionButtonMixin`, `MenuUtil`, `Settings`, `TooltipDataProcessor`),
@@ -30,7 +30,7 @@ In order of authority:
 3. `api_dump.tsv` (`grep -P "\tName\t"`) for quick lookups, and the luacheck std.
 4. warcraft.wiki.gg: *API change summaries*, *Patch 12.x.x/API changes*, *Secret values*. wago.tools for builds, CVars and DB2.
 
-Anything only in `Blizzard_Deprecated*` (`.luacheck/deprecated_12.1.5.json`) is **unavailable**.
+Anything only in `Blizzard_Deprecated*` (`.luacheck/deprecated_12.1.7.json`) is **unavailable**.
 Never invent an API. If you can't find it in (1)–(3), it does not exist.
 
 ## 3. Hard rules (each one is a review blocker)
@@ -124,7 +124,7 @@ Then add `<Script file="Example\Example.lua"/>` to `Modules/Modules.xml` (in its
 
 ## 6. How to add a feature (checklist)
 
-1. Does Blizzard already do it in 12.1.5 (Edit Mode, Cooldown Manager, damage meter, boss timeline, nameplate options)? If so, skin or configure it. Don't rebuild it.
+1. Does Blizzard already do it in 12.1.7 (Edit Mode, Cooldown Manager, damage meter, boss timeline, nameplate options)? If so, skin or configure it. Don't rebuild it.
 2. Does it need combat data? Check every API's `Secret*` flags. If the feature needs logic on secret data, it can't be built. Say so and stop.
 3. Find the owning module (ARCHITECTURE §2.1). Create a new module only if none fits.
 4. Add defaults, the options schema and locale keys. No UI code in modules for options.
@@ -141,10 +141,10 @@ There is no headless WoW client, so testing has two layers:
 
 **Static (agent can run):**
 ```bash
-luacheck .                          # 0 warnings required (generated 12.1.5 std)
-python3 tools/check_api.py          # methods/events/CVars/templates/atlases vs 12.1.5, forbidden patterns,
+luacheck .                          # 0 warnings required (generated 12.1.7 std)
+python3 tools/check_api.py          # methods/events/CVars/templates/atlases vs 12.1.7, forbidden patterns,
                                     # TOC/XML files exist with exact case, every .lua loaded exactly once
-python3 tools/check_ids.py          # every icon path, atlas, spellID, SOUNDKIT and enum fallback vs the pinned 12.1.5 snapshot
+python3 tools/check_ids.py          # every icon path, atlas, spellID, SOUNDKIT and enum fallback vs the pinned 12.1.7 snapshot
 python3 tools/check_locales.py      # enUS has every key used, and no unused or duplicate keys
 lua5.1 tools/smoke/harness.lua .    # offline load: every file, boot events, every settings page, profiles, slash
 python3 tools/check_flavors.py      # all of the above for retail and for WoW Forever (wowf std, Forever data, 16001 boot)

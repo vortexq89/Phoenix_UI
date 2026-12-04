@@ -101,7 +101,7 @@
    "width": 16
   }
  },
- "build": "1.60.1.70532",
+ "build": "1.60.1.71139",
  "enums": {
   "WeeklyRewardChestThresholdType.Activities": {
    "value": 1

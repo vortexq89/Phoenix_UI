@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate a luacheck std definition of every global known to exist in the
-WoW Retail 12.1.5 client (C API + FrameXML Lua + XML frames + GlobalStrings).
-Sources: wow-ui-source (live 12.1.5.70448), Blizzard_APIDocumentationGenerated dump,
+WoW Retail 12.1.7 client (C API + FrameXML Lua + XML frames + GlobalStrings).
+Sources: wow-ui-source (live 12.1.7.71263), Blizzard_APIDocumentationGenerated dump,
 BlizzardInterfaceResources (12.1.0 C GlobalAPI, GlobalStrings)."""
 import re, os, json, collections
 import os as _os
@@ -20,7 +20,7 @@ def add(name):
     else:
         plain.add(name)
 
-# 1. C API from 12.1.5 generated docs
+# 1. C API from 12.1.7 generated docs
 for line in open(API_DUMP):
     kind, name, _ = line.rstrip("\n").split("\t")
     if kind == "func": add(name)
@@ -28,7 +28,7 @@ for line in open(API_DUMP):
 # 2. C GlobalAPI (12.1.0) - engine globals not in docs (CreateFrame, strsplit, ...)
 for m in re.finditer(r'"([^"]+)"', open(f"{BIR}/Resources/GlobalAPI.lua").read()):
     add(m.group(1))
-# 3. FrameXML Lua 12.1.5: top-level functions / assignments, dotted functions
+# 3. FrameXML Lua 12.1.7: top-level functions / assignments, dotted functions
 SKIP=('Blizzard_Deprecated','Deprecated_PaperDoll')
 rx_func = re.compile(r'^function\s+([A-Za-z_][\w]*(?:\.[A-Za-z_]\w*)?)\s*\(', re.M)
 rx_asg = re.compile(r'^([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?)\s*=(?!=)', re.M)
@@ -63,7 +63,7 @@ debugstack debugprofilestop issecure issecurevariable securecall securecallfunct
 date time difftime GetTime select type pairs ipairs next unpack tostring tonumber rawget rawset rawequal setmetatable getmetatable error assert pcall xpcall
 loadstring print _G Enum Constants FONT_COLOR_CODE_CLOSE scrubsecretvalues issecretvalue canaccessvalue""".split())
 plain.discard("")
-# Deprecated aliases removed in 12.1.5 must NOT be known (they were in 12.1.0 C/Lua dumps only via Deprecated addons)
+# Deprecated aliases removed in 12.1.7 must NOT be known (they were in 12.1.0 C/Lua dumps only via Deprecated addons)
 removed_1215 = """GetCoinIcon GetCoinText GetCoinTextureString IsOnGlueScreen GetItemQualityColor GetItemInfoInstant GetItemSetInfo GetItemChildInfo DoesItemContainSpec GetItemGem
 GetItemCreationContext GetItemIcon GetItemFamily GetItemSpell IsArtifactPowerItem IsCurrentItem IsUsableItem IsHelpfulItem IsHarmfulItem IsConsumableItem IsEquippableItem
 IsEquippedItem IsEquippedItemType ItemHasRange IsItemInRange GetItemClassInfo GetItemInventorySlotInfo BindEnchant ActionBindsItem ReplaceEnchant ReplaceTradeEnchant
@@ -74,8 +74,8 @@ GetSocketItemRefundable GetSocketItemBoundTradeable HasBoundGemProposed PetAssis
 PickupTradeMoney""".split()
 for r in removed_1215: plain.discard(r)
 fields["C_LFGInfo"].discard("IsPremadeGroupEnabled"); fields["C_LFGList"].discard("GetSearchResultMemberInfo")
-# Is each removed name still defined anywhere in 12.1.5 source? (sanity)
-dep=json.load(open(f"{REF}/deprecated_12.1.5.json"))
+# Is each removed name still defined anywhere in 12.1.7 source? (sanity)
+dep=json.load(open(f"{REF}/deprecated_12.1.7.json"))
 for k in dep:
     if '.' in k:
         t,f2=k.split('.',1); fields[t].discard(f2)

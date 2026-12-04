@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static API check against the 12.1.5 reference (.luacheck/reference_12.1.5.json).
+"""Static API check against the 12.1.7 reference (.luacheck/reference_12.1.7.json).
 
 Checks, for Core/, UI/, Modules/, Locales/ and the load-on-demand Phoenix_UI_Options/ addon:
   * every `:Method(` call names a method that exists in the client (C API docs + FrameXML) or is
@@ -25,7 +25,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # PUI_FLAVOR=forever checks against the WoW Forever 1.60.1 reference instead (tools/check_flavors.py runs both).
 FLAVOR = os.environ.get("PUI_FLAVOR", "retail")
-REF_FILE = {"retail": "reference_12.1.5.json", "forever": "reference_forever_1.60.1.json"}[FLAVOR]
+REF_FILE = {"retail": "reference_12.1.7.json", "forever": "reference_forever_1.60.1.json"}[FLAVOR]
 REF = json.loads((ROOT / ".luacheck" / REF_FILE).read_text(encoding="utf-8"))
 METHODS, EVENTS = set(REF["methods"]), set(REF["events"])
 CVARS = {c.lower() for c in REF["cvars"]}
@@ -33,7 +33,7 @@ TEMPLATES, ATLASES = set(REF["templates"]), set(REF["atlases"])
 # Lua string methods ("x":format() etc.).
 LUA_METHODS = {"byte", "find", "format", "gmatch", "gsub", "len", "lower", "match", "rep", "reverse", "sub", "upper"}
 # Client methods the generated reference misses: GameTooltip intrinsics and `--[[static]] function`
-# constructors in Blizzard_ObjectAPI (verified in wow-ui-source 12.1.5).
+# constructors in Blizzard_ObjectAPI (verified in wow-ui-source 12.1.7).
 CLIENT_EXTRA = {"SetInboxItem", "SetLootItem", "SetLootCurrency", "SetSpellByID", "SetCurrencyByID", "SetQuestItem", "SetQuestCurrency", "SetSendMailItem", "SetMerchantItem", "SetBuybackItem", "SetInventoryItem", "SetCurrencyToken", "AddDoubleLine", "AddLine", "NumLines", "SetOwner", "SetTotem", "CreateFromEquipmentSlot", "CreateFromBagAndSlot"}
 # Public API of optional third-party addons we integrate with (Details! "API UI.txt"); always pcall'd.
 THIRD_PARTY = {"GetInstance", "SetBarSettings", "SetBarTextSettings", "InstanceColor", "AttributeMenu",
@@ -42,7 +42,7 @@ EXTRA_METHODS = LUA_METHODS | CLIENT_EXTRA | THIRD_PARTY
 # Events that exist in one supported client only, registered behind an ns:Supports feature check: allowed when the
 # other client's reference has them (PLAYER_SWING: WoW Forever's swing timer, ns:Supports("swingTimer")).
 GATED_EVENTS = {"PLAYER_SWING"}
-OTHER_REF = {"retail": "reference_forever_1.60.1.json", "forever": "reference_12.1.5.json"}[FLAVOR]
+OTHER_REF = {"retail": "reference_forever_1.60.1.json", "forever": "reference_12.1.7.json"}[FLAVOR]
 OTHER_EVENTS = set(json.loads((ROOT / ".luacheck" / OTHER_REF).read_text(encoding="utf-8"))["events"])
 # Phoenix-internal messages travel through Events:Fire/Listen, never through the client.
 INTERNAL_EVENT = re.compile(r"^PUI_")

@@ -5,7 +5,7 @@ alwaysApply: false
 # Lint & test
 
 Before every commit:
-1. `luacheck .` → **0 warnings** (config `.luacheckrc`, std `.luacheck/wow_std_12.1.5.lua`).
+1. `luacheck .` → **0 warnings** (config `.luacheckrc`, std `.luacheck/wow_std_12.1.7.lua`).
 2. `rg -n "COMBAT_LOG_EVENT|CombatLogGetCurrentEventInfo|collectgarbage|EnumerateFrames|getglobal|InterfaceOptions|EasyMenu|UIDropDownMenu_" Core UI Modules` → empty.
 3. Each `.lua` under `Core/ UI/ Modules/ Locales/` is referenced by exactly one `.xml`/TOC line, with exact case (script: `tools/audit/` loader check or a quick `rg`).
 4. New locale keys exist in `Locales/enUS.lua`; no inline English in `L[...]` fallbacks.

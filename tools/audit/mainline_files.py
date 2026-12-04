@@ -8,10 +8,15 @@ idx = {}
 for r, _, fs in os.walk(SRC):
     for f in fs:
         p = os.path.join(r, f); idx[p.lower()] = p
+# The game types this client is, for [ExcludeLoadGameType ...]: Forever is the Mainline family but its own type is
+# camelot, so a line excluded for camelot (the Mainline Friends window, for one) is not loaded there.
+OWN = set(OK) - ({"mainline"} if "camelot" in OK else set())
 def allowed(tag):
+    x = re.search(r'\[ExcludeLoadGameType\s+([^\]]+)\]', tag)
+    if x and any(t in OWN for t in re.split(r'[,\s]+', x.group(1).strip())): return False
     m = re.search(r'\[AllowLoadGameType\s+([^\]]+)\]', tag)
     if not m: return True
-    return any(x.strip() in OK for x in m.group(1).split(","))
+    return any(t in OK for t in re.split(r'[,\s]+', m.group(1).strip()))
 files = set()
 def visit(p):
     real = idx.get(os.path.normpath(p).lower())

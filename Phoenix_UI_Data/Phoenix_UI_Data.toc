@@ -1,4 +1,4 @@
-## Interface: 120105
+## Interface: 120107
 ## Title: |cffff6a1aPhoenix|r |cffffb23fUI|r Data
 ## Notes: Quest giver, turn-in and NPC locations for Phoenix UI's Quests page. Loads only when quest pins, NPC pins or the NPC search are on.
 ## Author: VortexQ8

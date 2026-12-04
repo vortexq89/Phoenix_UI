@@ -16,7 +16,7 @@ import pathlib
 import re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
-# One snapshot per game: retail (Midnight 12.1.5) and WoW Forever 1.60.1 (wago product wowf).
+# One snapshot per game: retail (Midnight 12.1.7) and WoW Forever 1.60.1 (wago product wowf).
 SNAPSHOTS = {"retail": "snapshot.json", "forever": "snapshot_forever.json"}
 
 
