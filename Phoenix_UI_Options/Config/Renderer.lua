@@ -1133,13 +1133,20 @@ local function buildScope(page, m, item)
     -- chips on the left and, on the right, "Copy settings from…" and the Edit all switch (no label stacked over the
     -- dropdown any more). Narrow pages put the tools on their own line under the chips.
     local INSET, TOOL_GAP = 12, 16
+    -- design v4: one quiet line, as EllesmereUI's frame picker: the element chips on the left, the tools on the
+    -- right, no card and no title line (the chips' tooltip names what they pick; the hint line shows only while
+    -- several elements are being edited)
+    local TOP = 4
     function bar:Arrange(width)
         self:SetWidth(width)
         self.copyLabel:Hide()
-        self.title:ClearAllPoints(); self.title:SetPoint("TOPLEFT", INSET, -10)
+        local several = #page:Targets() > 1
+        self.title:SetShown(several); self.hint:SetShown(several)
+        self.title:ClearAllPoints(); self.title:SetPoint("TOPLEFT", INSET, -4)
+        local top = several and 24 or TOP
         local toolsW = self.copy:GetWidth() + TOOL_GAP + self.allLabel:GetStringWidth() + 8 + self.all:GetWidth()
         local room = width - 2 * INSET - toolsW - 24
-        self.units:ClearAllPoints(); self.units:SetPoint("TOPLEFT", INSET, -30)
+        self.units:ClearAllPoints(); self.units:SetPoint("TOPLEFT", INSET, -top)
         local function tools(anchor, y)
             self.all:ClearAllPoints(); self.all:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", -INSET, y)
             self.allLabel:ClearAllPoints(); self.allLabel:SetPoint("RIGHT", self.all, "LEFT", -8, 0)
@@ -1149,13 +1156,13 @@ local function buildScope(page, m, item)
             self.units:SetWidth(width - 2 * INSET)
             self.units:Arrange() -- wrap now: OnSizeChanged comes a frame later, after the height below is read
             local h = self.units:GetHeight()
-            tools(self, -(30 + h + 8))
-            self:SetHeight(30 + h + 8 + 26 + 10)
+            tools(self, -(top + h + 8))
+            self:SetHeight(top + h + 8 + 26 + 4)
         else
             self.units:SetWidth(room)
             self.units:Arrange()
-            tools(self, -30)
-            self:SetHeight(30 + math.max(self.units:GetHeight(), 26) + 10)
+            tools(self, -top)
+            self:SetHeight(top + math.max(self.units:GetHeight(), 26) + 4)
         end
     end
 
@@ -1218,12 +1225,9 @@ local function buildScope(page, m, item)
         bar.copy:SetValue(nil)
         page:Refresh()
     end
+    W.AttachTooltip(bar.units, text(item.label or "EDITING"), L.CHIPS_SHIFT_HINT)
     Skin:Register(bar, function(self)
-        if ns.Art and ns.Art.WindowArt() then
-            Skin:Panel(self, "raised", { border = "border.subtle", round = W.EUI.radius.card, alpha = "section" })
-        else
-            Skin:HidePanel(self)
-        end
+        Skin:HidePanel(self)
         Skin:Text(self.title, "heading", "text.muted")
         Skin:Text(self.hint, "small", "text.muted")
         Skin:Text(self.allLabel, "small", "text.secondary")
@@ -1395,11 +1399,12 @@ local function buildPreview(page, m, item)
     card.wash:SetAllPoints()
     card.rule = W.Texture(card, "BORDER", 0)
     card.rule:SetPoint("BOTTOMLEFT"); card.rule:SetPoint("BOTTOMRIGHT")
-    -- design v3: the preview is a stage inside the page margins (a sunken, rounded well), not a band across it
+    -- design v4: as in EllesmereUI the frame stands on the window itself, centred, with a faint hairline under
+    -- it; no well or box around it
     Skin:Register(card, function(self)
-        Skin:Panel(self, "sunken", { border = "border.subtle", round = W.EUI.radius.card })
+        Skin:HidePanel(self)
         self.wash:SetColorTexture(0, 0, 0, 0)
-        self.rule:SetColorTexture(1, 1, 1, 0)
+        self.rule:SetColorTexture(1, 1, 1, 0.07)
         self.rule:SetHeight(PixelUtil.ConvertPixelsToUIForRegion(1, self))
     end)
     Skin:Register(card.shade, function(t)
@@ -1443,7 +1448,10 @@ local function buildPreview(page, m, item)
         end
         self.fold:ClearAllPoints(); self.fold:SetPoint("TOPRIGHT", -SPAD + 4, -y)
         local rowH = math.max(TOOL_ROW_H, open and self.states and self.states:GetHeight() or 0)
-        y = y + rowH
+        -- the tools float in the band's top corners: the frame only moves down when it would run into them
+        local reach = self.pane.contentW and (self.pane.contentW * (self.pane:GetScale() or 1)) or inner
+        local clear = reach + 2 * 380 < inner
+        y = clear and 6 or (y + rowH)
         self.pane:SetShown(open)
         if open then
             y = y + BAND_PAD - 8
@@ -1454,7 +1462,7 @@ local function buildPreview(page, m, item)
             self.pane:SetPoint("TOPRIGHT", self, "TOPRIGHT", -SPAD / scale + dx, -y / scale)
             y = y + self.pane:GetHeight() * scale + BAND_PAD
         end
-        local hint = open and not ns.DB.sv.global.ui.previewHintDismissed
+        local hint = false -- design v4: the hint lives in the parts' tooltips
         self.hint:SetShown(hint)
         if hint then
             self.hint:ClearAllPoints()

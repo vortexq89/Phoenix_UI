@@ -119,5 +119,6 @@ ns.IconData = {
         ["border"] = 107,
         ["palette"] = 108,
         ["layout"] = 109,
+        ["power"] = 110,
     },
 }

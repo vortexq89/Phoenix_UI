@@ -124,13 +124,13 @@ function W:Tabs(parent, items)
         if self.more then all[#all + 1] = self.more end
         for _, b in ipairs(all) do
             local on = b.value ~= nil and b.value == self.value
-            if on then b.fill:SetVertexColor(ar, ag, ab, 0.12)
-            else b.fill:SetVertexColor(1, 1, 1, b.hover and 0.04 or 0) end
+            -- design v4: the open tab is its name in white over an accent underline, no pill
+            b.fill:SetVertexColor(1, 1, 1, (not on and b.hover) and 0.03 or 0)
             b.bar:SetShown(on)
             if on then b.bar:SetVertexColor(ar, ag, ab, 1) end
             local a = on and N.selectedA or (b.hover and N.hoverA or 0.62)
             if b.icon then W.Color(b.icon, "text.primary", a) end
-            Skin:Text(b.label, "body", "text.primary")
+            Skin:Text(b.label, "body", "text.primary", 15)
             b.label:SetTextColor(1, 1, 1, a)
         end
     end

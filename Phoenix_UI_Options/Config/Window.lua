@@ -191,10 +191,11 @@ local function buildTopBar(f)
     f.topDrag = top
 
     h.emblem = h:CreateTexture(nil, "ARTWORK")
-    h.emblem:SetSize(26, 26)
-    ns.Icons:Brand(h.emblem, "emblem", 26)
-    ns.EmblemFX:Attach(h.emblem, 26)
-    h.emblem:SetPoint("TOPLEFT", 20, -22)
+    -- design v4: a crest-sized emblem and a large wordmark, as the head of the window
+    h.emblem:SetSize(40, 40)
+    ns.Icons:Brand(h.emblem, "emblem", 40)
+    ns.EmblemFX:Attach(h.emblem, 40)
+    h.emblem:SetPoint("TOPLEFT", 18, -12)
     h.brand = W.Text(h, "brand", "text.primary")
     h.brand:SetPoint("LEFT", h.emblem, "RIGHT", 8, 1)
     h.brand:SetText("PHOENIX")
@@ -225,6 +226,12 @@ local function buildTopBar(f)
     h.rule = W.Texture(h, "BORDER")
     h.rule:SetHeight(1)
     h.rule:SetPoint("TOPLEFT", 0, -64); h.rule:SetPoint("TOPRIGHT", -1, -64)
+    -- an ember trim on the rule under the brand
+    h.trim = W.Texture(h, "ARTWORK", 2, Media.window.HEADER_GLOW)
+    h.trim:SetBlendMode("ADD")
+    h.trim:SetTexCoord(1, 0, 0, 1)
+    h.trim:SetPoint("LEFT", h.rule, "LEFT", 0, -8); h.trim:SetPoint("RIGHT", h.rule, "RIGHT", 0, -8)
+    h.trim:SetHeight(32)
     h.search:SetTextInsets(32, 12, 0, 0)
     h.search.placeholder:ClearAllPoints()
     h.search.placeholder:SetPoint("LEFT", 32, 0)
@@ -240,7 +247,7 @@ local function buildTopBar(f)
     function h:Arrange()
         self.search:SetWidth(RAIL_W - 28)
         -- the version badge stays inside the rail: a long build tag drops its suffix (the full one is in the tooltip)
-        local room = RAIL_W - 16 - 26 - 8 - self.brand:GetUnboundedStringWidth() - 5
+        local room = RAIL_W - 16 - 40 - 8 - self.brand:GetUnboundedStringWidth() - 5
             - self.brandUI:GetUnboundedStringWidth() - 8 - 10
         local full = "v" .. ns.version
         self.version:Set(full, "accent.primary")
@@ -248,10 +255,12 @@ local function buildTopBar(f)
     end
     W.AttachTooltip(h.version, "Phoenix UI", "v" .. ns.version)
     Skin:Register(h, function(self)
-        Skin:Text(self.brand, "brand", "text.primary", 16)
-        Skin:Text(self.brandUI, "heading", "accent.primary")
+        Skin:Text(self.brand, "brand", "text.primary", 22)
+        Skin:Text(self.brandUI, "brand", "accent.primary", 22)
         W.Color(self.searchIcon, "text.muted")
         W.Color(self.rule, "border.subtle")
+        local r, g, b = ns.Theme:Color("accent.primary")
+        self.trim:SetVertexColor(r, g, b, 0.55)
     end)
 end
 
@@ -362,20 +371,20 @@ local function navRow(parent, key)
     local r = CreateFrame("Button", nil, parent)
     r:SetHeight(NAV_ROW)
     r.key = key
+    -- design v4: the open page is a band across the list in the accent tint with a bar on its left edge
     r.bg = W.Texture(r, "BACKGROUND")
-    -- design v2: hover and the open page are a smooth pill; the accent bar inside it is as tall as the pill's body
-    Skin:RoundFill(r, r.bg, W.EUI.radius.nav, 6, 1)
+    r.bg:SetPoint("TOPLEFT", 0, -1); r.bg:SetPoint("BOTTOMRIGHT", 0, 1)
     r.bar = W.Texture(r, "ARTWORK")
     r.bar:SetPoint("TOPLEFT", r.bg, "TOPLEFT"); r.bar:SetPoint("BOTTOMLEFT", r.bg, "BOTTOMLEFT")
-    r.bar:SetWidth(2)
-    r.icon = W.Icon(r, icon, 15) -- kept for callers; design v3 rows are text only
+    r.bar:SetWidth(3)
+    r.icon = W.Icon(r, icon, 20) -- shown on the fixed rows at the top (Home, Layout, Profiles)
     r.icon:SetAlpha(0)
     r.hl = W.Texture(r, "BACKGROUND", 1)
     r.hl:SetPoint("TOPLEFT", r.bg); r.hl:SetPoint("BOTTOMRIGHT", r.bg)
     r.hl:Hide()
-    r.icon:SetPoint("LEFT", 16, 0)
+    r.icon:SetPoint("LEFT", 24, 0)
     r.label = W.Text(r, "body", "text.secondary")
-    r.label:SetPoint("LEFT", 24, 0)
+    r.label:SetPoint("LEFT", 34, 0)
     r.label:SetPoint("RIGHT", -44, 0)
     r.label:SetText(label)
     r.label:SetWordWrap(false)
@@ -393,8 +402,10 @@ local function navRow(parent, key)
     local m0 = ns.modules[key]
     if m0 and not m0.locked then
         r.switch = CreateFrame("Button", nil, r)
-        r.switch:SetSize(32, 20)
-        r.switch:SetPoint("RIGHT", -8, 0)
+        r.switch:SetSize(24, 24)
+        r.switch:SetPoint("RIGHT", -12, 0)
+        r.switch.icon = W.Icon(r.switch, "power", 14)
+        r.switch.icon:SetPoint("CENTER")
         r.switch:SetScript("OnClick", function()
             PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
             ns:SetModuleEnabled(key, not m0.db.enabled)
@@ -403,29 +414,39 @@ local function navRow(parent, key)
         r.switch:SetScript("OnEnter", function(self)
             W.ShowTooltip(self, r.label:GetText(), (m0.db.enabled and L.ENABLED or L.DISABLED) .. " \226\128\148 " .. L.NAV_SWITCH_TIP)
         end)
-        r.switch:SetScript("OnLeave", function() W.HideTooltip() end)
+        r.switch:SetScript("OnLeave", function(self) self.hover = false; r:Paint(); W.HideTooltip() end)
+        r.switch:HookScript("OnEnter", function(self) self.hover = true; r:Paint() end)
     end
     function r:Paint()
         local m = ns.modules[self.key]
-        local hl = false -- the atlas highlight gave way to the rounded pill (design v2)
         self.hl:SetShown(false)
-        local mod = ns.modules[self.key]
-        local off = mod and not mod.locked and not mod:IsEnabled()
+        local off = m and not m.locked and not m:IsEnabled()
+        -- fixed rows (Home, Layout, Profiles) carry their icon and a larger name; module rows are indented names
+        self.icon:SetAlpha(self.fixed and 1 or 0)
+        self.label:ClearAllPoints()
+        self.label:SetPoint("LEFT", self.fixed and 58 or 34, 0)
+        self.label:SetPoint("RIGHT", -44, 0)
+        local size = self.fixed and 15 or 14
         if self.active then
-            self.bg:SetVertexColor(1, 1, 1, hl and 0 or 0.06)
+            W.Color(self.bg, "accent.primary", 0.16)
             W.Color(self.bar, "accent.primary")
             self.bar:Show()
-            Skin:Text(self.label, "body", "text.primary")
+            Skin:Text(self.label, "body", "text.primary", size)
         else
-            self.bg:SetVertexColor(1, 1, 1, self.hover and 0.04 or 0)
+            self.bg:SetVertexColor(1, 1, 1, self.hover and 0.05 or 0)
             self.bar:Hide()
-            Skin:Text(self.label, "body", self.hover and "text.primary" or "text.secondary")
-            if off and not self.hover then self.label:SetAlpha(0.55) else self.label:SetAlpha(1) end
+            Skin:Text(self.label, "body", self.hover and "text.primary" or "text.secondary", size)
         end
-        if self.active then self.label:SetAlpha(1) end
+        self.label:SetAlpha((off and not self.active and not self.hover) and 0.5 or 1)
+        W.Color(self.icon, self.active and "accent.primary" or (self.hover and "text.primary" or "text.secondary"))
+        if self.switch then
+            W.Color(self.switch.icon, off and "text.muted" or (self.switch.hover and "accent.primary" or "text.secondary"),
+                off and 0.6 or 1)
+        end
         Skin:Text(self.off, "small", "text.muted", 11)
         self.now, self.target = Config:Depth(self.key)
         paintStatus(self, m)
+        self.off:Hide() -- design v4: a module that is off shows a dim name and a dim power button instead
     end
     r:SetScript("OnEnter", function(self) self.hover = true; self:Paint() end)
     r:SetScript("OnLeave", function(self) self.hover = false; self:Paint(); W.HideTooltip() end)
@@ -444,7 +465,8 @@ local function heading(parent)
     fs.line:SetHeight(1)
     fs.line:SetPoint("LEFT", fs, "RIGHT", 8, 0)
     fs.line:SetPoint("RIGHT", parent, "RIGHT", -14, 0)
-    Skin:Register(fs, function(t) Skin:Text(t, "heading", "text.muted", 11); W.Color(t.line, "border.subtle", 0) end)
+    -- design v4: group names in the accent colour, as EllesmereUI's sidebar reads
+    Skin:Register(fs, function(t) Skin:Text(t, "heading", "accent.primary", 15); W.Color(t.line, "border.subtle", 0) end)
     return fs
 end
 
@@ -500,8 +522,8 @@ function Config:LayoutSidebar()
         local fs = sb.headings[n] or heading(c)
         sb.headings[n] = fs
         fs:ClearAllPoints()
-        fs:SetPoint("TOPLEFT", c, "TOPLEFT", 22, -(y + 14))
-        fs:SetText((L[textKey] or textKey):upper())
+        fs:SetPoint("TOPLEFT", c, "TOPLEFT", 20, -(y + 12))
+        fs:SetText(L[textKey] or textKey)
         fs:Show(); fs.line:Hide()
         y = y + NAV_HEAD
     end
@@ -511,7 +533,7 @@ function Config:LayoutSidebar()
             -- Home: a plain page row at the top
             for _, key in ipairs(g.entries) do
                 local row = self.navRows[key]
-                if row then row.active = key == self.current; place(row, NAV_ROW + 2); row:Paint() end
+                if row then row.active = key == self.current; row.fixed = true; place(row, NAV_ROW + 8); row:Paint() end
             end
             y = y + 2
         else

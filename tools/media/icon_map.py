@@ -50,4 +50,6 @@ ICONS = [
     # 2.0 S6: settings window v2 (rail groups, apply-to-all, sound preview, style pickers, layout mode)
     ("interface", "app-window"), ("content", "compass"), ("apply-all", "arrows-left-right"), ("play", "play"),
     ("border", "bounding-box"), ("palette", "palette"), ("layout", "layout"),
+    # design v4: the sidebar's module switch
+    ("power", "power"),
 ]

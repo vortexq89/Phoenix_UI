@@ -67,6 +67,7 @@ local GAME_ART = {
     forces = "Achievement_GuildPerk_EverybodysFriend", friends = "Achievement_GuildPerk_EverybodysFriend",
     github = "INV_Misc_Book_09", gold = "INV_Misc_Gem_Variety_01", grid = "INV_Misc_EngGizmos_30", heart = "Spell_Holy_PowerWordShield",
     hide = "INV_Fabric_Linen_01", items = "INV_Chest_Plate04", keyboard = "INV_Misc_Note_01", layout = "Ability_Rogue_Sprint",
+    power = "INV_Misc_EngGizmos_30",
     link = "INV_Misc_Rune_01", mail = "INV_Letter_15", opacity = "INV_Fabric_Linen_01", palette = "INV_Misc_Gem_Variety_01",
     preview = "INV_Misc_Spyglass_03", sim = "INV_Misc_EngGizmos_30", snap = "INV_Misc_EngGizmos_30", spec = "Ability_Hunter_MarkedForDeath",
     speed = "Ability_Rogue_Sprint", taint = "INV_Fabric_Linen_01", terminal = "INV_Misc_Note_05", test = "INV_Misc_EngGizmos_30",
