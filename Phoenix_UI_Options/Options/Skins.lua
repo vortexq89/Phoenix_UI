@@ -42,6 +42,7 @@ ns:RegisterOptions("Skins", {
       keywords = "great vault weekly own window" },
     { type = "toggle", key = "ownCollections", label = "COLLW_OWN", desc = "COLLW_OWN_DESC", keywords = "mounts collections own window" },
     { type = "toggle", key = "ownJournal", label = "EJW_OWN", desc = "EJW_OWN_DESC",
+      labelWithout = { feature = "journal", label = "EJW_OWN_PLAIN" },
       descWithout = { feature = "journal", desc = "EJW_OWN_DESC_PLAIN" }, keywords = "adventure guide dungeon raid loot" },
     { type = "toggle", key = "ownCharacter", label = "CHARW_OWN", desc = "CHARW_OWN_DESC",
         keywords = "character stats reputation currency gear" },

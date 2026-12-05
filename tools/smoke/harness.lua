@@ -979,7 +979,10 @@ end)
 try("Buffs links to the reminders; empty previews say so (specs/004)", function()
     local page = ns.Config:Show("Auras")
     local link
-    for _, r in ipairs(page.rows) do if r.item.label == "AURAS_REMINDERS_LINK" then link = r.item end end
+    for _, r in ipairs(page.rows) do
+        local lb = r.item.label -- (Forever names it without flasks and runes)
+        if lb == "AURAS_REMINDERS_LINK" or lb == "AURAS_REMINDERS_LINK_PLAIN" then link = r.item end
+    end
     assert(link and link.func, "Buffs has no link to the reminders")
     link.func()
     assert(ns.Config.current == "Tracker", "the reminders link did not open the Cooldown Manager")
@@ -1343,12 +1346,14 @@ try("nothing forever lacks on forever", function()
     local found = {}
     local function walk(key, list)
         for _, item in ipairs(ns:FilterSchema(list or {})) do
-            for _, f in ipairs({ "label", "desc" }) do
+            for _, f in ipairs({ "label", "desc", "text" }) do
                 local v = type(item[f]) == "string" and (L[item[f]] or item[f]) or ""
                 local low = v:lower()
                 -- systems Forever lacks (Core/Flavor.lua): Mythic+, arenas, Great Vault, warband bank, housing, crests
                 local hit = v:find("Mythic+", 1, true)
-                for _, w in ipairs({ "keystone", "arena", "great vault", "warband", "housing", "crest" }) do
+                for _, w in ipairs({ "keystone", "arena", "great vault", "warband", "housing", "crest", "adventure guide",
+                    "m+", " rune", "holy power", "upgrade track", "empower", "evoker", "monk", "death knight",
+                    "demon hunter" }) do
                     if low:find(w, 1, true) then hit = true end
                 end
                 if hit then

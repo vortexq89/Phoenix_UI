@@ -148,7 +148,9 @@ ns:RegisterOptions("Auras", {
     -- missing flask / food / rune / class buff reminders live with the Cooldown Manager; this row finds them
     -- from the Buffs page, where players look for them (specs/004 US2)
     { type = "header", label = "AURAS_REMINDERS", icon = "bell" },
-    { type = "button", label = "AURAS_REMINDERS_LINK", desc = "AURAS_REMINDERS_LINK_DESC", button = "AUTO_OPEN_PAGE", icon = "link",
+    { type = "button", label = "AURAS_REMINDERS_LINK",
+      labelWithout = { feature = "cdmReminders", label = "AURAS_REMINDERS_LINK_PLAIN" },
+        desc = "AURAS_REMINDERS_LINK_DESC", button = "AUTO_OPEN_PAGE", icon = "link",
       keywords = "reminder missing flask food rune oil buff", func = function()
           local page = ns.Config:Show("Tracker")
           if page and page.FocusKey then page:FocusKey("reminders.enabled") end

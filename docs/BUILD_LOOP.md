@@ -48,14 +48,27 @@ One turn, in this order:
 
 ## Backlog (top first)
 
-1. **Phoenix Studio** (owner, 4 Dec): build steps S1 to S6 in `docs/STUDIO.md`.
+The full ranked plan with the benchmark behind it is `docs/RANK1_PLAN.md` (T1 parity, T2 lead, T3 beyond). Every
+turn starts with `bugs/watch_summary.md` and `bugs/reports.md` (daily watch and error reports); a new game build or a
+Phoenix error goes before this list.
 
-2. **Names under the tiles** when a spell list is short.
-3. **Action Bars preview**: hot spots on the hotkey and count texts (needs a text hot spot that does not start a size drag).
-4. **Row flash** exists (`row:Flash()` on every jump); compare its strength with EllesmereUI in game.
-5. **Simple view, fine pass**: review which rows count as fine-tuning page by page (`advanced = true / false` on the row overrides the key rule in Renderer.lua).
-10. **Other nine locales** reviewed by page.
-11. **Audit waves 0 to 4** from `PUI_AUDIT_2026-11-07`.
+1. **Fresh-install quality** (T1-5): default positions overlap in the 5 Dec in-game diagnostics; lay them out cleanly
+   on both games and screen sizes, with a smoke test running the defaults through the overlap audit.
+2. **Damage meter rate text on Forever** (T1-6): raw decimals in the value text.
+3. **Click-to-edit on every family** (T1-1, Studio S6): Group Frames, Nameplates, Action Bars, Cast Bars, Auras,
+   Cooldown Manager, with a quick bar for every preview part and the missing hot spots (audit 1, 7), family tabs
+   and scopes on every page (audit 9, 10, 13).
+3b. **No more typing** (audit 2-4, 15): key-capture widget, spell/aura/talent pickers instead of spell list codes,
+   click casting with the spell picker, pickers for muted sounds, BiS items and minimap buttons.
+4. **Click to edit in the world** (T1-2) and **Unlock mode to EllesmereUI's level** (T1-3).
+5. **Setup wizard that commits at Finish, screen-fitted layout sets** (T1-4).
+6. **Appearance hub** (T2-7), **spec overrides and mirror groups** (T2-8), **presets gallery and sharing** (T2-9).
+7. **Designers**: raid frames (T2-10), nameplates (T2-11); **Cooldown Manager depth** (T2-12); **boss timeline**
+   (T2-13).
+8. **Search shows what is on, reload markers** (T2-14); **clean uninstall** (T2-15); **Forever extras** (T2-16).
+9. **Design lint ratchet**: bring small text (77) and low contrast (923) down page by page.
+10. Older items: names under spell tiles; Action Bars text hot spots; row flash strength; Simple view fine pass;
+    the other nine locales reviewed by page; audit waves 0 to 4 (`PUI_AUDIT_2026-11-07`).
 
 ## Log
 
@@ -92,3 +105,5 @@ One turn, in this order:
 - **5 Dec 2026, turn 35 (Forever offers only what Forever has, owner)**: owner's rule: what WoW Forever does not offer is removed from the Forever version and kept on Retail. Checked against Forever's UI source (TOC `AllowLoadGameType`; Forever is game type `camelot` in the `mainline` family, so `standard`-only addons and those excluding `camelot` do not load). New features in `Core/Flavor.lua`: `landingPage`, `journal`, `housing`, `crests`, `warband`. Not offered on Forever now: arena frames, arena cast bars, the arena profile, arena talents and gear, arena surrender and links (feature `arena`; Unit Frames tags every arena-only row); the expansion button, the Adventure Guide skin, the housing skin, the Phoenix Great Vault window, crest costs; Movers no longer lists the Adventure Guide, Great Vault, keystone, expansion summary, renown, crafting orders, item upgrade, scrapping, archaeology and Black Market windows there. Rows that named those systems take a plain description on Forever (`descWithout`, 17 rows and the PvP plugin), Nameplates' place reads "Battlegrounds". The smoke test "nothing forever lacks on forever" walks every page for Mythic+, keystone, arena, Great Vault, warband, housing and crest. Owner's saved Phoenix settings (Retail and Forever, account and every character) deleted on his request so the next login is a first install; a copy is kept in `C:\Users\Vorte\Phoenix_UI\backups\saved_settings_2026-12-05`.
 - **5 Dec 2026, turn 36 (Forever classes and resources, owner)**: learned from EllesmereUI's Forever build (method only; notes in `docs/research/wow-forever.md`): Forever has the nine classic classes, mana, rage, energy, focus and combo points, hunters on mana, no specializations. Phoenix: `ns:HasClass`/`ClassList`/`HasPower`/`PowerList` in `Core/Flavor.lua`; class colours, power colours (rows left empty drop), combat text power events, the resource preview classes and the group test frames list only Forever's; the class resource is combo points only (Rogue, Druid in Cat Form); the hunter sample uses mana; stagger and empowered casts are retail only (`retailClasses`), with plain descriptions for the class resource rows. Smoke test covers classes, powers, holy power and hunter mana on Forever.
 - **5 Dec 2026, turn 37 (real-game checks, owner)**: `/pui report full` opens and measures every settings page in the game itself (the existing in-game diagnostics: text cuts, overlaps, off-screen parts, taint, perf), then `/pui report` saves it with the error log; `tools/pui_reports.py` now puts that in-game diagnostics text into `bugs/reports.md` beside the errors, so the offline layout lint is checked against the real engine.
+- **5 Dec 2026, turn 38 (Rank 1 review, owner)**: benchmark of the top addons (`docs/research/BENCHMARK_2026-12.md`) and the ranked plan `docs/RANK1_PLAN.md`; backlog re-ranked from it. Tracking: `tools/watch/watch.py` (new builds, Blizzard UI source commits, benchmark addon releases, Phoenix errors) and the daily scheduled task "Phoenix UI daily watch" (07:22 Kuwait, on the owner's PC, read-only, writes `bugs/watch_summary.md`). The first watch found Retail 12.1.7.71319 and Forever 1.60.1.71309: references refreshed; the only API change (`C_InGameNavigation.GetDistance` gains RequiresPlayerPositionAccess) is unused by Phoenix; AGENTS.md now names those builds. Design lint (`tools/smoke/design_lint.py`): text under 11 px and WCAG contrast over the fills behind each text; baseline 77 and 923 over 97 scenes, used as a ratchet. A dedicated audit of the repository (`docs/research/AUDIT_2026-12-05.md`) fed the plan; fixed from it now: Forever no longer shows rune sorting, the spec rows of the Cooldown Manager and Data Texts, item upgrade tracks, holy power, empower, rune and Mythic+ wording, or the "Adventure Guide" name (`labelWithout`, new beside `descWithout`); the Forever smoke test checks 16 words and description rows; CI runs on `feat/phoenix-colors`.
+

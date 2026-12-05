@@ -10,6 +10,7 @@ local Theme, Skin, Style = ns.Theme, ns.Skin, ns.Style
     enchant (tooltip data line ItemEnchantmentPermanent) and a warning for empty gem sockets. ]]
 local M = ns:NewModule("ItemLevel", {
     label = "ITEMLEVEL", desc = "ITEMLEVEL_DESC", category = "interface", order = 70,
+    descWithout = { feature = "crests", desc = "ITEMLEVEL_DESC_PLAIN" },
     defaults = {
         enabled = true, character = true, bags = true, inspect = true, flyout = true, loot = true, merchant = true,
         qualityColor = true, size = 12,

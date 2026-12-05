@@ -2,7 +2,7 @@ name: Lint
 
 on:
   push:
-    branches: [main, rework]
+    branches: [main, rework, feat/phoenix-colors]
   pull_request:
 
 permissions:

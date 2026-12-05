@@ -12,7 +12,7 @@ session, the page checklist, the backlog and the log). Do one turn of that loop 
 |---|---|
 | Game | World of Warcraft **Retail**, Midnight; and **WoW Forever** (same Mainline UI, ARCHITECTURE §17) |
 | Patch / TOC | **12.1.7 → `## Interface: 120107`**; Forever **1.60.1 → 16001** (`*_Forever.toc`, generated) |
-| Build | **12.1.7.71263** (wago.tools `wow`, 2026-12-02); Forever **1.60.1.71139** (`wowf`) |
+| Build | **12.1.7.71319** (wago.tools `wow`, 2026-12-05; hotfix over 71263: one API gains RequiresPlayerPositionAccess, unused by Phoenix); Forever **1.60.1.71309** (`wowf`) |
 | Lua | 5.1 (WoW dialect) + 12.x natives (`string.startswith/endswith/split/trim`, `table.contains/count`, `math.clamp/round/lerp` …) |
 | Not targeted | Classic (Era, Anniversary, Mists …), PTR (`wowt` — do not use PTR-only API) |
 
@@ -22,7 +22,7 @@ wiki "Patch X API changes" page, and use `docs/PROMPTS.md` → *API update*.
 ## 2. How to verify an API (never from memory)
 
 In order of authority:
-1. `Blizzard_APIDocumentationGenerated` in Gethe **wow-ui-source `live`** (12.1.7.71263), e.g.
+1. `Blizzard_APIDocumentationGenerated` in Gethe **wow-ui-source `live`** (12.1.7.71319), e.g.
    `rg -n 'Name = "SetTimerDuration"' $PUI_REF/wow-ui-source/Interface/AddOns/Blizzard_APIDocumentationGenerated`.
    The `SecretReturns`, `SecretArguments`, `SecretWhen*` and `HasRestrictions` fields tell you the Midnight behaviour.
 2. FrameXML Lua for mixins/utils (`ActionBarActionButtonMixin`, `MenuUtil`, `Settings`, `TooltipDataProcessor`),

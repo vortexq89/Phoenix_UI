@@ -5,3 +5,7 @@ __pycache__/
 Thumbs.db
 uploader/dist/
 uploader/*.syso
+
+# watch output (machine-local)
+tools/watch/state.json
+tools/watch/report.md

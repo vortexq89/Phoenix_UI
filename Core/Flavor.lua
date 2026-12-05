@@ -145,10 +145,15 @@ function ns:FilterSchema(list)
             changed = true
         else
             -- a row whose description speaks of something this client lacks takes its plain one (Forever: no keys)
-            if item.descWithout and not ns:Supports(item.descWithout.feature) then
+            local dw, lw = item.descWithout, item.labelWithout
+            local swapDesc = dw and not ns:Supports(dw.feature)
+            local swapLabel = lw and not ns:Supports(lw.feature)
+            if swapDesc or swapLabel then
                 local copy = {}
                 for k, v in pairs(item) do copy[k] = v end
-                copy.desc, item, changed = item.descWithout.desc, copy, true
+                if swapDesc then copy.desc = dw.desc end
+                if swapLabel then copy.label = lw.label end
+                item, changed = copy, true
             end
             if type(item.cog) == "table" then
                 local cog = ns:FilterSchema(item.cog)

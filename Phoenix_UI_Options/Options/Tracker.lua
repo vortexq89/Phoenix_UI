@@ -102,7 +102,8 @@ end
 
 -- The spec filters: one toggle per specialization slot of your class (1-4, in the talent pane's order).
 local function specRow(row, i)
-    return Opt.With(row, { type = "toggle", key = "viewers.@.visibility.spec" .. i, combat = true,
+    -- (feature specSelection: classes that cannot pick a specialization on Forever have no spec filter)
+    return Opt.With(row, { type = "toggle", key = "viewers.@.visibility.spec" .. i, combat = true, feature = "specSelection",
         hidden = function()
             local _, _, classID = UnitClass("player")
             local n = classID and C_SpecializationInfo.GetNumSpecializationsForClassID(classID) or 4
@@ -238,7 +239,8 @@ ns:RegisterOptions("Tracker", {
     { type = "toggle", key = "viewers.@.keybinds", label = "TRACKER_KEYBINDS", desc = "TRACKER_KEYBINDS_DESC", disabled = unstyled,
       hidden = function(_, key) return key == "buffs" or key == "bars" end, keywords = "hotkey keybind binding" },
     { type = "header", label = "TRACKER_GLOWS", icon = "bell", hidden = notIcons },
-    { type = "select", key = "viewers.@.procGlow", label = "TRACKER_PROC", desc = "TRACKER_PROC_DESC", values = PROC,
+    { type = "select", key = "viewers.@.procGlow", label = "TRACKER_PROC", desc = "TRACKER_PROC_DESC",
+      descWithout = { feature = "retailClasses", desc = "TRACKER_PROC_DESC_PLAIN" }, values = PROC,
       disabled = unstyled, hidden = notIcons, keywords = "glow proc overlay alert",
       cog = { { type = "color", key = "viewers.@.procColor", label = "AB_PROC_COLOR", token = "accent.glow", reset = true,
         disabled = noProc } } },
@@ -288,7 +290,8 @@ ns:RegisterOptions("Tracker", {
       disabled = remOff, feature = "cdmReminders", rows = 1 }),
     { type = "select", key = "reminders.style", label = "TRACKER_R_STYLE", disabled = remOff,
       values = { { value = "icons", label = "TRACKER_DISPLAY_ICONS" }, { value = "banner", label = "TRACKER_R_STYLE_BANNER" } } },
-    { type = "toggle", key = "reminders.click", label = "TRACKER_R_CLICK", desc = "TRACKER_R_CLICK_DESC", disabled = remOff },
+    { type = "toggle", key = "reminders.click", label = "TRACKER_R_CLICK", desc = "TRACKER_R_CLICK_DESC",
+      descWithout = { feature = "cdmReminders", desc = "TRACKER_R_CLICK_DESC_PLAIN" }, disabled = remOff },
     { type = "toggle", key = "reminders.dismiss", label = "TRACKER_R_DISMISS", desc = "TRACKER_R_DISMISS_DESC",
       disabled = remOff },
     { type = "toggle", key = "reminders.labels", label = "TRACKER_R_LABELS", disabled = remOff },
@@ -319,10 +322,11 @@ ns:RegisterOptions("Tracker", {
       keywords = "show hide combat target visibility" },
     { type = "toggle", key = "viewers.@.visibility.mounted", label = "TRACKER_VIS_MOUNTED" },
     { type = "toggle", key = "viewers.@.visibility.vehicle", label = "TRACKER_VIS_VEHICLE" },
-    { type = "header", label = "TRACKER_SPECS", icon = "spec" },
+    { type = "header", label = "TRACKER_SPECS", icon = "spec", feature = "specSelection" },
     specRow({ label = "TRACKER_SPEC_1" }, 1), specRow({ label = "TRACKER_SPEC_2" }, 2),
     specRow({ label = "TRACKER_SPEC_3" }, 3), specRow({ label = "TRACKER_SPEC_4" }, 4),
-    { type = "button", label = "TRACKER_PROFILES", desc = "TRACKER_PROFILES_DESC", button = "TRACKER_PROFILES_BUTTON",
+    { feature = "specSelection", type = "button", label = "TRACKER_PROFILES",
+      desc = "TRACKER_PROFILES_DESC", button = "TRACKER_PROFILES_BUTTON",
       icon = "profiles", keywords = "per spec profile automatic",
       func = function() ns.Config:Show("profiles") end },
     { type = "header", label = "TRACKER_FADE", icon = "opacity" },

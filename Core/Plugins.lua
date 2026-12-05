@@ -28,7 +28,7 @@ add("Auras", "AURAS", "interface", 50, { reloadOnToggle = R })
 add("NamePlates", "NAMEPLATES", "interface", 55, { reloadOnToggle = R, needs = { "UnitFrames", "CastBars" },
     descWithout = { feature = "mythicplus", desc = "NAMEPLATES_DESC_PLAIN" } })
 add("Tooltip", "TOOLTIP", "interface", 60, { reloadOnToggle = R })
-add("ItemLevel", "ITEMLEVEL", "interface", 70)
+add("ItemLevel", "ITEMLEVEL", "interface", 70, { descWithout = { feature = "crests", desc = "ITEMLEVEL_DESC_PLAIN" } })
 add("Bags", "BAGS", "interface", 72, { reloadOnToggle = R, icon = "items" })
 add("Sim", "SIM", "utility", 74, { icon = "sim", feature = "sim" })
 add("Minimap", "MINIMAP", "interface", 80, { reloadOnToggle = R })

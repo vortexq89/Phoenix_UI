@@ -87,6 +87,7 @@ ns:RegisterOptions("Minimap", {
     { type = "toggle", key = "difficulty", label = "MINIMAP_DIFFICULTY", desc = "MINIMAP_DIFFICULTY_DESC",
       keywords = "instance difficulty heroic mythic badge", disabled = function(m) return m.db.difficultyText end },
     { type = "toggle", key = "difficultyText", label = "MINIMAP_DIFF_TEXT", desc = "MINIMAP_DIFF_TEXT_DESC",
+      descWithout = { feature = "mythicplus", desc = "MINIMAP_DIFF_TEXT_DESC_PLAIN" },
       keywords = "instance difficulty text heroic mythic keystone level" },
     Opt.Text("difficultyFont", "MINIMAP_DIFF_FONT", { max = 20, place = true, row = { disabled = off("difficultyText") } }),
     { type = "toggle", key = "vaultButton", label = "MINIMAP_VAULT", desc = "MINIMAP_VAULT_DESC", feature = "vault",

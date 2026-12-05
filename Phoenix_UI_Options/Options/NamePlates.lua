@@ -182,6 +182,7 @@ local schema = {
       cog = { { type = "range", key = "hover.alpha", label = "NP_HOVER_ALPHA", min = 0.05, max = 0.8, step = 0.05, percent = true },
               { type = "color", key = "colors.hover", label = "TEXT_COLOR", token = "text.primary", reset = true } } }),
     px({ type = "toggle", key = "target.classPower", label = "NP_CLASS_POWER", desc = "NP_CLASS_POWER_DESC",
+      descWithout = { feature = "retailClasses", desc = "NP_CLASS_POWER_DESC_PLAIN" },
       keywords = "combo points holy power class resource target" }),
     { type = "header", label = "NP_SELECTION", icon = "opacity" },
     cvar("nameplateSelectedScale", "number", { label = "NP_CV_TARGET_SCALE", desc = "NP_CV_TARGET_SCALE_DESC",
