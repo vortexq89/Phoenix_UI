@@ -21,6 +21,21 @@ function ns.SetDebug(on)
     ns:Print(L.SLASH_DEBUG, ns.debug and L.ENABLED or L.DISABLED)
 end
 
+--[[ /pui report: the game writes the error log (PhoenixUIBugsDB) to disk only on a reload, logout or exit, so this
+    reloads (tools/pui_reports.py and the Phoenix Uploader read it then). /pui report full first opens and measures
+    every settings page in the game itself (text cuts, overlaps, off-screen parts; Core/DevDiag.lua). ]]
+function Init.Report(full)
+    if InCombatLockdown() then ns:Print(L.SLASH_REPORT_COMBAT) return end
+    if full then
+        ns.DevDiag:SetEnabled(true)
+        ns:Print(L.SLASH_REPORT_FULL_START)
+        ns.DevDiag:AuditPages(function() ns:Print(L.SLASH_REPORT_FULL_DONE) end)
+        return
+    end
+    ns:Print(L.SLASH_REPORT_SAVING)
+    C_UI.Reload()
+end
+
 local function slash(msg)
     local cmd, rest = strtrim(msg or ""):match("^(%S*)%s*(.-)$")
     cmd = (cmd or ""):lower()
@@ -45,11 +60,7 @@ local function slash(msg)
     elseif cmd == "testerror" then
         ns.RaiseTestError()
     elseif cmd == "report" then
-        -- the game writes the error log (PhoenixUIBugsDB) to disk only on a reload, logout or exit: this reloads so
-        -- the log is on disk at once for tools/pui_reports.py and the Phoenix Uploader
-        if InCombatLockdown() then ns:Print(L.SLASH_REPORT_COMBAT) return end
-        ns:Print(L.SLASH_REPORT_SAVING)
-        C_UI.Reload()
+        Init.Report(rest:lower() == "full")
     elseif cmd == "install" or cmd == "setup" then
         ns.Config:RunSetupWizard()
     elseif cmd == "whatsnew" then
@@ -63,6 +74,7 @@ local function slash(msg)
     elseif cmd == "help" or cmd == "?" then
         for line in (L.SLASH_HELP_TEXT .. "\n" .. L.SLASH_HELP_MORE):gmatch("[^\n]+") do ns:Print(line) end
         ns:Print(L.SLASH_HELP_REPORT)
+        ns:Print(L.SLASH_HELP_REPORT_FULL)
     else
         for _, m in ipairs(ns.moduleList) do
             if m.key:lower() == cmd then

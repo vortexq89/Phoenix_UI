@@ -134,6 +134,7 @@ def saved_files(roots):
 
 def collect(roots, since=0):
     out, files = [], []
+    collect.dev = []
     for flavor, path in saved_files(roots):
         try:
             text = open(path, encoding="utf-8", errors="replace").read()
@@ -141,6 +142,12 @@ def collect(roots, since=0):
         except (OSError, ValueError, IndexError) as e:
             files.append({"file": path, "flavor": flavor, "error": str(e)})
             continue
+        # the in-game diagnostics (/pui dev on, /pui dev pages or selftest): layout, text cuts, overlaps, taint, perf
+        # measured by the real game engine, the part the offline harness cannot see
+        dev = (read_global(text, "PhoenixUIDevDB") or {}).get("last")
+        if isinstance(dev, dict) and dev.get("text"):
+            collect.dev.append({"flavor": flavor, "time": dev.get("time"), "reason": dev.get("reason"),
+                                "summary": dev.get("summary"), "text": dev.get("text")})
         reports = db.get("reports") or []
         if isinstance(reports, dict):
             reports = [reports[k] for k in sorted(reports, key=lambda k: (isinstance(k, str), k))]
@@ -172,6 +179,9 @@ def markdown(reports, files, phoenix_only):
         else:
             lines.append("- %s %s: %d reports, file written %s" % (f["flavor"], f["file"], f["reports"], when(f["written"])))
     lines.append("")
+    for d in getattr(collect, "dev", []):
+        lines += ["## In-game diagnostics (%s, %s, %s)" % (d["flavor"], when(d.get("time")), d.get("reason")), "", "```",
+                  d["text"], "```", ""]
     groups = [("Phoenix UI", [r for r in reports if is_phoenix(r)])]
     if not phoenix_only:
         groups.append(("Other addons", [r for r in reports if not is_phoenix(r)]))
@@ -206,10 +216,13 @@ def main(argv=None):
     for f in files:
         print("%-8s %s  %s" % (f["flavor"], f.get("reports", "-"), f["file"]))
     print("%d reports (%d from Phoenix UI)" % (len(reports), len(phoenix)))
+    for d in collect.dev:
+        print("in-game diagnostics %s %s: %s" % (d["flavor"], when(d.get("time")), d.get("summary")))
     if a.out:
         os.makedirs(a.out, exist_ok=True)
         with open(os.path.join(a.out, "reports.json"), "w", encoding="utf-8") as fh:
-            json.dump({"read": int(time.time()), "files": files, "reports": reports}, fh, indent=1, ensure_ascii=False)
+            json.dump({"read": int(time.time()), "files": files, "reports": reports, "dev": collect.dev}, fh, indent=1,
+                      ensure_ascii=False)
         with open(os.path.join(a.out, "reports.md"), "w", encoding="utf-8") as fh:
             fh.write(markdown(reports, files, not a.all))
     else:
