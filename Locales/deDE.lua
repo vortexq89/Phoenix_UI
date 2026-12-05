@@ -3711,6 +3711,7 @@ local T = {
     QUESTS_COLLAPSE_INSTANCE = "In Instanzen",
     QUESTS_COLLAPSE_COMBAT = "Im Kampf ausblenden",
     QUESTS_COLLAPSE_BOTH = "Beides",
+    QUESTS_COLLAPSE_BOSS = "Während Bosskämpfen",
     QUESTS_SUPERTRACK = "Quest per Klick fokussieren",
     QUESTS_SUPERTRACK_DESC = "Ein Linksklick auf einen Questtitel macht sie auch zur fokussierten Quest, auf die der Pfeil zeigt.",
     QUESTS_ITEMS = "Questgegenstände",

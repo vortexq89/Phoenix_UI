@@ -3711,6 +3711,7 @@ local T = {
     QUESTS_COLLAPSE_INSTANCE = "En instance",
     QUESTS_COLLAPSE_COMBAT = "Estomper en combat",
     QUESTS_COLLAPSE_BOTH = "Les deux",
+    QUESTS_COLLAPSE_BOSS = "Pendant les combats de boss",
     QUESTS_SUPERTRACK = "Cliquer pour suivre la quête",
     QUESTS_SUPERTRACK_DESC = "Un clic gauche sur un titre en fait aussi la quête suivie vers laquelle pointe la flèche.",
     QUESTS_ITEMS = "Objets de quête",

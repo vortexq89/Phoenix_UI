@@ -3711,6 +3711,7 @@ local T = {
     QUESTS_COLLAPSE_INSTANCE = "Nelle istanze",
     QUESTS_COLLAPSE_COMBAT = "Sfuma in combattimento",
     QUESTS_COLLAPSE_BOTH = "Entrambi",
+    QUESTS_COLLAPSE_BOSS = "Durante gli scontri con i boss",
     QUESTS_SUPERTRACK = "Clic per mettere a fuoco la missione",
     QUESTS_SUPERTRACK_DESC = "Un clic sinistro sul titolo la rende anche la missione seguita indicata dalla freccia.",
     QUESTS_ITEMS = "Oggetti delle missioni",

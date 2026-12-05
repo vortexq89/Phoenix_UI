@@ -3711,6 +3711,7 @@ local T = {
     QUESTS_COLLAPSE_INSTANCE = "副本中",
     QUESTS_COLLAPSE_COMBAT = "戰鬥中淡出",
     QUESTS_COLLAPSE_BOTH = "兩者",
+    QUESTS_COLLAPSE_BOSS = "首領戰期間",
     QUESTS_SUPERTRACK = "點擊任務以聚焦追蹤",
     QUESTS_SUPERTRACK_DESC = "左鍵點擊任務標題，同時將其設為箭頭所指的聚焦任務。",
     QUESTS_ITEMS = "任務物品",

@@ -3711,6 +3711,7 @@ local T = {
     QUESTS_COLLAPSE_INSTANCE = "인스턴스에서",
     QUESTS_COLLAPSE_COMBAT = "전투 중 흐리게",
     QUESTS_COLLAPSE_BOTH = "둘 다",
+    QUESTS_COLLAPSE_BOSS = "우두머리 전투 중",
     QUESTS_SUPERTRACK = "클릭하여 퀘스트 집중 추적",
     QUESTS_SUPERTRACK_DESC = "퀘스트 제목을 왼쪽 클릭하면 화살표가 가리키는 집중 추적 퀘스트로도 설정됩니다.",
     QUESTS_ITEMS = "퀘스트 아이템",

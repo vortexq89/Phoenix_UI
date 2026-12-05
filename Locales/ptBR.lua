@@ -3711,6 +3711,7 @@ local T = {
     QUESTS_COLLAPSE_INSTANCE = "Em instâncias",
     QUESTS_COLLAPSE_COMBAT = "Esmaecer em combate",
     QUESTS_COLLAPSE_BOTH = "Ambos",
+    QUESTS_COLLAPSE_BOSS = "Durante lutas contra chefes",
     QUESTS_SUPERTRACK = "Clicar para focar a missão",
     QUESTS_SUPERTRACK_DESC = "Clicar com o botão esquerdo no título também a torna a missão focada para onde a seta aponta.",
     QUESTS_ITEMS = "Itens de missão",

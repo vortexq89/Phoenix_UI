@@ -3711,6 +3711,7 @@ local T = {
     QUESTS_COLLAPSE_INSTANCE = "В подземельях",
     QUESTS_COLLAPSE_COMBAT = "Приглушать в бою",
     QUESTS_COLLAPSE_BOTH = "Оба",
+    QUESTS_COLLAPSE_BOSS = "Во время боёв с боссами",
     QUESTS_SUPERTRACK = "Щелчок — отслеживать задание",
     QUESTS_SUPERTRACK_DESC = "Щелчок по названию делает задание отслеживаемым — на него укажет стрелка.",
     QUESTS_ITEMS = "Предметы заданий",

@@ -13,7 +13,8 @@ local M = ns:NewModule("Quests", {
         -- objective tracker
         restyle = true, width = 0, maxHeight = 0, avoidBars = true,
         header = Style.Text(14), objective = Style.Text(12),
-        bar = "", difficulty = true, collapse = "off", level = true, superTrack = true,
+        bar = "", difficulty = true, collapse = "boss", -- "boss": faded while a boss fight runs (boss frames sit there)
+        level = true, superTrack = true,
         -- waypoint arrow
         arrow = true, arrowStyle = "phoenix", arrowSize = 44, distance = true, eta = true,
         -- map pins

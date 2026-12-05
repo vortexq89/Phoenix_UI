@@ -3711,6 +3711,7 @@ local T = {
     QUESTS_COLLAPSE_INSTANCE = "En instancias",
     QUESTS_COLLAPSE_COMBAT = "Atenuar en combate",
     QUESTS_COLLAPSE_BOTH = "Ambos",
+    QUESTS_COLLAPSE_BOSS = "Durante los combates de jefe",
     QUESTS_SUPERTRACK = "Clic para enfocar la misión",
     QUESTS_SUPERTRACK_DESC = "Al hacer clic izquierdo en un título, la misión pasa a ser la enfocada a la que apunta la flecha.",
     QUESTS_ITEMS = "Objetos de misión",

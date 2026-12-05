@@ -31,11 +31,12 @@ end
 local DEFAULTS = {
     mode = "phoenix",
     headers = {
-        buffs = header({ size = 32, perRow = 12, rows = 3, x = -205, y = -12, separateOwn = 1 }),
-        debuffs = header({ size = 40, perRow = 8, rows = 2, x = -205, y = -144 }),
+        -- left of the minimap cluster (256 wide at the top right, both games; the in-game audit found them over it)
+        buffs = header({ size = 32, perRow = 12, rows = 3, x = -262, y = -12, separateOwn = 1 }),
+        debuffs = header({ size = 40, perRow = 8, rows = 2, x = -262, y = -144 }),
     },
     enchants = "buffs",                 -- buffs | separate | hide
-    enchant = { size = 32, spacing = 4, growth = "LEFT", point = "TOPRIGHT", x = -205, y = -130 },
+    enchant = { size = 32, spacing = 4, growth = "LEFT", point = "TOPRIGHT", x = -262, y = -130 },
     -- private auras (boss mechanics on you) sit centre screen, above the Cooldown Manager rows (T1-5)
     private = { enabled = true, count = 2, size = 40, spacing = 4, growth = "LEFT", point = "BOTTOM", x = 0, y = 416,
                 countdown = true, numbers = false },

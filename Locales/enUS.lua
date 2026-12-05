@@ -3737,6 +3737,7 @@ ns.RegisterLocale("enUS", {
     QUESTS_COLLAPSE_INSTANCE = "In instances",
     QUESTS_COLLAPSE_COMBAT = "Fade in combat",
     QUESTS_COLLAPSE_BOTH = "Both",
+    QUESTS_COLLAPSE_BOSS = "During boss fights",
     QUESTS_SUPERTRACK = "Click a quest to focus it",
     QUESTS_SUPERTRACK_DESC = "Left-clicking a quest title also makes it the focused (super-tracked) quest the arrow points to.",
     QUESTS_ITEMS = "Quest items",

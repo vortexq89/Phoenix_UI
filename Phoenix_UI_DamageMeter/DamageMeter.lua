@@ -25,10 +25,11 @@ local M = ns:NewModule("DamageMeter", {
             headerColor = "theme", headerCustom = { r = 0.2, g = 0.22, b = 0.28 }, headerAlpha = 0,
             bigTimer = { enabled = false, combatOnly = true, label = true, point = "TOP", x = 0, y = -150 },
             lock = false, reportLines = 5, reportChannel = "AUTO", toggleKey = "", resetKey = "", preset = "solo",
-            -- bottom right, clear of bars 4-5 and of the target frame on a 768-tall screen (T1-5); 2 sits left, 3 above
-            win1 = { type = 0, segment = 0, overall = false, point = "BOTTOMRIGHT", x = -100, y = 4 },
-            win2 = { type = 2, segment = 0, overall = false, point = "BOTTOMRIGHT", x = -390, y = 4 }, -- (1080 tall and up)
-            win3 = { type = 7, segment = 0, overall = false, point = "BOTTOMRIGHT", x = -100, y = 172 }, -- (1080 tall and up)
+            -- bottom centre right of the bars, clear of Blizzard's micro menu and bags (232x80, bottom right) from
+            -- 1080 tall up; a second window above the micro menu, a third above it from 1200 tall (T1-5)
+            win1 = { type = 0, segment = 0, overall = false, point = "BOTTOM", x = 395, y = 4 },
+            win2 = { type = 2, segment = 0, overall = false, point = "BOTTOMRIGHT", x = -80, y = 92 },
+            win3 = { type = 7, segment = 0, overall = false, point = "BOTTOMRIGHT", x = -80, y = 260 },
         },
         bar = { texture = "", reverse = false, shade = 0.2 },
         bg = Style.Background({ show = true, alpha = 0.92, color = false, style = "solid" }),

@@ -219,13 +219,19 @@ function M:ApplyCollapse()
     end)
 end
 
+local inEncounter = false
 local function onCombat(_, event)
     local f = ObjectiveTrackerFrame
     if not f then return end
     local mode = M.db.collapse
-    local fade = (mode == "combat" or mode == "both") and event == "PLAYER_REGEN_DISABLED"
+    if event == "ENCOUNTER_START" then inEncounter = true elseif event == "ENCOUNTER_END" then inEncounter = false end
+    local fight = event == "PLAYER_REGEN_DISABLED" or (event ~= "PLAYER_REGEN_ENABLED" and InCombatLockdown())
+    local fade = (mode == "combat" or mode == "both") and fight
+    -- "boss": the boss frames share the tracker's column at the right; it steps aside for the fight (alpha only)
+    if mode == "boss" and inEncounter then f:SetAlpha(0) return end
     f:SetAlpha(fade and 0.15 or 1)
 end
+M.TrackerFade = onCombat
 
 M.DressModule = function(module) return dressModule(module) end
 
@@ -247,6 +253,8 @@ function M:EnableTracker()
         if ObjectiveTrackerFrame.UpdateHeight then hooksecurefunc(ObjectiveTrackerFrame, "UpdateHeight", applySize) end
     end
     ns.Events:On("PLAYER_REGEN_DISABLED", self, onCombat)
+    ns.Events:On("ENCOUNTER_START", self, onCombat)
+    ns.Events:On("ENCOUNTER_END", self, onCombat)
     ns.Events:On("PLAYER_REGEN_ENABLED", self, function(...) onCombat(...); applySize() end)
     ns.Events:On("PLAYER_ENTERING_WORLD", self, function() self:ApplyCollapse() end)
     ns.Events:Listen("PUI_THEME_CHANGED", self, function() self:RefreshTracker() end) -- header ticks follow the accent

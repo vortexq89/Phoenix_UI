@@ -148,10 +148,13 @@ M.SHORT = 900
 M.COMPACT = {
     { module = "Auras", path = "headers.buffs.perRow", value = 7 },       -- buffs and debuffs narrower in the top right
     { module = "Auras", path = "headers.debuffs.perRow", value = 6 },
-    { module = "Encounters", path = "warnings.width", value = 400 },      -- the warnings banner at the top centre
+    { module = "Encounters", path = "warnings.width", value = 340 },      -- the warnings banner at the top centre
     { module = "Encounters", path = "timeline.max", value = 5 },          -- timeline bars above the cooldown rows
+    { module = "Encounters", path = "timeline.width", value = 236 },
+    { module = "DamageMeter", path = "meter.width", value = 186 },       -- the meter fits between bars and micro menu
     { place = "EncounterWarnings", pos = { point = "TOP", x = 0, y = -12 } },
-    { place = "EncounterBars", pos = { point = "BOTTOM", x = 47, y = 500 } },
+    { place = "EncounterBars", pos = { point = "BOTTOM", x = 34, y = 500 } },
+    { module = "DamageMeter", path = "meter.win1.x", value = 348 },
 }
 
 function M.ScreenInfo()

@@ -2438,6 +2438,8 @@ local function defaultLayout(W, H, all)
         end
     end
     fixed("cdm.essential", "BOTTOM", 0, 310, 518, 50)
+    fixed("blizzard.minimap", "TOPRIGHT", 0, 0, 256, 256) -- MinimapCluster (Blizzard_Minimap, both games)
+    fixed("blizzard.micro", "BOTTOMRIGHT", -6, 6, 232, 80) -- MicroButtonAndBagsBar: micro menu and bags (both games)
     fixed("cdm.utility", "BOTTOM", 0, 240, 222, 30)
     fixed("cdm.buffs", "BOTTOM", 0, 370, 175, 40)
     local DMod = ns:GetModule("DamageMeter")
@@ -2449,7 +2451,8 @@ local function defaultLayout(W, H, all)
     -- never on screen together: the party frames give way to the raid frames (main tanks show in a raid only)
     -- (the Mythic+ timer runs in five-player keys, where the raid and main tank frames never show)
     local apart = { ["gf.party|gf.raid"] = true, ["gf.party|gf.tanks"] = true,
-        ["gf.raid|em.MythicPlusTimer"] = true, ["gf.tanks|em.MythicPlusTimer"] = true }
+        ["gf.raid|em.MythicPlusTimer"] = true, ["gf.tanks|em.MythicPlusTimer"] = true,
+        ["ab.stance|ab.vehicle"] = true } -- (the stance bar hides in a vehicle, where the exit button shows)
     -- boss-fight overlays are checked from 1080 tall up: a 768-tall screen (1080p at the game's own scale) has no room
     -- left for them beside raid frames, debuffs and boss frames; the setup wizard's screen fit step answers it (T1-4)
     local LATE = { ["em.EncounterWarnings"] = true, ["em.EncounterBars"] = true, ["em.EncounterBarsBig"] = true }
@@ -2457,6 +2460,9 @@ local function defaultLayout(W, H, all)
         local a, b = list[i].r, list[j].r
         if apart[list[i].key .. "|" .. list[j].key] or apart[list[j].key .. "|" .. list[i].key] then a = nil end
         if H < 1080 and not all and (LATE[list[i].key] or LATE[list[j].key]) then a = nil end
+        -- (768 tall, standard fit: the meter meets the micro menu; the compact fit narrows it)
+        local pair = list[i].key .. "|" .. list[j].key
+        if H < 1080 and not all and (pair == "dm.meter1|blizzard.micro" or pair == "blizzard.micro|dm.meter1") then a = nil end
         local ox = a and math.min(a[1] + a[3], b[1] + b[3]) - math.max(a[1], b[1]) or 0
         local oy = a and math.min(a[2] + a[4], b[2] + b[4]) - math.max(a[2], b[2]) or 0
         if ox > 2 and oy > 2 then hits[#hits + 1] = ("%s x %s (%dx%d)"):format(list[i].key, list[j].key, ox, oy) end
@@ -2520,7 +2526,7 @@ try("default layout", function()
             local DM = ns:GetModule("DamageMeter")
             if sz[2] >= 1080 and DM and DM.SetupMeter and DM:IsEnabled() and DM.db.engine == "phoenix" then
                 local keep = DM.db.meter.windows
-                DM.db.meter.windows = 3
+                DM.db.meter.windows = sz[2] >= 1200 and 3 or 2
                 DM:SetupMeter()
                 if raid then raid.groups = 4; GF:Layout() end
                 hits = defaultLayout(sz[1], sz[2])
@@ -2534,6 +2540,20 @@ try("default layout", function()
     ns.DB:SetProfile(was)
     ns.DB:DeleteProfile("LayoutCheck")
     assert(#bad == 0, "default layout overlaps: " .. table.concat(bad, " | "))
+end)
+-- the boss frames share the quest tracker's column: by default the tracker steps aside during a boss fight
+try("quest tracker steps aside for boss fights", function()
+    local Q, f = ns.modules.Quests, env.ObjectiveTrackerFrame
+    if not (Q and Q.TrackerFade and f) then return end
+    assert(Q.db.collapse == "boss", "the tracker does not step aside for boss fights by default")
+    local alpha
+    rawset(f, "SetAlpha", function(_, a) alpha = a end)
+    Q.TrackerFade(nil, "ENCOUNTER_START")
+    local during = alpha
+    Q.TrackerFade(nil, "ENCOUNTER_END")
+    rawset(f, "SetAlpha", nil)
+    assert(during == 0, "tracker still shown in a boss fight")
+    assert(alpha == 1, "tracker not back after the fight")
 end)
 -- screen fit: the scale is one choice (game's own, pixel perfect, custom) and the compact layout fit changes only
 -- what is still at its standard value, and comes back

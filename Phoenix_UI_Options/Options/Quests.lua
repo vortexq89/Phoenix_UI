@@ -18,6 +18,7 @@ local function autoOff(m) return not m.db.autoTurnIn end
 local COLLAPSE = {
     { value = "off", label = "OFF" }, { value = "instance", label = "QUESTS_COLLAPSE_INSTANCE" },
     { value = "combat", label = "QUESTS_COLLAPSE_COMBAT" }, { value = "both", label = "QUESTS_COLLAPSE_BOTH" },
+    { value = "boss", label = "QUESTS_COLLAPSE_BOSS" },
 }
 local ARROWS = {
     { value = "phoenix", label = "QUESTS_ARROW_PHOENIX" }, { value = "blizzard", label = "QUESTS_ARROW_BLIZZARD" },
