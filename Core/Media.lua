@@ -72,6 +72,8 @@ M.textures = {
     -- rounded corners (design v2): a quarter disc for fills and quarter rings for 1 px borders, per radius
     ROUND_CORNER = T .. "RoundCorner",
     SOFT_GLOW = T .. "SoftGlow", -- a soft pool of light (tools/media/gen_window_art.py)
+    DOME = T .. "DomeKnob", -- a lit sphere for knobs and thumbs (design v4 depth)
+    STAGE_FLOOR = T .. "StageFloor", -- the preview stage's floor in perspective (design v4 depth)
     ROUND_ARC4 = T .. "RoundArc4", ROUND_ARC6 = T .. "RoundArc6", ROUND_ARC10 = T .. "RoundArc10",
 }
 

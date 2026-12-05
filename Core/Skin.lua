@@ -76,8 +76,10 @@ function Sk:RoundFill(frame, tex, radius, ix, iy)
     local R = radius or (state[frame] and state[frame].round) or 6
     ix, iy = ix or 0, iy or 0
     local s = st(frame)
-    local rf = s.roundFill
-    if not rf or rf.tex ~= tex then
+    -- one set of pieces per texture, so a frame can hold several rounded layers (a fill and its depth shade)
+    s.roundFills = s.roundFills or {}
+    local rf = s.roundFills[tex]
+    if not rf then
         local layer, sub = tex:GetDrawLayer()
         rf = { tex = tex, parts = {} }
         rf.top = frame:CreateTexture(nil, layer, nil, sub)
@@ -128,8 +130,9 @@ function Sk:RoundFill(frame, tex, radius, ix, iy)
                 if rf.active then for _, p in ipairs(rf.parts) do p:SetVertexColor(r, g, b, a or 1) end end
             end
         end
-        s.roundFill = rf
+        s.roundFills[tex] = rf
     end
+    s.roundFill = rf
     rf.radius, rf.active = R, true
     tex:ClearAllPoints()
     tex:SetPoint("TOPLEFT", frame, "TOPLEFT", ix, -R - iy)
@@ -229,9 +232,10 @@ function Sk:Panel(frame, style, opts)
     s.bg:SetVertexColor(r, g, b, pa or a or 1)
     s.bg:Show()
     if s.round then self:RoundFill(frame, s.bg, s.round)
-    elseif s.roundFill and s.roundFill.tex == s.bg then
-        s.roundFill.active = false -- square again: the extra pieces go
-        for _, p in ipairs(s.roundFill.parts) do p:Hide() end
+    elseif s.roundFills and s.roundFills[s.bg] then
+        local bgf = s.roundFills[s.bg]
+        bgf.active = false -- square again: the extra pieces go
+        for _, p in ipairs(bgf.parts) do p:Hide() end
     end
     if opts.border ~= false then
         self:Border(frame, opts.border or "border.subtle")
@@ -258,7 +262,8 @@ end
 function Sk:HidePanel(frame)
     local s = state[frame]
     if not s then return end
-    if s.roundFill then s.roundFill.active = false; for _, p in ipairs(s.roundFill.parts) do p:Hide() end end
+    local bgf = s.roundFills and s.bg and s.roundFills[s.bg]
+    if bgf then bgf.active = false; for _, p in ipairs(bgf.parts) do p:Hide() end end
     if s.bg then s.bg:Hide() end
     if s.border then hideBorder(s.border) end
 end

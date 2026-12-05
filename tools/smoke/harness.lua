@@ -1187,6 +1187,11 @@ try("studio unit frames", function()
     assert(has(S.PrefixesFor("units.@.width"), "height") and has(S.PrefixesFor("units.@.bar"), "absorb"), "part prefixes")
     assert(S.Matches("units.@.portraitSize", { "portrait" }) and S.Matches("units.@.bar.texture", { "bar" })
         and not S.Matches("units.@.barrier", { "bar" }), "a part takes its own keys and only those")
+    -- a text brings its font, size and place rows, and "power" text never takes the power bar's rows
+    local keys = {}
+    for _, it in ipairs(S.Schema("units.@.tags.power")) do if it.key then keys[it.key] = true end end
+    assert(keys["units.@.tags.power"] and keys["units.@.power.font"], "the power text lacks its format or font row")
+    for k in pairs(keys) do assert(not k:find("powerBar", 1, true), "the power text took " .. k) end
     C:Show("ufstudio")
     local page = C.pages.ufstudio
     assert(page and page.st, "the Studio page was not built")
@@ -1223,15 +1228,27 @@ try("studio unit frames", function()
     local h = C.pages.UnitFrames.header
     assert(h.studio and h.studio:IsShown(), "the Unit Frames page has no way into Studio")
 end)
--- Phoenix Hall (prototype): the player's and the target's real models with their frames over them; nothing live once hidden
-try("phoenix hall", function()
+-- buffs and debuffs size and sit on their own (debuffSize 0 = as big as buffs)
+try("aura groups apart", function()
+    local UF = ns.modules.UnitFrames
+    local a = { size = 20, debuffSize = 0 }
+    assert(UF.AuraSize(a, "debuffs") == 20 and UF.AuraSize(a, "buffs") == 20, "debuffs did not follow the buff size")
+    a.debuffSize = 30
+    assert(UF.AuraSize(a, "debuffs") == 30 and UF.AuraSize(a, "buffs") == 20, "the debuff size is not its own")
+    local d = UF.defaults.units.player.auras
+    assert(d.debuffSize == 0 and d.buffX == 0 and d.debuffY == 0, "the new aura settings change the default look")
+end)
+-- design v4: a click on a preview part marks its section "Editing: <frame> › <section>"; the next click moves the mark
+try("editing mark", function()
     local C = ns.Config
-    C:Show("hall")
-    local page = C.pages.hall
-    assert(page and page.hall and page.hall.models.player and page.hall.models.target, "the Hall has no models")
-    assert(page.hall.stages.player and page.hall.stages.target, "the frames do not float over the models")
-    page:GetScript("OnHide")(page)
-    assert(not page.hall.models.player.ticker, "a turn ticker outlived the page")
+    local page = C:Show("UnitFrames")
+    assert(page:FocusKey("units.@.auras.size"), "no auras size row")
+    local a = page.editingCard
+    assert(a and a.editingText and a.editingText:IsShown()
+        and (rawget(a.editingText, "__text") or ""):find(page.scope:Label(), 1, true),
+        "the auras section is not marked as being edited")
+    assert(page:FocusKey("units.@.bar.color"), "no health colour row")
+    assert(page.editingCard ~= a and not a.editingText:IsShown(), "the mark did not move to the next section")
     C:Show("home")
 end)
 -- search: multi-word queries, group names and built-in pages
@@ -7365,8 +7382,8 @@ end)
 try("EllesmereUI slider and button (specs/001 T004, T006)", function()
     local W = ns.Widgets
     local sl = W:Slider(env.UIParent, 0, 10, 1)
-    -- design v4: a 16 px ring thumb with a white core and a hover glow, the 40 px value box
-    assert(sl.glow and sl.core and sl.thumb:GetWidth() == 16 and sl.box:GetWidth() == 40, "ring thumb, glow, 40 px box")
+    -- design v4: an 18 px accent ring round a lit dome, a hover glow, the 40 px value box
+    assert(sl.glow and sl.core and sl.thumb:GetWidth() == 18 and sl.box:GetWidth() == 40, "ring thumb, glow, 40 px box")
     rawset(sl.bar, "SetScript", function(_, k, fn) assert(k ~= "OnUpdate" or fn == nil, "slider drag must not use OnUpdate") end)
     local down = sl.bar:GetScript("OnMouseDown"); if down then down(sl.bar) end
     assert(sl.dragTicker, "drag follows on a ticker")

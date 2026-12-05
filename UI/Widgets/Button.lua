@@ -67,17 +67,21 @@ function W:Button(parent, text, variant, icon, width)
     Skin:SetRound(b, W.EUI.radius.control)
     Skin:RoundFill(b, b.fill)
     Skin:Border(b, "border.strong")
+    -- design v4: buttons stand up (a ghost button stays flat); a press flattens them
+    if variant ~= "ghost" then W.Depth(b, "raised", 1) end
     Skin:Register(b, idle)
     b:SetScript("OnEnter", function(self) if not self.disabled then paint(self, true) end end)
     b:SetScript("OnLeave", idle)
     b:SetScript("OnMouseDown", function(self)
         if not self.disabled and not self.pressed then
             self.pressed = true; self.label:AdjustPointsOffset(0, -1)
+            if self.depthShade then W.Depth(self, "inset", 0.6) end
         end
     end)
     b:SetScript("OnMouseUp", function(self)
         if self.pressed then
             self.pressed = false; self.label:AdjustPointsOffset(0, 1)
+            if self.depthShade then W.Depth(self, "raised", 1) end
         end
     end)
     b:SetScript("OnClick", function(self, ...)

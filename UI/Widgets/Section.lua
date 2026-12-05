@@ -28,6 +28,9 @@ function W:Card(parent, title, icon, flat)
             local art = ns.Art and ns.Art.WindowArt()
             if art then
                 Skin:Panel(self, "raised", { border = "border.subtle", round = W.EUI.radius.card, alpha = "section" })
+                -- design v4: the card stands off the window, lit along its top edge, with a soft shadow under it
+                W.Depth(self, "raised", 0.7)
+                Skin:Shadow(self, 12, nil, 0.5)
             else
                 Skin:HidePanel(self) -- Window art off: the flat EllesmereUI section again
             end

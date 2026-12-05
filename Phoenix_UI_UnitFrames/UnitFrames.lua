@@ -94,6 +94,7 @@ local function unit(o)
         auras = {
             buffs = o.buffs or "off", debuffs = o.debuffs or "off", size = o.auraSize or 20, perRow = 8, max = o.auraMax or 8,
             spacing = 2, growth = "RIGHT", gap = 3, buffFilter = "all", debuffFilter = "all",
+            debuffSize = 0, buffX = 0, buffY = 0, debuffX = 0, debuffY = 0, -- 0: debuffs as big as buffs, no nudge
             dispel = true, desat = true, zoom = 0.08, swipe = true, tooltips = true,
             border = Style.Border({ style = "pixel" }),
             duration = Style.Text(9, { outline = "OUTLINE", shadow = false, anchor = "CENTER" }),

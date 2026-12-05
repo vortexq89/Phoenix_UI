@@ -42,6 +42,25 @@ function W.Texture(parent, layer, sub, path)
     return t
 end
 
+--[[ Depth (design v4): a rounded shade over a control's fill, under its text. "raised": light at the top, shadow at
+    the bottom, like a key that stands up; "inset": a shadow falling from the top edge, like a groove cut into the
+    window. Strength scales both; the shade follows the frame's corner radius. ]]
+function W.Depth(frame, kind, strength, layer, sub)
+    local t = frame.depthShade
+    if not t then
+        t = W.Texture(frame, layer or "BORDER", sub or -8)
+        frame.depthShade = t
+    end
+    Skin:RoundFill(frame, t, Skin:GetRound(frame) > 0 and Skin:GetRound(frame) or 4)
+    local k = strength or 1
+    if kind == "inset" then
+        t:SetGradient("VERTICAL", CreateColor(0, 0, 0, 0), CreateColor(0, 0, 0, 0.6 * k))
+    else
+        t:SetGradient("VERTICAL", CreateColor(0, 0, 0, 0.24 * k), CreateColor(1, 1, 1, 0.08 * k))
+    end
+    return t
+end
+
 function W.Text(parent, role, token, justify)
     local fs = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     Skin:Text(fs, role or "body", token or "text.primary")

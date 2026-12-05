@@ -25,7 +25,9 @@ function Studio.PrefixesFor(key)
     if not leaf then return {} end
     if leaf == "width" then return FRAME_KEYS end
     local head = leaf:match("^([^.]+)")
-    if head == "tags" then return { leaf } end -- one text: tags.health, tags.name …
+    -- one text: what it shows (tags.health) and its font, size and place (health, exact name: "power" must not
+    -- take the power bar's rows)
+    if head == "tags" then return { leaf, "=" .. leaf:sub(6) } end
     if head == "bar" then return { "bar", "absorb" } end -- the health bar and the shield drawn on it
     return { head }
 end
@@ -36,9 +38,11 @@ function Studio.Matches(itemKey, prefixes)
     local leaf = type(itemKey) == "string" and itemKey:match("^units%.@%.(.+)$")
     if not leaf then return false end
     for _, p in ipairs(prefixes) do
+        local exact = p:sub(1, 1) == "="
+        if exact then p = p:sub(2) end
         if leaf:sub(1, #p) == p then
             local nextChar = leaf:sub(#p + 1, #p + 1)
-            if nextChar == "" or nextChar == "." or nextChar:match("%u") then return true end
+            if nextChar == "" or nextChar == "." or (not exact and nextChar:match("%u")) then return true end
         end
     end
     return false

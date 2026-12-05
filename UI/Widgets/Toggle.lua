@@ -15,7 +15,8 @@ function W:Toggle(parent)
     ns.Skin:RoundFill(t, t.track, E.h / 2) -- a pill track and a round knob (design v2)
     ns.Skin:SetRound(t, E.h / 2)
     ns.Skin:Border(t) -- design v4: a hairline ring, so the off switch reads on any background
-    t.knob = W.Texture(t, "OVERLAY", 2, ns.Media.textures.CIRCLE)
+    W.Depth(t, "inset", 0.9, "ARTWORK", 1) -- the track is a groove
+    t.knob = W.Texture(t, "OVERLAY", 2, ns.Media.textures.DOME) -- and the knob a lit dome
     local knob = E.h - E.pad * 2
     t.knob:SetSize(knob, knob)
     t.shade = W.Texture(t, "OVERLAY", 1, ns.Media.textures.CIRCLE) -- a soft shadow under the knob
@@ -35,8 +36,9 @@ function W:Toggle(parent)
         local off = E.offRGB
         local lift = self.hover and 0.1 or 0
         self.track:SetVertexColor(mix(off, r, p), mix(off, g, p), mix(off, b, p), math.min(1, mix(E.offA, E.onA, p) + lift))
+        local kv = mix(0.62, 1, p) -- grey dome off, white dome on
         local ka = mix(E.knobOffA, E.knobOnA, p)
-        self.knob:SetVertexColor(1, 1, 1, self.hover and math.min(1, ka + 0.2) or ka)
+        self.knob:SetVertexColor(kv, kv, kv * 0.97, self.hover and 1 or math.max(0.85, ka))
         ns.Skin:SetBorderColor(self, mix(1, r, p), mix(1, g, p), mix(1, b, p), mix(0.12, 0.5, p))
     end
 

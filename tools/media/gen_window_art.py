@@ -203,8 +203,43 @@ def soft_glow():
     save_alpha(a, "SoftGlow.tga", TEX, tga=True)
 
 
+def dome_knob():
+    """Media/Textures/DomeKnob.tga 64x64: a lit sphere in greys (light from the top left, a soft specular spot), on
+    an anti-aliased disc, for switch knobs and slider thumbs; tinted in the game."""
+    n = 64
+    y, x = np.mgrid[0:n, 0:n].astype(np.float32) + 0.5
+    nx, ny = (x - n / 2) / (n / 2), (y - n / 2) / (n / 2)
+    r2 = nx * nx + ny * ny
+    a = np.clip((1 - np.sqrt(r2)) * n / 2 + 0.5, 0, 1)
+    nz = np.sqrt(np.clip(1 - r2, 0, 1))
+    lx, ly, lz = -0.45, -0.55, 0.7
+    ln = np.sqrt(lx * lx + ly * ly + lz * lz)
+    d = np.clip((nx * lx + ny * ly + nz * lz) / ln, 0, 1)
+    spec = np.clip(d, 0, 1) ** 24 * 0.35
+    L = np.clip(0.62 + 0.38 * d + spec, 0, 1)
+    rgba = np.dstack([L * 255, L * 255, L * 255, a * 255]).astype(np.uint8)
+    Image.fromarray(rgba, "RGBA").save(os.path.join(TEX, "DomeKnob.tga"), compression=None)
+
+
+def stage_floor():
+    """Media/Textures/StageFloor.tga 512x128: the preview stage's floor, white lines in perspective converging on a
+    point above the middle, fading toward the back and the sides; tinted with the accent in the game."""
+    w, h = 512, 128
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    a = np.zeros((h, w), np.float32)
+    vx, vy = w / 2, -60
+    for k in range(-9, 10):
+        bx = w / 2 + k * 90
+        lx = vx + (bx - vx) * (y - vy) / (h - vy)
+        a = np.maximum(a, np.clip(1 - np.abs(x - lx), 0, 1))
+    for row in (18, 40, 70, 110):
+        a = np.maximum(a, np.clip(1 - np.abs(y - row) / 0.9, 0, 1))
+    a *= np.clip(y / h, 0, 1) ** 1.4 * np.clip(1 - np.abs(x - w / 2) / (w / 2), 0, 1) ** 0.8
+    save_alpha(a, "StageFloor.tga", TEX, tga=True)
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    surface(); rail(); header_glow(); corner(); embers(); round_pieces(); soft_glow()
+    surface(); rail(); header_glow(); corner(); embers(); round_pieces(); soft_glow(); dome_knob(); stage_floor()
     for f in sorted(os.listdir(OUT)):
         print(f, os.path.getsize(os.path.join(OUT, f)) // 1024, "KB")

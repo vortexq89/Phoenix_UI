@@ -114,6 +114,15 @@ function W:Tabs(parent, items)
     t.line = W.Texture(t, "BORDER")
     t.line:SetPoint("BOTTOMLEFT"); t.line:SetPoint("BOTTOMRIGHT")
     t.line:SetHeight(1)
+    -- design v4: the tabs sit in a recessed tray; the open one is a raised key in it
+    t.tray = CreateFrame("Frame", nil, t)
+    t.tray:SetPoint("TOPLEFT"); t.tray:SetPoint("BOTTOMLEFT")
+    t.tray:SetFrameLevel(t:GetFrameLevel())
+    t.tray.fill = W.Texture(t.tray, "BACKGROUND", 0)
+    t.tray.fill:SetAllPoints()
+    Skin:SetRound(t.tray, 8)
+    Skin:RoundFill(t.tray, t.tray.fill, 8)
+    W.Depth(t.tray, "inset", 1)
 
     local function paint(self)
         self.line:SetVertexColor(1, 1, 1, 0.05)
@@ -124,8 +133,15 @@ function W:Tabs(parent, items)
         if self.more then all[#all + 1] = self.more end
         for _, b in ipairs(all) do
             local on = b.value ~= nil and b.value == self.value
-            -- design v4: the open tab is its name in white over an accent underline, no pill
-            b.fill:SetVertexColor(1, 1, 1, (not on and b.hover) and 0.03 or 0)
+            -- design v4: the open tab is a raised key with an accent underline; the others are text in the tray
+            if on then
+                local fr, fg, fb = ns.Theme:Color("bg.raised")
+                b.fill:SetVertexColor(fr * 1.6, fg * 1.45, fb * 1.3, 1)
+            else
+                b.fill:SetVertexColor(1, 1, 1, b.hover and 0.04 or 0)
+            end
+            if on then W.Depth(b, "raised", 1.2, "BACKGROUND", 2); b.depthShade:Show()
+            elseif b.depthShade then b.depthShade:Hide() end
             b.bar:SetShown(on)
             if on then b.bar:SetVertexColor(ar, ag, ab, 1) end
             local a = on and N.selectedA or (b.hover and N.hoverA or 0.62)
@@ -146,10 +162,12 @@ function W:Tabs(parent, items)
     local function tab(item)
         local b = CreateFrame("Button", nil, t)
         b:SetHeight(TAB_H)
+        b:SetFrameLevel(t:GetFrameLevel() + 2)
         b.value = item and item.value
         b.fill = W.Texture(b, "BACKGROUND", 1)
         b.fill:SetAllPoints()
-        Skin:RoundFill(b, b.fill, 6) -- design v2: the open tab sits on a soft accent pill
+        Skin:SetRound(b, 6)
+        Skin:RoundFill(b, b.fill, 6)
         b.bar = W.Texture(b, "ARTWORK", 2)
         b.bar:SetPoint("BOTTOMLEFT", 6, 0); b.bar:SetPoint("BOTTOMRIGHT", -6, 0); b.bar:SetHeight(2)
         if item and item.icon then b.icon = W.Icon(b, item.icon, 14) end
@@ -233,6 +251,9 @@ function W:Tabs(parent, items)
         if self.overflow then x = place(self.more, x, pad) else self.more:Hide() end
         self.pad = pad
         self.bg:SetWidth(x)
+        self.tray:SetWidth(x + 2)
+        local tr = ns.Theme:Color("bg.sunken")
+        self.tray.fill:SetVertexColor(tr, tr * 0.95, tr * 0.9, 0.9)
         paint(self)
     end
 

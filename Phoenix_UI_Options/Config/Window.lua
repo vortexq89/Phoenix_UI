@@ -903,6 +903,10 @@ function Config:Build()
             self.flatBG:SetPoint("TOPLEFT", 1, -1); self.flatBG:SetPoint("BOTTOMRIGHT", -1, 1)
         end
         W.Color(self.flatBG, "bg.base", 1)
+        -- design v4: the window's edge carries a soft ember light, so it reads as an object over the world
+        local r, g, b = Theme:Color("accent.primary")
+        Skin:SetBorderColor(self, r, g, b, 0.45)
+        Skin:Glow(self, 14, "Soft", r, g, b, 0.28)
         if self.PaintArt then self:PaintArt() end
     end)
     self.frame = f

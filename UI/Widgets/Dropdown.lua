@@ -204,6 +204,7 @@ function W:Dropdown(parent, items, preview, width)
     Skin:SetRound(d, W.EUI.radius.control)
     Skin:RoundFill(d, d.fill)
     Skin:Border(d)
+    W.Depth(d, "raised", 1) -- design v4: the box stands up from the row
     -- the chosen texture as a small swatch at the left, in a neutral light tint so its own shading shows (it was
     -- an accent-tinted bar under the whole label, which read as an orange button)
     d.strip = W.Texture(d, "BORDER")

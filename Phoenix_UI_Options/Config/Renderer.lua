@@ -1404,6 +1404,14 @@ local function buildPreview(page, m, item)
     card.tag:SetAlpha(0) -- the toolbar's picked chip already says which element the preview shows
     card.wash = W.Texture(card, "BACKGROUND", -8)
     card.wash:SetAllPoints()
+    -- design v4: a stage. A floor in perspective along the bottom, a pool of light under the sample, and the
+    -- sample's own shadow on the floor
+    card.floor = W.Texture(card, "BACKGROUND", -6, Media.textures.STAGE_FLOOR)
+    card.floor:SetPoint("BOTTOMLEFT", 0, 1); card.floor:SetPoint("BOTTOMRIGHT", 0, 1)
+    card.floor:SetHeight(64)
+    card.pool = W.Texture(card, "BACKGROUND", -5, Media.textures.SOFT_GLOW)
+    card.pool:SetBlendMode("ADD")
+    card.dropShadow = W.Texture(card, "BACKGROUND", -4, Media.textures.SOFT_GLOW)
     card.rule = W.Texture(card, "BORDER", 0)
     card.rule:SetPoint("BOTTOMLEFT"); card.rule:SetPoint("BOTTOMRIGHT")
     -- design v4: as in EllesmereUI the frame stands on the window itself, centred, with a faint hairline under
@@ -1412,6 +1420,10 @@ local function buildPreview(page, m, item)
         Skin:HidePanel(self)
         self.wash:SetColorTexture(0, 0, 0, 0)
         self.rule:SetColorTexture(1, 1, 1, 0.07)
+        local r, g, b = ns.Theme:Color("accent.primary")
+        self.floor:SetVertexColor(r, g, b, 0.22)
+        self.pool:SetVertexColor(r, g, b, 0.22)
+        self.dropShadow:SetVertexColor(0, 0, 0, 0.7)
         self.rule:SetHeight(PixelUtil.ConvertPixelsToUIForRegion(1, self))
     end)
     Skin:Register(card.shade, function(t)
@@ -1468,7 +1480,16 @@ local function buildPreview(page, m, item)
             self.pane:SetPoint("TOPLEFT", self, "TOPLEFT", SPAD / scale + dx, -y / scale)
             self.pane:SetPoint("TOPRIGHT", self, "TOPRIGHT", -SPAD / scale + dx, -y / scale)
             y = y + self.pane:GetHeight() * scale + BAND_PAD
+            -- the light pool and the shadow sit on the floor under the sample, as wide as it is
+            local reachW = math.min(inner, (self.pane.contentW or 240) * scale)
+            self.pool:ClearAllPoints()
+            self.pool:SetPoint("CENTER", self, "BOTTOM", -(self.pane.contentShift or 0) * scale, 26)
+            self.pool:SetSize(reachW * 1.6, 56)
+            self.dropShadow:ClearAllPoints()
+            self.dropShadow:SetPoint("CENTER", self, "BOTTOM", -(self.pane.contentShift or 0) * scale, 22)
+            self.dropShadow:SetSize(reachW * 0.95, 18)
         end
+        self.floor:SetShown(open); self.pool:SetShown(open); self.dropShadow:SetShown(open)
         local hint = false -- design v4: the hint lives in the parts' tooltips
         self.hint:SetShown(hint)
         if hint then
@@ -2070,8 +2091,34 @@ function Config.BuildSchemaPage(parent, m, schema)
                 self.scroll:SetVerticalScroll(math.max(0, math.min(self.scroll:GetVerticalScrollRange(), top)))
                 self.scroll:UpdateBar()
                 row:Flash()
+                self:MarkEditing(row.card)
             end
         end
+    end
+
+    -- design v4: the section of the part being edited glows and says what it edits ("Editing: Player › Health
+    -- bar"), so a click on the preview always shows where its settings are
+    function page:MarkEditing(sec)
+        local prev = self.editingCard
+        if prev and prev ~= sec then
+            Skin:HideGlow(prev)
+            Skin:SetBorderColor(prev, "border.subtle")
+            if prev.editingText then prev.editingText:Hide() end
+        end
+        self.editingCard = sec
+        if not sec then return end
+        local r, g, b = ns.Theme:Color("accent.primary")
+        Skin:Glow(sec, 12, "Soft", r, g, b, 0.35)
+        Skin:SetBorderColor(sec, r, g, b, 0.7)
+        if not sec.editingText then
+            sec.editingText = W.Text(sec, "small", "accent.primary", "RIGHT")
+            -- right after the section's own title, clear of its switch and fold button on the right
+            sec.editingText:SetPoint("LEFT", sec.header, "RIGHT", 12, 0)
+        end
+        local who = self.scope and self.scope.Label and self.scope:Label() or ""
+        local part = type(sec.title) == "string" and sec.title or (sec.header and sec.header:GetText()) or ""
+        sec.editingText:SetText(who ~= "" and L.EDITING_PART:format(who, part) or "")
+        sec.editingText:Show()
     end
 
     page:HookScript("OnHide", function()

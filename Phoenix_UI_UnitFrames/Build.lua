@@ -339,12 +339,21 @@ end
 
 M.StyleAuraButton = styleAuraButton
 
+-- Icon size of one aura group: debuffs may have their own (debuffSize 0 = the same as buffs).
+local function auraSize(a, kind)
+    local d = tonumber(a.debuffSize) or 0
+    if kind == "debuffs" and d > 0 then return d end
+    return a.size
+end
+M.AuraSize = auraSize
+
 local function layoutAuraButtons(container, a, up, leftGrow)
-    local slots = M.AuraSlots(a.max, a.size, a.perRow, a.spacing, leftGrow and "LEFT" or "RIGHT", up)
+    local size = auraSize(a, container.kind)
+    local slots = M.AuraSlots(a.max, size, a.perRow, a.spacing, leftGrow and "LEFT" or "RIGHT", up)
     local anchor = (up and "BOTTOM" or "TOP") .. (leftGrow and "RIGHT" or "LEFT")
     for i = 1, a.max do
         local b = M.AuraButton(container, i)
-        b:SetSize(a.size, a.size)
+        b:SetSize(size, size)
         b:ClearAllPoints()
         b:SetPoint(anchor, container, anchor, slots[i][1], slots[i][2])
         styleAuraButton(b, a)
@@ -355,7 +364,7 @@ end
 -- the vertical room a row needs to clear: the class resource above, the hanging power bar and cast bar below
 local function auraOffset(f, u, container, where, other, rows)
     local a = u.auras
-    local stacked = other == where and container.kind == "debuffs" and (a.size + a.spacing) * rows or 0
+    local stacked = other == where and container.kind == "debuffs" and (auraSize(a, "buffs") + a.spacing) * rows or 0
     if where == "above" then
         local cp = f.ClassPower and M.db.classPower
         local lift = (cp and cp.show == "attached" and f.classPowerActive) and (cp.height + 2) or 0
@@ -371,20 +380,25 @@ local function layoutAuras(f, u, container, where, other)
     if where == "off" then container:Hide(); return end
     container:Show()
     local gap = a.gap
+    local size = auraSize(a, container.kind)
     local rows = math.max(1, math.ceil(a.max / math.max(1, a.perRow)))
-    local width = math.min(a.max, a.perRow) * (a.size + a.spacing) - a.spacing
-    container:SetSize(math.max(1, width), rows * (a.size + a.spacing) - a.spacing)
+    local width = math.min(a.max, a.perRow) * (size + a.spacing) - a.spacing
+    container:SetSize(math.max(1, width), rows * (size + a.spacing) - a.spacing)
+    -- each group can be nudged from its place (design v4: buffs and debuffs placed on their own)
+    local debuffs = container.kind == "debuffs"
+    local ox = tonumber(debuffs and a.debuffX or a.buffX) or 0
+    local oy = tonumber(debuffs and a.debuffY or a.buffY) or 0
     local leftGrow = a.growth == "LEFT"
     local edge = leftGrow and "RIGHT" or "LEFT"
     if where == "above" then
-        container:SetPoint("BOTTOM" .. edge, f, "TOP" .. edge, 0, gap + auraOffset(f, u, container, where, other, rows))
+        container:SetPoint("BOTTOM" .. edge, f, "TOP" .. edge, ox, gap + auraOffset(f, u, container, where, other, rows) + oy)
     elseif where == "below" then
-        container:SetPoint("TOP" .. edge, f, "BOTTOM" .. edge, 0, -(gap + auraOffset(f, u, container, where, other, rows)))
+        container:SetPoint("TOP" .. edge, f, "BOTTOM" .. edge, ox, -(gap + auraOffset(f, u, container, where, other, rows)) + oy)
     elseif where == "left" then
-        container:SetPoint("TOPRIGHT", f, "TOPLEFT", -gap, 0)
+        container:SetPoint("TOPRIGHT", f, "TOPLEFT", -gap + ox, oy)
         leftGrow = true
     else -- right
-        container:SetPoint("TOPLEFT", f, "TOPRIGHT", gap, 0)
+        container:SetPoint("TOPLEFT", f, "TOPRIGHT", gap + ox, oy)
         leftGrow = false
     end
     container.up = where == "above"
@@ -596,7 +610,7 @@ function M.AuraReach(u, side)
     local reach = 0
     for _, kind in ipairs({ "buffs", "debuffs" }) do
         if a[kind] == side:lower() then
-            reach = math.max(reach, math.min(a.max, a.perRow) * (a.size + a.spacing) - a.spacing + a.gap)
+            reach = math.max(reach, math.min(a.max, a.perRow) * (auraSize(a, kind) + a.spacing) - a.spacing + a.gap)
         end
     end
     return reach

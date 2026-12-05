@@ -31,22 +31,24 @@ function W:Slider(parent, min, max, step, isPercent)
     -- design v4: a rounded 4 px track, an accent fill, and a thumb made of an accent ring round a white core that
     -- gets a soft accent glow while it is hovered or dragged
     s.trackFrame = CreateFrame("Frame", nil, bar)
-    s.trackFrame:SetPoint("LEFT"); s.trackFrame:SetPoint("RIGHT"); s.trackFrame:SetHeight(4)
+    s.trackFrame:SetPoint("LEFT"); s.trackFrame:SetPoint("RIGHT"); s.trackFrame:SetHeight(6)
     s.track = W.Texture(s.trackFrame, "ARTWORK", 0)
     s.track:SetAllPoints()
-    Skin:RoundFill(s.trackFrame, s.track, 2)
+    Skin:RoundFill(s.trackFrame, s.track, 3)
+    Skin:SetRound(s.trackFrame, 3)
+    W.Depth(s.trackFrame, "inset", 1, "ARTWORK", 1) -- a groove cut into the row
     s.fillFrame = CreateFrame("Frame", nil, bar)
-    s.fillFrame:SetPoint("LEFT"); s.fillFrame:SetHeight(4)
+    s.fillFrame:SetPoint("LEFT"); s.fillFrame:SetHeight(6)
     s.fill = W.Texture(s.fillFrame, "ARTWORK", 1)
     s.fill:SetAllPoints()
-    Skin:RoundFill(s.fillFrame, s.fill, 2)
+    Skin:RoundFill(s.fillFrame, s.fill, 3)
     s.glow = W.Texture(bar, "OVERLAY", 1, ns.Media.textures.CIRCLE)
     s.glow:SetSize(28, 28)
     s.glow:SetBlendMode("ADD")
     s.thumb = W.Texture(bar, "OVERLAY", 3, ns.Media.textures.CIRCLE)
-    s.thumb:SetSize(16, 16)
-    s.core = W.Texture(bar, "OVERLAY", 4, ns.Media.textures.CIRCLE)
-    s.core:SetSize(8, 8)
+    s.thumb:SetSize(18, 18)
+    s.core = W.Texture(bar, "OVERLAY", 4, ns.Media.textures.DOME) -- a lit dome inside the accent ring
+    s.core:SetSize(14, 14)
 
     local box = CreateFrame("EditBox", nil, s)
     box:SetSize(40, 26)
@@ -63,6 +65,7 @@ function W:Slider(parent, min, max, step, isPercent)
     local fr, fg, fb = W.RGB(E.input)
     box.bg:SetVertexColor(fr, fg, fb, E.inputA)
     Skin:Border(box)
+    W.Depth(box, "inset", 0.9) -- the value sits in a sunken well
 
     local function layout(self)
         local w = self.bar:GetWidth()
@@ -75,7 +78,7 @@ function W:Slider(parent, min, max, step, isPercent)
         local hot = self.dragging or self.hover
         local r, g, b = Theme:Color("accent.primary")
         self.glow:SetVertexColor(r, g, b, hot and 0.35 or 0)
-        self.core:SetSize(hot and 9 or 7, hot and 9 or 7)
+        self.core:SetSize(hot and 15 or 14, hot and 15 or 14)
         if not self.box:HasFocus() then
             self.box:SetText(fmt(self.value, self.step, self.isPercent)); self.box:SetCursorPosition(0) -- the start, not the tail
         end
@@ -84,7 +87,9 @@ function W:Slider(parent, min, max, step, isPercent)
     Skin:Register(s, function(self)
         self.track:SetVertexColor(1, 1, 1, E.trackA)
         local r, g, b = Theme:Color("accent.primary")
-        self.fill:SetVertexColor(r, g, b, E.fillA)
+        -- the fill glows a little brighter at its top edge
+        local gr, gg, gb = Theme:Color("accent.secondary")
+        self.fill:SetGradient("VERTICAL", CreateColor(r, g, b, E.fillA), CreateColor(gr, gg, gb, E.fillA))
         self.thumb:SetVertexColor(r, g, b, 1)
         self.core:SetVertexColor(1, 1, 1, 1)
         Skin:SetBorderColor(self.box, 1, 1, 1, E.inputBorderA)

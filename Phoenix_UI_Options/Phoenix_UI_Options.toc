@@ -37,7 +37,6 @@ Config\Renderer.lua
 Config\Search.lua
 Config\Home.lua
 Config\Studio.lua
-Config\Hall.lua
 Config\Profiles.lua
 Config\Appearance.lua
 Config\Social.lua

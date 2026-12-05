@@ -10,7 +10,7 @@ local Config = ns.Config
 -- specs/001 T009: EllesmereUI's sidebar order (ELLESMERE_REBUILD_MAP.md §7): Home, Core, QoL, UI Reskin, Phoenix.
 Config.GROUPS = {
     -- design v3 (4 Dec): fixed rows at the top, then four plain groups, every page listed (EllesmereUI's sidebar)
-    { key = "home", label = "HOME", icon = "home", entries = { "home", "hall", "Movers", "profiles" } },
+    { key = "home", label = "HOME", icon = "home", entries = { "home", "Movers", "profiles" } },
     { key = "core", label = "RAIL_CORE", icon = "actionbars",
       entries = { "ActionBars", "UnitFrames", "ufstudio", "GroupFrames", "NamePlates", "CastBars", "Auras", "Tracker", "CooldownText",
                   "CombatText", "Encounters", "PvP", "MythicPlus" } },
