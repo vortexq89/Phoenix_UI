@@ -218,6 +218,44 @@ function D:Attach(stage, page, m)
     return stage.puiGrips
 end
 
+-- The setting the wheel sizes for a part's key: a text's font size (tags.health -> health.size), the debuffs' or
+-- the auras' icon size, else a size or scale beside the key.
+function D.WheelKey(key)
+    if type(key) ~= "string" then return nil end
+    local base, textName = key:match("^(.-)tags%.([%w_]+)$")
+    if textName then return { base .. textName .. ".size" } end
+    local aBase, kind = key:match("^(.-auras%.)([%w_]+)$")
+    if aBase then
+        if kind == "debuffs" then return { aBase .. "debuffSize", aBase .. "size" } end
+        return { aBase .. "size" }
+    end
+    local prefix = key:match("^(.*%.)[^.]+$") or ""
+    return { prefix .. "size", prefix .. "scale" }
+end
+
+function D.WheelSize(page, m, key, delta)
+    local want = D.WheelKey(key)
+    if not (want and page and page.rows) then return false end
+    for _, k in ipairs(want) do
+        for _, row in ipairs(page.rows) do
+            local it, c = row.item, row.control
+            if it.key == k and it.type == "range" and c and c.SetValue and not row.hiddenState
+                and not (it.disabled and it.disabled(m, page.scope and page.scope.unit)) then
+                local step = it.step or 1
+                local v = (tonumber(c.value) or it.min or 0) + delta * step
+                v = math.max(it.min or v, math.min(it.max or v, v))
+                -- a debuff size of 0 means "as big as buffs": the wheel starts it from the buff size
+                if k:find("debuffSize", 1, true) and (tonumber(c.value) or 0) == 0 then return false end
+                c:SetValue(v)
+                if c.onChange then c.onChange(c, v) end
+                if row.Flash then row:Flash() end
+                return true
+            end
+        end
+    end
+    return false
+end
+
 -- Edge grips and a draggable body on one P.Hot part (hot.key like "bars.@.width" names the element).
 function D:AttachHot(hot, page, m)
     if hot.puiEdges then return end
@@ -239,6 +277,9 @@ function D:AttachHot(hot, page, m)
     local c = edge("size", "BOTTOMRIGHT", "BOTTOMRIGHT", 10, 10)
     hot.puiEdges.corner = c
     c:SetFrameLevel(hot:GetFrameLevel() + 3)
+    -- design v4: the mouse wheel over a part sizes it (a text's font size, the auras' icon size, a frame's scale)
+    hot:EnableMouseWheel(true)
+    hot:SetScript("OnMouseWheel", function(self, delta) D.WheelSize(page, m, self.key, delta) end)
     -- the body: a press that turns into a drag moves the part; a press that does not stays a click
     hot:RegisterForDrag("LeftButton")
     hot:SetScript("OnDragStart", function(self) self.drag = D:Begin(page, m, self, "move", (split(self.key or ""))) end)

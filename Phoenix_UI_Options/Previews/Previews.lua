@@ -324,7 +324,7 @@ function P.Hot(stage, part, key, tip)
         hot.edge:Hide()
         hot:SetScript("OnEnter", function(self)
             self.edge:Show()
-            if self.tip then W.ShowTooltip(self, self.tip, ns.L.PREVIEW_CLICK_HINT) end
+            if self.tip then W.ShowTooltip(self, self.tip, ns.L.PREVIEW_PART_HINT) end
         end)
         hot:SetScript("OnLeave", function(self) self.edge:Hide(); W.HideTooltip() end)
         hot:SetScript("OnClick", function(self) if stage.onHot then stage.onHot(self.key, self) end end)

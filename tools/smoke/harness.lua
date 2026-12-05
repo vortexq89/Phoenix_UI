@@ -1228,6 +1228,23 @@ try("studio unit frames", function()
     local h = C.pages.UnitFrames.header
     assert(h.studio and h.studio:IsShown(), "the Unit Frames page has no way into Studio")
 end)
+-- design v4: the wheel over a preview part sizes it; it knows which setting each part's key means
+try("wheel sizes a part", function()
+    local D = ns.PreviewDrag
+    assert(D.WheelKey("units.@.tags.health")[1] == "units.@.health.size", "a text's wheel does not size its font")
+    assert(D.WheelKey("units.@.auras.debuffs")[1] == "units.@.auras.debuffSize", "debuffs do not size their own icons")
+    assert(D.WheelKey("bars.@.width")[1] == "bars.@.size", "a bar's wheel does not look for its size")
+    local C, m = ns.Config, ns.modules.UnitFrames
+    local page = C:Show("UnitFrames")
+    local u = m.db.units[page.scope.unit]
+    page.scope.mode = "this"
+    local before = u.health.size
+    assert(D.WheelSize(page, m, "units.@.tags.health", 1), "the wheel found no health text size row")
+    assert(u.health.size == before + 1, "the health text size did not grow (" .. tostring(page.scope.unit) .. ")")
+    D.WheelSize(page, m, "units.@.tags.health", -1)
+    assert(u.health.size == before, "the health text size did not come back")
+    C:Show("home")
+end)
 -- buffs and debuffs size and sit on their own (debuffSize 0 = as big as buffs)
 try("aura groups apart", function()
     local UF = ns.modules.UnitFrames
