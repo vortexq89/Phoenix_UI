@@ -1388,7 +1388,7 @@ try("settings window performance budget", function()
         while p do if rawget(p, "__shown") == false then return false end; p = Geo.parent[p] end
         return true
     end
-    local FRAME_BUDGET = 2000 -- frames one page may own; Unit Frames has about 1700 since its texts list every option (design v4)
+    local FRAME_BUDGET = 2400 -- frames one page may own; Unit Frames has about 2100 since every text lists all its options (design v4)
     local worst, worstKey = 0, nil
     local keys = {}
     for key in pairs(C.navRows) do keys[#keys + 1] = key end

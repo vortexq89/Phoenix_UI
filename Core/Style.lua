@@ -91,7 +91,7 @@ function Opt.Text(path, label, opts)
     -- opts.inline (design v4): the settings window lists the cog's rows right under the font row instead of in
     -- a popover, so every option of the text is on the page
     return extend({ type = "font", key = path .. ".font", label = label, allowDefault = true, cog = cog,
-        inline = opts.inline, keywords = "font text size outline shadow" }, opts.row)
+        inline = opts.inline, textRow = true, keywords = "font text size outline shadow" }, opts.row)
 end
 
 -- A border row: the visual style picker, with size, colour (Class / Theme tokens) and shadow behind its cog.

@@ -487,10 +487,16 @@ local function syncToAll(m, item)
 end
 Config.SyncRowToAll = syncToAll
 
+-- design v4: rows whose cog lists its rows on the page instead (every text row, and rows marked inline)
+local function isInline(item)
+    return item.cog ~= nil and (item.inline or item.textRow) and Config.Dense() and true or false
+end
+Config.IsInline = isInline
+
 -- Buttons beside the control: the cog (sub-options) or, on mirror rows, an arrow to the original row;
 -- on element pages the ⇄ apply-to-all button.
 local function attachSide(row, card, page, m, item)
-    if item.cog and not (item.inline and Config.Dense()) then -- an inline cog lists its rows on the page instead
+    if item.cog and not isInline(item) then -- an inline cog lists its rows on the page instead
         assert(not card.isCog, "cog rows cannot nest: use ns.Opt.Flat")
         row.cog = W:Cog(row)
         row.cog.onClick = function() openCog(row, page, m, item) end
@@ -996,7 +1002,8 @@ local function buildPageHeader(page, m, schema)
     -- design v4: the buttons sit level with the description now (the window tray took their old row), so the
     -- description stops before the leftmost of them
     h.changed = W:Badge(h, "", "accent.primary")
-    h.changed:SetPoint("RIGHT", anchor, "LEFT", -10, 0)
+    -- a page with no buttons (Sounds, Textures): the badge keeps the buttons' place, so the title keeps its width
+    if anchor then h.changed:SetPoint("RIGHT", anchor, "LEFT", -10, 0) else h.changed:SetPoint("TOPRIGHT", -40, -58) end
     if anchor then
         h.descArea:ClearAllPoints()
         h.descArea:SetPoint("TOPLEFT", h.title, "BOTTOMLEFT", 0, -6)
@@ -1876,6 +1883,42 @@ local function pixelColumns(width, cols)
     return colW, colX, colWs
 end
 
+-- how many inline text rows each section (numbered by its header or tab) holds
+local function textsPerSection(schema)
+    local out, n = {}, 0
+    for _, item in ipairs(schema) do
+        if item.type == "header" or item.type == "tab" then n = n + 1
+        elseif item.textRow and isInline(item) then out[n] = (out[n] or 0) + 1 end
+    end
+    return out
+end
+
+-- a small heading over one text's rows, in sections that hold several texts
+local function addSubhead(card, page, m, item)
+    local head = buildDescription(card, { text = item.label })
+    head.isSubhead = true
+    Skin:Register(head, function(self) Skin:Text(self.text, "heading", "accent.primary", 13) end)
+    function head:Refresh()
+        self.hiddenState = item.hidden and item.hidden(m, page.scope and page.scope.unit) or false
+    end
+    head.section, head.card = card.title, card
+    card.rows[#card.rows + 1] = head
+    page.rows[#page.rows + 1] = head
+end
+
+-- an inline cog's rows follow its row on the page; they take its disabled and hidden rules
+local function addInlineRows(card, page, m, item)
+    for _, sub in ipairs(item.cog) do
+        local subItem = setmetatable({}, { __index = sub })
+        if subItem.disabled == nil then subItem.disabled = item.disabled end
+        if subItem.hidden == nil then subItem.hidden = item.hidden end
+        local r = buildRow(card, page, m, subItem)
+        r.section, r.card, r.parentItem = card.title, card, item
+        card.rows[#card.rows + 1] = r
+        page.rows[#page.rows + 1] = r
+    end
+end
+
 function Config.BuildSchemaPage(parent, m, schema)
     local key = m.key
     local page = CreateFrame("Frame", nil, parent)
@@ -1890,9 +1933,12 @@ function Config.BuildSchemaPage(parent, m, schema)
     page.header:SetPoint("TOPLEFT"); page.header:SetPoint("TOPRIGHT")
     page.cards, page.rows, page.tops, page.tabList = {}, {}, {}, {}
 
+    -- sections holding more than one text: each text's rows get a small heading of the text's name
+    local textsIn, secIdx = textsPerSection(schema), 0
     local card, tab
     for _, item in ipairs(schema) do
         local t = item.type
+        if t == "header" or t == "tab" then secIdx = secIdx + 1 end
         if t == "tab" then
             tab = #page.tabList + 1
             page.tabList[tab] = { value = tab, label = text(item.label), icon = item.icon, noPreview = item.preview == false }
@@ -1913,6 +1959,7 @@ function Config.BuildSchemaPage(parent, m, schema)
                 card = newCard(page, m, child, item, tab)
                 page.cards[#page.cards + 1] = card
             end
+            if t ~= "header" and (textsIn[secIdx] or 0) > 1 and item.textRow and isInline(item) then addSubhead(card, page, m, item) end
             if t ~= "header" then
                 local row = t == "description" and buildDescription(card, item) or buildRow(card, page, m, item)
                 row.section = card.title
@@ -1921,17 +1968,7 @@ function Config.BuildSchemaPage(parent, m, schema)
                 card.rows[#card.rows + 1] = row
                 page.rows[#page.rows + 1] = row
                 -- design v4: an inline cog's rows follow its row on the page; they take its disabled and hidden rules
-                if item.inline and item.cog and Config.Dense() then
-                    for _, sub in ipairs(item.cog) do
-                        local subItem = setmetatable({}, { __index = sub })
-                        if subItem.disabled == nil then subItem.disabled = item.disabled end
-                        if subItem.hidden == nil then subItem.hidden = item.hidden end
-                        local r = buildRow(card, page, m, subItem)
-                        r.section, r.card, r.parentItem = card.title, card, item
-                        card.rows[#card.rows + 1] = r
-                        page.rows[#page.rows + 1] = r
-                    end
-                end
+                if isInline(item) then addInlineRows(card, page, m, item) end
             end
         end
     end
