@@ -62,12 +62,13 @@ end
 local DEFAULTS = {
     mode = "phoenix",
     bars = {
-        player = bar({ w = 260, h = 22, point = "BOTTOM", x = 0, y = 230, text = 12 }),
-        target = bar({ attach = "frame", w = 236, h = 18, x = 290, y = -246, kick = true, important = true, targeted = true,
+        player = bar({ w = 260, h = 22, point = "BOTTOM", x = 0, y = 278, text = 12 }), -- between the CDM rows
+        target = bar({ attach = "frame", w = 236, h = 18, point = "BOTTOM", x = 290, y = 168, kick = true, important = true,
+                       targeted = true,
                        spellTarget = true }),
-        focus = bar({ attach = "frame", w = 180, h = 16, x = -470, y = -6, kick = true, important = true }),
-        pet = bar({ w = 120, h = 12, x = -350, y = -262, noIcon = true, text = 9 }),
-        boss = bar({ attach = "frame", w = 200, h = 16, point = "RIGHT", x = -260, y = 178, kick = true, important = true,
+        focus = bar({ attach = "frame", w = 180, h = 16, point = "BOTTOM", x = -338, y = 242, kick = true, important = true }),
+        pet = bar({ w = 120, h = 12, point = "BOTTOM", x = -350, y = 124, noIcon = true, text = 9 }),
+        boss = bar({ attach = "frame", w = 200, h = 16, point = "RIGHT", x = -100, y = -36, kick = true, important = true,
                      targeted = true }),
         arena = bar({ attach = "frame", w = 200, h = 16, point = "RIGHT", x = -260, y = 78, kick = true, important = true,
                       targeted = true }),
@@ -77,7 +78,7 @@ local DEFAULTS = {
     },
     -- player extras
     latency = true, ticks = true, customTicks = "", empower = true,
-    gcd = { enabled = false, height = 4, gap = 2, attach = "castbar", width = 260, point = "BOTTOM", x = 0, y = 214 },
+    gcd = { enabled = false, height = 4, gap = 2, attach = "castbar", width = 260, point = "BOTTOM", x = 0, y = 304 },
     swing = { enabled = false, width = 260, height = 8, point = "BOTTOM", x = 0, y = 200, offhand = true, labels = false,
               rangeCue = false,
               text = Style.Text(9, { anchor = "RIGHT", outline = "OUTLINE", shadow = false }) },

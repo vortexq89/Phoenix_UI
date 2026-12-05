@@ -144,7 +144,7 @@ function M:OnEnable()
         layout()
         for _, f in ipairs(icons) do f:Hide() end
         ns.EditMode:Register(strip, { key = "SpellHistory", name = ns.title .. " – " .. L.SPELLHISTORY,
-            default = { point = "CENTER", x = 0, y = -180 } })
+            default = { point = "BOTTOM", x = 276, y = 266 } }) -- above the target frame at any screen height
     end
     strip:Show()
     ns.Events:OnUnit("UNIT_SPELLCAST_SUCCEEDED", self, onCast, "player")

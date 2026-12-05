@@ -32,11 +32,12 @@ local DEFAULTS = {
     mode = "phoenix",
     headers = {
         buffs = header({ size = 32, perRow = 12, rows = 3, x = -205, y = -12, separateOwn = 1 }),
-        debuffs = header({ size = 40, perRow = 8, rows = 2, x = -205, y = -170 }),
+        debuffs = header({ size = 40, perRow = 8, rows = 2, x = -205, y = -144 }),
     },
     enchants = "buffs",                 -- buffs | separate | hide
     enchant = { size = 32, spacing = 4, growth = "LEFT", point = "TOPRIGHT", x = -205, y = -130 },
-    private = { enabled = true, count = 2, size = 40, spacing = 4, growth = "LEFT", point = "TOPRIGHT", x = -205, y = -260,
+    -- private auras (boss mechanics on you) sit centre screen, above the Cooldown Manager rows (T1-5)
+    private = { enabled = true, count = 2, size = 40, spacing = 4, growth = "LEFT", point = "BOTTOM", x = 0, y = 416,
                 countdown = true, numbers = false },
     -- look (style / iconZoom / border / duration / count are the 2.0 keys, Blizzard mode reads them too)
     style = true, iconZoom = 0.08, shape = "square",

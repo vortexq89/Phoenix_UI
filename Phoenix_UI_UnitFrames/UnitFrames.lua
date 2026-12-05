@@ -48,7 +48,7 @@ local function unit(o)
     return {
         enabled = o.enabled ~= false,
         width = o.w, height = o.h, point = o.point or "CENTER", x = o.x, y = o.y,
-        strata = "LOW", scale = 1, spacing = 34, growth = "DOWN",
+        strata = "LOW", scale = 1, spacing = o.spacing or 34, growth = "DOWN",
         -- look (texture / border / background are the 2.0 keys, still read by Blizzard mode)
         texture = "", bgTexture = "",
         border = Style.Border({ style = "pixel", color = false }),
@@ -131,25 +131,34 @@ local function arenaExtras(u)
 end
 
 -- Visual defaults: no unit-frame or plate text under 10-11 px (blurry at UI scale < 0.7); small frames 24 px tall.
+-- Places (T1-5) fit the tightest fresh-install screen, 1080p at the game's default scale (1366x768 UI units), and stay
+-- the same from the bottom edge at every size, so nothing climbs into Blizzard's Cooldown Manager (its default rows
+-- sit at 240, 310 and 370 from the bottom): player and target flank the bars, focus above the player, boss frames
+-- in the right column between the debuffs and the damage meter (smoke test "default layout").
 local DEFAULTS = {
     mode = "phoenix",
     units = {
-        player = unit({ w = 236, h = 46, x = -290, y = -190, portrait = "game", text = 13, combat = true, resting = true, cost = true,
+        player = unit({ point = "BOTTOM", w = 236, h = 46, x = -290, y = 190, portrait = "game", text = 13, combat = true,
+                        resting = true, cost = true,
                         role = true, infoTag = "[level]", healthTag = "[health:current-percent]", powerTag = "[power:current]" }),
-        target = unit({ w = 236, h = 46, x = 290, y = -190, portrait = "game", portraitPos = "right", text = 13, range = true,
+        target = unit({ point = "BOTTOM", w = 236, h = 46, x = 290, y = 190, portrait = "game", portraitPos = "right", text = 13,
+                        range = true,
                         elite = true, threat = true, cast = "below", buffs = "above", debuffs = "below",
                         infoTag = "[level] [classification]",
                         healthTag = "[health:current-percent]", powerTag = "[power:percent]" }),
-        targettarget = unit({ w = 120, h = 24, x = 474, y = -190, text = 11, power = "off", range = true, leader = false,
+        targettarget = unit({ point = "BOTTOM", w = 120, h = 24, x = 474, y = 201, text = 11, power = "off", range = true, leader = false,
                               healthTag = "", nameLength = 12 }),
-        focus = unit({ w = 180, h = 36, x = -470, y = 40, text = 12, range = true, portrait = "game", cast = "below", debuffs = "below",
+        focus = unit({ point = "BOTTOM", w = 180, h = 36, x = -338, y = 262, text = 12, range = true, portrait = "game",
+                       cast = "below", debuffs = "below",
                        auraSize = 18, auraMax = 6 }),
-        focustarget = unit({ w = 110, h = 24, x = -320, y = 40, text = 11, power = "off", range = true, leader = false,
+        focustarget = unit({ point = "BOTTOM", w = 110, h = 24, x = -188, y = 268, text = 11, power = "off", range = true, leader = false,
                              healthTag = "", nameLength = 12 }),
-        pet = unit({ w = 120, h = 24, x = -350, y = -232, text = 11, portrait = "game", power = "always", ph = 4, range = true,
+        pet = unit({ point = "BOTTOM", w = 120, h = 24, x = -350, y = 140, text = 11, portrait = "game", power = "always",
+                     ph = 4, range = true,
                      leader = false,
                      healthTag = "", nameLength = 12, color = "reaction" }),
-        boss = unit({ point = "RIGHT", w = 200, h = 40, x = -260, y = 200, text = 12, portrait = "game", portraitPos = "right",
+        boss = unit({ point = "RIGHT", w = 200, h = 32, x = -100, y = -16, spacing = 24, text = 12, portrait = "game",
+                      portraitPos = "right",
                       color = "reaction", cast = "below",
                       debuffs = "left", auraSize = 22, auraMax = 4, range = true, healthTag = "[health:percent]" }),
         arena = arenaExtras(unit({ enabled = false, point = "RIGHT", w = 200, h = 40, x = -260, y = 100, text = 12, cast = "below",
@@ -181,7 +190,7 @@ local DEFAULTS = {
         collapse = true, combatOnly = false, oocAlpha = 1, previewClass = "",
     },
     -- the player's totems as buttons: right click destroys one (a secure button)
-    totems = { style = "blizzard", size = 28, spacing = 4, growth = "RIGHT", point = "CENTER", x = 0, y = -214, zoom = 0.08,
+    totems = { style = "blizzard", size = 28, spacing = 4, growth = "RIGHT", point = "BOTTOM", x = 0, y = 202, zoom = 0.08,
                border = Style.Border({ style = "pixel" }),
                duration = Style.Text(10, { anchor = "BOTTOM", outline = "OUTLINE", shadow = false, y = -2 }) },
     -- weapon imbues (poisons, oils, stones, shaman weapon spells): the weapon's icon with the time left

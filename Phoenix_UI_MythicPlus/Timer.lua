@@ -568,7 +568,7 @@ function M:BuildTimer()
         if state and not state.finished then render(T, state) end
     end)
     ns.EditMode:Register(T, { key = "MythicPlusTimer", name = ns.title .. " – " .. L.MPLUS_TIMER,
-        default = { point = "RIGHT", x = -40, y = 120 } })
+        default = { point = "TOPLEFT", x = 146, y = -230 } }) -- where the raid frames are; M+ is five players
     return T
 end
 

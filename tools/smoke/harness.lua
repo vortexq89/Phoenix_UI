@@ -2382,6 +2382,146 @@ try("layout: no overlap", function()
     assert(#bad == 0, #bad .. " layout problems")
 end)
 -- default positions: no two Phoenix elements that are on out of the box overlap (1366x768 UIParent)
+-- T1-5 fresh install: every Phoenix frame Layout mode lists, at its default spot, must not overlap another and must
+-- stay on screen (the in-game diagnostics of 5 Dec found the defaults stacked). Screens in UI units (768 / scale tall):
+-- the game's default scale on 16:9 and 21:9, the owner's 1440p at the 64 % floor, and 1080p pixel-perfect.
+-- PUI_LAYOUT_DUMP=1 prints every rect; PUI_LAYOUT_SIZE=WxH tests one screen only.
+local LAYOUT_SCREENS = { { 1366, 768 }, { 1792, 768 }, { 1920, 1080 }, { 2133, 1200 }, { 2800, 1200 } }
+local function defaultLayout(W, H)
+    local UI, M = env.UIParent, ns:GetModule("Movers")
+    local oldRoot, oldW, oldH = Geo.root, Geo.rootW, Geo.rootH
+    local oldUW, oldUH = rawget(UI, "__w"), rawget(UI, "__h")
+    Geo.root = UI
+    Geo.rootW, Geo.rootH = W, H
+    rawset(UI, "__w", W); rawset(UI, "__h", H)
+    local function shown(f)
+        local x = f
+        while x and x ~= UI do
+            if rawget(x, "__shown") == false then return false end
+            x = Geo.parent[x]
+        end
+        return true
+    end
+    -- Phoenix's own elements only (not the Blizzard windows Movers can also hold)
+    local FAMILY = { ab = true, uf = true, gf = true, cb = true, auras = true, em = true, dm = true, tr = true }
+    local list, out = {}, {}
+    for _, e in ipairs(M:GetEntries()) do
+        local f = e.owned and e.target
+        local active = not (e.store and e.store.active) or e.store.active()
+        if f and active and shown(f) and FAMILY[e.key:match("^(%a+)%.") or ""] then
+            local l, b, w, h = Geo.Rect(f)
+            if l and w and w >= 2 and h >= 2 then
+                list[#list + 1] = { key = e.key, r = { l, b, w, h } }
+                if l < -1 or b < -1 or l + w > W + 1 or b + h > H + 1 then
+                    out[#out + 1] = ("%s off screen (%d,%d %dx%d)"):format(e.key, l, b, w, h)
+                end
+            end
+        end
+    end
+    -- what Phoenix does not move but must leave room for: Blizzard's Cooldown Manager rows at their Edit Mode
+    -- defaults (Blizzard_EditMode/Mainline/EditModePresetLayouts.lua, both games: Essential BOTTOM 310 with ten 50 px
+    -- icons, Utility 240 with seven 30 px, tracked buffs 370 with four 40 px) and, where the game has it, the threat
+    -- meter, which only shows in combat
+    local function fixed(key, point, x, y, w, h)
+        local px = point:find("LEFT") and 0 or point:find("RIGHT") and W - w or (W - w) / 2
+        local py = point:find("BOTTOM") and 0 or point:find("TOP") and H - h or (H - h) / 2
+        list[#list + 1] = { key = key, r = { px + x, py + y, w, h } }
+    end
+    fixed("cdm.essential", "BOTTOM", 0, 310, 518, 50)
+    fixed("cdm.utility", "BOTTOM", 0, 240, 222, 30)
+    fixed("cdm.buffs", "BOTTOM", 0, 370, 175, 40)
+    local DMod = ns:GetModule("DamageMeter")
+    local th = DMod and DMod.db and DMod.db.threat
+    local listed = false
+    for _, x in ipairs(list) do listed = listed or x.key == "dm.threat" end
+    if th and th.enabled and ns:Supports("threatMeter") and not listed then fixed("dm.threat", th.point, th.x, th.y, th.width, 22 + th.rows * 18) end
+    local hits = {}
+    -- never on screen together: the party frames give way to the raid frames (main tanks show in a raid only)
+    -- (the Mythic+ timer runs in five-player keys, where the raid and main tank frames never show)
+    local apart = { ["gf.party|gf.raid"] = true, ["gf.party|gf.tanks"] = true,
+        ["gf.raid|em.MythicPlusTimer"] = true, ["gf.tanks|em.MythicPlusTimer"] = true }
+    -- boss-fight overlays are checked from 1080 tall up: a 768-tall screen (1080p at the game's own scale) has no room
+    -- left for them beside raid frames, debuffs and boss frames; the setup wizard's screen fit step answers it (T1-4)
+    local LATE = { ["em.EncounterWarnings"] = true, ["em.EncounterBars"] = true, ["em.EncounterBarsBig"] = true }
+    for i = 1, #list do for j = i + 1, #list do
+        local a, b = list[i].r, list[j].r
+        if apart[list[i].key .. "|" .. list[j].key] or apart[list[j].key .. "|" .. list[i].key] then a = nil end
+        if H < 1080 and (LATE[list[i].key] or LATE[list[j].key]) then a = nil end
+        local ox = a and math.min(a[1] + a[3], b[1] + b[3]) - math.max(a[1], b[1]) or 0
+        local oy = a and math.min(a[2] + a[4], b[2] + b[4]) - math.max(a[2], b[2]) or 0
+        if ox > 2 and oy > 2 then hits[#hits + 1] = ("%s x %s (%dx%d)"):format(list[i].key, list[j].key, ox, oy) end
+    end end
+    if os.getenv("PUI_LAYOUT_DUMP") then
+        print(("  -- %dx%d"):format(W, H))
+        for _, x in ipairs(list) do print(("  %-28s %5d %5d %4dx%-4d"):format(x.key, x.r[1], x.r[2], x.r[3], x.r[4])) end
+        for _, h in ipairs(hits) do print("  OVERLAP " .. h) end
+        for _, o in ipairs(out) do print("  OUTSIDE " .. o) end
+    end
+    Geo.root, Geo.rootW, Geo.rootH = oldRoot, oldW, oldH
+    rawset(UI, "__w", oldUW); rawset(UI, "__h", oldUH)
+    assert(#list > 10, "default layout measured too few frames: " .. #list)
+    for _, o in ipairs(out) do hits[#hits + 1] = o end
+    return hits
+end
+try("default layout", function()
+    local only = os.getenv("PUI_LAYOUT_SIZE")
+    local bad = {}
+    -- a fresh profile: what a new install sees, whatever earlier tests changed
+    local was = ns.DB:GetProfileName()
+    assert(ns.DB:NewProfile("LayoutCheck") ~= false, "fresh profile")
+    ns.DB:SetProfile("LayoutCheck")
+    for _, sz in ipairs(LAYOUT_SCREENS) do
+        local tag = sz[1] .. "x" .. sz[2]
+        if not only or only == tag then
+            -- the raid frames in both real states: up to 20 players (raid profile, four groups) and 21-40 (large)
+            -- (the harness is never in a raid, so the large profile is lent to the raid slot while it is measured)
+            local GF = ns:GetModule("GroupFrames")
+            local profiles = GF and GF.db and GF.db.profiles
+            local raid, keepGroups = profiles and profiles.raid, profiles and profiles.raid.groups
+            local hits = {}
+            for _, state in ipairs({ { "raid", 4 }, { "large", nil } }) do
+                if profiles then
+                    profiles.raid = state[1] == "large" and profiles.large or raid
+                    raid.groups = state[2] or keepGroups
+                    GF:Layout()
+                end
+                for _, h in ipairs(defaultLayout(sz[1], sz[2])) do hits[#hits + 1] = state[1] .. ": " .. h end
+            end
+            if profiles then profiles.raid, raid.groups = raid, keepGroups; GF:Layout() end
+            if #hits > 0 then bad[#bad + 1] = tag .. ": " .. table.concat(hits, "; ") end
+            -- from 1080 tall up, all three meter windows fit too (a 768-tall screen has room for one)
+            local DM = ns:GetModule("DamageMeter")
+            if sz[2] >= 1080 and DM and DM.SetupMeter and DM:IsEnabled() and DM.db.engine == "phoenix" then
+                local keep = DM.db.meter.windows
+                DM.db.meter.windows = 3
+                DM:SetupMeter()
+                if raid then raid.groups = 4; GF:Layout() end
+                hits = defaultLayout(sz[1], sz[2])
+                if raid then raid.groups = keepGroups; GF:Layout() end
+                DM.db.meter.windows = keep
+                DM:SetupMeter()
+                if #hits > 0 then bad[#bad + 1] = tag .. " (3 meters): " .. table.concat(hits, "; ") end
+            end
+        end
+    end
+    ns.DB:SetProfile(was)
+    ns.DB:DeleteProfile("LayoutCheck")
+    assert(#bad == 0, "default layout overlaps: " .. table.concat(bad, " | "))
+end)
+-- the new default places must not move a frame the player already placed (migration step 11)
+try("default layout keeps moved frames", function()
+    local sv = { profiles = { P = { modules = {
+        UnitFrames = { units = { player = { x = -200 }, target = { width = 300 } } },
+        GroupFrames = { profiles = { large = { y = -300 } } },
+    } } } }
+    ns.Migrations.KeepPlaces(sv)
+    local m = sv.profiles.P.modules
+    local p = m.UnitFrames.units.player
+    assert(p.point == "CENTER" and p.x == -200 and p.y == -190, "a moved player frame keeps its old anchor")
+    assert(m.UnitFrames.units.target.point == nil, "a frame never moved takes the new layout")
+    local l = m.GroupFrames.profiles.large
+    assert(l.point == "TOPLEFT" and l.x == 24 and l.width == 72, "moved large raid frames keep their place and size")
+end)
 try("movers: default positions do not overlap", function()
     local SW, SH = 1366, 768
     local function rect(name, point, x, y, w, h)

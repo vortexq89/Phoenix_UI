@@ -218,6 +218,61 @@ local function keepAutomation(sv)
 end
 Mg.KeepAutomation = keepAutomation
 
+-- T1-5: the default places were laid out again for a fresh install (1366x768 up; several frames now anchor to the
+-- bottom edge). A frame the player moved has only the changed parts of its place saved (defaults are stripped), so
+-- the missing parts would now come from the new defaults and throw it somewhere else: they are written out from the
+-- old defaults instead, with the old size where the new one belongs to the new place. Frames never moved take the
+-- new layout.
+local OLD_PLACES = {
+    { "UnitFrames", { "units", "player" }, { point = "CENTER", x = -290, y = -190 } },
+    { "UnitFrames", { "units", "target" }, { point = "CENTER", x = 290, y = -190 } },
+    { "UnitFrames", { "units", "targettarget" }, { point = "CENTER", x = 474, y = -190 } },
+    { "UnitFrames", { "units", "focus" }, { point = "CENTER", x = -470, y = 40 } },
+    { "UnitFrames", { "units", "focustarget" }, { point = "CENTER", x = -320, y = 40 } },
+    { "UnitFrames", { "units", "pet" }, { point = "CENTER", x = -350, y = -232 } },
+    { "UnitFrames", { "units", "boss" }, { point = "RIGHT", x = -260, y = 200 }, { height = 40, spacing = 34 } },
+    { "UnitFrames", { "totems" }, { point = "CENTER", x = 0, y = -214 } },
+    { "CastBars", { "bars", "player" }, { point = "BOTTOM", x = 0, y = 230 } },
+    { "CastBars", { "bars", "target" }, { point = "CENTER", x = 290, y = -246 } },
+    { "CastBars", { "bars", "focus" }, { point = "CENTER", x = -470, y = -6 } },
+    { "CastBars", { "bars", "pet" }, { point = "CENTER", x = -350, y = -262 } },
+    { "CastBars", { "bars", "boss" }, { point = "RIGHT", x = -260, y = 178 } },
+    { "CastBars", { "gcd" }, { point = "BOTTOM", x = 0, y = 214 } },
+    { "GroupFrames", { "profiles", "raid" }, { point = "TOPLEFT", x = 24, y = -260 } },
+    { "GroupFrames", { "profiles", "large" }, { point = "TOPLEFT", x = 24, y = -260 }, { width = 72 } },
+    { "GroupFrames", { "tanks" }, { point = "TOPLEFT", x = 24, y = -120 } },
+    { "DamageMeter", { "meter", "win1" }, { point = "BOTTOMRIGHT", x = -16, y = 220 } },
+    { "DamageMeter", { "meter", "win2" }, { point = "BOTTOMRIGHT", x = -306, y = 220 } },
+    { "DamageMeter", { "meter", "win3" }, { point = "BOTTOMRIGHT", x = -16, y = 420 } },
+    { "DamageMeter", { "threat" }, { point = "RIGHT", x = -260, y = -120 } },
+    { "Auras", { "headers", "debuffs" }, { point = "TOPRIGHT", x = -205, y = -170 } },
+    { "Auras", { "private" }, { point = "TOPRIGHT", x = -205, y = -260 } },
+    { "ActionBars", { "bars", "bar1" }, { point = "BOTTOM", x = 0, y = 26 } },
+    { "ActionBars", { "bars", "bar2" }, { point = "BOTTOM", x = 0, y = 70 } },
+    { "ActionBars", { "bars", "bar3" }, { point = "BOTTOM", x = 0, y = 114 } },
+    { "ActionBars", { "bars", "pet" }, { point = "BOTTOM", x = 0, y = 158 } },
+    { "ActionBars", { "bars", "stance" }, { point = "BOTTOM", x = 0, y = 194 } },
+    { "Tracker", { "viewers", "custom1", "position" }, { point = "BOTTOM", x = 0, y = 232 } },
+    { "Tracker", { "viewers", "custom2", "position" }, { point = "BOTTOM", x = 0, y = 276 } },
+    { "Tracker", { "viewers", "custom3", "position" }, { point = "BOTTOM", x = 0, y = 320 } },
+}
+Mg.OLD_PLACES = OLD_PLACES
+
+local function keepPlaces(sv)
+    for _, profile in pairs(sv.profiles) do
+        local modules = type(profile) == "table" and type(profile.modules) == "table" and profile.modules
+        for _, e in ipairs(modules and OLD_PLACES or {}) do
+            local t = modules[e[1]]
+            for _, k in ipairs(e[2]) do t = type(t) == "table" and t[k] or nil end
+            if type(t) == "table" and (t.point ~= nil or t.x ~= nil or t.y ~= nil) then
+                for k, v in pairs(e[3]) do if t[k] == nil then t[k] = v end end
+                for k, v in pairs(e[4] or {}) do if t[k] == nil then t[k] = v end end
+            end
+        end
+    end
+end
+Mg.KeepPlaces = keepPlaces
+
 -- Profiles imported from an older export string get the same upgrade.
 function Mg:UpgradeProfile(profile, schema)
     if (tonumber(schema) or 0) < ns.C.SCHEMA then
@@ -225,6 +280,7 @@ function Mg:UpgradeProfile(profile, schema)
         if (tonumber(schema) or 0) < 8 then ns.SafeCall(oneTheme, { profiles = { profile } }) end
         if (tonumber(schema) or 0) < 9 then ns.SafeCall(phoenixColors, { profiles = { profile } }) end
         if (tonumber(schema) or 0) < 10 then ns.SafeCall(keepAutomation, { profiles = { profile } }) end
+        if (tonumber(schema) or 0) < 11 then ns.SafeCall(keepPlaces, { profiles = { profile } }) end
     end
     return profile
 end
@@ -240,6 +296,7 @@ Mg.steps = {
     { version = 8, run = oneTheme },   -- t213 #5: one theme
     { version = 9, run = phoenixColors }, -- Phoenix colours: ember default accent, graphite surfaces
     { version = 10, run = keepAutomation }, -- audit C14: repair / sell junk default off, existing profiles keep theirs
+    { version = 11, run = keepPlaces },  -- T1-5: new default places; frames the player moved stay where they were
 }
 
 function Mg:Run(sv)

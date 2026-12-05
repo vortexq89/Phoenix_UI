@@ -16,7 +16,7 @@ local M = ns:NewModule("DamageMeter", {
         -- "phoenix": Phoenix's own meter windows (Meter.lua, docs/DAMAGE_METER.md); "blizzard": Blizzard's window, skinned
         engine = "phoenix",
         meter = {
-            windows = 1, width = 280, rows = 8, rowHeight = 18, spacing = 2, headerHeight = 22,
+            windows = 1, width = 280, rows = 7, rowHeight = 18, spacing = 2, headerHeight = 22,
             barColor = "class", customColor = { r = 0.35, g = 0.55, b = 0.8 }, barAlpha = 0.85, trackAlpha = 0.35,
             sheen = true, nameClassColor = false, valueClassColor = false, artBG = false,
             specIcon = true, rank = true, valueFormat = "both", clock = true, hideReset = false,
@@ -25,9 +25,10 @@ local M = ns:NewModule("DamageMeter", {
             headerColor = "theme", headerCustom = { r = 0.2, g = 0.22, b = 0.28 }, headerAlpha = 0,
             bigTimer = { enabled = false, combatOnly = true, label = true, point = "TOP", x = 0, y = -150 },
             lock = false, reportLines = 5, reportChannel = "AUTO", toggleKey = "", resetKey = "", preset = "solo",
-            win1 = { type = 0, segment = 0, overall = false, point = "BOTTOMRIGHT", x = -16, y = 220 },
-            win2 = { type = 2, segment = 0, overall = false, point = "BOTTOMRIGHT", x = -306, y = 220 },
-            win3 = { type = 7, segment = 0, overall = false, point = "BOTTOMRIGHT", x = -16, y = 420 },
+            -- bottom right, clear of bars 4-5 and of the target frame on a 768-tall screen (T1-5); 2 sits left, 3 above
+            win1 = { type = 0, segment = 0, overall = false, point = "BOTTOMRIGHT", x = -100, y = 4 },
+            win2 = { type = 2, segment = 0, overall = false, point = "BOTTOMRIGHT", x = -390, y = 4 }, -- (1080 tall and up)
+            win3 = { type = 7, segment = 0, overall = false, point = "BOTTOMRIGHT", x = -100, y = 172 }, -- (1080 tall and up)
         },
         bar = { texture = "", reverse = false, shade = 0.2 },
         bg = Style.Background({ show = true, alpha = 0.92, color = false, style = "solid" }),
@@ -36,7 +37,7 @@ local M = ns:NewModule("DamageMeter", {
         value = Style.Text(12),
         bigTimerText = Style.Text(30),
         -- threat meter (Threat.lua, WoW Forever)
-        threat = { enabled = true, combatOnly = true, rows = 5, width = 200, point = "RIGHT", x = -260, y = -120 },
+        threat = { enabled = true, combatOnly = true, rows = 5, width = 200, point = "BOTTOM", x = 273, y = 366 },
         -- group item levels (Group.lua)
         group = { enabled = false, combatHide = true, rows = 5, width = 200, point = "LEFT", x = 260, y = -120 },
     },

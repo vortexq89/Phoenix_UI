@@ -79,7 +79,7 @@ end
 local function buildExit()
     exit = CreateFrame("Button", "PhoenixUI_VehicleExit", UIParent)
     exit:SetFrameStrata("MEDIUM")
-    exit:SetPoint("BOTTOM", UIParent, "BOTTOM", 260, 26)
+    exit:SetPoint("BOTTOM", UIParent, "BOTTOM", 274, 36) -- right of bar 1, clear of it (T1-5)
     exit:SetNormalTexture([[Interface\Vehicles\UI-Vehicles-Button-Exit-Up]])
     exit:SetPushedTexture([[Interface\Vehicles\UI-Vehicles-Button-Exit-Down]])
     exit:SetHighlightTexture([[Interface\Buttons\ButtonHilight-Square]], "ADD")

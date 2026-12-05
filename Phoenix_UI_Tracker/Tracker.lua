@@ -45,8 +45,9 @@ local function viewer(timer, size, y, extra)
 end
 
 local function custom(n)
-    -- above the action bar stack (bars 1-3, pet and stance bars end at 226 px), one 36 px row apart
-    local y = 232 + (n - 1) * 44
+    -- centre screen above Blizzard's Cooldown Manager rows (Essential 310, tracked buffs 370) and the private auras
+    -- (416), one 36 px row apart: clear of the bars, cast bar and raid frames on a 768-tall screen (T1-5)
+    local y = 460 + (n - 1) * 44
     return viewer(14, 36, y, {
         enabled = n == 1, list = "", trinkets = n == 1, show = "always", charges = true, tooltips = true,
         -- "bars": each entry is an icon plus a bar draining with its cooldown (EllesmereUI's buff/cooldown bars)

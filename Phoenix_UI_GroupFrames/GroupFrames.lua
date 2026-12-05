@@ -75,12 +75,12 @@ local DEFAULTS = {
     profiles = {
         party = profile({ w = 120, h = 50, x = 24, y = -300, text = 12, sortBy = "role", spacing = 4, nameLength = 12,
                           buffSize = 14, debuffSize = 18, defSize = 22, privSize = 20 }),
-        raid = profile({ w = 92, h = 46, x = 24, y = -260 }),
-        large = profile({ w = 72, h = 36, x = 24, y = -260, text = 10, ph = 3, spacing = 2, groupSpacing = 4, nameLength = 7,
+        raid = profile({ w = 92, h = 46, x = 24, y = -216 }),
+        large = profile({ w = 68, h = 36, x = 24, y = -216, text = 10, ph = 3, spacing = 2, groupSpacing = 4, nameLength = 7,
                           buffSize = 10, debuffSize = 13, debuffMax = 2, defSize = 15, privSize = 14 }),
     },
     -- main tank / main assist and pets: their own size and place, drawn with the active profile's look
-    tanks = { enabled = true, assist = true, width = 110, height = 40, point = "TOPLEFT", x = 24, y = -120, spacing = 3,
+    tanks = { enabled = true, assist = true, width = 110, height = 40, point = "TOPLEFT", x = 24, y = -40, spacing = 3,
               growth = "DOWN", scale = 1 },
     pets = { enabled = false, width = 80, height = 22, point = "TOPLEFT", x = 24, y = -600, spacing = 2, growth = "RIGHT",
              scale = 1 },

@@ -44,6 +44,8 @@ pickers (no tag typing); Forever gating by feature; built-in error reports and i
 5. **Fresh-install quality**: the in-game diagnostics of 5 Dec showed default positions overlapping (cast bars,
    boss and arena frames, bars and cooldown viewers, buffs and minimap). Defaults must lay out cleanly at 1080p,
    1440p and ultrawide on both games; a smoke test runs the default layout through the overlap audit.
+   *Done 5 Dec (turn 39)* for 1366x768 up to 2800x1200 on both games, with Blizzard's Cooldown Manager rows
+   reserved; the boss-fight overlays on 768-tall screens move to T1-4's screen-fit step.
 6. **Damage meter value text**: on Forever the rate showed as raw decimals ("9.1K (0.0021…)"); find the field and
    the formatter on Forever's `C_DamageMeter` and fix.
 
