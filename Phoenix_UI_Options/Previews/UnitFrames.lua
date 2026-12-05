@@ -17,6 +17,13 @@ local function arenaWidth(u)
     return u.width + icons + dr + 8
 end
 
+-- The builder's Layout gives a frame its saved strata ("Low"): a sample must stay on the settings window's strata,
+-- or it draws behind the window (seen in game: an empty Studio canvas)
+local function onStage(f, view)
+    f:SetFrameStrata(view:GetFrameStrata())
+    f:SetFrameLevel(view:GetFrameLevel() + 2)
+end
+
 -- The scale that fits a w x h block in the stage (never above 1).
 local function fit(w, h)
     return math.min(1, (W - 16) / math.max(1, w), (H - 16) / math.max(1, h))
@@ -37,6 +44,7 @@ local function drawResources(m, view, built, st)
     if st.low then s.hp = math.floor(s.hpMax * 0.16) end
     f.sample, f.activeSig = s, nil
     m:LayoutResources(f)
+    onStage(f, view)
     m:UpdateResources(f)
     f:SetScale(1)
     local t = m.db.totems
@@ -109,6 +117,7 @@ local function drawArena(m, view, built, key, st)
             s.combat = st.combat or s.combat
             f.sample = s
             m:Layout(f)
+            onStage(f, holder)
             f:ClearAllPoints()
             local y = total / 2 - (i - 1) * pitch
             if up then y = -total / 2 + (i - 1) * pitch + u.height end
@@ -141,6 +150,7 @@ local function drawOne(m, view, built, key, st, scale, x, dim)
     s.combat = st.combat or s.combat
     f.sample = s
     m:Layout(f)
+    onStage(f, view)
     f:ClearAllPoints()
     f:SetScale(ns.Previews.ClampScale(scale))
     f:SetPoint("CENTER", view, "CENTER", x / f:GetScale(), 0) -- the stage sizes itself to what it holds (t228)

@@ -358,7 +358,15 @@ function W:Popover(owner, title, content, width, height)
     p.title:SetText((title or ""):upper())
     p:SetSize(width or 380, height + 46)
     p:ClearAllPoints()
-    p:SetPoint("TOPRIGHT", owner, "BOTTOMRIGHT", 8, -6)
+    -- pinned to the screen where the owner stood: a quick bar sizing the part it was opened from (a cast bar's
+    -- width) moved its own owner, so the popover and the slider under the cursor jumped with every step (in game)
+    local right, bottom = owner:GetRight(), owner:GetBottom()
+    if right and bottom then
+        local k = owner:GetEffectiveScale() / p:GetEffectiveScale()
+        p:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", right * k + 8, bottom * k - 6)
+    else
+        p:SetPoint("TOPRIGHT", owner, "BOTTOMRIGHT", 8, -6)
+    end
     if owner.SetActive then owner:SetActive(true) end
     ns.Anim:FadeIn(p, 0.1)
     return p

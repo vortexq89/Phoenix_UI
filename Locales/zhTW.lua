@@ -2341,6 +2341,7 @@ local T = {
     HOME_HEALTH_ERRORED = "%d 個模組因錯誤停止",
     HOME_HEALTH_RELOAD = "%d 個模組等待重新載入",
     HOME_HEALTH_NO_RELOAD = "無需重新載入",
+    HOME_HEALTH_BUG1 = "本次工作階段捕獲 1 個錯誤",
     HOME_HEALTH_BUGS = "本次登入捕獲 %d 個錯誤",
     HOME_HEALTH_NO_BUGS = "本次登入沒有錯誤",
     HOME_HEALTH_COMBAT_OK = "非戰鬥狀態：變更立即生效",

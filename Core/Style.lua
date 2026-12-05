@@ -142,6 +142,8 @@ function Opt.Text(path, label, opts)
         cog[#cog + 1] = { type = "range", key = path .. ".y", label = "OFFSET_Y", min = -30, max = 30, step = 1 }
     end
     if opts.show then table.insert(cog, 1, { type = "toggle", key = path .. ".show", label = "SHOW" }) end
+    -- each row knows whose it is (a quick bar holding two texts' sizes names them: "Timer · Font size")
+    for _, row in ipairs(cog) do row.of = label end
     -- opts.inline (design v4): the settings window lists the cog's rows right under the font row instead of in
     -- a popover, so every option of the text is on the page
     return extend({ type = "font", key = path .. ".font", label = label, allowDefault = true, cog = cog,

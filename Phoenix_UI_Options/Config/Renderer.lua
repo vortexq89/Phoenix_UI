@@ -932,7 +932,7 @@ local function buildPageHeader(page, m, schema)
         tile()
         h.bevel.onSync = tile
     end
-    h.iconBg:Hide(); h.icon:SetAlpha(0) -- design v3: no tile; the sidebar already says where you are
+    h.iconBg:Hide(); h.icon:Hide() -- design v3: no tile; the sidebar already says where you are
     if h.bevel then h.bevel.onSync = nil end
     h.crumb = W.Text(h, "small", "text.muted")
     h.crumb:SetPoint("TOPLEFT", h.iconBg, "TOPRIGHT", 14, 2)
@@ -1022,7 +1022,7 @@ local function buildPageHeader(page, m, schema)
     h.crumb:ClearAllPoints()
     h.crumb:SetPoint("TOPLEFT", h.textArea, "TOPLEFT")
     h.crumb:SetPoint("TOPRIGHT", h.textArea, "TOPRIGHT")
-    h.crumb:SetAlpha(0) -- kept for callers (Crumb() still fills it)
+    h.crumb:Hide() -- kept for callers (Crumb() still fills it); hidden, not faded: in game the fade came back over the title
     h.title:ClearAllPoints()
     h.title:SetPoint("TOPLEFT", h.textArea, "TOPLEFT")
     h.title:SetPoint("TOPRIGHT", h.textArea, "TOPRIGHT")
@@ -1282,7 +1282,8 @@ local function buildScope(page, m, item)
         bar.copy:SetValue(nil)
         summary()
         if self.editingCard then self:MarkEditing(nil) end
-        self:Refresh()
+        -- (the page applies its first group while it is still being built, before Refresh exists; seen in game)
+        if self.Refresh then self:Refresh() end
         relayout()
     end
 
@@ -1331,10 +1332,11 @@ local QUICK_TYPES = { range = true, toggle = true, select = true }
 -- ranges that share the clicked key's prefix. Up to eight controls, the most used first; the full section is
 -- the one marked "Editing" on the page.
 -- one control of the quick-edit bar under the last one; returns the next y
-local function quickControl(content, page, m, it, y)
+local function quickControl(content, page, m, it, y, named)
     local lab = W.Text(content, "small", "text.secondary")
     lab:SetPoint("TOPLEFT", 12, -y)
-    lab:SetText(text(it.label))
+    -- a label two controls share ("Font size" of the spell name and of the timer) carries its text's name
+    lab:SetText(named and it.of and (text(it.of) .. " \194\183 " .. text(it.label)) or text(it.label))
     if it.type == "range" then
         local sl = W:Slider(content, it.min or 0, it.max or 100, it.step or 1, it.percent)
         sl:SetPoint("TOPLEFT", 12, -(y + 16))
@@ -1385,7 +1387,11 @@ local function quickEdit(page, m, key, anchor)
     table.sort(items, function(a, b) return rank(a) < rank(b) end)
     local content = CreateFrame("Frame")
     local y = 4
-    for i = 1, math.min(#items, 8) do y = quickControl(content, page, m, items[i], y) end
+    local uses = {}
+    for i = 1, math.min(#items, 8) do uses[items[i].label] = (uses[items[i].label] or 0) + 1 end
+    for i = 1, math.min(#items, 8) do
+        y = quickControl(content, page, m, items[i], y, uses[items[i].label] > 1)
+    end
     return W:Popover(anchor, L.QUICK_EDIT, content, 300, y), #items
 end
 Config.QuickEdit = quickEdit
@@ -1488,7 +1494,7 @@ local function buildPreview(page, m, item)
     if card.icon then card.icon:Hide() end
     if card.tick then card.tick:Hide() end
     card.keepBtn:Hide()
-    card.tag:SetAlpha(0) -- the toolbar's picked chip already says which element the preview shows
+    card.tag:Hide() -- the toolbar's picked chip already says which element the preview shows
     card.wash = W.Texture(card, "BACKGROUND", -8)
     card.wash:SetAllPoints()
     -- design v4: a stage. A floor in perspective along the bottom, a pool of light under the sample, and the

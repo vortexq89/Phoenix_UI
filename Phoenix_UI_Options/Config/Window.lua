@@ -202,7 +202,10 @@ local function buildTopBar(f)
     h.brandUI = W.Text(h, "heading", "accent.primary")
     h.brandUI:SetPoint("LEFT", h.brand, "RIGHT", 5, -1)
     h.brandUI:SetText("UI")
-    h.version = W:Badge(h, "v" .. ns.version, "accent.primary")
+    -- the number only: a pre-release tag ("-beta1") made the badge run past the sidebar into the page title (seen in
+    -- game); the full version is in its tooltip
+    h.version = W:Badge(h, "v" .. (tostring(ns.version):match("^[%d%.]+") or tostring(ns.version)), "accent.primary")
+    W.AttachTooltip(h.version, "Phoenix UI", "v" .. tostring(ns.version))
     h.version:SetPoint("LEFT", h.brandUI, "RIGHT", 8, 0)
 
     -- close: the window's top-right corner, over the page header
@@ -379,6 +382,17 @@ local function paintStatus(self, m)
     self.off:SetShown(not token and not m:IsEnabled())
 end
 
+-- a sidebar row's icon and name: fixed rows 20 px, module rows an indented 16 px
+local function placeIconAndLabel(r)
+    local iconSize = r.fixed and 20 or 16
+    r.icon:SetSize(iconSize, iconSize)
+    r.icon:ClearAllPoints()
+    r.icon:SetPoint("LEFT", r.fixed and 24 or 30, 0)
+    r.label:ClearAllPoints()
+    r.label:SetPoint("LEFT", r.fixed and 58 or 54, 0)
+    r.label:SetPoint("RIGHT", -44, 0)
+end
+
 -- One page row: icon, name and the on/off dot.
 local function navRow(parent, key)
     local label, icon = Config:EntryInfo(key)
@@ -391,12 +405,10 @@ local function navRow(parent, key)
     r.bar = W.Texture(r, "ARTWORK")
     r.bar:SetPoint("TOPLEFT", r.bg, "TOPLEFT"); r.bar:SetPoint("BOTTOMLEFT", r.bg, "BOTTOMLEFT")
     r.bar:SetWidth(3)
-    r.icon = W.Icon(r, icon, 20) -- shown on the fixed rows at the top (Home, Layout, Profiles)
-    r.icon:SetAlpha(0)
+    r.icon = W.Icon(r, icon, 20) -- every row carries its icon (fixed rows larger, module rows indented)
     r.hl = W.Texture(r, "BACKGROUND", 1)
     r.hl:SetPoint("TOPLEFT", r.bg); r.hl:SetPoint("BOTTOMRIGHT", r.bg)
     r.hl:Hide()
-    r.icon:SetPoint("LEFT", 24, 0)
     r.label = W.Text(r, "body", "text.secondary")
     r.label:SetPoint("LEFT", 34, 0)
     r.label:SetPoint("RIGHT", -44, 0)
@@ -435,11 +447,10 @@ local function navRow(parent, key)
         local m = ns.modules[self.key]
         self.hl:SetShown(false)
         local off = m and not m.locked and not m:IsEnabled()
-        -- fixed rows (Home, Layout, Profiles) carry their icon and a larger name; module rows are indented names
-        self.icon:SetAlpha(self.fixed and 1 or 0)
-        self.label:ClearAllPoints()
-        self.label:SetPoint("LEFT", self.fixed and 58 or 34, 0)
-        self.label:SetPoint("RIGHT", -44, 0)
+        -- fixed rows (Home, Layout, Profiles): a 20 px icon and a larger name; module rows: an indented 16 px icon.
+        -- (the icon used to be hidden with SetAlpha(0) on module rows; the game's tint repaint showed it again on top
+        -- of the name, seen on Forever)
+        placeIconAndLabel(self)
         local size = self.fixed and 15 or 14
         if self.active then
             W.Color(self.bg, "accent.primary", 0.16)
@@ -612,9 +623,9 @@ function Config:LayoutShell()
     local page = self.current and self.pages[self.current]
     f.dock:Hide()
     f.dock:SetWidth(DOCK_MIN + 0 * DOCK_MAX)
-    f.content:ClearAllPoints()
-    f.content:SetPoint("TOPLEFT", RAIL_W + LIST_W, -TOP_H)
-    f.content:SetPoint("BOTTOMRIGHT", 0, FOOTER_H)
+    -- (f.content keeps the anchors it got when the window was built: the window art and its regions hang on it, and
+    -- re-anchoring it to the window made the game refuse with "anchor family connection" and leave pages blank,
+    -- seen on Forever)
     if page and page.SetDocked and page.docked then page:SetDocked(nil) end
 end
 
@@ -857,7 +868,7 @@ local function buildFooter(f)
     f.footer = ft
     Skin:Register(ft, function(self)
         Skin:Panel(self, "sunken", { border = "border.subtle", alpha = "footer" })
-        self.savedIcon:SetAlpha(0); self.savedArt:Hide() -- design v3: no "saved" mark in the bar
+        self.savedIcon:Hide(); self.savedArt:Hide() -- design v3: no "saved" mark in the bar
         Skin:Text(self.saved, "small", "text.secondary")
         Skin:Text(self.status, "small", self.statusToken or "text.muted")
         W.Color(self.statusIcon, self.statusToken or "text.muted")

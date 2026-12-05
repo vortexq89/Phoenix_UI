@@ -145,7 +145,7 @@ local function buildSide(parent)
         else h[2]:Set(L.HOME_HEALTH_NO_RELOAD, "state.success") end
         local bugs = ns.modules.Bugs
         local unique = bugs and bugs:IsEnabled() and bugs:Counts() or 0
-        if unique > 0 then h[3]:Set(L.HOME_HEALTH_BUGS:format(unique), "state.warning")
+        if unique > 0 then h[3]:Set(unique == 1 and L.HOME_HEALTH_BUG1 or L.HOME_HEALTH_BUGS:format(unique), "state.warning")
         else h[3]:Set(L.HOME_HEALTH_NO_BUGS, "state.success") end
         if InCombatLockdown() then h[4]:Set(L.STATUS_COMBAT, "state.warning")
         else h[4]:Set(L.HOME_HEALTH_COMBAT_OK, "state.success") end

@@ -2341,6 +2341,7 @@ local T = {
     HOME_HEALTH_ERRORED = "오류로 멈춘 모듈 %d개",
     HOME_HEALTH_RELOAD = "재시작을 기다리는 모듈 %d개",
     HOME_HEALTH_NO_RELOAD = "재시작 필요 없음",
+    HOME_HEALTH_BUG1 = "이번 세션에서 오류 1개 포착",
     HOME_HEALTH_BUGS = "이번 세션 오류 %d개",
     HOME_HEALTH_NO_BUGS = "이번 세션 오류 없음",
     HOME_HEALTH_COMBAT_OK = "비전투 중: 변경 사항이 즉시 적용됩니다",

@@ -2341,6 +2341,7 @@ local T = {
     HOME_HEALTH_ERRORED = "Остановлено после ошибки модулей: %d",
     HOME_HEALTH_RELOAD = "Ждут перезагрузки модулей: %d",
     HOME_HEALTH_NO_RELOAD = "Перезагрузка не нужна",
+    HOME_HEALTH_BUG1 = "1 ошибка перехвачена за сеанс",
     HOME_HEALTH_BUGS = "Ошибок за сеанс: %d",
     HOME_HEALTH_NO_BUGS = "Ошибок за сеанс нет",
     HOME_HEALTH_COMBAT_OK = "Вне боя: изменения применяются сразу",

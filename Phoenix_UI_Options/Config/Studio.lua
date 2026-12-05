@@ -128,7 +128,7 @@ local function build(parent)
     for _, v in ipairs(unitValues()) do
         if v.value ~= "player" and v.value ~= "target" then picks[#picks + 1] = { value = v.value, label = L[v.label] or v.label } end
     end
-    page.picker = W:Chips(page, picks)
+    page.picker = W:Chips(page, picks, nil, { segmented = true })
     page.picker:SetPoint("TOPLEFT", PAD, -HEAD_H)
     page.picker:SetValue("pair")
 

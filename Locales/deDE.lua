@@ -2341,6 +2341,7 @@ local T = {
     HOME_HEALTH_ERRORED = "%d Module nach einem Fehler gestoppt",
     HOME_HEALTH_RELOAD = "%d Module warten auf ein Neuladen",
     HOME_HEALTH_NO_RELOAD = "Kein Neuladen nötig",
+    HOME_HEALTH_BUG1 = "1 Fehler in dieser Sitzung abgefangen",
     HOME_HEALTH_BUGS = "%d Fehler in dieser Sitzung",
     HOME_HEALTH_NO_BUGS = "Keine Fehler in dieser Sitzung",
     HOME_HEALTH_COMBAT_OK = "Außerhalb des Kampfes: Änderungen gelten sofort",

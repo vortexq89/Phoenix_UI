@@ -2367,6 +2367,7 @@ ns.RegisterLocale("enUS", {
     HOME_HEALTH_ERRORED = "%d modules stopped after an error",
     HOME_HEALTH_RELOAD = "%d modules wait for a reload",
     HOME_HEALTH_NO_RELOAD = "No reload needed",
+    HOME_HEALTH_BUG1 = "1 error caught this session",
     HOME_HEALTH_BUGS = "%d errors caught this session",
     HOME_HEALTH_NO_BUGS = "No errors this session",
     HOME_HEALTH_COMBAT_OK = "Out of combat: changes apply now",

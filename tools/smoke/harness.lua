@@ -113,7 +113,13 @@ local SHOT = os.getenv("PUI_SHOT_OUT")
 local Shot = SHOT and dofile((arg and arg[1] or ".") .. "/tools/smoke/shot.lua")
 if Shot then Shot.Install({ frameMethods = frameMethods, regionMethods = regionMethods, Geo = Geo, newRegion = newRegion }) end
 local mt = {}
+-- Methods the settings pages define on themselves: a call before the page defines one must fail as in the game
+-- (the catch-all below used to hand back a callable stub; turn 31 shipped a page:Refresh() called too early)
+local PAGE_METHODS = { BuildParts = true, FocusKey = true, MarkEditing = true, OnTab = true, PlaceBand = true,
+    PlaceOffBanner = true, Refresh = true, RefreshAll = true, SelectUnit = true, SetDocked = true, SetScopeGroup = true,
+    SetTab = true, Stick = true, Targets = true, Units = true }
 mt.__index = function(self, k)
+    if PAGE_METHODS[k] then return nil end
     if regions[self] and FRAME_ONLY[k] then return nil end
     if regions[self] and regionMethods[k] then return regionMethods[k] end
     if frameMethods[k] then return frameMethods[k] end
@@ -388,6 +394,13 @@ env.C_AddOns.LoadAddOn = function(name)
 end
 env.C_AddOns.IsAddOnLoaded = function(name) return LOD[name] ~= nil and LOD[name] > 0 end
 
+-- PUI_SV=<file>: boot with a player's real SavedVariables (Phoenix_UI.lua from WTF), to reproduce what only their
+-- settings show
+if os.getenv("PUI_SV") then
+    local chunk = assert(loadfile(os.getenv("PUI_SV")))
+    setfenv(chunk, env)
+    chunk()
+end
 ---------------------------------------------------------------- boot + exercise
 local function fire(event, ...)
     for _, f in ipairs(frames) do
@@ -1301,6 +1314,23 @@ try("text pickers", function()
     assert(n and n >= 6, "the health text quick bar lost its picker")
     ns.Widgets.HidePopover()
     C:Show("home")
+end)
+-- every page opens (with PUI_SV, on a real player's settings): no page errors while it is built or shown
+try("every page opens", function()
+    local C = ns.Config
+    C:Show("home")
+    local bad = {}
+    local n = 0
+    for _, g in ipairs(C:Groups()) do
+        for _, key in ipairs(g.entries) do
+            n = n + 1
+            local ok, e = pcall(C.Show, C, key)
+            if not ok then bad[#bad + 1] = key .. ": " .. tostring(e) end
+        end
+    end
+    assert(n > 30, "only " .. n .. " pages listed")
+    C:Show("home")
+    assert(#bad == 0, table.concat(bad, "\n"))
 end)
 -- search: multi-word queries, group names and built-in pages
 try("search pages and groups", function()

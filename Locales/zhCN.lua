@@ -2341,6 +2341,7 @@ local T = {
     HOME_HEALTH_ERRORED = "%d 个模块因错误停止",
     HOME_HEALTH_RELOAD = "%d 个模块等待重载",
     HOME_HEALTH_NO_RELOAD = "无需重载",
+    HOME_HEALTH_BUG1 = "本次会话捕获 1 个错误",
     HOME_HEALTH_BUGS = "本次会话捕获 %d 个错误",
     HOME_HEALTH_NO_BUGS = "本次会话没有错误",
     HOME_HEALTH_COMBAT_OK = "非战斗状态：更改立即生效",

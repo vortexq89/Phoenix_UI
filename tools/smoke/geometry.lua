@@ -15,10 +15,32 @@ local function split(p)
 end
 G.split = split
 
+-- Does frame a hang (through its anchors) on frame b? The game refuses a SetPoint that would close such a loop
+-- ("SetPoint would result in anchor family connection"); the harness raises the same error.
+local function hangsOn(a, b, seen)
+    if a == nil or type(a) ~= "table" then return false end
+    if a == b then return true end
+    seen = seen or {}
+    if seen[a] then return false end
+    seen[a] = true
+    for _, pt in ipairs(G.points[a] or {}) do
+        local rel = pt.rel
+        if rel == nil or type(rel) == "string" then rel = G.parent[a] end
+        if hangsOn(rel, b, seen) then return true end
+    end
+    return false
+end
+G.HangsOn = hangsOn
+
 function G.Install(frameMethods)
     frameMethods.SetPoint = function(self, p, rel, rp, x, y)
         if type(rel) == "number" then rel, rp, x, y = nil, p, rel, rp end
         if rp == nil and type(rel) ~= "string" and type(rel) ~= "table" then rp = p end
+        local target = rel
+        if target == nil or type(target) == "string" then target = G.parent[self] end
+        if type(target) == "table" and target ~= self and hangsOn(target, self) then
+            error("SetPoint would result in anchor family connection", 2)
+        end
         local list = G.points[self] or {}
         for i = #list, 1, -1 do if list[i].p == p then table.remove(list, i) end end
         list[#list + 1] = { p = p, rel = rel, rp = rp or p, x = tonumber(x) or 0, y = tonumber(y) or 0 }
@@ -26,6 +48,10 @@ function G.Install(frameMethods)
     end
     frameMethods.ClearAllPoints = function(self) G.points[self] = nil end
     frameMethods.SetAllPoints = function(self, rel)
+        local target = rel or G.parent[self]
+        if type(target) == "table" and target ~= self and hangsOn(target, self) then
+            error("SetAllPoints would result in anchor family connection", 2)
+        end
         G.points[self] = { { p = "TOPLEFT", rel = rel, rp = "TOPLEFT", x = 0, y = 0 },
             { p = "BOTTOMRIGHT", rel = rel, rp = "BOTTOMRIGHT", x = 0, y = 0 } }
     end
