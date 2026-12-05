@@ -72,6 +72,14 @@ ns.FEATURES = {
     specBars = { retail = true },
     -- Bag "Process items": milling and prospecting are not in Forever's level-60 Azeroth (spell IDs are retail's).
     bagProcess = { retail = true },
+    -- Systems WoW Forever does not have (checked against its UI source, 5 Dec): the expansion landing page button
+    -- (Blizzard_ExpansionLandingPage: "standard" only), the Adventure Guide (Blizzard_EncounterJournal: standard and
+    -- classic), player housing (Blizzard_Housing*: standard), upgrade crests and the warband bank.
+    landingPage = { retail = true },
+    journal = { retail = true },
+    housing = { retail = true },
+    crests = { retail = true },
+    warband = { retail = true },
     -- Boss timeline and warnings: Blizzard_EncounterTimeline / _EncounterWarnings load on "standard" only.
     encounterTimeline = available(C_EncounterTimeline),
     encounterWarnings = available(C_EncounterWarnings),

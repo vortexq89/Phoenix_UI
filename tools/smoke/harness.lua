@@ -1100,7 +1100,11 @@ try("scope apply/copy", function()
     for _, r in ipairs(page.rows) do if r.item.key == "units.@.texture" then row = r end end
     page.scope.mode = "all"
     row.control.onChange(row.control, "Aurora")
-    for _, u in ipairs(m.UNITS) do assert(m.db.units[u].texture == "Aurora", u .. " missed Apply to: All") end
+    for _, u in ipairs(m.UNITS) do
+        -- (Forever offers no arena frames, so "All" means the frames it lists)
+        local listed = ns:Supports("arena") or (u ~= "arena" and u ~= "arenapet")
+        if listed then assert(m.db.units[u].texture == "Aurora", u .. " missed Apply to: All") end
+    end
     page.scope.mode = "this"
     row.control.onChange(row.control, "Frost")
     assert(m.db.units.player.texture == "Frost" and m.db.units.target.texture == "Aurora", "Apply to: This leaked")
@@ -1333,7 +1337,7 @@ try("every page opens", function()
     assert(#bad == 0, table.concat(bad, "\n"))
 end)
 -- Forever has no Mythic+ (owner, 5 Dec): no row on any listed page names it there
-try("no mythic plus on forever", function()
+try("nothing forever lacks on forever", function()
     if ns:Supports("mythicplus") then return end
     local C, L = ns.Config, ns.L
     local found = {}
@@ -1341,7 +1345,13 @@ try("no mythic plus on forever", function()
         for _, item in ipairs(ns:FilterSchema(list or {})) do
             for _, f in ipairs({ "label", "desc" }) do
                 local v = type(item[f]) == "string" and (L[item[f]] or item[f]) or ""
-                if v:find("Mythic+", 1, true) or v:find("keystone", 1, true) then
+                local low = v:lower()
+                -- systems Forever lacks (Core/Flavor.lua): Mythic+, arenas, Great Vault, warband bank, housing, crests
+                local hit = v:find("Mythic+", 1, true)
+                for _, w in ipairs({ "keystone", "arena", "great vault", "warband", "housing", "crest" }) do
+                    if low:find(w, 1, true) then hit = true end
+                end
+                if hit then
                     found[#found + 1] = key .. ": " .. tostring(item[f])
                 end
             end
@@ -1354,7 +1364,7 @@ try("no mythic plus on forever", function()
             if ok and type(schema) == "table" then walk(key, schema) end
         end
     end
-    assert(#found == 0, "Mythic+ rows on Forever:\n  " .. table.concat(found, "\n  "))
+    assert(#found == 0, "rows naming what Forever lacks:\n  " .. table.concat(found, "\n  "))
 end)
 -- search: multi-word queries, group names and built-in pages
 try("search pages and groups", function()
@@ -10483,6 +10493,32 @@ if os.getenv("PUI_DEPTH_OUT") and ns.Config then
     out:close()
 end
 
+-- PUI_VISIBLE_OUT=<file>: every row this client shows (features applied), "page<TAB>label<TAB>desc<TAB>key"; the
+-- Forever audit reads it (what Forever lacks must not be offered there)
+if os.getenv("PUI_VISIBLE_OUT") and ns.Config then
+    local out = assert(io.open(os.getenv("PUI_VISIBLE_OUT"), "w"))
+    local function txt(v) return tostring(type(v) == "string" and (ns.L[v] or v) or "") end
+    local function walk(page, list)
+        for _, item in ipairs(ns:FilterSchema(list or {})) do
+            if item.label or item.text then
+                out:write(page, "\t", txt(item.label or item.text), "\t", txt(item.desc), "\t", tostring(item.key or item.type), "\n")
+            end
+            if type(item.cog) == "table" then walk(page, item.cog) end
+            if type(item.values) == "table" then
+                for _, v in ipairs(item.values) do
+                    if type(v) == "table" then out:write(page, "\t  = ", txt(v.label), "\t\t", tostring(item.key), "\n") end
+                end
+            end
+        end
+    end
+    for _, g in ipairs(ns.Config:Groups()) do
+        for _, key in ipairs(g.entries) do
+            local ok, schema = pcall(ns.Config.SchemaOf, ns.Config, key)
+            if ok and type(schema) == "table" then walk(key, schema) end
+        end
+    end
+    out:close()
+end
 -- PUI_LABELS_OUT=<file>: every counted row as "page<TAB>header<TAB>label<TAB>key" (the gap-matrix audit reads it)
 if os.getenv("PUI_LABELS_OUT") and ns.Config then
     local out = assert(io.open(os.getenv("PUI_LABELS_OUT"), "w"))

@@ -13,6 +13,7 @@ local Skin = ns.Skin
     "arena"); its own Layout-mode mover. ]]
 local M = ns:NewModule("PvP", {
     label = "PVP", desc = "PVP_DESC", category = "combat", order = 50, reloadOnToggle = true,
+    descWithout = { feature = "arena", desc = "PVP_DESC_PLAIN" },
     defaults = {
         safeQueue = true, showTimer = true, tabBinder = false, surrender = true, queueSound = "",
         timer = ns.Style.Text(14, { outline = "OUTLINE", shadow = false }),

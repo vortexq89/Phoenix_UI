@@ -4,6 +4,7 @@ local Opt = ns.Opt
 ns:RegisterOptions("AFK", {
     { type = "header", label = "AFK_SCREEN", icon = "afk" },
     { type = "toggle", key = "notInInstances", label = "AFK_NOT_INSTANCES", desc = "AFK_NOT_INSTANCES_DESC",
+      descWithout = { feature = "arena", desc = "AFK_NOT_INSTANCES_DESC_PLAIN" },
       keywords = "dungeon raid instance" },
     { type = "range", key = "dim", label = "AFK_DIM", desc = "AFK_DIM_DESC", min = 0, max = 0.9, step = 0.05, percent = true },
     { type = "toggle", key = "showModel", label = "AFK_MODEL", desc = "AFK_MODEL_DESC", keywords = "character model" },

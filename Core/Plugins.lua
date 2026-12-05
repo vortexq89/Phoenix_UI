@@ -38,7 +38,7 @@ add("Tracker", "TRACKER", "combat", 15, { reloadOnToggle = R, icon = "tracker" }
 add("Encounters", "ENCOUNTERS", "combat", 12, { icon = "encounters" })
 add("DamageMeter", "DAMAGEMETER", "combat", 30)
 add("SpellHistory", "SPELLHISTORY", "combat", 40)
-add("PvP", "PVP", "combat", 50, { reloadOnToggle = R })
+add("PvP", "PVP", "combat", 50, { reloadOnToggle = R, descWithout = { feature = "arena", desc = "PVP_DESC_PLAIN" } })
 add("Chat", "CHAT", "social", 10)
 add("AFK", "AFK", "social", 40)
 add("Automation", "AUTOMATION", "utility", 20)

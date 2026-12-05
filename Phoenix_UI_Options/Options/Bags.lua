@@ -116,7 +116,7 @@ ns:RegisterOptions("Bags", {
     { type = "toggle", key = "bankWindow", label = "BAGS_BANK_WINDOW", desc = "BAGS_BANK_WINDOW_DESC", feature = "bankWindow",
       keywords = "bank warband own window" },
     { type = "toggle", key = "bankSkin", label = "BAGS_BANK", desc = "BAGS_BANK_DESC",
-      keywords = "bank warband account reagent tabs" },
+      keywords = "bank warband account reagent tabs", descWithout = { feature = "warband", desc = "BAGS_BANK_DESC_PLAIN" } },
     { type = "toggle", key = "openAuction", label = "BAGS_OPEN_AUCTION", desc = "BAGS_OPEN_AUCTION_DESC" },
     { type = "toggle", key = "openTrade", label = "BAGS_OPEN_TRADE", desc = "BAGS_OPEN_TRADE_DESC" },
     { type = "toggle", key = "process", label = "BAGS_PROCESS_OPT", desc = "BAGS_PROCESS_OPT_DESC", feature = "bagProcess",

@@ -214,6 +214,7 @@ local function buildSchema()
     -- profiles per place (DB:ApplyAutoProfile), over the spec ones
     schema[#schema + 1] = { type = "header", label = "CONTEXT_PROFILES", icon = "spec" }
     schema[#schema + 1] = { type = "toggle", label = "CONTEXT_PROFILES_ENABLE", desc = "CONTEXT_PROFILES_ENABLE_DESC",
+      descWithout = { feature = "arena", desc = "CONTEXT_PROFILES_ENABLE_DESC_PLAIN" },
         keywords = "conditional override instance dungeon raid arena battleground zone",
         get = function() return DB:GetContextProfiles().enabled end,
         set = function(_, v) DB:GetContextProfiles().enabled = v; DB:ApplyAutoProfile() end }
@@ -221,7 +222,7 @@ local function buildSchema()
         arena = { label = "CTX_ARENA" }, pvp = { label = "CTX_PVP" } }
     for _, ctx in ipairs(DB.CONTEXTS) do
         schema[#schema + 1] = {
-            type = "select", label = CTX[ctx].label,
+            type = "select", label = CTX[ctx].label, feature = ctx == "arena" and "arena" or nil, -- (no arenas on Forever)
             values = function() return profileValues(true) end,
             disabled = function() return not DB:GetContextProfiles().enabled end,
             get = function() return DB:GetContextProfiles()[ctx] or NONE end,

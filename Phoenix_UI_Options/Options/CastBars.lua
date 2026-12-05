@@ -33,7 +33,7 @@ local TIME = { { value = "remaining", label = "CB_TIME_REMAINING" }, { value = "
 
 local BARS = {}
 for _, key in ipairs({ "player", "target", "focus", "pet", "boss", "arena" }) do
-    BARS[#BARS + 1] = { value = key, label = "UF_" .. key:upper() }
+    if key ~= "arena" or ns:Supports("arena") then BARS[#BARS + 1] = { value = key, label = "UF_" .. key:upper() } end
 end
 
 local function toggleTest(m)
@@ -70,7 +70,8 @@ ns:RegisterOptions("CastBars", {
     ------------------------------------------------------------ bars
     { type = "tab", label = "CB_TAB_BARS" },
     { type = "header", label = "CB_MODE", icon = "castbars" },
-    { type = "select", key = "mode", label = "CB_MODE", desc = "CB_MODE_DESC", values = MODE, reload = true,
+    { type = "select", key = "mode", label = "CB_MODE", desc = "CB_MODE_DESC",
+      descWithout = { feature = "arena", desc = "CB_MODE_DESC_PLAIN" }, values = MODE, reload = true,
       keywords = "own cast bar blizzard edit mode replace fallback" },
     { type = "button", label = "CB_TEST", desc = "CB_TEST_DESC", button = "CB_TEST_BUTTON", icon = "test", func = toggleTest,
       keywords = "test fake cast sample" },

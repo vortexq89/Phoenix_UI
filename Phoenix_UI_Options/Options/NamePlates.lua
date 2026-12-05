@@ -72,7 +72,8 @@ local function stacking(index, row)
 end
 
 local ICONS = { world = "maps", instance = "encounters", pvp = "pvp" }
-local CTX = { labels = { world = "NP_CTX_WORLD", instance = "NP_CTX_INSTANCE", pvp = "NP_CTX_PVP" } }
+local CTX = { labels = { world = "NP_CTX_WORLD", instance = "NP_CTX_INSTANCE", pvp = ns:Supports("arena")
+    and "NP_CTX_PVP" or "NP_CTX_BG" } }
 local function context(key)
     local p = "contexts." .. key
     return {
@@ -301,6 +302,7 @@ local schema = {
     { type = "tab", label = "NP_TAB_WORLD", preview = false },
     { type = "header", label = "NP_CONTEXTS", icon = "maps" },
     px({ type = "toggle", gate = true, key = "contexts.enabled", label = "NP_CONTEXTS_ENABLE", desc = "NP_CONTEXTS_ENABLE_DESC",
+      descWithout = { feature = "arena", desc = "NP_CONTEXTS_ENABLE_DESC_PLAIN" },
       keywords = "instance dungeon raid pvp arena battleground world zone" }),
 }
 for _, key in ipairs({ "world", "instance", "pvp" }) do

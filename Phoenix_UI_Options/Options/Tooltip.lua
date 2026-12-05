@@ -73,7 +73,7 @@ ns:RegisterOptions("Tooltip", {
       keywords = "item level ilvl gear score spec specialization" },
     { type = "toggle", key = "mount", label = "TOOLTIP_MOUNT", desc = "TOOLTIP_MOUNT_DESC" },
     { type = "toggle", key = "itemCount", label = "TOOLTIP_ITEM_COUNT", desc = "TOOLTIP_ITEM_COUNT_DESC",
-      keywords = "bags bank warband count" },
+      keywords = "bags bank warband count", descWithout = { feature = "warband", desc = "TOOLTIP_ITEM_COUNT_DESC_PLAIN" } },
     { type = "toggle", key = "vendorPrice", label = "TOOLTIP_VENDOR", desc = "TOOLTIP_VENDOR_DESC",
       keywords = "vendor sell price gold money" },
     { type = "toggle", key = "gathering", label = "TOOLTIP_GATHER_SHOW", desc = "TOOLTIP_GATHER_DESC",

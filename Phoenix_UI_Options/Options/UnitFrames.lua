@@ -118,8 +118,17 @@ local PREVIEW_CLASS = {
 
 local UNITS = {}
 for _, key in ipairs({ "player", "target", "targettarget", "focus", "focustarget", "pet", "boss", "arena", "arenapet" }) do
-    UNITS[#UNITS + 1] = { value = key, label = "UF_" .. key:upper() }
+    -- (no arenas on WoW Forever: its arena frames are not offered there)
+    if ns:Supports("arena") or (key ~= "arena" and key ~= "arenapet") then
+        UNITS[#UNITS + 1] = { value = key, label = "UF_" .. key:upper() }
+    end
 end
+local GROUPS = {
+    { label = "UF_GROUP_MAIN", units = { "player", "target", "focus" } },
+    { label = "UF_GROUP_SMALL", units = { "targettarget", "focustarget", "pet" } },
+    { label = "UF_BOSS", units = { "boss" } },
+}
+if ns:Supports("arena") then GROUPS[#GROUPS + 1] = { label = "UF_ARENA", units = { "arena", "arenapet" } } end
 
 local function toggleTest(m)
     if not m:IsEnabled() then return end
@@ -148,14 +157,21 @@ local function text(path, label, extra)
     return Opt.Text(path, label, { place = true, show = true, inline = true, row = Opt.With({ disabled = noFonts }, extra) })
 end
 
-ns:RegisterOptions("UnitFrames", {
+-- Rows that only arena frames use carry the arena feature, so WoW Forever (no arenas) does not list them.
+local ARENA_ONLY = { [notArena] = true, [notArenaPet] = true, [notArenaAny] = true }
+local function arenaRows(list)
+    for _, row in ipairs(list) do
+        if (ARENA_ONLY[row.hidden] or row.label == "UF_ARENA" or row.text == "UF_ARENA_NOTE3") and row.feature == nil then
+            row.feature = "arena"
+        end
+    end
+    return list
+end
+
+ns:RegisterOptions("UnitFrames", arenaRows({
     -- design v4: EllesmereUI's split by frame family; every section shows on every tab and the chips pick the frame
-    { type = "scope", key = "units", label = "UF_FRAME", values = UNITS, groups = {
-        { label = "UF_GROUP_MAIN", units = { "player", "target", "focus" } },
-        { label = "UF_GROUP_SMALL", units = { "targettarget", "focustarget", "pet" } },
-        { label = "UF_BOSS", units = { "boss" } },
-        { label = "UF_ARENA", units = { "arena", "arenapet" } },
-    }, pairs = { player = "target", target = "player" } },
+    { type = "scope", key = "units", label = "UF_FRAME", values = UNITS, groups = GROUPS,
+      pairs = { player = "target", target = "player" } },
     { type = "preview", kind = "unitframe" },
     ------------------------------------------------------------ frames
     { type = "header", label = "UF_MODE", icon = "unitframes" },
@@ -183,7 +199,8 @@ ns:RegisterOptions("UnitFrames", {
     px({ type = "range", key = "units.@.height", label = "UF_HEIGHT", min = 14, max = 120, step = 1, combat = true }),
     px({ type = "range", key = "units.@.scale", label = "SCALE", min = 0.5, max = 2, step = 0.05, combat = true }),
     px({ type = "select", key = "units.@.strata", label = "FRAME_STRATA", values = Opt.STRATA, combat = true }),
-    px({ type = "range", key = "units.@.spacing", label = "UF_SPACING", desc = "UF_SPACING_DESC", min = 0, max = 120, step = 1,
+    px({ type = "range", key = "units.@.spacing", label = "UF_SPACING", desc = "UF_SPACING_DESC",
+      descWithout = { feature = "arena", desc = "UF_SPACING_DESC_PLAIN" }, min = 0, max = 120, step = 1,
       combat = true, hidden = notGroup }),
     px({ type = "select", key = "units.@.growth", label = "UF_GROWTH", values = GROWTH, combat = true, hidden = notGroup }),
     px({ type = "select", key = "units.@.layout", label = "UF_ARENA_LAYOUT", desc = "UF_ARENA_LAYOUT_DESC", values = ARENA_LAYOUT,
@@ -216,6 +233,7 @@ ns:RegisterOptions("UnitFrames", {
     px({ type = "toggle", key = "units.@.vis.mounted", label = "UF_VIS_MOUNTED", desc = "UF_VIS_DESC", combat = true }),
     px({ type = "toggle", key = "units.@.vis.vehicle", label = "UF_VIS_VEHICLE", desc = "UF_VIS_DESC", combat = true }),
     px({ type = "toggle", key = "units.@.targetBorder", label = "UF_TARGET_BORDER", desc = "UF_TARGET_BORDER_DESC",
+      descWithout = { feature = "arena", desc = "UF_TARGET_BORDER_DESC_PLAIN" },
       hidden = function(_, u) return u == "target" end,
       cog = { { type = "color", key = "units.@.targetBorderColor", label = "UF_TARGET_BORDER_COLOR", token = "accent.primary",
                 reset = true } } }),
@@ -598,4 +616,4 @@ ns:RegisterOptions("UnitFrames", {
     { type = "description", text = "UF_RES_NOTE" },
     { type = "description", text = "UF_EDITMODE_NOTE", hidden = phoenix },
     { type = "description", text = "UF_BLIZZARD_NOTE", hidden = blizzard },
-})
+}))

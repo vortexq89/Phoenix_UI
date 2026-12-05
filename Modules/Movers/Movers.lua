@@ -53,6 +53,14 @@ M.WINDOWS = { "CharacterFrame", "PVEFrame", "FriendsFrame", "MerchantFrame", "Ma
     "ProfessionsBookFrame", "ProfessionsCustomerOrdersFrame", "PetStableFrame", "TabardFrame", "BlackMarketFrame",
     "WardrobeFrame", "MajorFactionRenownFrame", "ItemInteractionFrame", "ChatConfigFrame", "TaxiFrame",
     "PetitionFrame" }
+-- Windows of systems WoW Forever does not have (no Adventure Guide, Great Vault, keystones, expansion summary,
+-- renown, crafting orders, item upgrades, scrapping, archaeology or Black Market there): not offered on Forever.
+local RETAIL_WINDOWS = { EncounterJournal = true, WeeklyRewardsFrame = true, ChallengesKeystoneFrame = true,
+    ExpansionLandingPage = true, MajorFactionRenownFrame = true, ProfessionsCustomerOrdersFrame = true, ItemUpgradeFrame = true,
+    ScrappingMachineFrame = true, ArchaeologyFrame = true, BlackMarketFrame = true }
+if ns.flavor == "forever" then
+    for i = #M.WINDOWS, 1, -1 do if RETAIL_WINDOWS[M.WINDOWS[i]] then table.remove(M.WINDOWS, i) end end
+end
 
 local entries, byKey = {}, {}
 for _, e in ipairs(M.BLIZZARD) do entries[#entries + 1] = e; byKey[e.key] = e end
