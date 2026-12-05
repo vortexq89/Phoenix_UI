@@ -206,9 +206,23 @@ local function buildTopBar(f)
     h.version:SetPoint("LEFT", h.brandUI, "RIGHT", 8, 0)
 
     -- close: the window's top-right corner, over the page header
-    h.close = W:IconButton(f, "close", 28, L.CLOSE)
+    -- design v4: one recessed tray at the window's top right holds the window's own controls: scale and close
+    f.winTray = CreateFrame("Frame", nil, f)
+    f.winTray:SetPoint("TOPRIGHT", -12, -10)
+    f.winTray:SetSize(250, 36)
+    f.winTray:SetFrameLevel(f:GetFrameLevel() + 58)
+    f.winTray.fill = W.Texture(f.winTray, "BACKGROUND", 0)
+    f.winTray.fill:SetAllPoints()
+    Skin:SetRound(f.winTray, 8)
+    Skin:RoundFill(f.winTray, f.winTray.fill, 8)
+    W.Depth(f.winTray, "inset", 1)
+    Skin:Register(f.winTray, function(self)
+        local r = Theme:Color("bg.sunken")
+        self.fill:SetVertexColor(r, r * 0.95, r * 0.9, 0.92)
+    end)
+    h.close = W:IconButton(f.winTray, "close", 26, L.CLOSE)
     h.close.danger = true
-    h.close:SetPoint("TOPRIGHT", -12, -12)
+    h.close:SetPoint("RIGHT", -5, 0)
     h.close:SetFrameLevel(f:GetFrameLevel() + 60)
     h.close.onClick = function() f:Hide() end
     h.close.bevel = ns.ChromeBevel and ns.ChromeBevel:Attach(h.close.icon, "win-close", 22)
@@ -778,21 +792,30 @@ local function buildFooter(f)
     ft.status:SetWordWrap(false)
     ft.profile = ft.saved
     -- Window scale: applied when the drag ends, so the slider does not move away under the cursor.
-    ft.scale = W:Slider(ft, MIN_SCALE, MAX_SCALE, 0.05, true)
-    ft.scale:SetWidth(120)
-    ft.scale:SetPoint("RIGHT", -30, 0)
+    ft.scale = W:Slider(f.winTray, MIN_SCALE, MAX_SCALE, 0.05, true)
+    ft.scale:SetWidth(130)
+    ft.scale:SetFrameLevel(f.winTray:GetFrameLevel() + 2)
     ft.scale:SetValue(uiStore().scale or 1)
     ft.scale.onChange = function(_, v)
         uiStore().scale = v
         if not IsMouseButtonDown("LeftButton") then setScale(f, v) end
     end
     ft.scale.bar:HookScript("OnMouseUp", function() setScale(f, uiStore().scale or 1) end)
-    ft.scaleLabel = W.Text(ft, "small", "text.muted", "RIGHT")
+    ft.scaleLabel = W.Text(f.winTray, "small", "text.muted", "RIGHT")
     ft.scaleLabel:SetPoint("RIGHT", ft.scale, "LEFT", -8, 0)
-    ft.scaleLabel:SetText(L.WINDOW_SCALE:upper())
+    ft.scaleLabel:SetText(L.SCALE)
     ft.pixel = W.Text(ft, "small", "text.muted", "RIGHT")
-    ft.pixel:SetPoint("RIGHT", ft.scaleLabel, "LEFT", -18, 0)
-    ft.status:SetPoint("RIGHT", ft.pixel, "LEFT", -16, 0)
+    ft.pixel:SetPoint("RIGHT", -230, 0)
+    -- design v4: Reload UI and Close at the right of the bar, as in EllesmereUI
+    ft.closeBtn = W:Button(ft, L.CLOSE, "primary", nil, 96)
+    ft.closeBtn:SetHeight(30)
+    ft.closeBtn:SetPoint("RIGHT", -26, 0)
+    ft.closeBtn.onClick = function() f:Hide() end
+    ft.reload = W:Button(ft, L.RELOAD_UI, "secondary", "reload")
+    ft.reload:SetHeight(30)
+    ft.reload:SetPoint("RIGHT", ft.closeBtn, "LEFT", -8, 0)
+    ft.reload.onClick = function() ReloadUI() end
+    ft.status:SetPoint("RIGHT", ft.reload, "LEFT", -16, 0)
     W.AttachTooltip(ft.scale.bar, L.WINDOW_SCALE, function()
         local pp = pixelPerfect()
         return pp and L.PIXEL_PERFECT:format(pp) or nil
@@ -817,7 +840,7 @@ local function buildFooter(f)
     function ft:Arrange()
         -- no "reload to apply" button: every setting applies live (specs/001 T011)
         self.scale:ClearAllPoints()
-        self.scale:SetPoint("RIGHT", -30, 0)
+        self.scale:SetPoint("RIGHT", f.header.close, "LEFT", -10, 0)
         -- the pixel-perfect hint lives in the scale tooltip; as footer text it crowded the bar (specs/003 T007)
         self.pixel:SetText("")
         -- design v3: changes always save, so the bar does not say so; the tick's tooltip still does

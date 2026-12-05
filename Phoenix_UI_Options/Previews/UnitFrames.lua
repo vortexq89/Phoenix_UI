@@ -147,6 +147,11 @@ P:Register("unitframe", {
         local key = page.scope and page.scope.unit or "player"
         local ok, u = pcall(m.Unit, m, key)
         local h = ok and u and tonumber(u.height) or 40
+        -- the arena preview stacks as many frames as the Test frame count
+        if (key == "arena" or key == "arenapet") and ok and u then
+            local n = math.min(MAX_STACK, tonumber(u.testCount) or 3)
+            h = n * (h + (tonumber(u.spacing) or 8))
+        end
         return math.floor(h + 44 + 2 * P.MARGIN)
     end,
     states = {

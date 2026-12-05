@@ -368,7 +368,13 @@ function S.Run(ctx)
     local function shoot(key, name)
         local page = C:Show(key)
         page:SetAlpha(1)
-        for _ = 1, 2 do
+        -- PUI_SHOT_FOCUS="units.@.health.font": the page scrolled to that setting, as a click on the preview does
+        local focus = os.getenv("PUI_SHOT_FOCUS")
+        for pass = 1, 3 do
+            if pass == 3 then
+                if not (focus and focus ~= "" and page.FocusKey) then break end
+                page:FocusKey(focus)
+            end
             sizeTexts()
             settle()
             if page.scroll and scripts[page.scroll] and scripts[page.scroll].OnSizeChanged then

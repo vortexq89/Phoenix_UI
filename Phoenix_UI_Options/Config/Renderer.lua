@@ -490,7 +490,7 @@ Config.SyncRowToAll = syncToAll
 -- Buttons beside the control: the cog (sub-options) or, on mirror rows, an arrow to the original row;
 -- on element pages the ⇄ apply-to-all button.
 local function attachSide(row, card, page, m, item)
-    if item.cog then
+    if item.cog and not (item.inline and Config.Dense()) then -- an inline cog lists its rows on the page instead
         assert(not card.isCog, "cog rows cannot nest: use ns.Opt.Flat")
         row.cog = W:Cog(row)
         row.cog.onClick = function() openCog(row, page, m, item) end
@@ -963,7 +963,7 @@ local function buildPageHeader(page, m, schema)
     local anchor
     if not m.locked then
         h.toggle = W:Toggle(h)
-        h.toggle:SetPoint("TOPRIGHT", -60, -30)
+        h.toggle:SetPoint("TOPRIGHT", -40, -58) -- design v4: under the window tray
         h.toggle.onChange = function(_, v) ns:SetModuleEnabled(m.key, v) end
         h.toggleLabel = W.Text(h, "small", "text.secondary", "RIGHT")
         h.toggleLabel:SetPoint("RIGHT", h.toggle, "LEFT", -8, 0)
@@ -974,7 +974,7 @@ local function buildPageHeader(page, m, schema)
         local f = Config.frame
         if f and f.footer and f.footer.layout then f.footer.layout.onClick() end
     end
-    if anchor then h.move:SetPoint("RIGHT", anchor, "LEFT", -16, 0) else h.move:SetPoint("TOPRIGHT", -60, -30) end
+    if anchor then h.move:SetPoint("RIGHT", anchor, "LEFT", -16, 0) else h.move:SetPoint("TOPRIGHT", -40, -54) end
     if m.locked then
         h.move:Hide() -- design v3: built-in pages (Profiles, Fonts …) move nothing
     else
@@ -993,8 +993,16 @@ local function buildPageHeader(page, m, schema)
         h.studio.onClick = function() Config:Show("ufstudio") end
         anchor = h.studio
     end
+    -- design v4: the buttons sit level with the description now (the window tray took their old row), so the
+    -- description stops before the leftmost of them
     h.changed = W:Badge(h, "", "accent.primary")
     h.changed:SetPoint("RIGHT", anchor, "LEFT", -10, 0)
+    if anchor then
+        h.descArea:ClearAllPoints()
+        h.descArea:SetPoint("TOPLEFT", h.title, "BOTTOMLEFT", 0, -6)
+        h.descArea:SetPoint("BOTTOM", h, "BOTTOM", 0, 0)
+        h.descArea:SetPoint("RIGHT", h.changed, "LEFT", -12, 0)
+    end
     -- the breadcrumb and the title stop before the buttons (a long German title ran under "Modul zurücksetzen":
     -- layout_lint); a cut one ends in "…", and the full name is in the summary's tooltip
     h.state:ClearAllPoints()
@@ -1086,9 +1094,9 @@ end
     once; "Edit all" links every element. "Copy from" replaces the edited elements' settings with another
     element's, and each "@" row has a ⇄ button that sends its value to every element. ]]
 local function buildScope(page, m, item)
-    local values = {}
+    local values, all = {}, {}
     local scopeSrc = type(item.values) == "function" and item.values(m) or item.values
-    for i, v in ipairs(scopeSrc) do values[i] = { value = v.value, label = text(v.label) } end
+    for i, v in ipairs(scopeSrc) do values[i] = { value = v.value, label = text(v.label) }; all[i] = values[i] end
     page.scope = { unit = values[1].value, mode = "this", multi = {}, root = item.key, values = values }
     local scope = page.scope
 
@@ -1121,10 +1129,12 @@ local function buildScope(page, m, item)
     bar.copyLabel = W.Text(bar, "small", "text.secondary", "RIGHT")
     bar.copyLabel:SetText(L.COPY_SETTINGS_FROM:upper())
 
+    scope.all = all
     function page:Targets()
         if scope.mode == "all" then
+            -- Edit all reaches every element, whichever group tab is open
             local out = {}
-            for i, v in ipairs(values) do out[i] = v.value end
+            for i, v in ipairs(all) do out[i] = v.value end
             return out
         elseif scope.mode == "multi" then
             local out, seen = { scope.unit }, { [scope.unit] = true }
@@ -1240,6 +1250,27 @@ local function buildScope(page, m, item)
         Skin:Text(self.allLabel, "small", "text.secondary")
         Skin:Text(self.copyLabel, "small", "text.secondary")
     end)
+    -- a group tab: the chips (and Copy from, Edit all) offer that group's elements; the first is picked
+    function page:SetScopeGroup(i)
+        local g = item.groups and item.groups[i]
+        if not g then return end
+        local want = {}
+        for _, u in ipairs(g.units) do want[u] = true end
+        wipe(values)
+        for _, v in ipairs(all) do if want[v.value] then values[#values + 1] = v end end
+        if #values == 0 then for _, v in ipairs(all) do values[#values + 1] = v end end
+        scope.unit = values[1].value
+        scope.multi = {}
+        if scope.mode ~= "all" then scope.mode = "this" end
+        bar.units:SetItems(values)
+        bar.units:SetValue(scope.unit)
+        bar.copy:SetValue(nil)
+        summary()
+        if self.editingCard then self:MarkEditing(nil) end
+        self:Refresh()
+        relayout()
+    end
+
     function scope:Label()
         for _, v in ipairs(values) do if v.value == scope.unit then return v.label end end
         return ""
@@ -1467,10 +1498,8 @@ local function buildPreview(page, m, item)
         end
         self.fold:ClearAllPoints(); self.fold:SetPoint("TOPRIGHT", -SPAD + 4, -y)
         local rowH = math.max(TOOL_ROW_H, open and self.states and self.states:GetHeight() or 0)
-        -- the tools float in the band's top corners: the frame only moves down when it would run into them
-        local reach = self.pane.contentW and (self.pane.contentW * (self.pane:GetScale() or 1)) or inner
-        local clear = reach + 2 * 380 < inner
-        y = clear and 6 or (y + rowH)
+        -- the tools keep their own row above the sample: a wide sample (the arena stack) never runs under them
+        y = y + rowH
         self.pane:SetShown(open)
         if open then
             y = y + BAND_PAD - 8
@@ -1706,6 +1735,7 @@ end
 local function newCard(page, m, child, item, tab)
     local isHead = item.type == "header"
     local card = W:Card(child, isHead and text(item.label) or nil, isHead and item.icon or nil, true)
+    card.hideIf = isHead and type(item.hidden) == "function" and item.hidden or nil
     card.headH = CARD_HEAD
     card.header:ClearAllPoints()
     -- design v3: titles start at the rows' inset (the accent icon only shows with Window art)
@@ -1761,6 +1791,7 @@ local function makeRouter(page, key)
             page.tabs.value = v
             page.tab = v
             page.header.tabBar:SetValue(v)
+            if page.scopeGroups and page.SetScopeGroup then page:SetScopeGroup(v) end
             W.HidePopover()
             page:Layout()
             page.scroll:SetVerticalScroll(0)
@@ -1771,7 +1802,12 @@ local function makeRouter(page, key)
     end
     -- the sub-page last open on this module opens again (EllesmereUI keeps the last page per module too)
     local last = type(ns.DB.sv.global.ui.lastTab) == "table" and ns.DB.sv.global.ui.lastTab[key]
-    if page.tabs and type(last) == "number" and page.tabList[last] then page.tabs:SetValue(last) end
+    if page.tabs and type(last) == "number" and page.tabList[last] then
+        page.tabs:SetValue(last)
+        if page.scopeGroups and page.SetScopeGroup then page:SetScopeGroup(last) end
+    elseif page.scopeGroups and page.SetScopeGroup then
+        page:SetScopeGroup(1) -- the first group's elements, never the whole list
+    end
     function page:SetTab(v)
         if self.tabs then self.tabs:SetValue(v); self.tabs.onChange(self.tabs, v) end
     end
@@ -1816,6 +1852,12 @@ function Config.BuildSchemaPage(parent, m, schema)
             card = nil
         elseif t == "scope" then
             page.tops[#page.tops + 1] = buildScope(page, m, item)
+            -- design v4: a scope with groups (EllesmereUI's Main / Boss / Small frames) makes the page's tabs; every
+            -- section shows on every tab, and a tab picks which elements the chips offer
+            if item.groups then
+                page.scopeGroups = item.groups
+                for i, g in ipairs(item.groups) do page.tabList[i] = { value = i, label = text(g.label), group = g } end
+            end
         elseif t == "preview" then
             buildPreview(page, m, item)
         else
@@ -1831,6 +1873,18 @@ function Config.BuildSchemaPage(parent, m, schema)
                 if item.gate and t == "toggle" and #card.rows == 0 and card.hasHeader then card.gateRow = row end
                 card.rows[#card.rows + 1] = row
                 page.rows[#page.rows + 1] = row
+                -- design v4: an inline cog's rows follow its row on the page; they take its disabled and hidden rules
+                if item.inline and item.cog and Config.Dense() then
+                    for _, sub in ipairs(item.cog) do
+                        local subItem = setmetatable({}, { __index = sub })
+                        if subItem.disabled == nil then subItem.disabled = item.disabled end
+                        if subItem.hidden == nil then subItem.hidden = item.hidden end
+                        local r = buildRow(card, page, m, subItem)
+                        r.section, r.card, r.parentItem = card.title, card, item
+                        card.rows[#card.rows + 1] = r
+                        page.rows[#page.rows + 1] = r
+                    end
+                end
             end
         end
     end
@@ -1935,6 +1989,12 @@ function Config.BuildSchemaPage(parent, m, schema)
         return top + 4 + pc:GetHeight() + 8
     end
 
+    -- a section shows on the open tab (with scope groups: on every tab) unless its header hides it for the element
+    function page:OnTab(c)
+        if c.hideIf and c.hideIf(m, self.scope and self.scope.unit) then return false end
+        return not self.tabs or self.scopeGroups ~= nil or c.tab == self.tab
+    end
+
     function page:Layout()
         local width = math.max(320, child:GetWidth() - 2 * PAD)
         -- the fixed area: header, then the element chips; the scroll starts under them
@@ -1958,7 +2018,7 @@ function Config.BuildSchemaPage(parent, m, schema)
         if self.pinned and not self.docked and not self.bandHidden then y = 12 end -- a little air under the preview band
         local onPage = 0
         for _, c in ipairs(self.cards) do
-            if not self.tabs or c.tab == self.tab then onPage = onPage + 1 end
+            if self:OnTab(c) then onPage = onPage + 1 end
         end
         -- EllesmereUI pages are one column of sections (specs/001 T012); Home keeps its own columns
         local cols = pageColumns(self, width, onPage)
@@ -1975,7 +2035,7 @@ function Config.BuildSchemaPage(parent, m, schema)
         end
         for _, c in ipairs(self.cards) do if not c.spans then order[#order + 1] = c end end
         for _, c in ipairs(order) do
-            local onTab = not self.tabs or c.tab == self.tab
+            local onTab = self:OnTab(c)
             local spans = c.spans
             -- a column card is sized for the narrowest column, then widened to its column once placed
             if onTab and layoutCard(c, spans and width or colW) then
@@ -2074,7 +2134,7 @@ function Config.BuildSchemaPage(parent, m, schema)
                     self.reveal[row.item] = true
                     row:Refresh()
                 end
-                if self.tabs and row.card.tab ~= self.tab then
+                if self.tabs and not self.scopeGroups and row.card.tab ~= self.tab then
                     self.tab = row.card.tab
                     self.tabs:SetValue(self.tab)
                     self.header:Crumb()

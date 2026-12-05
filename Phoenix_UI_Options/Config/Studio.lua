@@ -115,7 +115,7 @@ local function build(parent)
     h.desc:SetJustifyH("LEFT"); h.desc:SetWordWrap(false)
     h.desc:SetText(L.STUDIO_UF_DESC)
     h.all = W:Button(h, L.STUDIO_ALL, "secondary", "cog")
-    h.all:SetPoint("TOPRIGHT", -60, -28)
+    h.all:SetPoint("TOPRIGHT", -40, -54)
     h.all.onClick = function() Config:Show(MODULE) end
     Skin:Register(h, function(self)
         Skin:Text(self.title, "title", "text.primary", 26)

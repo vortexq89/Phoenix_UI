@@ -1381,7 +1381,7 @@ try("settings window performance budget", function()
         while p do if rawget(p, "__shown") == false then return false end; p = Geo.parent[p] end
         return true
     end
-    local FRAME_BUDGET = 1600 -- frames one page may own; the largest today (Unit Frames) has about 1150
+    local FRAME_BUDGET = 2000 -- frames one page may own; Unit Frames has about 1700 since its texts list every option (design v4)
     local worst, worstKey = 0, nil
     local keys = {}
     for key in pairs(C.navRows) do keys[#keys + 1] = key end
@@ -4102,8 +4102,9 @@ try("settings quality pass", function()
     local C = ns.Config
     local f = C:Build()
     local ft = f.footer
-    assert(ft.profileDD and ft.layout and ft.test and ft.scale and ft.reload == nil,
-        "footer: profile, Layout, Test frames and window scale, no reload button (T011)")
+    -- design v4 (owner): the window scale sits with Close in the window tray; the bar ends with Reload UI and Close
+    assert(ft.profileDD and ft.layout and ft.test and ft.scale and ft.reload and ft.closeBtn and f.winTray
+        , "footer: profile, Layout, Test, Reload UI, Close; scale in the window tray")
     local w, h = f:GetSize()
     assert(w >= C.MIN_W and h >= C.MIN_H, "window under its minimum size " .. tostring(w) .. "x" .. tostring(h))
     assert(type(ns.Skin.Reapply) == "function" and type(C.SnapPosition) == "function", "pixel helpers")
@@ -5209,7 +5210,8 @@ try("tab consistency", function()
     for _, m in ipairs(ns.moduleList) do
         if not m.hidden and C:EntryExists(m.key) then
             local page = C:Show(m.key)
-            if page and page.tabList and #page.tabList > 1 then
+            -- (tabs made of element groups show every section on every tab: nothing to split)
+            if page and page.tabList and #page.tabList > 1 and not page.scopeGroups then
                 -- at most six tabs a page (docs/BUILD_LOOP.md, page checklist "Organising")
                 if #page.tabList > 6 then problems[#problems + 1] = m.key .. " has " .. #page.tabList .. " tabs (six at most)" end
                 local perTab, seen = {}, {}
