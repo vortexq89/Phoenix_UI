@@ -117,7 +117,7 @@ local mt = {}
 -- (the catch-all below used to hand back a callable stub; turn 31 shipped a page:Refresh() called too early)
 local PAGE_METHODS = { BuildParts = true, FocusKey = true, MarkEditing = true, OnTab = true, PlaceBand = true,
     PlaceOffBanner = true, Refresh = true, RefreshAll = true, SelectUnit = true, SetDocked = true, SetScopeGroup = true,
-    SetTab = true, Stick = true, Targets = true, Units = true }
+    SetTab = true, Stick = true, Targets = true, Units = true, Layout = true }
 mt.__index = function(self, k)
     if PAGE_METHODS[k] then return nil end
     if regions[self] and FRAME_ONLY[k] then return nil end
@@ -10249,7 +10249,29 @@ if os.getenv("PUI_DUMP") then try("dump feature catalogue", function()
     print("  dumped " .. #out .. " features")
 end) end
 
+-- in game the reload after /pui report full ran the logout diagnostics after the saved settings were stripped of
+-- their defaults ("attempt to index local 's'" in General.WantedScale): every logout handler must still see them
+local logoutSaw = {}
+ns.Events:On("PLAYER_LOGOUT", logoutSaw, function()
+    local G = ns.modules.General
+    logoutSaw.scale = G and G.db and G.db.scale ~= nil
+end)
 fire("PLAYER_LOGOUT")
+try("logout handlers see the settings before they are stripped", function()
+    assert(logoutSaw.scale, "a logout handler ran after the settings were stripped")
+    local G = ns.modules.General
+    assert(G.db.scale == nil and G:WantedScale() == nil, "stripped scale must read as the game's own scale")
+    local D = ns.DevDiag
+    if D and D.Audit then
+        rawset(env, "time", function() return 1761130000 end)
+        local r = D:Audit("pages")
+        rawset(env, "time", function() return 1761130060 end)
+        D:Audit("logout")
+        rawset(env, "time", nil)
+        local runs = rawget(env, "PhoenixUIDevDB") and env.PhoenixUIDevDB.runs
+        assert(runs and runs.pages and runs.logout and runs.pages.time == r.time, "the logout run replaced the page audit")
+    end
+end)
 
 -- icon system: every name the UI asked for must exist, and tier selection must follow physical pixels
 for name in pairs(ns.Icons and ns.Icons.missing or {}) do errors[#errors + 1] = "unknown icon: " .. name end

@@ -109,7 +109,7 @@ end
 -- The scale Phoenix wants, or nil when the game's own setting applies.
 function M:WantedScale()
     local s = self.db.scale
-    if not s.enabled then return nil end
+    if not (s and s.enabled) then return nil end
     local v = s.auto and M.PixelPerfectScale() or tonumber(s.value)
     if not v then return nil end
     return math.max(M.SCALE_MIN, math.min(M.SCALE_MAX, v))

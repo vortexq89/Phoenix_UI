@@ -372,7 +372,12 @@ local function finish()
     local copy = {}
     for k, v in pairs(report) do if k ~= "text" then copy[k] = v end end
     report.json = json(copy)
-    db().last = report
+    local d = db()
+    d.last = report
+    -- each kind of run kept on its own too: the logout run of the reload after /pui report full must not replace
+    -- the page audit it was meant to save
+    d.runs = type(d.runs) == "table" and d.runs or {}
+    d.runs[report.reason] = { time = report.time, reason = report.reason, summary = report.summary, text = report.text }
     return report
 end
 
@@ -675,7 +680,7 @@ local function onTaint(_, event, addon, fn)
 end
 ns.Events:On("ADDON_ACTION_BLOCKED", owner, onTaint)
 ns.Events:On("ADDON_ACTION_FORBIDDEN", owner, onTaint)
--- registered at file load, before DB's own logout handler strips defaults from the saved tables
+-- DB strips defaults from the saved tables after every logout handler (Events:Finally), so the audit sees them
 ns.Events:On("PLAYER_LOGOUT", owner, function()
     if D:IsEnabled() then pcall(D.Audit, D, "logout") end
 end)

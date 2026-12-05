@@ -1203,6 +1203,8 @@ local function buildScope(page, m, item)
     scope.Summary = summary
 
     local function relayout()
+        -- (the first group is applied while the page is still being built, before Layout exists; seen in game)
+        if not page.Layout then return end
         page:Layout()
         if page.preview then page.preview:Redraw() end
         if page.pinned then page.pinned:Tag() end

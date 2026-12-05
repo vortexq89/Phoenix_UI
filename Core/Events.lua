@@ -24,6 +24,8 @@ end
 local busy, pending = {}, {}
 
 local warned = {} -- events that failed to register, warned once in debug mode
+-- handlers that must run after every other handler of an event (owners are walked in no set order)
+local finals = {}
 
 local function add(list, owner, fn)
     if busy[list] and list[owner] == nil then
@@ -41,6 +43,7 @@ local function dispatch(map, name, ...)
         safecall(fn, owner, name, ...)
     end
     busy[list] = busy[list] > 1 and busy[list] - 1 or nil
+    for _, fn in ipairs(finals[name] or {}) do safecall(fn, nil, name, ...) end
     if #pending > 0 and next(busy) == nil then
         for i = 1, #pending do
             local p = pending[i]
@@ -57,6 +60,19 @@ end)
 local function onUnitEvent(self, event, ...)
     local fn = self.handlers[event]
     if fn then safecall(fn, self.owner, event, ...) end
+end
+
+-- fn runs once every handler registered with On for this event has run (the saved settings are cleaned at logout
+-- only after everyone who reads them there, the in-game diagnostics included, has finished).
+function E:Finally(event, fn)
+    if not handlers[event] then
+        local ok = pcall(frame.RegisterEvent, frame, event)
+        if not ok then return false end
+        handlers[event] = {}
+    end
+    finals[event] = finals[event] or {}
+    finals[event][#finals[event] + 1] = fn
+    return true
 end
 
 function E:On(event, owner, fn)

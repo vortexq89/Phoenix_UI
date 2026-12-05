@@ -62,7 +62,8 @@ function DB:Init()
     local name = sv.profileKeys[self.charKey]
     if type(name) ~= "string" or type(sv.profiles[name]) ~= "table" then name = DEFAULT_PROFILE end
     self:Load(name)
-    ns.Events:On("PLAYER_LOGOUT", self, function() stripModules(self) end)
+    -- last of all logout handlers: anything that reads settings at logout still sees the defaults
+    ns.Events:Finally("PLAYER_LOGOUT", function() stripModules(self) end)
 end
 
 function DB:Load(name)

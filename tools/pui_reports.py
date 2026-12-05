@@ -144,8 +144,14 @@ def collect(roots, since=0):
             continue
         # the in-game diagnostics (/pui dev on, /pui dev pages or selftest): layout, text cuts, overlaps, taint, perf
         # measured by the real game engine, the part the offline harness cannot see
-        dev = (read_global(text, "PhoenixUIDevDB") or {}).get("last")
-        if isinstance(dev, dict) and dev.get("text"):
+        devdb = read_global(text, "PhoenixUIDevDB") or {}
+        runs = devdb.get("runs") if isinstance(devdb.get("runs"), dict) else {}
+        last = devdb.get("last")
+        if isinstance(last, dict) and last.get("reason") not in runs:
+            runs = dict(runs, **{str(last.get("reason")): last})
+        # every kind of run (pages from /pui report full, logout, audit), newest first
+        for dev in sorted((r for r in runs.values() if isinstance(r, dict) and r.get("text")),
+                          key=lambda r: r.get("time") or 0, reverse=True):
             collect.dev.append({"flavor": flavor, "time": dev.get("time"), "reason": dev.get("reason"),
                                 "summary": dev.get("summary"), "text": dev.get("text")})
         reports = db.get("reports") or []
