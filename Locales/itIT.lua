@@ -52,6 +52,9 @@ local T = {
     DIR_DOWN = "Giù",
     ---------------------------------------------------------------- slash
     SLASH_HELP = "/pui – impostazioni · /pui edit – Modalità Modifica · /pui bugs · /pui movers · /pui profile <nome> · /pui reset · /pui <modulo>",
+    SLASH_REPORT_SAVING = "Salvataggio del registro errori (ricarica dell'interfaccia)…",
+    SLASH_REPORT_COMBAT = "Il registro si salva dopo il combattimento: scrivi di nuovo /pui report allora.",
+    SLASH_HELP_REPORT = "/pui report — salva ora il registro errori (ricarica l'interfaccia)",
     SLASH_PROFILE_CURRENT = "Profilo attuale: %s",
     SLASH_PROFILE_SET = "Passato al profilo %s.",
     SLASH_PROFILE_MISSING = "Nessun profilo chiamato %s.",

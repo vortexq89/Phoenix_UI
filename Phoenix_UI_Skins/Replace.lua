@@ -84,7 +84,7 @@ function M.Replacement(opts)
         local want = r.On() and not r.visit and r.Open() and (not opts.ready or opts.ready())
         if want then
             if not r.win then build() end
-            if r.Blizzard() and not Skin:Tuck(r.Blizzard(), opts.combat) then want = false end
+            if r.Blizzard() and not Skin:Tuck(r.Blizzard(), opts.combat, opts.keepChildren) then want = false end
         end
         if not want then
             if r.win then r.win:Hide() end

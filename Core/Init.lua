@@ -44,6 +44,12 @@ local function slash(msg)
         ns:Print(L.SLASH_RESET_DONE)
     elseif cmd == "testerror" then
         ns.RaiseTestError()
+    elseif cmd == "report" then
+        -- the game writes the error log (PhoenixUIBugsDB) to disk only on a reload, logout or exit: this reloads so
+        -- the log is on disk at once for tools/pui_reports.py and the Phoenix Uploader
+        if InCombatLockdown() then ns:Print(L.SLASH_REPORT_COMBAT) return end
+        ns:Print(L.SLASH_REPORT_SAVING)
+        C_UI.Reload()
     elseif cmd == "install" or cmd == "setup" then
         ns.Config:RunSetupWizard()
     elseif cmd == "whatsnew" then
@@ -56,6 +62,7 @@ local function slash(msg)
         ns.SetDebug(not ns.debug)
     elseif cmd == "help" or cmd == "?" then
         for line in (L.SLASH_HELP_TEXT .. "\n" .. L.SLASH_HELP_MORE):gmatch("[^\n]+") do ns:Print(line) end
+        ns:Print(L.SLASH_HELP_REPORT)
     else
         for _, m in ipairs(ns.moduleList) do
             if m.key:lower() == cmd then

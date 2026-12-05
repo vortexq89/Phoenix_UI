@@ -155,7 +155,8 @@ local function buttonFor(bag, slot)
     local b = buttons[bag][slot]
     if b then return b end
     b = CreateFrame("ItemButton", nil, holderFor(bag), "ContainerFrameItemButtonTemplate")
-    b:Initialize(bag, slot)
+    -- 12.1.7 and Forever 1.60.1: Initialize(containerFrame, bag, slot) (the old (bag, slot) set the slot to nil)
+    b:Initialize(holderFor(bag), bag, slot)
     buttons[bag][slot] = b
     return b
 end

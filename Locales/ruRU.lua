@@ -52,6 +52,9 @@ local T = {
     DIR_DOWN = "Вниз",
     ---------------------------------------------------------------- slash
     SLASH_HELP = "/pui – настройки · /pui edit – режим редактирования · /pui bugs · /pui movers · /pui profile <имя> · /pui reset · /pui <модуль>",
+    SLASH_REPORT_SAVING = "Сохранение журнала ошибок (перезагрузка интерфейса)…",
+    SLASH_REPORT_COMBAT = "Журнал сохраняется после боя: введите /pui report ещё раз.",
+    SLASH_HELP_REPORT = "/pui report — сохранить журнал ошибок сейчас (перезагрузка интерфейса)",
     SLASH_PROFILE_CURRENT = "Текущий профиль: %s",
     SLASH_PROFILE_SET = "Выбран профиль %s.",
     SLASH_PROFILE_MISSING = "Профиля %s нет.",

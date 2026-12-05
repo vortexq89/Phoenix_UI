@@ -120,7 +120,8 @@ local function build(rr)
     end
 end
 
-local guild = M.Replacement({ key = "ownGuild", frame = "CommunitiesFrame", title = L.GUILDW_TITLE,
+-- (keepChildren: the Communities window's lists ask their parent for the window, Core/Skin.lua Tuck)
+local guild = M.Replacement({ key = "ownGuild", frame = "CommunitiesFrame", title = L.GUILDW_TITLE, keepChildren = true,
     width = LIST_W + 20, height = 34 + 30 + ROWS * ROW_H + 50, build = build, layout = layout,
     close = function() local f = _G.CommunitiesFrame; if f then HideUIPanel(f) end end,
     ready = function() return IsInGuild() and true or false end })

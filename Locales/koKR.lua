@@ -52,6 +52,9 @@ local T = {
     DIR_DOWN = "아래",
     ---------------------------------------------------------------- slash
     SLASH_HELP = "/pui – 설정 · /pui edit – 편집 모드 · /pui bugs · /pui movers · /pui profile <이름> · /pui reset · /pui <모듈>",
+    SLASH_REPORT_SAVING = "오류 기록 저장 중 (인터페이스 다시 불러오기)…",
+    SLASH_REPORT_COMBAT = "오류 기록은 전투 후에 저장됩니다: 그때 /pui report를 다시 입력하세요.",
+    SLASH_HELP_REPORT = "/pui report — 지금 오류 기록 저장 (인터페이스 다시 불러오기)",
     SLASH_PROFILE_CURRENT = "현재 프로필: %s",
     SLASH_PROFILE_SET = "%s 프로필로 전환했습니다.",
     SLASH_PROFILE_MISSING = "%s(이)라는 프로필이 없습니다.",

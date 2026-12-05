@@ -52,6 +52,9 @@ local T = {
     DIR_DOWN = "下",
     ---------------------------------------------------------------- slash
     SLASH_HELP = "/pui – 设置 · /pui edit – 编辑模式 · /pui bugs · /pui movers · /pui profile <名称> · /pui reset · /pui <模块>",
+    SLASH_REPORT_SAVING = "正在保存错误日志(重载界面)…",
+    SLASH_REPORT_COMBAT = "错误日志在战斗后保存:届时再输入 /pui report。",
+    SLASH_HELP_REPORT = "/pui report — 立即保存错误日志(重载界面)",
     SLASH_PROFILE_CURRENT = "当前配置文件：%s",
     SLASH_PROFILE_SET = "已切换到配置文件 %s。",
     SLASH_PROFILE_MISSING = "没有名为 %s 的配置文件。",

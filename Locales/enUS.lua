@@ -50,6 +50,9 @@ ns.RegisterLocale("enUS", {
 
     ---------------------------------------------------------------- slash
     SLASH_HELP = "/pui – settings · /pui edit – Edit Mode · /pui bugs · /pui movers · /pui profile <name> · /pui reset · /pui <module>",
+    SLASH_REPORT_SAVING = "Saving the error log (reloading the interface)…",
+    SLASH_REPORT_COMBAT = "The error log is saved after combat: type /pui report again then.",
+    SLASH_HELP_REPORT = "/pui report — save the error log to disk now (reloads the interface)",
     SLASH_PROFILE_CURRENT = "Current profile: %s",
     SLASH_PROFILE_SET = "Switched to profile %s.",
     SLASH_PROFILE_MISSING = "No profile named %s.",

@@ -52,6 +52,9 @@ local T = {
     DIR_DOWN = "Unten",
     ---------------------------------------------------------------- slash
     SLASH_HELP = "/pui – Einstellungen · /pui edit – Bearbeitungsmodus · /pui bugs · /pui movers · /pui profile <Name> · /pui reset · /pui <Modul>",
+    SLASH_REPORT_SAVING = "Fehlerprotokoll wird gespeichert (Oberfläche wird neu geladen)…",
+    SLASH_REPORT_COMBAT = "Das Fehlerprotokoll wird nach dem Kampf gespeichert: dann erneut /pui report eingeben.",
+    SLASH_HELP_REPORT = "/pui report — Fehlerprotokoll jetzt speichern (lädt die Oberfläche neu)",
     SLASH_PROFILE_CURRENT = "Aktuelles Profil: %s",
     SLASH_PROFILE_SET = "Zu Profil %s gewechselt.",
     SLASH_PROFILE_MISSING = "Kein Profil namens %s.",

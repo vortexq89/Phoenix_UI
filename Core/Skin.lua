@@ -693,11 +693,22 @@ end
 -- in combat is allowed and a protected child would still be skipped below.
 local tucked = setmetatable({}, { __mode = "k" })
 local tuckHolder
-function Sk:Tuck(frame, anyTime)
+-- keepChildren: for windows whose children ask their parent for the window (the guild window's member list and
+-- chat call GetParent():UnregisterCallback in OnHide, which broke on our holder, seen on Forever): the children
+-- stay, and the window shrinks to a speck instead (scale) as well as going see-through.
+function Sk:Tuck(frame, anyTime, keepChildren)
     if type(frame) ~= "table" or not frame.GetChildren or tucked[frame] then return tucked[frame] ~= nil end
     if (InCombatLockdown() and not anyTime) or (frame.IsProtected and frame:IsProtected()) then return false end
     if not tuckHolder then tuckHolder = CreateFrame("Frame"); tuckHolder:Hide() end
     local rec = { mouse = frame.IsMouseEnabled and frame:IsMouseEnabled(), children = {} }
+    if keepChildren then
+        rec.scale = frame:GetScale()
+        frame:SetScale(0.001)
+        frame:SetAlpha(0)
+        if frame.EnableMouse then frame:EnableMouse(false) end
+        tucked[frame] = rec
+        return true
+    end
     for _, child in ipairs({ frame:GetChildren() }) do
         if type(child) == "table" and child.SetParent and not (child.IsProtected and child:IsProtected()) then
             rec.children[#rec.children + 1] = { child, child:GetFrameLevel() }
@@ -715,6 +726,7 @@ function Sk:Untuck(frame, anyTime)
     if not rec or (InCombatLockdown() and not anyTime) then return false end
     tucked[frame] = nil
     for _, c in ipairs(rec.children) do c[1]:SetParent(frame); c[1]:SetFrameLevel(c[2]) end
+    if rec.scale then frame:SetScale(rec.scale) end
     frame:SetAlpha(1)
     if frame.EnableMouse then frame:EnableMouse(rec.mouse and true or false) end
     return true

@@ -52,6 +52,9 @@ local T = {
     DIR_DOWN = "Bas",
     ---------------------------------------------------------------- slash
     SLASH_HELP = "/pui – options · /pui edit – Mode Édition · /pui bugs · /pui movers · /pui profile <nom> · /pui reset · /pui <module>",
+    SLASH_REPORT_SAVING = "Enregistrement du journal d'erreurs (rechargement de l'interface)…",
+    SLASH_REPORT_COMBAT = "Le journal s'enregistre après le combat : retapez /pui report à ce moment.",
+    SLASH_HELP_REPORT = "/pui report — enregistrer le journal d'erreurs maintenant (recharge l'interface)",
     SLASH_PROFILE_CURRENT = "Profil actuel : %s",
     SLASH_PROFILE_SET = "Profil %s activé.",
     SLASH_PROFILE_MISSING = "Aucun profil nommé %s.",
