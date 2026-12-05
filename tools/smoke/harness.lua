@@ -2541,6 +2541,36 @@ try("default layout", function()
     ns.DB:DeleteProfile("LayoutCheck")
     assert(#bad == 0, "default layout overlaps: " .. table.concat(bad, " | "))
 end)
+-- game windows first (owner, 5 Dec): no replacement window and no corner medallion by default, and the default
+-- skin keeps a window's own frame and portrait (tinted), only the fill behind is Phoenix's
+try("skins keep the game's windows", function()
+    local S = ns.modules.Skins
+    if not (S and S.db and S.SkinWindow) then return end
+    for k, v in pairs(S.defaults) do
+        if k:match("^own") then assert(v == false, k .. " stands in for a Blizzard window by default") end
+    end
+    assert(S.defaults.panelIcons == false and S.defaults.titleStyle == "blizzard", "medallions or title strip on by default")
+    local f = env.CreateFrame("Frame", nil, env.UIParent)
+    f.NineSlice = env.CreateFrame("Frame", nil, f)
+    f.NineSlice.TopEdge = f.NineSlice:CreateTexture()
+    f.NineSlice.Center = f.NineSlice:CreateTexture()
+    f.PortraitContainer = env.CreateFrame("Frame", nil, f)
+    f.Bg = f:CreateTexture()
+    local tinted
+    rawset(f.NineSlice.TopEdge, "SetVertexColor", function(_, r) tinted = r end)
+    local alpha = {}
+    for _, k in ipairs({ "NineSlice", "PortraitContainer", "Bg" }) do
+        rawset(f[k], "SetAlpha", function(_, a) alpha[k] = a end)
+    end
+    S.SkinWindow(f, false)
+    ns.Skin:Reapply()
+    assert(alpha.NineSlice ~= 0 and alpha.PortraitContainer ~= 0, "the window's own frame or portrait was hidden")
+    assert(alpha.Bg == 0, "the window's fill was not replaced")
+    assert(tinted and tinted < 1, "the frame was not tinted toward the theme")
+    S.UnskinWindow(f)
+    assert(tinted == 1, "the frame's own colour did not come back")
+    print("  skins: game windows kept, frame tinted and restored")
+end)
 -- the boss frames share the quest tracker's column: by default the tracker steps aside during a boss fight
 try("quest tracker steps aside for boss fights", function()
     local Q, f = ns.modules.Quests, env.ObjectiveTrackerFrame

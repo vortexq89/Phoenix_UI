@@ -645,6 +645,18 @@ function Sk:HideRegion(region)
     region:SetAlpha(0)
 end
 
+-- Tints Blizzard art (a frame's metal border, say) toward the theme instead of hiding it, so the window keeps its
+-- shape: the original colour is recorded and Restore puts it back.
+function Sk:TintRegion(region, r, g, b, a)
+    if not (region and region.SetVertexColor) then return end
+    if not originals[region] then
+        local vr, vg, vb, va = 1, 1, 1, 1
+        if region.GetVertexColor then vr, vg, vb, va = region:GetVertexColor() end
+        originals[region] = { vertex = { vr or 1, vg or 1, vb or 1, va or 1 } }
+    end
+    region:SetVertexColor(r, g, b, a or 1)
+end
+
 ---------------------------------------------------------------- undo
 function Sk:Restore(obj)
     if obj == nil then return end -- a window piece this game build does not have
@@ -678,6 +690,7 @@ function Sk:Restore(obj)
     end
     if o.texcoord then obj:SetTexCoord(unpack(o.texcoord)) end
     if o.alpha then obj:SetAlpha(o.alpha) end
+    if o.vertex then obj:SetVertexColor(unpack(o.vertex)) end
 end
 
 function Sk:IsSkinned(obj)

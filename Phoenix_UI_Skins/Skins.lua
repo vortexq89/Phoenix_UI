@@ -11,21 +11,25 @@ local Skin, Style, W = ns.Skin, ns.Style, ns.Widgets
     stay untainted. The bank window belongs to Bags (one place for bank slots and its frame). ]]
 local M = ns:NewModule("Skins", {
     label = "SKINS", desc = "SKINS_DESC", category = "interface", order = 5, reloadOnToggle = true,
+    -- 5 Dec (owner): the game's own windows first. Phoenix's replacement windows (own*) stood in for Blizzard's and
+    -- broke the quest log, achievements and others, the corner medallions sat outside the frames and the title
+    -- strip covered the portrait: all off by default. What stays on dresses Blizzard's own window without moving
+    -- anything: backdrop, border, close glyph, accent title and tabs; every replacement is still one switch away.
     defaults = {
-        gameMenu = true, microMenu = true, microStyle = "bevel", panelIcons = true, worldMap = true, popups = true, readyCheck = true,
+        gameMenu = true, microMenu = true, microStyle = "bevel", panelIcons = false, worldMap = true, popups = true, readyCheck = true,
         character = true, inspect = true, spellbook = true, groupFinder = true, collections = true, professions = true,
         auction = true, mail = true, merchant = true, gossip = true, loot = true, achievements = true, journal = true,
         calendar = true, communities = true, friends = true, settings = true, vault = true, keystone = true,
         trade = true, dressUp = true, transmog = true, housing = true, pvpMatch = true, pgf = true, alerts = false,
-        ownMail = true, ownMerchant = true, merchantWide = false, ownFriends = true, ownAchievements = true, ownCalendar = true,
-        ownVault = true, ownCollections = true, ownJournal = true,
-        ownCharacter = true, ownGuild = true, ownProfessions = true, ownQuestLog = true,
-        ownLoot = true, lootPlace = "blizzard", lootSort = "quality", lootPos = {},
-        ownGossip = true, gossipPlace = "blizzard", gossipPos = {}, gossipPortrait = true,
-        ownQuest = true, questPlace = "blizzard", questPos = {},
-        ownInspect = true,
+        ownMail = false, ownMerchant = false, merchantWide = false, ownFriends = false, ownAchievements = false,
+        ownCalendar = false, ownVault = false, ownCollections = false, ownJournal = false,
+        ownCharacter = false, ownGuild = false, ownProfessions = false, ownQuestLog = false,
+        ownLoot = false, lootPlace = "blizzard", lootSort = "quality", lootPos = {},
+        ownGossip = false, gossipPlace = "blizzard", gossipPos = {}, gossipPortrait = true,
+        ownQuest = false, questPlace = "blizzard", questPos = {},
+        ownInspect = false,
         backdrop = Style.Background({ alpha = 0.94 }), border = Style.Border({ shadow = "soft" }),
-        titleStyle = "phoenix", closeStyle = "phoenix", tabs = true,
+        titleStyle = "blizzard", closeStyle = "phoenix", tabs = true,
         moveWindows = false, movedWindows = {}, mailAlts = true, premadeSearches = {},
     },
 })
@@ -244,14 +248,35 @@ function M:ApplyMedallions()
     end
 end
 
+-- Title style "blizzard" (the default): the window keeps its own frame, metal border and portrait, tinted toward
+-- the theme, so nothing of the game's layout is covered or left with a hole; only the fill behind is Phoenix's.
+local NINE = { "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner", "TopEdge", "BottomEdge",
+    "LeftEdge", "RightEdge" }
+local KEEP = { NineSlice = true, Border = true, PortraitContainer = true }
+local function keepsFrame(dialog) return not dialog and M.db.titleStyle == "blizzard" end
+M.KeepsFrame = keepsFrame
+local function tintFrame(frame, on)
+    local nine = frame.NineSlice
+    if not nine then return end
+    local r, g, b = ns.Theme:Color("accent.primary")
+    for _, key in ipairs(NINE) do
+        local t = nine[key]
+        if t then
+            if on then Skin:TintRegion(t, 0.55 + r * 0.35, 0.55 + g * 0.35, 0.55 + b * 0.35) else Skin:Restore(t) end
+        end
+    end
+    if nine.Center then if on then Skin:HideRegion(nine.Center) else Skin:Restore(nine.Center) end end
+end
+
 local function window(frame, dialog)
     if not frame or winOn[frame] then return end
     if Skin:IsSkinned(frame) and not winSeen[frame] then return end -- dressed by another Phoenix module
     winOn[frame], winSeen[frame] = true, true
     winDialog[frame] = dialog or false
     local db = M.db
+    local keep = keepsFrame(dialog)
     for _, key in ipairs(ART) do
-        if key ~= "PortraitContainer" or db.titleStyle ~= "blizzard" then Skin:HideRegion(frame[key]) end
+        if not (keep and KEEP[key]) then Skin:HideRegion(frame[key]) end
     end
     local header = frame.Header
     if header then
@@ -274,7 +299,7 @@ local function window(frame, dialog)
     Skin:Register(frame, function(self)
         local now = M.db
         Skin:Backdrop(self, now.backdrop, "bg.base")
-        Skin:BorderSpec(self, now.border, "border.strong")
+        if keepsFrame(dialog) then tintFrame(self, true) else Skin:BorderSpec(self, now.border, "border.strong") end
         if e.strip then W.Color(e.strip, "bg.raised") end
         if inset then Skin:Panel(inset, "sunken", { border = "border.subtle" }) end
         local title = titleOf(self)
@@ -291,6 +316,7 @@ local function unwindow(frame)
     if not frame or not winOn[frame] then return end
     winOn[frame] = nil
     for _, key in ipairs(ART) do Skin:Restore(frame[key]) end
+    tintFrame(frame, false)
     local header = frame.Header
     if header then for _, key in ipairs(HEADER_ART) do Skin:Restore(header[key]) end end
     local inset = frame.Inset
