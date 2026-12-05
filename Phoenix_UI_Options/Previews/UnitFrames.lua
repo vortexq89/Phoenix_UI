@@ -123,7 +123,51 @@ local function drawArena(m, view, built, key, st)
 end
 
 -- every part of the frame jumps to its own settings
-local function partHots(view, f)
+local partHots
+
+-- One sample frame at x (stage units) from the centre. dim: the unit it shows when it is not the one being
+-- edited (dimmed; its hot spots carry the unit so a click switches the page to it).
+local function drawOne(m, view, built, key, st, scale, x, dim)
+    local f = built[key]
+    if not f then
+        f = m:Build(view, key, { sample = {} })
+        f:EnableMouse(false)
+        built[key] = f
+    end
+    local s = m.SampleData(key, 1)
+    applyReal(m, key, s)
+    if st.low then s.hp = math.floor((s.hpMax or 1) * 0.16) end
+    if st.range then s.far = true end
+    s.combat = st.combat or s.combat
+    f.sample = s
+    m:Layout(f)
+    f:ClearAllPoints()
+    f:SetScale(ns.Previews.ClampScale(scale))
+    f:SetPoint("CENTER", view, "CENTER", x / f:GetScale(), 0) -- the stage sizes itself to what it holds (t228)
+    m:UpdateAll(f)
+    view.hotUnit = dim
+    P.Hot(view, f, "units.@.width", ns.L.UF_WIDTH)
+    partHots(view, f)
+    view.hotUnit = nil
+    -- (the fading rows act on the real frames; the preview shows the range fade only when asked)
+    if not st.range then f:SetAlpha(dim and 0.5 or 1) end
+    f:Show()
+end
+
+-- The edited frame and its partner, left and right as in the game (Player left, Target right); returns the scale.
+local function drawPair(m, view, built, key, other, st)
+    local left, right = key, other
+    if key == "target" then left, right = other, key end
+    local ul, ur = m:Unit(left), m:Unit(right)
+    local gap = 48
+    local total = (ul.width or 1) + (ur.width or 1) + gap
+    local scale = math.min(1, (W * 2 - 16) / total, (H - 16) / math.max(ul.height or 1, ur.height or 1))
+    drawOne(m, view, built, left, st, scale, -(total / 2) + (ul.width or 1) / 2, left ~= key and other or nil)
+    drawOne(m, view, built, right, st, scale, (total / 2) - (ur.width or 1) / 2, right ~= key and other or nil)
+    return scale
+end
+
+function partHots(view, f)
     local L = ns.L
     P.Hot(view, f.Health, "units.@.bar", L.STUDIO_HEALTH_BAR)
     P.Hot(view, f.Power, "units.@.powerBar", L.STUDIO_POWER_BAR)
@@ -132,9 +176,12 @@ local function partHots(view, f)
     P.Hot(view, f.PowerText, "units.@.tags.power", L.UF_TAG_POWER)
     P.Hot(view, f.PortraitHolder, "units.@.portrait", L.UF_TAB_PORTRAIT)
     P.Hot(view, f.Marker, "units.@.icons.marker", L.PREVIEW_STATE_MARKER)
-    for _, kind in ipairs({ "Buffs", "Debuffs" }) do
-        local first = f[kind].buttons and f[kind].buttons[1]
-        if first then P.Hot(view, first, "units.@.auras.size", L.UF_TAB_INDICATORS) end
+    -- buffs and debuffs are parts of their own (both open the auras section; the quick bar holds their place,
+    -- size and filter)
+    local kinds = { { "Buffs", "units.@.auras.buffs", L.UF_BUFFS }, { "Debuffs", "units.@.auras.debuffs", L.UF_DEBUFFS } }
+    for _, k in ipairs(kinds) do
+        local first = f[k[1]].buttons and f[k[1]].buttons[1]
+        if first then P.Hot(view, first, k[2], k[3]) end
     end
 end
 
@@ -169,7 +216,8 @@ P:Register("unitframe", {
             local show = st.resources and m.BuildResources and "resources" or key
             -- hide whatever this view does not show
             for k, f in pairs(built) do
-                if k ~= show and k ~= "totems" and k ~= "scaleText" and k ~= "holder:" .. show then
+                local paired = view.pairUnits and view.pairUnits[key] == k
+                if k ~= show and not paired and k ~= "totems" and k ~= "scaleText" and k ~= "holder:" .. show then
                     if type(f) == "table" and f.Hide then f:Hide()
                     elseif type(f) == "table" then for _, x in ipairs(f) do x:Hide() end end
                 end
@@ -180,34 +228,22 @@ P:Register("unitframe", {
             end
             for _, b in ipairs(built.totems or {}) do b:Hide() end
             if stack then drawArena(m, view, built, key, st); return end
-            local f = built[key]
-            if not f then
-                f = m:Build(view, key, { sample = {} })
-                f:EnableMouse(false)
-                built[key] = f
+            -- design v4: Player and Target stand side by side as in the game (scope pairs); the one being edited is
+            -- bright, the other dimmed, and a click on any of its parts switches the page to it
+            local other = view.pairUnits and view.pairUnits[key]
+            if other and not m.TOKENS[other] then other = nil end
+            local scale
+            if other then
+                scale = drawPair(m, view, built, key, other, st)
+            else
+                -- true size; only scaled down when the frame is wider or taller than the panel
+                local u = m:Unit(key)
+                scale = fit(u.width or 1, u.height or 1)
+                drawOne(m, view, built, key, st, scale, 0, nil)
             end
-            local s = m.SampleData(key, 1)
-            applyReal(m, key, s)
-            if st.low then s.hp = math.floor((s.hpMax or 1) * 0.16) end
-            if st.range then s.far = true end
-            s.combat = st.combat or s.combat
-            f.sample = s
-            m:Layout(f)
-            f:ClearAllPoints()
-            -- true size; only scaled down when the frame is wider or taller than the panel
-            local u = m:Unit(key)
-            local scale = fit(u.width or 1, u.height or 1)
-            f:SetScale(ns.Previews.ClampScale(scale))
-            f:SetPoint("CENTER", view, "CENTER", 0, 0) -- exactly centred: the stage sizes itself to it (t228)
             built.scaleText = built.scaleText or P.ScaleLabel(view)
             built.scaleText:Set(scale)
             built.scaleText:Show()
-            m:UpdateAll(f)
-            P.Hot(view, f, "units.@.width", ns.L.UF_WIDTH)
-            partHots(view, f)
-            -- (the fading rows act on the real frames; the preview shows the range fade only when asked)
-            if not st.range then f:SetAlpha(1) end
-            f:Show()
         end
     end,
 })

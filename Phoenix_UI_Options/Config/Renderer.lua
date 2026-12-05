@@ -1097,7 +1097,7 @@ local function buildScope(page, m, item)
     local values, all = {}, {}
     local scopeSrc = type(item.values) == "function" and item.values(m) or item.values
     for i, v in ipairs(scopeSrc) do values[i] = { value = v.value, label = text(v.label) }; all[i] = values[i] end
-    page.scope = { unit = values[1].value, mode = "this", multi = {}, root = item.key, values = values }
+    page.scope = { unit = values[1].value, mode = "this", multi = {}, root = item.key, values = values, pairs = item.pairs }
     local scope = page.scope
 
     -- v4: the chips sit in the fixed header area, under the title (the page scrolls under them)
@@ -1250,6 +1250,14 @@ local function buildScope(page, m, item)
         Skin:Text(self.allLabel, "small", "text.secondary")
         Skin:Text(self.copyLabel, "small", "text.secondary")
     end)
+    -- picks an element as a click on its chip does
+    function page:SelectUnit(u)
+        for _, v in ipairs(values) do
+            if v.value == u then bar.units:SetValue(u); bar.units.onChange(bar.units, u, false); return true end
+        end
+        return false
+    end
+
     -- a group tab: the chips (and Copy from, Edit all) offer that group's elements; the first is picked
     function page:SetScopeGroup(i)
         local g = item.groups and item.groups[i]
@@ -1305,34 +1313,70 @@ end
 
 -- Quick edit: a click on a part of the preview opens the part's size and layout sliders right there (the
 -- same settings as the rows below, written through setValue so multi-select and live apply hold).
-local QUICK = { width = 1, height = 2, buttons = 3, rows = 4, size = 5, spacing = 6, spacingX = 7, spacingY = 8, scale = 9, x = 10, y = 11 }
-local function quickEdit(page, m, key, anchor)
-    local prefix = key and key:match("^(.*%.)[^.]+$")
-    if not (prefix and anchor and page.rows) then return nil end
-    local items = {}
-    for _, row in ipairs(page.rows) do
-        local it = row.item
-        local leaf = it.key and it.key:sub(1, #prefix) == prefix and it.key:sub(#prefix + 1)
-        if it.type == "range" and leaf and QUICK[leaf] and not (it.disabled and it.disabled(m)) then
-            items[#items + 1] = it
-        end
-    end
-    if #items == 0 then return nil end
-    table.sort(items, function(a, b) return QUICK[a.key:sub(#prefix + 1)] < QUICK[b.key:sub(#prefix + 1)] end)
-    local content = CreateFrame("Frame")
-    local y = 4
-    for i = 1, math.min(#items, 8) do
-        local it = items[i]
-        local lab = W.Text(content, "small", "text.secondary")
-        lab:SetPoint("TOPLEFT", 12, -y)
-        lab:SetText(text(it.label))
+local QUICK = { show = 0, width = 1, height = 2, buttons = 3, rows = 4, size = 5, debuffSize = 5.5, spacing = 6, spacingX = 7,
+    spacingY = 8, scale = 9, x = 10, y = 11, anchor = 12, outline = 13, buffs = 14, debuffs = 15, buffFilter = 16,
+    debuffFilter = 17, perRow = 18, max = 19 }
+local QUICK_TYPES = { range = true, toggle = true, select = true }
+-- design v4: the quick-edit bar of a clicked part. On element pages the part's own rows (the Studio mapping: a
+-- text brings its show, size, position and offsets; the auras their places, sizes and filters); elsewhere the
+-- ranges that share the clicked key's prefix. Up to eight controls, the most used first; the full section is
+-- the one marked "Editing" on the page.
+-- one control of the quick-edit bar under the last one; returns the next y
+local function quickControl(content, page, m, it, y)
+    local lab = W.Text(content, "small", "text.secondary")
+    lab:SetPoint("TOPLEFT", 12, -y)
+    lab:SetText(text(it.label))
+    if it.type == "range" then
         local sl = W:Slider(content, it.min or 0, it.max or 100, it.step or 1, it.percent)
         sl:SetPoint("TOPLEFT", 12, -(y + 16))
         sl:SetPoint("RIGHT", -12, 0)
         sl:SetValue(getValue(page, m, it))
         sl.onChange = function(_, v) setValue(page, m, it, v) end
         y = y + 50
+    elseif it.type == "toggle" then
+        local tg = W:Toggle(content)
+        tg:SetPoint("TOPRIGHT", -12, -(y - 2))
+        tg:SetValue(getValue(page, m, it))
+        tg.onChange = function(_, v) setValue(page, m, it, v) end
+        y = y + 30
+    else
+        local values = type(it.values) == "function" and it.values(m) or it.values or {}
+        local list = {}
+        for n, v in ipairs(values) do list[n] = { value = v.value, label = text(v.label) } end
+        local dd = W:Dropdown(content, list, nil, 150)
+        dd:SetPoint("TOPRIGHT", -12, -(y - 4))
+        dd:SetValue(getValue(page, m, it))
+        dd.onChange = function(d, v) setValue(page, m, it, v); d:SetValue(v) end
+        y = y + 34
     end
+    return y
+end
+
+local function quickEdit(page, m, key, anchor)
+    if not (key and anchor and page.rows) then return nil end
+    local S = Config.Studio
+    local prefixes = S and key:match("^units%.@%.") and S.PrefixesFor(key) or nil
+    local prefix = key:match("^(.*%.)[^.]+$")
+    local items, seen = {}, {}
+    for _, row in ipairs(page.rows) do
+        local it = row.item
+        local k = it.key
+        local leaf = k and k:match("([^.]+)$")
+        local mine
+        if prefixes and #prefixes > 0 then mine = k and S.Matches(k, prefixes) and QUICK_TYPES[it.type]
+        else mine = it.type == "range" and prefix and k and k:sub(1, #prefix) == prefix end
+        if mine and leaf and QUICK[leaf] and not seen[k] and not row.hiddenState
+            and not (it.disabled and it.disabled(m, page.scope and page.scope.unit)) then
+            seen[k] = true
+            items[#items + 1] = it
+        end
+    end
+    if #items == 0 then return nil end
+    local function rank(it) return QUICK[it.key:match("([^.]+)$")] or 99 end
+    table.sort(items, function(a, b) return rank(a) < rank(b) end)
+    local content = CreateFrame("Frame")
+    local y = 4
+    for i = 1, math.min(#items, 8) do y = quickControl(content, page, m, items[i], y) end
     return W:Popover(anchor, L.QUICK_EDIT, content, 300, y), #items
 end
 Config.QuickEdit = quickEdit
@@ -1347,9 +1391,12 @@ local function buildPreview(page, m, item)
     end)
     card.pane = ns.Previews:Create(item.kind, card, m, page)
     -- a click on a part of the preview jumps to that part's setting and flashes it
+    card.pane.pairUnits = page.scope and page.scope.pairs
     card.pane.onHot = function(key, hot)
         -- a press that became a drag (moving the part) is not also a click
         if hot and hot.suppress then hot.suppress = nil; return end
+        -- a part of the dimmed partner frame (Target beside Player) switches the page to that frame first
+        if hot and hot.unitKey and page.SelectUnit and page.scope.unit ~= hot.unitKey then page:SelectUnit(hot.unitKey) end
         if page.FocusKey then page:FocusKey(key) end
         quickEdit(page, m, key, hot)
         local ui = ns.DB.sv.global.ui

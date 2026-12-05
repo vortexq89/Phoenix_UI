@@ -1248,6 +1248,13 @@ try("editing mark", function()
         and (rawget(a.editingText, "__text") or ""):find(page.scope:Label(), 1, true),
         "the auras section is not marked as being edited")
     assert(page:FocusKey("units.@.bar.color"), "no health colour row")
+    -- the quick-edit bar of a text holds its own controls (show, size, place, offsets, outline), not the bar's
+    local pop, n = C.QuickEdit(page, ns.modules.UnitFrames, "units.@.tags.health", page.header)
+    assert(pop and n >= 5, "the health text quick bar has " .. tostring(n) .. " controls")
+    ns.Widgets.HidePopover()
+    local _, nb = C.QuickEdit(page, ns.modules.UnitFrames, "units.@.auras.buffs", page.header)
+    assert(nb and nb >= 2, "the buffs quick bar has " .. tostring(nb) .. " controls") -- (player auras start off: the rest wait)
+    ns.Widgets.HidePopover()
     assert(page.editingCard ~= a and not a.editingText:IsShown(), "the mark did not move to the next section")
     C:Show("home")
 end)

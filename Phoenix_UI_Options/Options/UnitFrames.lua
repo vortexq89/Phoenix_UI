@@ -153,7 +153,7 @@ ns:RegisterOptions("UnitFrames", {
         { label = "UF_GROUP_SMALL", units = { "targettarget", "focustarget", "pet" } },
         { label = "UF_BOSS", units = { "boss" } },
         { label = "UF_ARENA", units = { "arena", "arenapet" } },
-    } },
+    }, pairs = { player = "target", target = "player" } },
     { type = "preview", kind = "unitframe" },
     ------------------------------------------------------------ frames
     { type = "header", label = "UF_MODE", icon = "unitframes" },
@@ -436,7 +436,7 @@ ns:RegisterOptions("UnitFrames", {
     px({ type = "range", key = "units.@.auras.zoom", label = "ICON_ZOOM", min = 0, max = 0.3, step = 0.01, disabled = auraOff }),
     px({ type = "toggle", key = "units.@.auras.swipe", label = "UF_SWIPE", disabled = auraOff }),
     px({ type = "toggle", key = "units.@.auras.tooltips", label = "UF_AURA_TIPS", desc = "UF_AURA_TIPS_DESC", disabled = auraOff }),
-    px(Opt.Border("units.@.auras.border", "UF_AURA_BORDER")),
+    px(Opt.Border("units.@.auras.border", "UF_AURA_BORDER", nil, true)),
     { type = "header", label = "UF_AURA_DURATION_FONT", icon = "clock" },
     px(Opt.Text("units.@.auras.duration", "UF_AURA_DURATION_FONT", { place = true, show = true, max = 20, inline = true,
         row = { disabled = auraOff } })),

@@ -335,6 +335,7 @@ function P.Hot(stage, part, key, tip)
         if stage.attachHot then stage.attachHot(hot) end
     end
     hot.key, hot.tip = key, tip
+    hot.unitKey = stage.hotUnit -- a part of the dimmed partner frame: a click switches the page to that unit
     hot:ClearAllPoints()
     hot:SetAllPoints(part)
     -- a text or texture part sits on its parent frame's level, one above so it wins over a hot spot on that frame

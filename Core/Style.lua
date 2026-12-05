@@ -95,8 +95,9 @@ function Opt.Text(path, label, opts)
 end
 
 -- A border row: the visual style picker, with size, colour (Class / Theme tokens) and shadow behind its cog.
-function Opt.Border(path, label, token)
+function Opt.Border(path, label, token, inline)
     return { type = "style", kind = "border", key = path .. ".style", label = label or "BORDER", values = Opt.BORDER,
+        inline = inline, -- design v4: true lists size, colour and shadow as rows under the style
         keywords = "border edge glow outline shadow pixel inset ember",
         cog = {
             { type = "range", key = path .. ".size", label = "BORDER_SIZE", min = 1, max = 6, step = 1 },
