@@ -5003,6 +5003,16 @@ try("group frames clamp and group numbers", function()
         gf:Layout()
         assert(clamped.raid and clamped.party, "group holders are not clamped to the screen")
         assert(gf:Profile("raid").groupLabels == true, "group numbers are not on by default")
+        -- solo, "Group 1" to "Group 8" floated on screen with no frames under them (in game, 5 Dec)
+        assert(gf.GroupLabelsShown() == 0, "group labels show while not in a raid")
+        rawset(env, "IsInRaid", function() return true end)
+        rawset(env, "GetNumGroupMembers", function() return 7 end)
+        rawset(env, "GetRaidRosterInfo", function(i) return "P" .. i, 0, i <= 5 and 1 or 2 end)
+        gf:Layout()
+        local n = gf.GroupLabelsShown()
+        rawset(env, "IsInRaid", nil); rawset(env, "GetNumGroupMembers", nil); rawset(env, "GetRaidRosterInfo", nil)
+        gf:Layout()
+        assert(n == 2, "a raid in groups 1 and 2 shows " .. n .. " group labels")
     end)
     print("  group frames: holders clamped, group numbers on")
     for _, h in pairs(gf.holders) do rawset(h, "SetClampedToScreen", nil) end
@@ -5670,7 +5680,8 @@ try("options window geometry", function()
         local pinH = pin and pin:GetHeight()
         local w, h = f:GetSize()
         local sc = f:GetScale()
-        assert(w * sc <= res[1] * C.SCREEN_W + 1 and h * sc <= res[2] * C.SCREEN_H + 1,
+        local cw, ch = C.ScreenCap(res[1], res[2])
+        assert(w * sc <= cw + 1 and h * sc <= ch + 1,
             ("window %dx%d at %.2f covers too much of %dx%d"):format(w, h, sc, res[1], res[2]))
         for _, v in ipairs({ 12, 1, 24, 6 }) do
             ns.DB:Set(AB, "bars.bar1.buttons", v)
@@ -9582,6 +9593,11 @@ end)
 
 try("arena II frames, previews and adoption (S18)", function()
     local M = ns.modules.UnitFrames
+    if not ns:Supports("arena") then -- WoW Forever: no arena frames at all
+        for _, k in ipairs(M.UNITS) do assert(k ~= "arena" and k ~= "arenapet", "arena frames listed on Forever") end
+        for _, k in ipairs(ns.modules.CastBars.KEYS) do assert(k ~= "arena", "arena cast bars listed on Forever") end
+        return
+    end
     local a = M.db.units.arena
     local keep = { a.enabled, a.mirrored, a.testCount, M.db.units.arenapet.enabled, M.db.resources.enabled, M.db.totems.style,
                    M.db.quickFocus.key, M.db.quickFocus.marker, M.db.nicknames }

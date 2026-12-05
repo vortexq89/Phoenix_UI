@@ -217,7 +217,23 @@ local function placeHolder(holder, p, w, hgt)
 end
 
 -- "Group 1" ... above each raid group header
-local function groupLabel(h, i, show)
+-- "Group N" over a raid group only while that group has someone in it: the header frame stays shown when empty
+-- (solo, or group 6 in a 20-player raid), and its label floated alone on screen (seen in game, 5 Dec). Plain
+-- font strings, so they follow the roster in combat too.
+local function occupied()
+    local used = {}
+    local raid = IsInRaid()
+    if not (M.plain(raid) and raid == true) then return used end
+    local n = GetNumGroupMembers()
+    for i = 1, (M.plain(n) and tonumber(n) or 0) do
+        local _, _, sub = GetRaidRosterInfo(i)
+        if M.plain(sub) and tonumber(sub) then used[tonumber(sub)] = true end
+    end
+    return used
+end
+local function groupLabel(h, i, want, used)
+    h.puiLabelWanted = want and true or false
+    local show = want and used[i]
     if not h.puiLabel then
         if not show then return end
         h.puiLabel = h:CreateFontString(nil, "OVERLAY")
@@ -226,6 +242,18 @@ local function groupLabel(h, i, show)
     end
     h.puiLabel:SetText(ns.L.GF_GROUP_LABEL:format(i))
     h.puiLabel:SetShown(show and true or false)
+end
+M.GroupLabelsShown = function()
+    local n = 0
+    for i = 1, 8 do local h = headers["g" .. i]; if h and h.puiLabel and h.puiLabel:IsShown() then n = n + 1 end end
+    return n
+end
+local function refreshLabels()
+    local used = occupied()
+    for i = 1, 8 do
+        local h = headers["g" .. i]
+        if h then groupLabel(h, i, h.puiLabelWanted, used) end
+    end
 end
 
 local function difficulty()
@@ -255,6 +283,7 @@ local function layoutNow()
     local split = M.SplitGroups(rp)
     c = corner(rp)
     local shift = SHIFT[M.GroupGrowth(rp.growth, rp.groupGrowth)]
+    local used = occupied()
     for i = 1, 8 do
         local h = headers["g" .. i]
         h:ClearAllPoints()
@@ -265,7 +294,7 @@ local function layoutNow()
             h:SetPoint(c, headers["g" .. (i - 1)], from, shift[3] * rp.groupSpacing, shift[4] * rp.groupSpacing)
         end
         applyHeader(h, rp, M.HeaderAttributes(rp, "group", i, groups), split and i <= groups)
-        groupLabel(h, i, rp.groupLabels and split and i <= groups)
+        groupLabel(h, i, rp.groupLabels and split and i <= groups, used)
     end
     local rh = headers.raid
     rh:ClearAllPoints()
@@ -339,6 +368,7 @@ local function rosterChanged()
         lastProfile = want
         M:Layout()
     end
+    refreshLabels()
     M:UpdateAllButtons()
 end
 

@@ -28,6 +28,8 @@ local function unitOf(f) return f.puiUnit or f.unit end
     Switching mode needs a reload: parked Blizzard frames are only handed back by a fresh UI. ]]
 
 local UNITS = { "player", "target", "targettarget", "focus", "focustarget", "pet", "boss", "arena", "arenapet" }
+-- WoW Forever has no arenas: its arena frames are never built or listed (they showed in Layout mode there)
+if not ns:Supports("arena") then UNITS = { "player", "target", "targettarget", "focus", "focustarget", "pet", "boss" } end
 local GROUP = { boss = 5, arena = 5, arenapet = 5 }
 local TOKENS = {}
 for _, key in ipairs(UNITS) do

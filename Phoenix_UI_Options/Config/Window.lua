@@ -29,7 +29,9 @@ local DOCK_MIN, DOCK_MAX = 380, 460
 local MIN_SCALE, MAX_SCALE = 0.7, 1.4
 local DEFAULT_W, DEFAULT_H = 1300, 946
 local MIN_W, MIN_H = 1100, 700
-local SCREEN_W, SCREEN_H = 0.8, 0.85 -- the window never covers more of the screen than this
+-- the window never covers more of the screen than this (5 Dec, owner: 80 % x 85 % plus the readable boost made it
+-- far too big on a 1440p screen)
+local SCREEN_W, SCREEN_H = 0.66, 0.72
 Config.RAIL_W, Config.MIN_W, Config.MIN_H = RAIL_W, MIN_W, MIN_H
 Config.HEAD_H, Config.FOOTER_H, Config.DEFAULT_W, Config.DEFAULT_H = HEAD_H, FOOTER_H, DEFAULT_W, DEFAULT_H
 
@@ -83,14 +85,21 @@ local function wanted()
     local h = math.max(MIN_H, math.floor(tonumber(s.h) or DEFAULT_H))
     return w, h
 end
+-- The most of the screen the window may cover: SCREEN_W x SCREEN_H of it, but a short screen (1080p at the game's
+-- own scale is 768 UI units tall) may give it up to 80 % x 85 % so its text stays readable.
+local function screenCap(uw, uh)
+    return math.max(uw * SCREEN_W, math.min(uw * 0.8, 1000)), math.max(uh * SCREEN_H, math.min(uh * 0.85, 650))
+end
+Config.ScreenCap = screenCap
 local function fitToScreen(f)
     local uw, uh = UIParent:GetWidth(), UIParent:GetHeight()
     if type(uw) ~= "number" or uw <= 0 or type(uh) ~= "number" or uh <= 0 then return end
     local w, h = wanted()
     if f:GetWidth() ~= w or f:GetHeight() ~= h then f:SetSize(w, h) end
     local scale = f:GetScale() or 1
-    if uw * SCREEN_W / scale < w or uh * SCREEN_H / scale < h then
-        f:SetScale(math.max(0.5, math.min(scale, uw * SCREEN_W / w, uh * SCREEN_H / h)))
+    local cw, ch = screenCap(uw, uh)
+    if cw / scale < w or ch / scale < h then
+        f:SetScale(math.max(0.5, math.min(scale, cw / w, ch / h)))
     end
 end
 Config.FitToScreen = fitToScreen

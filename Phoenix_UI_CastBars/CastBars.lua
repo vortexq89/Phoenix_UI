@@ -22,6 +22,7 @@ local Style, Secret, Skin = ns.Style, ns.Secret, ns.Skin
     sums with (latency zone, channel ticks, empower stages) are the player's own and pass `plain()` first. ]]
 
 local KEYS = { "player", "target", "focus", "pet", "boss", "arena" }
+if not ns:Supports("arena") then KEYS = { "player", "target", "focus", "pet", "boss" } end -- no arenas on WoW Forever
 local COUNT = { boss = 5, arena = 5 }
 local TOKENS = {}
 for _, key in ipairs(KEYS) do
