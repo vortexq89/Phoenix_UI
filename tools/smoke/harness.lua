@@ -2387,7 +2387,7 @@ end)
 -- the game's default scale on 16:9 and 21:9, the owner's 1440p at the 64 % floor, and 1080p pixel-perfect.
 -- PUI_LAYOUT_DUMP=1 prints every rect; PUI_LAYOUT_SIZE=WxH tests one screen only.
 local LAYOUT_SCREENS = { { 1366, 768 }, { 1792, 768 }, { 1920, 1080 }, { 2133, 1200 }, { 2800, 1200 } }
-local function defaultLayout(W, H)
+local function defaultLayout(W, H, all)
     local UI, M = env.UIParent, ns:GetModule("Movers")
     local oldRoot, oldW, oldH = Geo.root, Geo.rootW, Geo.rootH
     local oldUW, oldUH = rawget(UI, "__w"), rawget(UI, "__h")
@@ -2427,6 +2427,16 @@ local function defaultLayout(W, H)
         local py = point:find("BOTTOM") and 0 or point:find("TOP") and H - h or (H - h) / 2
         list[#list + 1] = { key = key, r = { px + x, py + y, w, h } }
     end
+    -- the boss timeline's box is one bar: its stack grows from there to the most bars it shows
+    local Enc = ns.modules.Encounters
+    local tl = Enc and Enc.db and Enc.db.timeline
+    for _, x in ipairs(tl and list or {}) do
+        if x.key == "em.EncounterBars" then
+            local full = tl.max * (tl.height + tl.spacing) - tl.spacing
+            if tl.grow == "DOWN" then x.r[2] = x.r[2] + x.r[4] - full end
+            x.r[4] = full
+        end
+    end
     fixed("cdm.essential", "BOTTOM", 0, 310, 518, 50)
     fixed("cdm.utility", "BOTTOM", 0, 240, 222, 30)
     fixed("cdm.buffs", "BOTTOM", 0, 370, 175, 40)
@@ -2446,7 +2456,7 @@ local function defaultLayout(W, H)
     for i = 1, #list do for j = i + 1, #list do
         local a, b = list[i].r, list[j].r
         if apart[list[i].key .. "|" .. list[j].key] or apart[list[j].key .. "|" .. list[i].key] then a = nil end
-        if H < 1080 and (LATE[list[i].key] or LATE[list[j].key]) then a = nil end
+        if H < 1080 and not all and (LATE[list[i].key] or LATE[list[j].key]) then a = nil end
         local ox = a and math.min(a[1] + a[3], b[1] + b[3]) - math.max(a[1], b[1]) or 0
         local oy = a and math.min(a[2] + a[4], b[2] + b[4]) - math.max(a[2], b[2]) or 0
         if ox > 2 and oy > 2 then hits[#hits + 1] = ("%s x %s (%dx%d)"):format(list[i].key, list[j].key, ox, oy) end
@@ -2489,6 +2499,23 @@ try("default layout", function()
             end
             if profiles then profiles.raid, raid.groups = raid, keepGroups; GF:Layout() end
             if #hits > 0 then bad[#bad + 1] = tag .. ": " .. table.concat(hits, "; ") end
+            -- the compact layout fit: everything, the boss-fight overlays too, fits a 768-tall screen
+            if sz[2] < 1080 then
+                local G = ns.modules.General
+                G:ApplyFit("compact")
+                hits = {}
+                for _, state in ipairs({ { "raid", 4 }, { "large", nil } }) do
+                    if profiles then
+                        profiles.raid = state[1] == "large" and profiles.large or raid
+                        raid.groups = state[2] or keepGroups
+                        GF:Layout()
+                    end
+                    for _, h in ipairs(defaultLayout(sz[1], sz[2], true)) do hits[#hits + 1] = state[1] .. ": " .. h end
+                end
+                if profiles then profiles.raid, raid.groups = raid, keepGroups; GF:Layout() end
+                G:ApplyFit("standard")
+                if #hits > 0 then bad[#bad + 1] = tag .. " (compact): " .. table.concat(hits, "; ") end
+            end
             -- from 1080 tall up, all three meter windows fit too (a 768-tall screen has room for one)
             local DM = ns:GetModule("DamageMeter")
             if sz[2] >= 1080 and DM and DM.SetupMeter and DM:IsEnabled() and DM.db.engine == "phoenix" then
@@ -2507,6 +2534,34 @@ try("default layout", function()
     ns.DB:SetProfile(was)
     ns.DB:DeleteProfile("LayoutCheck")
     assert(#bad == 0, "default layout overlaps: " .. table.concat(bad, " | "))
+end)
+-- screen fit: the scale is one choice (game's own, pixel perfect, custom) and the compact layout fit changes only
+-- what is still at its standard value, and comes back
+try("screen fit", function()
+    local G = ns.modules.General
+    local keep = { G.db.scale.enabled, G.db.scale.auto, G.db.scale.value }
+    G:SetScaleMode("pixel")
+    assert(G.db.scale.enabled and G.db.scale.auto and G:ScaleMode() == "pixel", "pixel perfect")
+    G:SetScaleMode("custom")
+    assert(G.db.scale.enabled and not G.db.scale.auto and G:ScaleMode() == "custom", "custom")
+    G:SetScaleMode("game")
+    assert(not G.db.scale.enabled and G:ScaleMode() == "game", "the game's own")
+    G.db.scale.enabled, G.db.scale.auto, G.db.scale.value = keep[1], keep[2], keep[3]
+    local pw, ph, uw, uh = G.ScreenInfo()
+    assert(pw and ph and uw > 0 and uh > 0, "screen info")
+    local A = ns.modules.Auras
+    if A and A.db then
+        ns.DB:Set(A, "headers.debuffs.perRow", 5) -- set by hand: the fit leaves it
+        G:ApplyFit("compact")
+        assert(G.db.fit == "compact" and A.db.headers.buffs.perRow == 7, "compact buffs")
+        assert(A.db.headers.debuffs.perRow == 5, "a value set by hand was changed")
+        local p = ns.EditMode:GetPlace("EncounterWarnings")
+        assert(p and p.point == "TOP" and p.y == -12, "compact warnings place")
+        G:ApplyFit("standard")
+        assert(G.db.fit == "standard" and A.db.headers.buffs.perRow == A.defaults.headers.buffs.perRow, "standard back")
+        assert(ns.EditMode:GetPlace("EncounterWarnings") == nil, "warnings back to their default place")
+        ns.DB:Set(A, "headers.debuffs.perRow", A.defaults.headers.debuffs.perRow)
+    end
 end)
 -- the new default places must not move a frame the player already placed (migration step 11)
 try("default layout keeps moved frames", function()

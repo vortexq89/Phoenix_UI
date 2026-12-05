@@ -378,9 +378,7 @@ function Config:ShowSetupFinish(force)
             { value = "game", label = L.SETUP_SCALE_GAME } })
         finish.scale:SetPoint("TOPLEFT", 18, -116)
         finish.scale.onChange = function(_, v)
-            if not gen or not gen.db then return end
-            ns.DB:Set(gen, "scale.enabled", v == "pixel")
-            if v == "pixel" then ns.DB:Set(gen, "scale.auto", true) end
+            if gen and gen.db then gen:SetScaleMode(v) end
         end
         finish.arrange = W:Button(finish, L.SETUP_ARRANGE, "primary", "movers", 190)
         finish.arrange:SetPoint("BOTTOMRIGHT", -18, 14)
@@ -397,7 +395,7 @@ function Config:ShowSetupFinish(force)
             Config:OpenLayout()
         end
     end
-    finish.scale:SetValue(gen and gen.db and gen.db.scale and gen.db.scale.enabled and "pixel" or "game")
+    finish.scale:SetValue(gen and gen.db and gen:ScaleMode() or "game") -- (a custom scale lights neither chip)
     finish:Show()
     return finish
 end

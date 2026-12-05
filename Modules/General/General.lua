@@ -36,6 +36,8 @@ local M = ns:NewModule("General", {
         specIconStyle = "zoomed", -- the shared spec icon look (UI/SpecIcon.lua); sites may override it
         -- Phoenix's UI scale (UIParent), below the game's 64 % floor too. Off: the game's own setting rules.
         scale = { enabled = false, auto = true, value = 0.71 },
+        -- layout fit (screen fit): "standard" or "compact" (M.COMPACT, for screens under M.SHORT UI units tall)
+        fit = "standard",
     },
 })
 
@@ -126,11 +128,74 @@ local function applyScale()
 end
 function M:ApplyScale() ns.Combat:Run("general.scale", applyScale) end
 
+-- The UI scale as one choice: "game" (the game's own setting), "pixel" (one UI unit per screen pixel) or "custom".
+function M:ScaleMode()
+    local s = self.db.scale
+    if not s.enabled then return "game" end
+    return s.auto and "pixel" or "custom"
+end
+function M:SetScaleMode(mode)
+    if mode ~= "game" then ns.DB:Set(self, "scale.auto", mode == "pixel") end
+    ns.DB:Set(self, "scale.enabled", mode ~= "game")
+end
+
+---------------------------------------------------------------- screen fit
+-- What the screen gives Phoenix: physical pixels, UI units and the scale in use. 1080p at the game's own scale is
+-- 1366x768 UI units, too short to hold every boss-fight overlay beside the raid frames, debuffs and boss frames
+-- (smoke test "default layout"). The player picks the answer: a smaller scale (pixel perfect or any custom value)
+-- for more room, or the compact layout, which keeps the size and makes room in the top right instead.
+M.SHORT = 900
+M.COMPACT = {
+    { module = "Auras", path = "headers.buffs.perRow", value = 7 },       -- buffs and debuffs narrower in the top right
+    { module = "Auras", path = "headers.debuffs.perRow", value = 6 },
+    { module = "Encounters", path = "warnings.width", value = 400 },      -- the warnings banner at the top centre
+    { module = "Encounters", path = "timeline.max", value = 5 },          -- timeline bars above the cooldown rows
+    { place = "EncounterWarnings", pos = { point = "TOP", x = 0, y = -12 } },
+    { place = "EncounterBars", pos = { point = "BOTTOM", x = 47, y = 500 } },
+}
+
+function M.ScreenInfo()
+    local pw, ph = GetPhysicalScreenSize()
+    local uw, uh = UIParent:GetWidth(), UIParent:GetHeight()
+    return tonumber(pw) or 0, tonumber(ph) or 0, math.floor((uw or 0) + 0.5), math.floor((uh or 0) + 0.5),
+        UIParent:GetScale() or 1
+end
+function M.IsShort() local _, _, _, uh = M.ScreenInfo(); return uh > 0 and uh < M.SHORT end
+
+-- Applies the "compact" or "standard" layout fit. only = a module key: just that module's part (it was enabled
+-- after the fit was chosen); standard values are the modules' own defaults. A value or place the player set by hand
+-- (neither the standard nor the compact one) is left alone.
+local function same(a, b)
+    if type(a) ~= "table" or type(b) ~= "table" then return a == b end
+    return a.point == b.point and a.x == b.x and a.y == b.y
+end
+function M:ApplyFit(name, only)
+    local compact = name == "compact"
+    for _, e in ipairs(M.COMPACT) do
+        if e.module and (not only or only == e.module) then
+            local mod = ns.modules[e.module]
+            if mod and mod.db and mod.defaults then
+                local std, now = ns.Util.GetPath(mod.defaults, e.path), ns.Util.GetPath(mod.db, e.path)
+                if same(now, compact and std or e.value) then ns.DB:Set(mod, e.path, compact and e.value or std) end
+            end
+        elseif e.place and not only then
+            local now = ns.EditMode:GetPlace(e.place)
+            if now == nil and compact then ns.EditMode:SetPlace(e.place, e.pos)
+            elseif not compact and same(now, e.pos) then ns.EditMode:SetPlace(e.place, nil) end
+        end
+    end
+    if not only then ns.DB:Set(self, "fit", name) end
+end
+
 function M:OnInitialize()
     ns.Theme:Apply(self.db.theme)
     if self.db.blizzardFonts then faceFonts(true) end
     applyMute(M.ParseMute(self.db.mute))
     -- the client resets UIParent's scale on these; Phoenix's setting is put back each time
+    -- a module enabled after the compact fit was chosen takes its part of it
+    ns.Events:On("PUI_MODULE_STATE", self, function(_, key, state)
+        if state == "enabled" and self.db.fit == "compact" and key ~= self.key then self:ApplyFit("compact", key) end
+    end)
     for _, ev in ipairs({ "PLAYER_ENTERING_WORLD", "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED" }) do
         ns.Events:On(ev, self, function() if self.db.scale.enabled then self:ApplyScale() end end)
     end

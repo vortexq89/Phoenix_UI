@@ -44,6 +44,7 @@ local M = ns:NewModule("Encounters", {
             text = Style.Text(22, { outline = "OUTLINE", shadow = true }),
             sounds = { high = "blizzard", medium = "blizzard", low = "none" },
             lines = 3, flash = true, -- lines on the banner; screen-edge flash on critical warnings
+            width = 640,            -- the banner box (the compact screen fit uses 400)
         },
         countdown = { enabled = true, voice = "Jim", from = 5, pull = true, timers = true, bars = false },
         pull = { seconds = 10 },

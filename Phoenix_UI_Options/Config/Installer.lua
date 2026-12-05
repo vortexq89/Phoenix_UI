@@ -157,13 +157,20 @@ step({ key = "scale", label = "INST_SCALE", icon = "resize",
         local g = mod("General")
         label(body, L.INST_SCALE_DESC, 0, "desc", "text.secondary")
         local rows = {}
-        rows[1] = chipsRow(body, -40, { { value = "pixel", label = L.SETUP_SCALE_PIXEL }, { value = "game", label = L.SETUP_SCALE_GAME } },
-            function() return get(g, "scale.enabled") and "pixel" or "game" end,
-            function(v) set(g, "scale.enabled", v == "pixel"); if v == "pixel" then set(g, "scale.auto", true) end end)
-        rows[2] = toggleRow(body, -80, L.INST_SCALE_AUTO, function() return get(g, "scale.auto") end,
-            function(v) set(g, "scale.auto", v) end)
-        rows[3] = sliderRow(body, -124, L.INST_SCALE_VALUE, 0.4, 1.15, 0.01,
-            function() return get(g, "scale.value") end, function(v) set(g, "scale.auto", false); set(g, "scale.value", v) end)
+        -- one choice for the scale (game's own, pixel perfect, or any value), and on a short screen the compact layout
+        rows[1] = chipsRow(body, -40, { { value = "pixel", label = L.SETUP_SCALE_PIXEL }, { value = "game", label = L.SETUP_SCALE_GAME },
+            { value = "custom", label = L.GEN_SCALE_MODE_CUSTOM } },
+            function() return g and g:ScaleMode() end,
+            function(v) if g then g:SetScaleMode(v); if inst then inst:Preview(); inst:Refresh() end end end)
+        rows[2] = sliderRow(body, -84, L.INST_SCALE_VALUE, 0.4, 1.15, 0.01,
+            function() return get(g, "scale.value") end,
+            function(v) set(g, "scale.auto", false); set(g, "scale.value", v); set(g, "scale.enabled", true) end,
+            true)
+        local fits = { { value = "standard", label = L.GEN_FIT_STANDARD }, { value = "compact", label = L.GEN_FIT_COMPACT } }
+        rows[3] = chipsRow(body, -144, fits,
+            function() return get(g, "fit") end,
+            function(v) if g then g:ApplyFit(v); if inst then inst:Preview() end end end)
+        rows[4] = label(body, g and g.IsShort() and L.GEN_FIT_SHORT or L.INST_FIT_OK, -184, "small", "text.muted")
         return rows
     end,
     preview = function(pv)
@@ -171,8 +178,7 @@ step({ key = "scale", label = "INST_SCALE", icon = "resize",
         pv.boxText = W.Text(pv.box, "body", "text.primary", "CENTER"); pv.boxText:SetPoint("CENTER")
         pv.info = W.Text(pv, "small", "text.muted", "CENTER"); pv.info:SetPoint("BOTTOM", 0, 16)
         function pv:Paint()
-            local g = mod("General")
-            local s = get(g, "scale.enabled") and tonumber(get(g, "scale.value")) or (UIParent:GetScale() or 1)
+            local s = UIParent:GetScale() or 1 -- the scale in effect, whichever way it was chosen
             local px = math.floor(160 * s + 0.5)
             self.box:SetSize(px, px * 0.5)
             Skin:Panel(self.box, "raised", { border = "accent.primary" })

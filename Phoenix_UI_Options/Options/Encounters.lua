@@ -199,6 +199,8 @@ ns:RegisterOptions("Encounters", flat({
     { type = "toggle", key = "warnings.icon", label = "ENC_SHOW_ICON", disabled = notBanner },
     { type = "range", key = "warnings.lines", label = "ENC_WARN_LINES", desc = "ENC_WARN_LINES_DESC", min = 1, max = 5, step = 1,
       disabled = notBanner, keywords = "lines rows stack" },
+    { type = "range", key = "warnings.width", label = "ENC_WARN_WIDTH", desc = "ENC_WARN_WIDTH_DESC", min = 300, max = 900,
+      step = 10, disabled = notBanner, keywords = "banner width wide size" },
     { type = "toggle", key = "warnings.flash", label = "ENC_WARN_FLASH", desc = "ENC_WARN_FLASH_DESC", disabled = notBanner,
       keywords = "flash screen edge red critical bigwigs" },
     Opt.Text("warnings.text", "ENC_WARN_FONT", { max = 40, row = { disabled = notBanner } }),

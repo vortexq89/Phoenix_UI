@@ -235,11 +235,10 @@ function W:Enable()
         banner = CreateFrame("Frame", "PhoenixEncounterWarnings", UIParent)
         banner:SetFrameStrata("HIGH")
         banner:SetClampedToScreen(true)
-        banner:SetSize(640, 3 * 34) -- the box Edit Mode / Layout mode shows; lines stack down from its top
         banner:Hide()
         banner:SetScript("OnUpdate", onUpdate)
         ns.EditMode:Register(banner, { key = "EncounterWarnings", name = ns.title .. " – " .. L.ENC_WARNINGS,
-            default = { point = "TOP", x = 0, y = -190 },
+            default = { point = "TOP", x = 0, y = -150 }, -- clear of the timeline stack (T1-5)
             active = function() return M:Draws("warnings") end,
             -- Layout mode: one sample line per severity while unlocked
             preview = function(unlocked)
@@ -249,6 +248,9 @@ function W:Enable()
         LEM:RegisterCallback("enter", function() editing = true; if M:Draws("warnings") then banner:Show() end end)
         LEM:RegisterCallback("exit", function() editing = false end)
     end
+    -- the box Layout mode shows, as wide as the setting (the compact screen fit narrows it); lines stack down
+    banner:SetSize(M.db.warnings.width or 640, 3 * 34)
+    for _, f in ipairs(lines) do f:SetWidth(banner:GetWidth()) end
     ns.Events:On("ENCOUNTER_WARNING", W, onWarning)
     ns.Events:On("CLEAR_BOSS_EMOTES", W, clear)
 end

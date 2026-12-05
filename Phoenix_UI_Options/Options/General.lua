@@ -7,14 +7,31 @@ local _, rawScaleSet = ns.Combat.CVarAccessors("uiScale", "number")
 local _, useScaleSet = ns.Combat.CVarAccessors("useUiScale")
 -- uiScale only applies while useUiScale is on; the client keeps it between 0.64 and 1
 local function scaleSet(m, v) useScaleSet(m, true); rawScaleSet(m, math.max(0.64, math.min(1, v))) end
--- 768 / physical height: one UI unit per screen pixel (as close as the client allows)
-local function pixelPerfect(m)
-    local _, h = GetPhysicalScreenSize()
-    if not h or h <= 0 then return end
-    local v = math.max(0.64, math.min(1, 768 / h))
-    scaleSet(m, v)
-    ns.Config:SetStatus(L.GEN_PIXEL_DONE:format(v), "state.success")
+
+-- Screen fit: what the screen gives Phoenix (pixels, UI units, scale) and, on a short screen, the two answers.
+local function screenText()
+    local G = ns.modules.General
+    local pw, ph, uw, uh, sc = G.ScreenInfo()
+    local line = L.GEN_FIT_SCREEN_VALUE:format(pw, ph, uw, uh, math.floor(sc * 100 + 0.5))
+    if G.IsShort() then line = line .. "\n" .. L.GEN_FIT_SHORT end
+    return line
 end
+local function screenReadout(row)
+    local f = CreateFrame("Frame", nil, row)
+    f:SetSize(300, 34)
+    f.text = ns.Widgets.Text(f, "small", "text.secondary", "RIGHT")
+    f.text:SetPoint("RIGHT")
+    f.text:SetWidth(300)
+    function f:SetValue(v) self.text:SetText(v) end
+    f:SetValue(screenText())
+    return f
+end
+local SCALE_MODES = {
+    { value = "game", label = "GEN_SCALE_MODE_GAME" },
+    { value = "pixel", label = "GEN_SCALE_MODE_PIXEL" },
+    { value = "custom", label = "GEN_SCALE_MODE_CUSTOM" },
+}
+local FITS = { { value = "standard", label = "GEN_FIT_STANDARD" }, { value = "compact", label = "GEN_FIT_COMPACT" } }
 local CHANNELS = {
     { value = "Master", label = "GEN_CHANNEL_MASTER" }, { value = "SFX", label = "GEN_CHANNEL_SFX" },
     { value = "Music", label = "GEN_CHANNEL_MUSIC" }, { value = "Ambience", label = "GEN_CHANNEL_AMBIENCE" },
@@ -110,21 +127,23 @@ ns.GlobalRows = {
 
 local generalRows = {
     { type = "tab", label = "TAB_DISPLAY" },
-    { type = "header", label = "GEN_SCALE", icon = "layout" },
-    { type = "toggle", gate = true, key = "scale.enabled", label = "GEN_PUI_SCALE", desc = "GEN_PUI_SCALE_DESC", combat = true,
-      keywords = "ui scale size uiparent" },
-    { type = "toggle", key = "scale.auto", label = "GEN_SCALE_AUTO", desc = "GEN_SCALE_AUTO_DESC", combat = true,
-      keywords = "pixel perfect crisp borders 768 auto" },
+    { type = "header", label = "GEN_SCALE", icon = "layout", desc = "GEN_SCALE_HEADER_DESC" },
+    { type = "custom", label = "GEN_FIT_SCREEN", desc = "GEN_FIT_SCREEN_DESC", height = 40, get = screenText,
+      build = screenReadout, keywords = "screen resolution size units fit" },
+    { type = "select", label = "GEN_SCALE_MODE", desc = "GEN_SCALE_MODE_DESC", values = SCALE_MODES, combat = true,
+      get = function(m) return m:ScaleMode() end, set = function(m, v) m:SetScaleMode(v) end,
+      keywords = "ui scale size uiparent pixel perfect crisp 768 custom game" },
+    -- custom: Phoenix's own scale, also below the game's 64 % floor
     { type = "range", key = "scale.value", label = "GEN_SCALE_VALUE", desc = "GEN_SCALE_VALUE_DESC", min = 0.4, max = 1.15,
       step = 0.01, percent = true, combat = true, keywords = "ui scale size",
-      disabled = function(m) return m.db.scale.auto end },
-    -- the game's own UI scale (CVar, 64 % to 100 %), for players who leave Phoenix's scale off
+      hidden = function(m) return m:ScaleMode() ~= "custom" end },
+    -- the game's own: its UI scale setting (CVar, 64 % to 100 %)
     { type = "range", label = "GEN_UI_SCALE", desc = "GEN_UI_SCALE_DESC", min = 0.64, max = 1, step = 0.01, combat = true,
-      get = scaleGet, set = scaleSet, keywords = "ui scale size pixel perfect resolution uiscale",
-      disabled = function(m) return m.db.scale.enabled end },
-    { type = "button", label = "GEN_PIXEL", desc = "GEN_PIXEL_DESC", button = "GEN_PIXEL_BUTTON", icon = "layout", combat = true,
-      func = pixelPerfect, keywords = "pixel perfect crisp borders 768",
-      disabled = function(m) return m.db.scale.enabled end },
+      get = scaleGet, set = scaleSet, keywords = "ui scale size resolution uiscale",
+      hidden = function(m) return m:ScaleMode() ~= "game" end },
+    { type = "select", label = "GEN_FIT_LAYOUT", desc = "GEN_FIT_LAYOUT_DESC", values = FITS, combat = true,
+      get = function(m) return m.db.fit end, set = function(m, v) m:ApplyFit(v) end,
+      keywords = "compact layout short screen fit 768 laptop" },
     { type = "header", label = "SPECICON_HEADER", icon = "user", desc = "SPECICON_HEADER_DESC",
       descWithout = { feature = "arena", desc = "SPECICON_HEADER_DESC_PLAIN" } },
     { type = "select", key = "specIconStyle", label = "SPECICON_STYLE", desc = "SPECICON_STYLE_DESC",

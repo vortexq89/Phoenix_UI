@@ -85,6 +85,24 @@ function EM:Register(frame, opts)
     apply(entry)
 end
 
+-- A Phoenix frame's saved place in the active layout ({ point, x, y } in UIParent units), nil when at its default.
+function EM:GetPlace(key)
+    local p = store()[key]
+    if not p then return nil end
+    local k = p.ui and 1 or (tonumber(p.scale) or 1)
+    return { point = p.point, x = p.x * k, y = p.y * k }
+end
+
+-- Sets a Phoenix frame's place in the active layout (nil: back to its default), whether or not it is loaded yet.
+function EM:SetPlace(key, pos)
+    store()[key] = pos and { point = pos.point, x = pos.x, y = pos.y, ui = true } or nil
+    local entry = registered[key]
+    if entry then
+        if not pos then entry.frame:SetScale(1); entry.frame:SetAlpha(1) end
+        apply(entry)
+    end
+end
+
 -- Layout with this Phoenix frame selected (the frames are in Layout as "em.<key>").
 function EM:Focus(key)
     local movers = ns.GetModule and ns:GetModule("Movers")
