@@ -1332,6 +1332,30 @@ try("every page opens", function()
     C:Show("home")
     assert(#bad == 0, table.concat(bad, "\n"))
 end)
+-- Forever has no Mythic+ (owner, 5 Dec): no row on any listed page names it there
+try("no mythic plus on forever", function()
+    if ns:Supports("mythicplus") then return end
+    local C, L = ns.Config, ns.L
+    local found = {}
+    local function walk(key, list)
+        for _, item in ipairs(ns:FilterSchema(list or {})) do
+            for _, f in ipairs({ "label", "desc" }) do
+                local v = type(item[f]) == "string" and (L[item[f]] or item[f]) or ""
+                if v:find("Mythic+", 1, true) or v:find("keystone", 1, true) then
+                    found[#found + 1] = key .. ": " .. tostring(item[f])
+                end
+            end
+            if type(item.cog) == "table" then walk(key, item.cog) end
+        end
+    end
+    for _, g in ipairs(C:Groups()) do
+        for _, key in ipairs(g.entries) do
+            local ok, schema = pcall(C.SchemaOf, C, key)
+            if ok and type(schema) == "table" then walk(key, schema) end
+        end
+    end
+    assert(#found == 0, "Mythic+ rows on Forever:\n  " .. table.concat(found, "\n  "))
+end)
 -- search: multi-word queries, group names and built-in pages
 try("search pages and groups", function()
     local C = ns.Config

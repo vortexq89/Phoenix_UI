@@ -15,6 +15,7 @@ local Skin, Secret, W, Style, Theme = ns.Skin, ns.Secret, ns.Widgets, ns.Style, 
     level, and rich tooltips (hidden in combat if you like). The experience / reputation bar is DataTexts/Bar.lua. ]]
 local M = ns:NewModule("DataTexts", {
     label = "DATATEXTS", desc = "DATATEXTS_DESC", category = "interface", order = 90,
+    descWithout = { feature = "mythicplus", desc = "DATATEXTS_DESC_PLAIN" },
     defaults = {
         fps = true, latency = true, speed = false, durability = true, gold = false, clock = true, bugs = true,
         bags = false, itemlevel = false, friends = false, guild = false, mail = false,

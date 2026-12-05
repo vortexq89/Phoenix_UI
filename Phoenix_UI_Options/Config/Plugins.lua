@@ -103,7 +103,8 @@ local function schema()
         for _, p in ipairs(P.list) do
             if p.category == cat and ns:Supports(p.feature) then
                 if first then s[#s + 1] = { type = "header", label = CATS[cat].label, icon = CATS[cat].icon }; first = false end
-                s[#s + 1] = { type = "custom", label = p.label, desc = p.desc, build = function(row) return pluginRow(row, p) end }
+                s[#s + 1] = { type = "custom", label = p.label, desc = p.desc,
+                    descWithout = p.descWithout, build = function(row) return pluginRow(row, p) end }
             end
         end
     end

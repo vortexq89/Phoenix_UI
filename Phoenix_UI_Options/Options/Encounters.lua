@@ -231,7 +231,11 @@ ns:RegisterOptions("Encounters", flat({
     { type = "select", key = "countdown.voice", label = "ENC_VOICE_PICK", values = voices, disabled = noVoice },
     { type = "range", key = "countdown.from", label = "ENC_VOICE_FROM", min = 3, max = 10, step = 1, disabled = noVoice },
     { type = "toggle", key = "countdown.pull", label = "ENC_VOICE_PULL", desc = "ENC_VOICE_PULL_DESC", disabled = noVoice },
-    { type = "toggle", key = "countdown.timers", label = "ENC_VOICE_TIMERS", desc = "ENC_VOICE_TIMERS_DESC", disabled = noVoice },
+    { type = "toggle", key = "countdown.timers", label = "ENC_VOICE_TIMERS", desc = "ENC_VOICE_TIMERS_DESC", disabled = noVoice,
+      feature = "mythicplus" },
+    -- (Forever has no keys: the same row names arenas and battlegrounds only)
+    { type = "toggle", key = "countdown.timers", label = "ENC_VOICE_TIMERS_PVP", desc = "ENC_VOICE_TIMERS_PVP_DESC",
+      disabled = noVoice, feature = "!mythicplus" },
     { type = "toggle", key = "countdown.bars", label = "ENC_VOICE_BARS", desc = "ENC_VOICE_BARS_DESC", disabled = noVoice,
       feature = "encounterTimeline", keywords = "count down ability boss voice emphasized" },
     { type = "button", label = "ENC_VOICE_TEST", desc = "ENC_VOICE_TEST_DESC", button = "MEDIA_PLAY", icon = "sound",

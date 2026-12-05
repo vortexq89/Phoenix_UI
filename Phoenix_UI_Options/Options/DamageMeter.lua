@@ -43,11 +43,14 @@ local rows = {
     { type = "select", key = "engine", label = "DM_ENGINE", desc = "DM_ENGINE_DESC", values = {
         { value = "phoenix", label = "DM_ENGINE_PHOENIX" }, { value = "blizzard", label = "DM_ENGINE_BLIZZARD" },
     }, keywords = "dps meter details skada recount" },
-    meter({ type = "select", key = "meter.preset", label = "DM_PRESET", desc = "DM_PRESET_DESC", values = {
-        { value = "solo", label = "DM_PRESET_SOLO" }, { value = "dps", label = "DM_PRESET_DPS" },
-        { value = "healer", label = "DM_PRESET_HEALER" }, { value = "tank", label = "DM_PRESET_TANK" },
-        { value = "raid", label = "DM_PRESET_RAID" }, { value = "mplus", label = "DM_PRESET_MPLUS" },
-    } }),
+    meter({ type = "select", key = "meter.preset", label = "DM_PRESET", desc = "DM_PRESET_DESC", values = function()
+        local out = { { value = "solo", label = "DM_PRESET_SOLO" }, { value = "dps", label = "DM_PRESET_DPS" },
+            { value = "healer", label = "DM_PRESET_HEALER" }, { value = "tank", label = "DM_PRESET_TANK" },
+            { value = "raid", label = "DM_PRESET_RAID" } }
+        -- Mythic+ is a retail feature: Forever has no keystones
+        if ns:Supports("mythicplus") then out[#out + 1] = { value = "mplus", label = "DM_PRESET_MPLUS" } end
+        return out
+    end }),
     meter({ type = "button", label = "DM_PRESET_APPLY", desc = "DM_PRESET_APPLY_DESC", button = "APPLY",
       func = function(m) m:ApplyPreset(m.db.meter.preset) end }),
     { type = "header", label = "DM_WINDOWS", icon = "skins" },
