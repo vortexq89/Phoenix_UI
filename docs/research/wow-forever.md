@@ -62,3 +62,19 @@ warcraft.wiki.gg TOC_format, "Naming": the client first looks for a TOC whose su
 its family, then the bare `AddOnName.toc`. Forever's game type is `camelot` with the alias `forever`, so `X_Forever.toc` (and
 `X_Camelot.toc`) is picked on Forever and ignored on retail (`standard`); the current Forever interface is 16001. The 28
 `_Forever.toc` files therefore stay. Fallback if that ever changes: one TOC per folder with `## Interface: 120105, 16001`.
+
+## What EllesmereUI's Forever build shows (studied 5 Dec 2026, method only, no code taken)
+Read from its files in `_forever_\Interface\AddOns\EllesmereUI*` (Forever Essentials plus the shared modules):
+- **Classes**: its Forever interrupt and next-swing tables list Warrior, Rogue, Mage, Shaman, Priest, Warlock, Druid,
+  Hunter and Paladin only: no Death Knight, Monk, Demon Hunter or Evoker. Phoenix: `ns:HasClass`, `ns:ClassList`.
+- **Resources**: combo points (Rogue, Druid in Cat Form) are the only class resource; hunters use mana (it asks the
+  client for the power type instead of a class table). Phoenix: `ns:HasPower` / `ns:PowerList` (mana, rage, energy,
+  focus, combo points), `ClassPowerKind` returns combo points only, the hunter sample uses mana.
+- **Specializations**: `GetSpecialization()` reads nil on Forever, so nothing should retry waiting for a spec.
+- **Spell ranks**: every rank is its own spell ID (channel tick tables list each rank of Mind Flay, Arcane Missiles,
+  Penance and the Warlock channels).
+- **Forever-only extras worth a Phoenix version later**: on-next-swing attacks (Heroic Strike, Cleave, Maul, Raptor
+  Strike) lighting the swing timer and their icons; a mana bar for druids while shapeshifted; the Shaman totem bar
+  (`MultiCastActionBarFrame`, Call of the Elements); classic talents and spellbook skins; flight timers; map reveal;
+  threat meter; uprank; zone levels; gathering skill; quest reward picks. Its resource bars are off by default there.
+- **Art**: some icon file IDs do not exist in Forever's art set; it swaps them for older ones.

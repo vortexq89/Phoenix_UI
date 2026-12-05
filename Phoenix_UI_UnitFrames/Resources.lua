@@ -213,6 +213,12 @@ function M.ResourceSample(classFile)
                 power = c.power or 162000, powerMax = c.powerMax or 250000, powerToken = c.powerToken,
                 classPowerKind = c.classPowerKind, classPower = c.classPower, classPowerMax = c.classPowerMax,
                 manaShift = c.manaShift, absorb = 90000, healAbsorb = 30000 }
+    -- WoW Forever: hunters use mana, combo points are the only class resource and there are no spec bars
+    if ns.flavor == "forever" then
+        if classFile == "HUNTER" then s.powerToken, s.power, s.powerMax = "MANA", 162000, 250000 end
+        if s.classPowerKind ~= "ComboPoints" then s.classPowerKind, s.classPower, s.classPowerMax = nil, nil, nil end
+        return s
+    end
     if c.spec then
         local name = C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(c.spec)
         s.specBar = { value = 0.6, label = type(name) == "string" and name or "" }

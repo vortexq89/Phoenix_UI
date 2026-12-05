@@ -80,10 +80,34 @@ ns.FEATURES = {
     housing = { retail = true },
     crests = { retail = true },
     warband = { retail = true },
+    -- The classes Forever does not have (Death Knight, Monk, Demon Hunter, Evoker): their rows (stagger, empowered
+    -- casts) are retail only.
+    retailClasses = { retail = true },
     -- Boss timeline and warnings: Blizzard_EncounterTimeline / _EncounterWarnings load on "standard" only.
     encounterTimeline = available(C_EncounterTimeline),
     encounterWarnings = available(C_EncounterWarnings),
 }
+-- WoW Forever's classes and powers: the nine of level 1-60 Azeroth (no Death Knight, Monk, Demon Hunter or Evoker),
+-- with mana, rage, energy, focus (hunter pets) and combo points as the only resources; hunters use mana there, and
+-- combo points (Rogue, Druid in Cat Form) are the only class resource. ns:ClassList / ns:PowerList keep a list's order
+-- and drop what this client does not have.
+local FOREVER_CLASSES = { WARRIOR = true, PALADIN = true, HUNTER = true, ROGUE = true, PRIEST = true, SHAMAN = true,
+    MAGE = true, WARLOCK = true, DRUID = true }
+local FOREVER_POWERS = { MANA = true, RAGE = true, FOCUS = true, ENERGY = true, COMBO_POINTS = true }
+function ns:HasClass(classFile) return not FOREVER or FOREVER_CLASSES[classFile] == true end
+function ns:HasPower(token) return not FOREVER or FOREVER_POWERS[token] == true end
+local function keep(list, has, field)
+    if not FOREVER then return list end
+    local out = {}
+    for _, v in ipairs(list) do
+        local key = field and type(v) == "table" and v[field] or v
+        if has(ns, key) then out[#out + 1] = v end
+    end
+    return out
+end
+function ns:ClassList(list, field) return keep(list, ns.HasClass, field) end
+function ns:PowerList(list, field) return keep(list, ns.HasPower, field) end
+
 -- Choosing a specialization (and so per-spec profiles): WoW Forever can switch it off per class.
 -- C_SpecializationInfo.IsSpecSelectionEnabled only exists on Forever 1.60.1 (absent on retail 12.1.7).
 ns.FEATURES.specSelection = function()

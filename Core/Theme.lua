@@ -90,13 +90,13 @@ function T:PresetColors(key)
 end
 
 -- Classes for the class colour overrides (General); "class.<FILE>" tokens hold the game's own colour.
-T.CLASSES = { "WARRIOR", "DEATHKNIGHT", "PALADIN", "MONK", "PRIEST", "SHAMAN", "DRUID", "ROGUE", "MAGE", "WARLOCK",
-    "HUNTER", "DEMONHUNTER", "EVOKER" }
+T.CLASSES = ns:ClassList({ "WARRIOR", "DEATHKNIGHT", "PALADIN", "MONK", "PRIEST", "SHAMAN", "DRUID", "ROGUE", "MAGE",
+    "WARLOCK", "HUNTER", "DEMONHUNTER", "EVOKER" })
 
 -- Power types and dispel types for General's colour overrides; "power.<TOKEN>" / "dispel.<Type>" tokens hold the
 -- game's own colour (PowerBarColor / DEBUFF_TYPE_*_COLOR, read only).
-T.POWERS = { "MANA", "RAGE", "FOCUS", "ENERGY", "RUNIC_POWER", "LUNAR_POWER", "MAELSTROM", "INSANITY", "FURY", "PAIN",
-    "COMBO_POINTS", "HOLY_POWER", "CHI", "SOUL_SHARDS", "ARCANE_CHARGES", "ESSENCE" }
+T.POWERS = ns:PowerList({ "MANA", "RAGE", "FOCUS", "ENERGY", "RUNIC_POWER", "LUNAR_POWER", "MAELSTROM", "INSANITY", "FURY",
+    "PAIN", "COMBO_POINTS", "HOLY_POWER", "CHI", "SOUL_SHARDS", "ARCANE_CHARGES", "ESSENCE" })
 T.DISPELS = { "Magic", "Curse", "Disease", "Poison", "Bleed" }
 
 function T:Rebuild()

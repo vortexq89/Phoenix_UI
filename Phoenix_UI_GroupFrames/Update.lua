@@ -299,17 +299,18 @@ local ICON = { renew = I .. "Spell_Holy_Renew", rejuv = I .. "Spell_Nature_Rejuv
     wall = I .. "Ability_Warrior_ShieldWall", pain = I .. "Spell_Shadow_ShadowWordPain", curse = I .. "Spell_Shadow_CurseOfTounges",
     poison = I .. "Ability_Rogue_DualWeild", disease = I .. "Spell_Shadow_AbominationExplosion" }
 M.SAMPLE_ICONS = ICON
-local CLASSES = { "WARRIOR", "PRIEST", "MAGE", "HUNTER", "ROGUE", "PALADIN", "DRUID", "SHAMAN", "WARLOCK", "DEATHKNIGHT",
-    "MONK", "DEMONHUNTER", "EVOKER" }
+local CLASSES = ns:ClassList({ "WARRIOR", "PRIEST", "MAGE", "HUNTER", "ROGUE", "PALADIN", "DRUID", "SHAMAN", "WARLOCK",
+    "DEATHKNIGHT", "MONK", "DEMONHUNTER", "EVOKER" })
+-- (hunters use mana on WoW Forever)
 local POWER = { WARRIOR = "RAGE", ROGUE = "ENERGY", DEATHKNIGHT = "RUNIC_POWER", DEMONHUNTER = "FURY", MONK = "ENERGY",
-    HUNTER = "FOCUS" }
+    HUNTER = ns.flavor ~= "forever" and "FOCUS" or nil }
 local PARTY_NAMES = { "PREVIEW_PARTY_TANK", "PREVIEW_PARTY_HEALER", "PREVIEW_UNIT_PLAYER", "PREVIEW_PARTY_DPS1",
     "PREVIEW_PARTY_DPS2" }
 local DEBUFFS = { { icon = ICON.pain, dispel = "Magic", duration = 18, elapsed = 4 },
     { icon = ICON.curse, dispel = "Curse", duration = 30, elapsed = 10 },
     { icon = ICON.poison, dispel = "Poison", count = 3 }, { icon = ICON.disease, dispel = "Disease" } }
 
-local HEALER_CLASSES = { "PRIEST", "DRUID", "SHAMAN", "MONK", "EVOKER", "PALADIN", "PRIEST", "DRUID" }
+local HEALER_CLASSES = ns:ClassList({ "PRIEST", "DRUID", "SHAMAN", "MONK", "EVOKER", "PALADIN", "PRIEST", "DRUID" })
 local HP = { 0.95, 0.82, 0.64, 0.38, 1, 0.71, 0.22, 0.88, 0.55 }
 local READY = { [9] = "summon", [14] = "notready", [17] = "res" }
 

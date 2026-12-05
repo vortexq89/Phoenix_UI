@@ -29,11 +29,14 @@ local function classColors(first, last)
     local keys, tokens, labels = {}, {}, {}
     for i = first, last do
         local cf = ns.Theme.CLASSES[i]
+        if not cf then break end -- (WoW Forever lists fewer classes)
         keys[#keys + 1] = "theme.classColors." .. cf
         tokens[#tokens + 1] = "class." .. cf
         labels[#labels + 1] = LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[cf] or cf
     end
-    return { type = "colors", keys = keys, tokens = tokens, labels = labels, keywords = "class colour color override custom" }
+    -- a row left with no swatch (Forever) is not offered
+    return { type = "colors", keys = keys, tokens = tokens, labels = labels, keywords = "class colour color override custom",
+        feature = #keys == 0 and "retailClasses" or nil }
 end
 
 -- Power and dispel colour overrides: swatch rows like the class colours (right-click returns to the game's colour).
@@ -43,12 +46,14 @@ local function powerColors(first, last)
     local keys, tokens, labels = {}, {}, {}
     for i = first, last do
         local p = ns.Theme.POWERS[i]
+        if not p then break end -- (and fewer powers)
         keys[#keys + 1] = "theme.powerColors." .. p
         tokens[#tokens + 1] = "power." .. p
         local g = rawget(_G, POWER_LABEL[p] or p)
         labels[#labels + 1] = type(g) == "string" and g or p
     end
-    return { type = "colors", keys = keys, tokens = tokens, labels = labels, keywords = "power colour color mana rage energy override" }
+    return { type = "colors", keys = keys, tokens = tokens, labels = labels, keywords = "power colour color mana rage energy override",
+        feature = #keys == 0 and "retailClasses" or nil }
 end
 local DISPEL_LABEL = { Magic = ns.L.GEN_DISPEL_MAGIC, Curse = ns.L.GEN_DISPEL_CURSE, Disease = ns.L.GEN_DISPEL_DISEASE,
     Poison = ns.L.GEN_DISPEL_POISON, Bleed = ns.L.GEN_DISPEL_BLEED }

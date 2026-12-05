@@ -107,7 +107,7 @@ local MARKER = {
 local TOTEM_STYLE = { { value = "blizzard", label = "UF_TOTEMS_BLIZZARD" }, { value = "phoenix", label = "UF_TOTEMS_PHOENIX" },
     { value = "off", label = "OFF" } }
 local PREVIEW_CLASS = {
-    { value = "", label = "UF_RES_PREVIEW_MINE" }, { value = "WARRIOR", label = "UF_CLASS_WARRIOR" },
+    { value = "WARRIOR", label = "UF_CLASS_WARRIOR" },
     { value = "PALADIN", label = "UF_CLASS_PALADIN" }, { value = "HUNTER", label = "UF_CLASS_HUNTER" },
     { value = "ROGUE", label = "UF_CLASS_ROGUE" }, { value = "PRIEST", label = "UF_CLASS_PRIEST" },
     { value = "DEATHKNIGHT", label = "UF_CLASS_DEATHKNIGHT" }, { value = "SHAMAN", label = "UF_CLASS_SHAMAN" },
@@ -115,6 +115,9 @@ local PREVIEW_CLASS = {
     { value = "MONK", label = "UF_CLASS_MONK" }, { value = "DRUID", label = "UF_CLASS_DRUID" },
     { value = "DEMONHUNTER", label = "UF_CLASS_DEMONHUNTER" }, { value = "EVOKER", label = "UF_CLASS_EVOKER" },
 }
+-- (WoW Forever lists its nine classes only; "my class" first)
+PREVIEW_CLASS = ns:ClassList(PREVIEW_CLASS, "value")
+table.insert(PREVIEW_CLASS, 1, { value = "", label = "UF_RES_PREVIEW_MINE" })
 
 local UNITS = {}
 for _, key in ipairs({ "player", "target", "targettarget", "focus", "focustarget", "pet", "boss", "arena", "arenapet" }) do
@@ -335,7 +338,8 @@ ns:RegisterOptions("UnitFrames", arenaRows({
     px({ type = "toggle", key = "units.@.powerBar.cost", label = "UF_COST", desc = "UF_COST_DESC", hidden = notPlayer,
       keywords = "spell cost prediction mana cost power" }),
     { type = "header", label = "UF_CLASS_POWER", icon = "spec", hidden = notPlayer },
-    { type = "select", key = "classPower.show", label = "UF_CP_SHOW", desc = "UF_CP_SHOW_DESC", values = CP_SHOW,
+    { type = "select", key = "classPower.show", label = "UF_CP_SHOW", desc = "UF_CP_SHOW_DESC",
+      descWithout = { feature = "retailClasses", desc = "UF_CP_SHOW_DESC_PLAIN" }, values = CP_SHOW,
       hidden = notPlayer, disabled = noClassPower, combat = true,
       keywords = "combo points holy power chi soul shards runes essence arcane charges stagger" },
     { type = "range", key = "classPower.height", label = "UF_CP_HEIGHT", min = 2, max = 24, step = 1, hidden = notPlayer,
@@ -350,7 +354,8 @@ ns:RegisterOptions("UnitFrames", arenaRows({
       hidden = notPlayer, disabled = function(m, u) return noClassPower(m, u) or cpOff(m) end },
     { type = "toggle", key = "classPower.runesSorted", label = "UF_CP_RUNES", desc = "UF_CP_RUNES_DESC", hidden = notPlayer,
       disabled = function(m, u) return noClassPower(m, u) or cpOff(m) end },
-    { type = "toggle", key = "classPower.stagger", label = "UF_CP_STAGGER", desc = "UF_CP_STAGGER_DESC", hidden = notPlayer,
+    { feature = "retailClasses", type = "toggle", key = "classPower.stagger", label = "UF_CP_STAGGER",
+      desc = "UF_CP_STAGGER_DESC", hidden = notPlayer,
       disabled = function(m, u) return noClassPower(m, u) or cpOff(m) end },
     { type = "toggle", key = "classPower.hideFull", label = "UF_CP_HIDE_FULL", desc = "UF_CP_HIDE_FULL_DESC", hidden = notPlayer,
       disabled = function(m, u) return noClassPower(m, u) or cpOff(m) end },
@@ -585,7 +590,8 @@ ns:RegisterOptions("UnitFrames", arenaRows({
       min = 0, max = 100, step = 5, disabled = resOff,
       cog = { { type = "color", key = "resources.power.thresholdColor", label = "UF_RES_THRESHOLD_COLOR" } } }),
     px(Opt.Text("resources.power.text", "UF_POWER_FONT", { place = true, max = 24, row = { disabled = resOff } })),
-    px({ type = "toggle", key = "resources.class.show", label = "UF_RES_CLASS", desc = "UF_RES_CLASS_DESC", disabled = resOff,
+    px({ type = "toggle", key = "resources.class.show", label = "UF_RES_CLASS", desc = "UF_RES_CLASS_DESC",
+      descWithout = { feature = "retailClasses", desc = "UF_RES_CLASS_DESC_PLAIN" }, disabled = resOff,
       cog = { { type = "range", key = "resources.class.height", label = "UF_HEIGHT", min = 2, max = 24, step = 1 } } }),
     px({ type = "toggle", key = "resources.spec.show", label = "UF_RES_SPEC", desc = "UF_RES_SPEC_DESC", disabled = resOff,
       feature = "specBars", keywords = "ironfur ignore pain soul fragments ebon might sweeping strikes",

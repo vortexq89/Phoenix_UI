@@ -878,6 +878,8 @@ local SPEC_POWER = { [269] = "Chi", [62] = "ArcaneCharges", [268] = "Stagger" } 
 
 function M.ClassPowerKind(classFile, specID, powerToken)
     if classFile == "DRUID" then return powerToken == "ENERGY" and "ComboPoints" or nil end
+    -- WoW Forever: combo points are the only class resource (Rogue; Druid in Cat Form above)
+    if ns.flavor == "forever" and classFile ~= "ROGUE" then return nil end
     if classFile == "MONK" or classFile == "MAGE" then return SPEC_POWER[specID] end
     return CLASS_POWER[classFile]
 end

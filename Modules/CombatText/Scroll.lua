@@ -20,8 +20,8 @@ local M = ns:GetModule("CombatText")
     six styles after MSBT: straight, parabola, angled, horizontal, pow and static. ]]
 local AREAS = { "incoming", "heals", "target", "outheal", "power", "notify", "crits" }
 -- power types the game reports through ENERGIZE / PERIODIC_ENERGIZE (arg3 is the power token)
-local POWERS = { "MANA", "RAGE", "FOCUS", "ENERGY", "RUNIC_POWER", "INSANITY", "FURY", "PAIN", "MAELSTROM",
-    "LUNAR_POWER", "COMBO_POINTS", "HOLY_POWER", "SOUL_SHARDS", "CHI", "ARCANE_CHARGES", "ESSENCE" }
+local POWERS = ns:PowerList({ "MANA", "RAGE", "FOCUS", "ENERGY", "RUNIC_POWER", "INSANITY", "FURY", "PAIN", "MAELSTROM",
+    "LUNAR_POWER", "COMBO_POINTS", "HOLY_POWER", "SOUL_SHARDS", "CHI", "ARCANE_CHARGES", "ESSENCE" })
 
 -- event key -> { message types }, a fixed word (avoidance) or which GetCurrentEventInfo value is the amount, prefix
 local EVENTS = {

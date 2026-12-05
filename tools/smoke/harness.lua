@@ -1364,6 +1364,16 @@ try("nothing forever lacks on forever", function()
             if ok and type(schema) == "table" then walk(key, schema) end
         end
     end
+    -- and no class or power Forever does not have in the lists Phoenix offers
+    for _, c in ipairs(ns.Theme.CLASSES) do
+        if c == "DEATHKNIGHT" or c == "MONK" or c == "DEMONHUNTER" or c == "EVOKER" then found[#found + 1] = "class " .. c end
+    end
+    for _, p in ipairs(ns.Theme.POWERS) do
+        if not ns:HasPower(p) then found[#found + 1] = "power " .. p end
+    end
+    local UF = ns.modules.UnitFrames
+    if UF.ClassPowerKind("PALADIN", nil, "MANA") ~= nil then found[#found + 1] = "holy power on Forever" end
+    if UF.ResourceSample("HUNTER").powerToken ~= "MANA" then found[#found + 1] = "hunter focus on Forever" end
     assert(#found == 0, "rows naming what Forever lacks:\n  " .. table.concat(found, "\n  "))
 end)
 -- search: multi-word queries, group names and built-in pages
@@ -5998,7 +6008,8 @@ try("unit frame geometry", function()
     local slots = M.AuraSlots(10, 20, 8, 2, "LEFT", true)
     assert(slots[2][1] == -22 and slots[9][1] == 0 and slots[9][2] == 22, "aura slots wrap and grow")
     assert(M.ClassPowerKind("ROGUE") == "ComboPoints" and M.ClassPowerKind("DRUID", nil, "ENERGY") == "ComboPoints"
-        and M.ClassPowerKind("DRUID", nil, "MANA") == nil and M.ClassPowerKind("MONK", 268) == "Stagger"
+        and M.ClassPowerKind("DRUID", nil, "MANA") == nil
+        and (ns.flavor == "forever" or M.ClassPowerKind("MONK", 268) == "Stagger") -- (no Monks on Forever)
         and M.ClassPowerKind("WARRIOR") == nil, "class power kinds")
     assert(M.KeyOf("boss3") == "boss" and M.KeyOf("targettarget") == "targettarget" and M.KeyOf("raid1") == nil, "KeyOf")
     assert(u.enabled and M.DEFAULTS.units.arena.enabled == false, "arena frames are off by default")
