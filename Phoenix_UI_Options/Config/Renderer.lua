@@ -1118,7 +1118,7 @@ local function buildScope(page, m, item)
     bar.hint = W.Text(bar, "small", "text.muted")
     bar.hint:SetPoint("LEFT", bar.title, "RIGHT", 10, 0)
     bar.hint:SetText(L.CHIPS_SHIFT_HINT)
-    bar.units = W:Chips(bar, values)
+    bar.units = W:Chips(bar, values, nil, { segmented = true })
     bar.units:SetPoint("TOPLEFT", 0, -20)
     bar.units:SetValue(scope.unit)
 
@@ -1320,7 +1320,9 @@ end
 
 -- Quick edit: a click on a part of the preview opens the part's size and layout sliders right there (the
 -- same settings as the rows below, written through setValue so multi-select and live apply hold).
-local QUICK = { show = 0, width = 1, height = 2, buttons = 3, rows = 4, size = 5, debuffSize = 5.5, spacing = 6, spacingX = 7,
+-- (a text's "What it shows" picker comes first in its quick bar)
+local QUICK = { name = -1, health = -1, power = -1, info = -1, show = 0, width = 1, height = 2, buttons = 3, rows = 4,
+    size = 5, debuffSize = 5.5, spacing = 6, spacingX = 7,
     spacingY = 8, scale = 9, x = 10, y = 11, anchor = 12, outline = 13, buffs = 14, debuffs = 15, buffFilter = 16,
     debuffFilter = 17, perRow = 18, max = 19 }
 local QUICK_TYPES = { range = true, toggle = true, select = true }

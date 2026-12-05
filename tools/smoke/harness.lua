@@ -1275,6 +1275,33 @@ try("editing mark", function()
     assert(page.editingCard ~= a and not a.editingText:IsShown(), "the mark did not move to the next section")
     C:Show("home")
 end)
+-- design v4 (owner): a text's content is picked from plain choices, never typed as tag codes; a hand-made format
+-- stays, as "Custom format" with its box shown only then
+try("text pickers", function()
+    local Opt, L = ns.Opt, ns.L
+    local m = { db = { units = { player = { tags = { health = "[health:percent]" } } } } }
+    local pick, custom = Opt.Shows("units.@.tags.health", "UF_SHOWS", "health", "nowhere")
+    assert(pick.type == "select" and custom.type == "input", "the picker is not a choice list")
+    local list = pick.values(m)
+    local labels = {}
+    for _, e in ipairs(list) do labels[#labels + 1] = L[e.label] or e.label end
+    assert(#list >= 5 and not table.concat(labels, " "):find("%[", 1, false), "a choice reads as a tag code")
+    assert(custom.hidden(m, "player"), "the format box shows for a plain choice")
+    m.db.units.player.tags.health = "[health:current] / [name]"
+    assert(not custom.hidden(m, "player"), "a hand-made format lost its box")
+    local C = ns.Config
+    local page = C:Show("UnitFrames")
+    local inputs = 0
+    for _, row in ipairs(page.rows or {}) do
+        local k = row.item.key
+        if row.item.type == "input" and k and k:find("tags", 1, true) and not row.hiddenState then inputs = inputs + 1 end
+    end
+    assert(inputs == 0, inputs .. " tag text boxes show on Unit Frames")
+    local _, n = C.QuickEdit(page, ns.modules.UnitFrames, "units.@.tags.health", page.header)
+    assert(n and n >= 6, "the health text quick bar lost its picker")
+    ns.Widgets.HidePopover()
+    C:Show("home")
+end)
 -- search: multi-word queries, group names and built-in pages
 try("search pages and groups", function()
     local C = ns.Config

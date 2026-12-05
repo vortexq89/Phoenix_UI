@@ -13,6 +13,8 @@ local function notArenaPet(_, unit) return unit ~= "arenapet" end
 local function notArenaAny(_, unit) return unit ~= "arena" and unit ~= "arenapet" end
 local function drOff(m) return not m.db.units.arena.dr.show end
 local function resOff(m) return not m.db.resources.enabled end
+
+
 local RES_ORDER = { { value = "default", label = "UF_RES_ORDER_DEFAULT" }, { value = "classTop", label = "UF_RES_ORDER_CLASS" },
     { value = "powerTop", label = "UF_RES_ORDER_POWER" }, { value = "noHealthTop", label = "UF_RES_ORDER_HEALTH_LAST" } }
 local RES_VIS = { { value = "always", label = "UF_RES_VIS_ALWAYS" }, { value = "combat", label = "UF_RES_VIS_COMBAT" },
@@ -226,7 +228,7 @@ ns:RegisterOptions("UnitFrames", {
       keywords = "text strip info bar under frame",
       cog = { { type = "range", key = "units.@.strip.height", label = "UF_STRIP_HEIGHT", min = 8, max = 30, step = 1 },
               { type = "range", key = "units.@.strip.gap", label = "UF_STRIP_GAP", min = 0, max = 10, step = 1 },
-              { type = "input", key = "units.@.strip.tag", label = "UF_STRIP_TAG", desc = "UF_TAGS_DESC" } } }),
+              Opt.Shows("units.@.strip.tag", "UF_STRIP_TAG", "info", "UnitFrames") } }),
     px(Opt.Text("units.@.strip.text", "UF_STRIP_FONT", { place = true, max = 20, row = { disabled = stripOff } })),
     { type = "header", label = "UF_FOCUS_QUICK", icon = "keyboard" },
     px({ type = "select", key = "quickFocus.key", label = "UF_QUICK_FOCUS", desc = "UF_QUICK_FOCUS_DESC", values = QUICK_KEY,
@@ -352,21 +354,20 @@ ns:RegisterOptions("UnitFrames", {
     -- design v4: one section per text, holding what it shows and every option of its look and place
     { type = "header", label = "UF_TEXT", icon = "fonts" },
     bz({ type = "toggle", key = "fonts", label = "UF_FONTS", desc = "UF_FONTS_DESC" }),
-    { type = "description", text = "UF_TAGS_HELP2", hidden = blizzard },
     { type = "header", label = "UF_TAG_NAME", icon = "user" },
-    px({ type = "input", key = "units.@.tags.name", label = "UF_TAG_NAME", desc = "UF_TAGS_DESC", keywords = "tags oUF text format" }),
+    (function() local a, b = Opt.Shows("units.@.tags.name", "UF_SHOWS", "name", "UnitFrames") return px(a), px(b) end)(),
     text("units.@.name", "UF_NAME_FONT"),
     px({ type = "range", key = "units.@.nameLength", label = "UF_NAME_LENGTH", desc = "UF_NAME_LENGTH_DESC", min = 4, max = 40, step = 1 }),
     px({ type = "select", key = "units.@.nameColor", label = "UF_NAME_COLOR", values = NAME_COLOR }),
     { type = "header", label = "UF_TAG_HEALTH", icon = "heart" },
-    px({ type = "input", key = "units.@.tags.health", label = "UF_TAG_HEALTH", desc = "UF_TAGS_DESC" }),
+    (function() local a, b = Opt.Shows("units.@.tags.health", "UF_SHOWS", "health", "UnitFrames") return px(a), px(b) end)(),
     text("units.@.health", "UF_HEALTH_FONT"),
     px({ type = "toggle", key = "units.@.hideFull", label = "UF_HIDE_FULL", desc = "UF_HIDE_FULL_DESC" }),
     { type = "header", label = "UF_TAG_POWER", icon = "speed" },
-    px({ type = "input", key = "units.@.tags.power", label = "UF_TAG_POWER", desc = "UF_TAGS_DESC" }),
+    (function() local a, b = Opt.Shows("units.@.tags.power", "UF_SHOWS", "power", "UnitFrames") return px(a), px(b) end)(),
     text("units.@.power", "UF_POWER_FONT"),
     { type = "header", label = "UF_TAG_INFO", icon = "fonts" },
-    px({ type = "input", key = "units.@.tags.info", label = "UF_TAG_INFO", desc = "UF_TAGS_DESC" }),
+    (function() local a, b = Opt.Shows("units.@.tags.info", "UF_SHOWS", "info", "UnitFrames") return px(a), px(b) end)(),
     text("units.@.info", "UF_INFO_FONT", { hidden = blizzard }),
     { type = "header", label = "UF_NUMBERS", icon = "grid" },
     px({ type = "select", key = "numbers", label = "UF_NUMBERS_STYLE", desc = "UF_NUMBERS_STYLE_DESC", values = NUMBERS }),
@@ -547,7 +548,7 @@ ns:RegisterOptions("UnitFrames", {
     { type = "header", label = "UF_RES_ROWS", icon = "layout", hidden = notPlayer },
     px({ type = "toggle", key = "resources.health.show", label = "UF_RES_HEALTH", disabled = resOff,
       cog = { { type = "range", key = "resources.health.height", label = "UF_HEIGHT", min = 4, max = 40, step = 1 },
-              { type = "input", key = "resources.health.tag", label = "UF_TAG_HEALTH", desc = "UF_TAGS_DESC" },
+              (Opt.Shows("resources.health.tag", "UF_TAG_HEALTH", "health", "UnitFrames")),
               { type = "select", key = "resources.health.color", label = "UF_HEALTH_COLOR", values = RES_HEALTH_COLOR },
               { type = "color", key = "resources.health.fixed", label = "UF_FIXED_COLOR" },
               { type = "toggle", key = "resources.health.absorb", label = "UF_RES_ABSORB" },
@@ -555,7 +556,7 @@ ns:RegisterOptions("UnitFrames", {
     px(Opt.Text("resources.health.text", "UF_HEALTH_FONT", { place = true, max = 24, row = { disabled = resOff } })),
     px({ type = "toggle", key = "resources.power.show", label = "UF_RES_POWER", disabled = resOff,
       cog = { { type = "range", key = "resources.power.height", label = "UF_HEIGHT", min = 2, max = 30, step = 1 },
-              { type = "input", key = "resources.power.tag", label = "UF_TAG_POWER", desc = "UF_TAGS_DESC" },
+              (Opt.Shows("resources.power.tag", "UF_TAG_POWER", "power", "UnitFrames")),
               { type = "toggle", key = "resources.power.mana", label = "UF_RES_MANA", desc = "UF_RES_MANA_DESC" },
               { type = "select", key = "resources.power.color", label = "UF_POWER_COLOR", values = RES_POWER_COLOR },
               { type = "color", key = "resources.power.fixed", label = "UF_FIXED_COLOR" } } }),

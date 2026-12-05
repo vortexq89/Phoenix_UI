@@ -25,6 +25,8 @@ I.missing = {}                                 -- names requested but not in the
 
 local BRAND = {
     emblem = { { px = 64, file = "Emblem64" }, { px = 128, file = "Emblem128" }, { px = 256, file = "Emblem256" } },
+    -- the emblem as light only (tools/media/gen_emblem_tint.py): painted with the live accent family
+    tinted = { { px = 64, file = "EmblemTint64" }, { px = 128, file = "EmblemTint128" }, { px = 256, file = "EmblemTint256" } },
     logo = { { px = 512, file = "Logo512" }, { px = 1024, file = "Logo1024" } },
 }
 local STATE_TOKEN = { hover = "text.primary", active = "accent.primary", danger = "state.danger", disabled = "text.muted" }
@@ -224,9 +226,52 @@ function I:Markup(name, size, token)
         math.floor(r * 255 + 0.5), math.floor(gr * 255 + 0.5), math.floor(b * 255 + 0.5))
 end
 
+--[[ design v4 (owner): the window's emblem follows the addon colour. With the Phoenix colours it is the brand art
+    itself; with any other accent it is the light-only emblem painted top to bottom from the light accent to the
+    deep one, with the hot highlights (EmblemShine256, ADD) as a lit sheen. ]]
+local function accentEmblem(tex, s)
+    local preset = Theme.settings and Theme.settings.preset
+    local own = preset == nil or preset == "phoenix"
+    local list = BRAND[own and "emblem" or "tinted"]
+    local px = physicalPixels(tex, s.width)
+    local pick = list[#list]
+    for _, entry in ipairs(list) do
+        if entry.px >= px then pick = entry; break end
+    end
+    tex:SetTexture(ns.C.TEXTURES .. pick.file)
+    tex:SetTexCoord(0, 1, 0, 1)
+    if own then
+        tex:SetVertexColor(1, 1, 1, 1)
+    else
+        local tr, tg, tb = Theme:Color("accent.secondary")
+        local br, bg, bb = Theme:Color("accent.glow")
+        tex:SetGradient("VERTICAL", CreateColor(br, bg, bb, 1), CreateColor(tr, tg, tb, 1))
+    end
+    if s.shine then
+        s.shine:SetShown(not own)
+        local r, g, b = Theme:Color("accent.secondary")
+        s.shine:SetVertexColor(math.min(1, r + 0.35), math.min(1, g + 0.35), math.min(1, b + 0.35), 0.6)
+    end
+end
+
+-- The accent-following emblem (see above). Adds the sheen layer on the texture's parent.
+function I:AccentEmblem(tex, width)
+    local s = state(tex)
+    s.brand, s.width, s.accent = "emblem", width, true
+    if not s.shine and tex.GetParent then
+        local layer, sub = tex:GetDrawLayer()
+        s.shine = tex:GetParent():CreateTexture(nil, layer or "ARTWORK", nil, math.min(7, (sub or 0) + 1))
+        s.shine:SetTexture(ns.C.TEXTURES .. "EmblemShine256")
+        s.shine:SetBlendMode("ADD")
+        s.shine:SetAllPoints(tex)
+    end
+    accentEmblem(tex, s)
+end
+
 -- Coloured brand art (not tinted). width is the on-screen width in UI units.
 function I:Brand(tex, kind, width)
     local s = state(tex)
+    if s.accent then return accentEmblem(tex, s) end
     s.brand, s.width = kind, width
     local px = physicalPixels(tex, width)
     local list = BRAND[kind]

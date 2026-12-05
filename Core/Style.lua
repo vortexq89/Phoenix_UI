@@ -74,6 +74,60 @@ local function extend(row, extra) return with(row, extra) end
 
 --[[ One row per text element: the font picker, with a cog for size, outline, shadow, colour and (when the
     element is ours to place) its slot and offsets. opts: { min, max, place = bool, token, show = bool } ]]
+--[[ design v4 (owner): what a text shows is picked from plain choices, never typed as tag codes. Each choice
+    carries an example of how it reads. A format made by hand earlier stays: it shows as "Custom format" in the
+    list, with its text box under it (the box shows only then).
+    Opt.Shows(key, label, kind, page, extra) -> pick row, custom row. kind: name | health | power | info | level.
+    page: the options page whose scope fills "@" in key. ]]
+local SHOWS = {
+    name = { { "[name]", "UF_SHOW_NAME" }, { "[name:short]", "UF_SHOW_NAME_SHORT" }, { "[level] [name]", "UF_SHOW_LEVEL_NAME" },
+             { "", "UF_SHOW_NOTHING" } },
+    health = { { "[health:current-percent]", "UF_SHOW_VALUE_PERCENT" }, { "[health:percent]", "UF_SHOW_PERCENT" },
+               { "[health:current]", "UF_SHOW_VALUE" }, { "[health:current-max]", "UF_SHOW_VALUE_MAX" },
+               { "[health:deficit]", "UF_SHOW_MISSING" }, { "[status]", "UF_SHOW_STATUS" },
+               { "", "UF_SHOW_NOTHING" } },
+    power = { { "[power:current]", "UF_SHOW_VALUE" }, { "[power:percent]", "UF_SHOW_PERCENT" },
+              { "[power:current-max]", "UF_SHOW_VALUE_MAX" }, { "", "UF_SHOW_NOTHING" } },
+    info = { { "[level]", "UF_SHOW_LEVEL" }, { "[level] [classification]", "UF_SHOW_LEVEL_TYPE" },
+             { "[level] [class]", "UF_SHOW_LEVEL_CLASS" }, { "[class]", "UF_SHOW_CLASS" },
+             { "[spec]", "UF_SHOW_SPEC" }, { "[guild]", "UF_SHOW_GUILD" }, { "[guild:title]", "UF_SHOW_GUILD_TITLE" },
+             { "[status]", "UF_SHOW_STATUS" },
+             { "", "UF_SHOW_NOTHING" } },
+    level = { { "[level]", "UF_SHOW_LEVEL" }, { "[level:color]", "UF_SHOW_LEVEL_COLOR" },
+              { "[level][classification]", "UF_SHOW_LEVEL_TYPE" }, { "", "UF_SHOW_NOTHING" } },
+}
+Opt.SHOWS = SHOWS
+
+local function showsPreset(kind, v)
+    for _, e in ipairs(SHOWS[kind]) do if e[1] == (v or "") then return true end end
+    return false
+end
+
+function Opt.Shows(key, label, kind, page, extra)
+    local function current(m, unit)
+        if not unit then
+            local pg = ns.Config and ns.Config.pages and ns.Config.pages[page]
+            unit = pg and pg.scope and pg.scope.unit
+        end
+        return ns.Util.GetPath(m.db, unit and (key:gsub("@", unit)) or key)
+    end
+    local pick = { type = "select", key = key, label = label, desc = "UF_SHOWS_DESC", keywords = "tags text format shows",
+        values = function(m)
+            local out = {}
+            for i, e in ipairs(SHOWS[kind]) do out[i] = { value = e[1], label = e[2] } end
+            local cur = current(m)
+            if type(cur) == "string" and not showsPreset(kind, cur) then out[#out + 1] = { value = cur, label = "UF_SHOW_CUSTOM" } end
+            return out
+        end }
+    local hide = extra and extra.hidden
+    local custom = { type = "input", key = key, label = "UF_SHOW_CUSTOM", desc = "UF_TAGS_HELP2" }
+    for k, v in pairs(extra or {}) do pick[k] = v; custom[k] = v end
+    custom.hidden = function(m, unit)
+        return (hide and hide(m, unit)) or showsPreset(kind, current(m, unit))
+    end
+    return pick, custom
+end
+
 function Opt.Text(path, label, opts)
     opts = opts or {}
     local cog = {

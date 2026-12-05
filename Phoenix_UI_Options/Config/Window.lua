@@ -193,7 +193,7 @@ local function buildTopBar(f)
     h.emblem = h:CreateTexture(nil, "ARTWORK")
     -- design v4: a crest-sized emblem and a large wordmark, as the head of the window
     h.emblem:SetSize(40, 40)
-    ns.Icons:Brand(h.emblem, "emblem", 40)
+    ns.Icons:AccentEmblem(h.emblem, 40)
     ns.EmblemFX:Attach(h.emblem, 40)
     h.emblem:SetPoint("TOPLEFT", 18, -12)
     h.brand = W.Text(h, "brand", "text.primary")
