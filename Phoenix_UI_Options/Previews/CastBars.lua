@@ -186,10 +186,14 @@ P:Register("castbar", {
                 end
                 f:SetAlpha(1)
                 f:Show()
-                P.Hot(stage, f, "bars.@.width", L.UF_WIDTH)
-                P.Hot(stage, f.Icon, "bars.@.iconSize", L.ICON_SIZE)
-                P.Hot(stage, f.Name, "bars.@.nameLength", L.UF_TAG_NAME)
-                P.Hot(stage, f.Time, "bars.@.timeFormat", L.CB_TIME_FORMAT)
+                P.Hot(stage, f, "bars.@.width", L.UF_WIDTH, { "bars.@.width", "bars.@.height", "bars.@.scale",
+                    "bars.@.spark", "bars.@.reverse", "bars.@.smooth", "bars.@.classColor", "bars.@.gradient" })
+                P.Hot(stage, f.Icon, "bars.@.iconSize", L.ICON_SIZE, { "bars.@.icon", "bars.@.iconSize", "bars.@.iconGap",
+                    "bars.@.iconZoom", "bars.@.iconDetached" })
+                P.Hot(stage, f.Name, "bars.@.nameLength", L.UF_TAG_NAME, { "bars.@.text.show", "bars.@.text.size",
+                    "bars.@.nameLength", "bars.@.text.anchor", "bars.@.text.x", "bars.@.text.y", "bars.@.text.outline" })
+                P.Hot(stage, f.Time, "bars.@.timeFormat", L.CB_TIME_FORMAT, { "bars.@.time.show", "bars.@.timeFormat",
+                    "bars.@.decimals", "bars.@.time.size", "bars.@.time.anchor", "bars.@.time.x", "bars.@.time.y" })
             end
             if key == "player" then drawExtras(stage, m, built, list[1], -18 - #list * pitch * scale) end
         end

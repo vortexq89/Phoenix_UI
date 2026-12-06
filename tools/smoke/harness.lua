@@ -2546,6 +2546,39 @@ try("default layout", function()
     ns.DB:DeleteProfile("LayoutCheck")
     assert(#bad == 0, "default layout overlaps: " .. table.concat(bad, " | "))
 end)
+-- T1-1 / audit 1: every part of every preview opens a quick-edit bar with its own controls (a hot spot that opened
+-- nothing, or the plate's sliders for a text, was the gap)
+try("every preview part has a quick bar", function()
+    local C = ns.Config
+    local empty = {}
+    for _, key in ipairs({ "ActionBars", "UnitFrames", "CastBars", "NamePlates", "GroupFrames", "Auras", "Tracker",
+        "DataTexts", "Tooltip", "MythicPlus", "Encounters" }) do
+        local m = ns.modules[key]
+        local page = m and m:IsEnabled() and C:Show(key)
+        local stage = page and page.pinned and page.pinned.pane
+        if stage then
+            if stage.Redraw then stage:Redraw() end
+            for _, hot in ipairs(stage.hots or {}) do
+                if hot.key and hot:IsShown() and not (hot.part and hot.part.IsShown and not hot.part:IsShown()) then
+                    -- a part whose rows are all greyed out here (no class resource for this class) shows no bar;
+                    -- what counts is that its named rows exist on the page
+                    local present = 0
+                    local want = {}
+                    for _, k in ipairs(hot.quick or {}) do want[k] = true end
+                    for _, row in ipairs(page.rows) do if row.item.key and want[row.item.key] then present = present + 1 end end
+                    local pop, n = C.QuickEdit(page, m, hot.key, hot)
+                    if pop and pop.Hide then pop:Hide() end
+                    if hot.quick then
+                        if present < 2 then empty[#empty + 1] = key .. ":" .. hot.key .. " (named rows missing)" end
+                    elseif not (pop and n and n >= 1) then
+                        empty[#empty + 1] = key .. ":" .. hot.key
+                    end
+                end
+            end
+        end
+    end
+    assert(#empty == 0, "preview parts with no quick bar: " .. table.concat(empty, ", "))
+end)
 -- Blizzard's nameplate under a Phoenix plate stays faded when CompactUnitFrame sets its alpha back (two plates
 -- on each mob in game; 6 Dec audit)
 try("blizzard plate stays faded under ours", function()

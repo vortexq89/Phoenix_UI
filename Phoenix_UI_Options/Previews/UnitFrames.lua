@@ -186,6 +186,15 @@ function partHots(view, f)
     P.Hot(view, f.PowerText, "units.@.tags.power", L.UF_TAG_POWER)
     P.Hot(view, f.PortraitHolder, "units.@.portrait", L.UF_TAB_PORTRAIT)
     P.Hot(view, f.Marker, "units.@.icons.marker", L.PREVIEW_STATE_MARKER)
+    -- the info strip and the class resource are parts too (audit 7)
+    if f.Strip then
+        P.Hot(view, f.Strip, "units.@.strip.height", L.UF_TAG_INFO, { "units.@.strip.show", "units.@.strip.height",
+            "units.@.strip.gap", "units.@.tags.info" })
+    end
+    if f.ClassPower then
+        P.Hot(view, f.ClassPower, "classPower.height", L.UF_TAB_RESOURCES, { "classPower.show", "classPower.height",
+            "classPower.spacing", "classPower.shape", "classPower.orientation", "classPower.separators", "classPower.fade" })
+    end
     -- buffs and debuffs are parts of their own (both open the auras section; the quick bar holds their place,
     -- size and filter)
     local kinds = { { "Buffs", "units.@.auras.buffs", L.UF_BUFFS }, { "Debuffs", "units.@.auras.debuffs", L.UF_DEBUFFS } }

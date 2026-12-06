@@ -77,7 +77,8 @@ P:Register("tooltip", {
         return function()
             local db = m.db
             local mage = { ns.Util.ClassColor("MAGE") }
-            P.Hot(stage, tt, "scale", L.SCALE)
+            P.Hot(stage, tt, "scale", L.SCALE, { "scale", "healthBar", "barHeight", "classBorder", "qualityBorder",
+                "anchor", "cursorX", "cursorY" })
             if db.skin then
                 m:StyleFrame(tt)
                 if db.classBorder then ns.Skin:SetBorderColor(tt, mage[1], mage[2], mage[3], 1)

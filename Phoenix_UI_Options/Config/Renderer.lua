@@ -1327,7 +1327,10 @@ end
 local QUICK = { name = -1, health = -1, power = -1, info = -1, show = 0, width = 1, height = 2, buttons = 3, rows = 4,
     size = 5, debuffSize = 5.5, spacing = 6, spacingX = 7,
     spacingY = 8, scale = 9, x = 10, y = 11, anchor = 12, outline = 13, buffs = 14, debuffs = 15, buffFilter = 16,
-    debuffFilter = 17, perRow = 18, max = 19 }
+    debuffFilter = 17, perRow = 18, max = 19,
+    -- the portrait part (it opened nothing: audit 1)
+    portrait = 0, portraitPos = 0.5, portraitSize = 1.5, portraitShape = 1.6, portraitZoom = 1.7, portraitAlpha = 1.8,
+    portraitRing = 1.9 }
 local QUICK_TYPES = { range = true, toggle = true, select = true }
 -- design v4: the quick-edit bar of a clicked part. On element pages the part's own rows (the Studio mapping: a
 -- text brings its show, size, position and offsets; the auras their places, sizes and filters); elsewhere the
@@ -1365,8 +1368,37 @@ local function quickControl(content, page, m, it, y, named)
     return y
 end
 
+-- a part that names its own rows (P.Hot's quick list): exactly those, in that order, the controls that exist here
+local function namedItems(page, m, quick)
+    local want, items, seen = {}, {}, {}
+    for i, k in ipairs(quick) do want[k] = i end
+    for _, row in ipairs(page.rows) do
+        local it = row.item
+        local k = it.key
+        if k and want[k] and not seen[k] and QUICK_TYPES[it.type] and not row.hiddenState
+            and not (it.disabled and it.disabled(m, page.scope and page.scope.unit)) then
+            seen[k] = true
+            items[#items + 1] = it
+        end
+    end
+    table.sort(items, function(a, b) return want[a.key] < want[b.key] end)
+    return items
+end
+Config.QuickItems = namedItems
+
+-- the bar itself: up to eight controls under each other in a popover on the part
+local function quickPopover(page, m, items, anchor)
+    if #items == 0 then return nil end
+    local content = CreateFrame("Frame")
+    local y, uses = 4, {}
+    for i = 1, math.min(#items, 8) do uses[items[i].label] = (uses[items[i].label] or 0) + 1 end
+    for i = 1, math.min(#items, 8) do y = quickControl(content, page, m, items[i], y, uses[items[i].label] > 1) end
+    return W:Popover(anchor, L.QUICK_EDIT, content, 300, y), #items
+end
+
 local function quickEdit(page, m, key, anchor)
     if not (key and anchor and page.rows) then return nil end
+    if type(anchor.quick) == "table" then return quickPopover(page, m, namedItems(page, m, anchor.quick), anchor) end
     local S = Config.Studio
     local prefixes = S and key:match("^units%.@%.") and S.PrefixesFor(key) or nil
     local prefix = key:match("^(.*%.)[^.]+$")
@@ -1384,17 +1416,9 @@ local function quickEdit(page, m, key, anchor)
             items[#items + 1] = it
         end
     end
-    if #items == 0 then return nil end
     local function rank(it) return QUICK[it.key:match("([^.]+)$")] or 99 end
     table.sort(items, function(a, b) return rank(a) < rank(b) end)
-    local content = CreateFrame("Frame")
-    local y = 4
-    local uses = {}
-    for i = 1, math.min(#items, 8) do uses[items[i].label] = (uses[items[i].label] or 0) + 1 end
-    for i = 1, math.min(#items, 8) do
-        y = quickControl(content, page, m, items[i], y, uses[items[i].label] > 1)
-    end
-    return W:Popover(anchor, L.QUICK_EDIT, content, 300, y), #items
+    return quickPopover(page, m, items, anchor)
 end
 Config.QuickEdit = quickEdit
 

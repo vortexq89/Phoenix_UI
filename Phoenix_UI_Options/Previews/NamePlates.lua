@@ -154,8 +154,12 @@ P:Register("nameplate", {
             m:DrawSample(plate, s)
             P.Hot(stage, plate.Health, "styles.@.width", L.UF_WIDTH)
             P.Hot(stage, plate.Cast, "styles.@.cast.height", L.NP_CASTBAR)
-            P.Hot(stage, plate.Name, "styles.@.nameTag", L.UF_TAG_NAME)
-            P.Hot(stage, plate.HealthText, "styles.@.healthTag", L.UF_TAG_HEALTH)
+            -- texts: their picker first, then their own font size and place (not the plate's sliders)
+            P.Hot(stage, plate.Name, "styles.@.nameTag", L.UF_TAG_NAME, { "styles.@.nameTag", "styles.@.name.size",
+                "styles.@.name.anchor", "styles.@.name.x", "styles.@.name.y", "styles.@.name.outline" })
+            P.Hot(stage, plate.HealthText, "styles.@.healthTag", L.UF_TAG_HEALTH, { "styles.@.healthTag",
+                "styles.@.health.show", "styles.@.health.size", "styles.@.health.anchor", "styles.@.health.x",
+                "styles.@.health.y", "styles.@.health.outline" })
             P.Hot(stage, plate.Marker, "styles.@.icons.marker", L.PREVIEW_STATE_MARKER)
             P.Hot(stage, plate.ClassPower, "target.classPower", L.UF_TAB_RESOURCES)
             local first = plate.Debuffs.buttons and plate.Debuffs.buttons[1]

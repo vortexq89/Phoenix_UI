@@ -163,6 +163,15 @@ P:Register("actionbar", {
                 end
                 P.Hot(stage, btn, "bars.@.width", ns.L.AB_WIDTH)
                 dress(m, btn, sample)
+                -- the first button's texts are parts of their own (key, charges, macro name: audit 7)
+                if i == 1 then
+                    P.Hot(stage, btn.hotkey, "hotkey.size", ns.L.AB_HOTKEY_FONT, { "hotkeys", "hotkey.size", "hotkey.anchor",
+                        "hotkey.x", "hotkey.y", "hotkey.outline" })
+                    P.Hot(stage, btn.count, "count.size", ns.L.AB_COUNT_FONT, { "count.size", "count.anchor", "count.x",
+                        "count.y", "count.outline", "count.shadow" })
+                    P.Hot(stage, btn.macro, "macro.size", ns.L.AB_MACRO_FONT, { "macroText", "macro.size", "macro.anchor",
+                        "macro.x", "macro.y", "macro.outline" })
+                end
                 feedback(m, btn, sample)
                 cooldown(m, btn, sample and (sample.cooldown or (self.states.cooldown and i == 1 and 0.35)), h)
                 glows(m, btn, sample)

@@ -95,8 +95,28 @@ P:Register("groupframe", {
             local f = pool[1]
             if f then
                 P.Hot(stage, f, "profiles.@.width", ns.L.UF_WIDTH)
-                P.Hot(stage, f.NameText, "profiles.@.tags.name", ns.L.UF_TAG_NAME)
-                P.Hot(stage, f.HealthText, "profiles.@.tags.health", ns.L.UF_TAG_HEALTH)
+                P.Hot(stage, f.NameText, "profiles.@.tags.name", ns.L.UF_TAG_NAME, { "profiles.@.tags.name",
+                    "profiles.@.name.size", "profiles.@.name.anchor", "profiles.@.name.x",
+                    "profiles.@.name.y", "profiles.@.name.outline" })
+                P.Hot(stage, f.HealthText, "profiles.@.tags.health", ns.L.UF_TAG_HEALTH, { "profiles.@.tags.health",
+                    "profiles.@.health.show", "profiles.@.health.size", "profiles.@.health.anchor",
+                    "profiles.@.health.x", "profiles.@.health.y" })
+                -- the power bar and aura rows are parts too (audit 7)
+                if f.Power then
+                    P.Hot(stage, f.Power, "profiles.@.powerBar.height", ns.L.UF_POWER_BAR, { "profiles.@.powerBar.show",
+                        "profiles.@.powerBar.height", "profiles.@.powerBar.position", "profiles.@.powerBar.gap",
+                        "profiles.@.powerBar.smooth" })
+                end
+                if f.DebuffRow then
+                    P.Hot(stage, f.DebuffRow, "profiles.@.groupAuras.debuffs.size", ns.L.UF_DEBUFFS, {
+                        "profiles.@.groupAuras.debuffs.mode", "profiles.@.groupAuras.debuffs.size",
+                        "profiles.@.groupAuras.debuffs.max", "profiles.@.groupAuras.debuffs.filter" })
+                end
+                if f.HoTs then
+                    P.Hot(stage, f.HoTs, "profiles.@.groupAuras.buffs.size", ns.L.UF_BUFFS, {
+                        "profiles.@.groupAuras.buffs.mode", "profiles.@.groupAuras.buffs.size",
+                        "profiles.@.groupAuras.buffs.max", "profiles.@.groupAuras.buffs.filter" })
+                end
             end
         end
     end,

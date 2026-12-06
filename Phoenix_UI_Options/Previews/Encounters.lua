@@ -36,7 +36,7 @@ local function sample(m, list, defs, group, emphasized)
     list:SetSize(math.min(db.width, COL_W), #defs * (math.min(db.height, MAX_H) + 6))
 end
 
-local function section(stage, m, title, defs, hotKey)
+local function section(stage, m, title, defs, hotKey, quick)
     local s = CreateFrame("Frame", nil, stage)
     s.title = W.Text(s, "small", "text.muted", "LEFT")
     s.title:SetPoint("TOPLEFT")
@@ -50,7 +50,7 @@ local function section(stage, m, title, defs, hotKey)
         s.list.bars[i] = f
     end
     s:SetSize(COL_W, 16 + #defs * (MAX_H + 6))
-    P.Hot(stage, s, hotKey, title)
+    P.Hot(stage, s, hotKey, title, quick)
     return s
 end
 
@@ -67,9 +67,11 @@ P:Register("encounters", {
         P.Hot(stage, warn, "warnings.lines", L.ENC_PREVIEW_MSG)
         local bars = section(stage, m, L.ENC_PREVIEW_BARS, BARS, "timeline.width")
         bars:SetPoint("TOPLEFT", 12, -64)
-        local big = section(stage, m, L.ENC_BIG_STACK, { BIG }, "timeline.big.width")
+        local big = section(stage, m, L.ENC_BIG_STACK, { BIG }, "timeline.big.width", { "timeline.emphasizeMove",
+            "timeline.emphasize", "timeline.emphasizeAt" })
         big:SetPoint("TOPRIGHT", -12, -64)
-        local timers = section(stage, m, L.ENC_TIMER_STACK, TIMER_BARS, "timeline.timerBars.width")
+        local timers = section(stage, m, L.ENC_TIMER_STACK, TIMER_BARS, "timeline.timerBars.width",
+            { "timeline.timerBars.move", "pull.seconds", "breaks.minutes", "countdown.bars" })
         timers:SetPoint("TOPRIGHT", -12, -128)
         return function()
             local db = m.db.timeline

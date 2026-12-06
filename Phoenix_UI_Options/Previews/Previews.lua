@@ -313,7 +313,9 @@ end
 
 -- Click-to-setting: a transparent button over a preview part; hovering outlines it in the accent and a click
 -- asks the page to jump to and flash the setting `key` (stage.onHot, set by the renderer). One per part, reused.
-function P.Hot(stage, part, key, tip)
+-- quick: the rows (option keys, "@" kept) the part's quick-edit bar shows, in that order; without it the bar takes
+-- the sliders that share the key's prefix (Config.QuickEdit)
+function P.Hot(stage, part, key, tip, quick)
     if not (stage and part) then return end
     local hot = part.puiHot
     if not hot then
@@ -330,11 +332,16 @@ function P.Hot(stage, part, key, tip)
         hot:SetScript("OnClick", function(self) if stage.onHot then stage.onHot(self.key, self) end end)
         Skin:Register(hot.edge, function(e) Skin:Border(e, "accent.primary") end)
         part.puiHot = hot
+        -- a hidden part takes its hot spot with it (an invisible spot over nothing could still be clicked)
+        if part.HookScript then
+            part:HookScript("OnShow", function() hot:Show() end)
+            part:HookScript("OnHide", function() hot:Hide() end)
+        end
         stage.hots = stage.hots or {}
         stage.hots[#stage.hots + 1] = hot
         if stage.attachHot then stage.attachHot(hot) end
     end
-    hot.key, hot.tip = key, tip
+    hot.key, hot.tip, hot.quick, hot.part = key, tip, quick, part
     hot.unitKey = stage.hotUnit -- a part of the dimmed partner frame: a click switches the page to that unit
     hot:ClearAllPoints()
     hot:SetAllPoints(part)
