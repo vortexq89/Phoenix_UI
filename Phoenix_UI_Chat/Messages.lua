@@ -237,7 +237,7 @@ function M:ApplyTimestampColor(off)
     local cur = C_CVar.GetCVar("showTimestamps")
     if type(cur) ~= "string" then return end
     local want = off and M.TimestampFormat(cur) or M.ColorTimestamp(cur, self.db.timestampColor)
-    if want ~= cur then ns.Combat:Run("cvar.showTimestamps", C_CVar.SetCVar, "showTimestamps", want) end
+    if want ~= cur then ns.Combat.SetCVar("showTimestamps", want) end
 end
 
 -- Timestamp formats: Blizzard's list (Settings > Social), labelled with an example time like the game does.

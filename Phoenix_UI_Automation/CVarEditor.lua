@@ -23,7 +23,7 @@ end
 function M.CVarSet(name, value)
     name = clean(name)
     if M.CVarInfo(name) == nil then return false end
-    ns.Combat:Run("cvar." .. name, C_CVar.SetCVar, name, tostring(value or ""))
+    ns.Combat.SetCVar(name, tostring(value or ""))
     return true
 end
 

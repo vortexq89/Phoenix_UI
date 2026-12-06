@@ -325,8 +325,8 @@ function M.GetStacking(index)
     return GetCVarBitfield(STACK, index) and true or false
 end
 function M.SetStacking(index, on)
-    if not (M.StackingAvailable() and SetCVarBitfield) then return end
-    ns.Combat:Run("np.stack." .. index, SetCVarBitfield, STACK, index, on and true or false)
+    if not (M.StackingAvailable() and C_CVar.SetCVarBitfield) then return end
+    ns.Combat.SetCVarBitfield(STACK, index, on)
 end
 
 ---------------------------------------------------------------- size and click area (restricted: out of combat)

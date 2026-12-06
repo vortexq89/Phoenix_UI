@@ -82,7 +82,7 @@ end
 local OWNED = { timeline = "encounterTimelineEnabled", warnings = "encounterWarningsEnabled" }
 M.OWNED_CVARS = OWNED
 
-local function setCVar(name, value) ns.Combat:Run("cvar." .. name, C_CVar.SetCVar, name, value) end
+local function setCVar(name, value) ns.Combat.SetCVar(name, value) end
 
 -- Turns Blizzard's view off while Phoenix replaces it (or hides warnings) and restores the player's own
 -- value afterwards. A boss mod manages these CVars itself, so Phoenix leaves them alone while one is loaded.
@@ -124,7 +124,7 @@ function M:IconSetShown(set)
 end
 
 function M:SetIconSetShown(set, shown)
-    ns.Combat:Run("cvar.iconset." .. set, C_CVar.SetCVarBitfield, "encounterTimelineIconographyHiddenMask", set, not shown)
+    ns.Combat.SetCVarBitfield("encounterTimelineIconographyHiddenMask", set, not shown)
 end
 
 ---------------------------------------------------------------- countdown voice

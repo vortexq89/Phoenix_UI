@@ -1412,6 +1412,41 @@ try("search shows values", function()
     assert(valued > 10, "too few results show a value (" .. valued .. ")")
 end)
 
+-- T2-15 clean restore: every game setting Phoenix writes is ledgered and Restore puts the first value back
+try("restore game settings", function()
+    local C = ns.Combat
+    local real = rawget(env, "C_CVar")
+    local store = { showTimestamps = "none", damageMeterEnabled = "1", loss = "0" }
+    rawset(env, "C_CVar", setmetatable({
+        GetCVar = function(n) return store[n] end,
+        SetCVar = function(n, v) store[n] = tostring(v) end,
+        GetCVarBool = function(n) return store[n] == "1" end,
+        SetCVarBitfield = function(n) store[n] = "bits" end,
+    }, { __index = real }))
+    local g = ns.DB.sv.global
+    local keepO, keepH = g.cvarOriginal, g.heldCVars
+    g.cvarOriginal, g.heldCVars = {}, {}
+    C.SetCVar("showTimestamps", "%H:%M ")
+    C.SetCVar("showTimestamps", "%I:%M ")
+    C.HoldCVar("loss", "1")
+    C.SetCVar("damageMeterEnabled", "0")
+    assert(store.showTimestamps == "%I:%M " and store.loss == "1" and store.damageMeterEnabled == "0", "writes did not land")
+    assert(C.ChangedCVars() == 3, "changed count " .. C.ChangedCVars())
+    local n = C.RestoreCVars()
+    assert(n == 3, "restored " .. n)
+    assert(store.showTimestamps == "none" and store.loss == "0" and store.damageMeterEnabled == "1",
+        "a setting did not get its first value back")
+    assert(next(g.cvarOriginal) == nil and next(g.heldCVars) == nil and C.ChangedCVars() == 0, "the ledger was not emptied")
+    -- the settings page shows the count and the button
+    local page = ns.Config:Show("General")
+    local found
+    for _, r in ipairs(page.rows) do if r.item.label == "GEN_RESTORE_BUTTON" then found = r end end
+    assert(found, "no Restore game settings button")
+    ns.Config:Show("home")
+    g.cvarOriginal, g.heldCVars = keepO, keepH
+    rawset(env, "C_CVar", real)
+end)
+
 -- T1-2 click to edit in the world: every Layout box knows its settings page and opens it scoped to its frame
 try("layout boxes open their settings", function()
     local mv = ns.modules.Movers

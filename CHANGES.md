@@ -6,6 +6,7 @@
 - **Phoenix no longer damages the game's own interface** (6 Dec, owner): the world map and quest log are no longer covered by a backdrop; talent borders keep their colours; the calendar, premade group finder and currency tab are no longer overlapped by Phoenix additions; the objective tracker, Blizzard's fonts, the tooltip fonts, the micro menu and the minimap stay as the game draws them unless you turn Phoenix's restyle on; Blizzard nameplates no longer show through under Phoenix's; totems show in combat; the player cast bar can no longer disappear; turning a Phoenix unit frame or action bar off gives Blizzard's back; settings Phoenix changes (damage meter, boss timeline, cooldown text) are restored exactly.
 
 ### New
+- **Restore the game** (6 Dec): General > Behaviour shows how many game settings Phoenix changed and puts them all back with one button, so Phoenix can be removed cleanly.
 - **Search shows what each setting is now** (6 Dec): results show On/Off, the chosen option or the value, and mark settings that need a reload.
 - **Layout sets and a safer setup** (6 Dec): pick the whole layout in one go (Classic, Wide for ultrawide screens, Low profile) in General or in the setup. The setup can be cancelled to put everything back, and a first setup interrupted by a reload or crash picks up where it stopped.
 - **Layout mode undo** (6 Dec): every move, size, opacity and reset can be undone and redone (toolbar or Ctrl+Z / Ctrl+Y over a box). Changing a frame's anchor keeps it where it is, and boxes snap to the screen's centre and edges.

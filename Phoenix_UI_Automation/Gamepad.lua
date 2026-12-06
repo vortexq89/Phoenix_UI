@@ -18,7 +18,8 @@ function M.GamepadSet(which, value)
     local name = M.GAMEPAD_CVARS[which]
     if not (name and C_CVar and C_CVar.SetCVar) or InCombatLockdown() then return false end
     if which == "enable" then value = value and "1" or "0" else value = tostring(value) end
-    return pcall(C_CVar.SetCVar, name, value)
+    ns.Combat.SetCVar(name, value)
+    return true
 end
 
 function M.GamepadConnected()

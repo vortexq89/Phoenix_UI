@@ -44,11 +44,49 @@ local function held()
     sv.global.heldCVars = type(sv.global.heldCVars) == "table" and sv.global.heldCVars or {}
     return sv.global.heldCVars
 end
+-- T2-15 clean restore: the value each game setting had before Phoenix first wrote it, kept account-wide
+-- (PhoenixUIDB.global.cvarOriginal). Every Phoenix CVar write goes through C.SetCVar / C.SetCVarBitfield, so
+-- General > Restore the game can put all of them back before Phoenix is removed.
+local function originals()
+    local sv = ns.DB and ns.DB.sv
+    if not (sv and sv.global) then return nil end
+    sv.global.cvarOriginal = type(sv.global.cvarOriginal) == "table" and sv.global.cvarOriginal or {}
+    return sv.global.cvarOriginal
+end
+local function remember(name)
+    local o, now = originals(), C_CVar.GetCVar(name)
+    if o and now ~= nil and o[name] == nil then o[name] = now end
+end
+function C.SetCVar(name, value)
+    remember(name)
+    C:Run("cvar." .. name, C_CVar.SetCVar, name, tostring(value))
+end
+function C.SetCVarBitfield(name, index, on)
+    remember(name)
+    C:Run("cvar." .. name .. "." .. index, C_CVar.SetCVarBitfield, name, index, on and true or false)
+end
+-- Every game setting Phoenix changed, back to the value it had first (held ones too). Returns how many.
+function C.RestoreCVars()
+    local o, h, n = originals() or {}, held() or {}, 0
+    for name, was in pairs(h) do if o[name] == nil then o[name] = was end end
+    for name, was in pairs(o) do
+        if C_CVar.GetCVar(name) ~= was then C:Run("cvar." .. name, C_CVar.SetCVar, name, was); n = n + 1 end
+    end
+    wipe(o); wipe(h)
+    return n
+end
+function C.ChangedCVars()
+    local o, n = originals() or {}, 0
+    for name, was in pairs(o) do if C_CVar.GetCVar(name) ~= was then n = n + 1 end end
+    return n
+end
+
 function C.HoldCVar(name, value)
     local h = held()
     local now = C_CVar.GetCVar(name)
     if now == nil then return end
     if h and h[name] == nil then h[name] = now end
+    remember(name)
     if now ~= tostring(value) then C:Run("cvar." .. name, C_CVar.SetCVar, name, tostring(value)) end
 end
 function C.ReleaseCVar(name)
@@ -71,7 +109,7 @@ function C.CVarAccessors(name, kind)
     end
     local function set(_, value)
         local raw = (numeric or text) and tostring(value) or (value and "1" or "0")
-        C:Run("cvar." .. name, C_CVar.SetCVar, name, raw)
+        C.SetCVar(name, raw)
     end
     return get, set
 end

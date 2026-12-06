@@ -987,7 +987,7 @@ function M:ApplyEngine(off)
         if saved.damageMeterEnabled == nil then
             saved.damageMeterEnabled = C_CVar.GetCVarBool("damageMeterEnabled") and true or false
         end
-        ns.Combat:Run("cvar.damageMeterEnabled", C_CVar.SetCVar, "damageMeterEnabled", "0")
+        ns.Combat.SetCVar("damageMeterEnabled", "0")
     elseif saved.damageMeterEnabled ~= nil then
         ns.Combat:Run("cvar.damageMeterEnabled", C_CVar.SetCVar, "damageMeterEnabled", saved.damageMeterEnabled and "1" or "0")
         saved.damageMeterEnabled = nil

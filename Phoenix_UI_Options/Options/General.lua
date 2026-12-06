@@ -172,6 +172,17 @@ local generalRows = {
       keywords = "background art image design glass rounded embers forge window" },
     { type = "toggle", key = "theme.emblemFX", label = "EMBLEM_FX", desc = "EMBLEM_FX_DESC", keywords = "logo glow embers animation" },
     { type = "toggle", key = "theme.reduceMotion", label = "REDUCE_MOTION", desc = "REDUCE_MOTION_DESC", keywords = "animation" },
+    -- T2-15 clean restore: every game setting Phoenix changed back to its value from before Phoenix (EllesmereUI)
+    { type = "header", label = "GEN_RESTORE", icon = "reset", desc = "GEN_RESTORE_DESC" },
+    { type = "custom", label = "GEN_RESTORE_COUNT", height = 30, keywords = "uninstall remove restore cvar clean game settings",
+      get = function() return ns.L.GEN_RESTORE_COUNT_N:format(ns.Combat.ChangedCVars()) end, build = screenReadout },
+    { type = "button", label = "GEN_RESTORE_BUTTON", desc = "GEN_RESTORE_BUTTON_DESC", button = "GEN_RESTORE_BUTTON",
+      icon = "reset", variant = "danger", combat = true, keywords = "uninstall remove restore cvar clean game settings",
+      func = function()
+          local n = ns.Combat.RestoreCVars()
+          ns:Print(ns.L.GEN_RESTORE_DONE:format(n))
+          if ns.Config.RebuildPage then ns.Config:RebuildPage("General") end
+      end },
 }
 -- the old Presets page (specs/002 T005): three looks, undo and the setup tools, as the tab before Behaviour
 do
