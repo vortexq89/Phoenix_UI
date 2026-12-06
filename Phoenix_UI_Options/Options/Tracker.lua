@@ -72,6 +72,10 @@ local SCOPE = {
     { value = "custom1", label = "TRACKER_CUSTOM1" }, { value = "custom2", label = "TRACKER_CUSTOM2" },
     { value = "custom3", label = "TRACKER_CUSTOM3" },
 }
+local FAMILIES = {
+    { label = "TRACKER_FAMILY_GAME", units = { "essential", "utility", "buffs", "bars" } },
+    { label = "TRACKER_FAMILY_CUSTOM", units = { "custom1", "custom2", "custom3" } },
+}
 local WRAP = { { value = "DOWN", label = "GROW_DOWN" }, { value = "UP", label = "GROW_UP" },
     { value = "RIGHT", label = "GROW_RIGHT" }, { value = "LEFT", label = "GROW_LEFT" } }
 local BAR_WRAP = { { value = "DOWN", label = "GROW_DOWN" }, { value = "UP", label = "GROW_UP" } }
@@ -138,7 +142,7 @@ local function cvarRow()
 end
 
 ns:RegisterOptions("Tracker", {
-    { type = "scope", key = "viewers", label = "TRACKER_VIEWER", values = SCOPE },
+    { type = "scope", key = "viewers", label = "TRACKER_VIEWER", values = SCOPE, families = FAMILIES },
     { type = "preview", kind = "tracker" },
     ------------------------------------------------------------ Layout
     { type = "tab", label = "TRACKER_TAB_LAYOUT" },

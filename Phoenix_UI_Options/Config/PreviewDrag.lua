@@ -218,9 +218,20 @@ function D:Attach(stage, page, m)
     return stage.puiGrips
 end
 
--- The setting the wheel sizes for a part's key: a text's font size (tags.health -> health.size), the debuffs' or
--- the auras' icon size, else a size or scale beside the key.
-function D.WheelKey(key)
+-- A size-like setting name, ranked: a size (font or icon) first, then a scale, then height, then width.
+local function sizeRank(k)
+    local leaf = (k:match("([^.]+)$")) or k
+    if leaf == "size" then return 1 end
+    if leaf:match("%lSize$") then return 2 end
+    if leaf == "scale" or leaf:match("%lScale$") then return 3 end
+    if leaf == "height" or leaf == "barHeight" then return 4 end
+    if leaf == "width" or leaf == "barWidth" then return 5 end
+end
+
+-- The settings the wheel sizes for a part's key, in order: a text's font size (tags.health -> health.size), the
+-- debuffs' or the auras' icon size; the part's own key when it is a size; then the size-like rows of the part's
+-- quick bar (the cast bar icon's icon size, the name's font size); last a size or scale beside the key.
+function D.WheelKey(key, quick)
     if type(key) ~= "string" then return nil end
     local base, textName = key:match("^(.-)tags%.([%w_]+)$")
     if textName then return { base .. textName .. ".size" } end
@@ -229,12 +240,24 @@ function D.WheelKey(key)
         if kind == "debuffs" then return { aBase .. "debuffSize", aBase .. "size" } end
         return { aBase .. "size" }
     end
+    local out = {}
+    local own = sizeRank(key)
+    if own and own <= 3 then out[1] = key end
+    local ranked = {}
+    for i, k in ipairs(type(quick) == "table" and quick or {}) do
+        local r = type(k) == "string" and sizeRank(k)
+        if r then ranked[#ranked + 1] = { k = k, r = r, i = i } end
+    end
+    table.sort(ranked, function(a, b) if a.r ~= b.r then return a.r < b.r end return a.i < b.i end)
+    for _, e in ipairs(ranked) do out[#out + 1] = e.k end
     local prefix = key:match("^(.*%.)[^.]+$") or ""
-    return { prefix .. "size", prefix .. "scale" }
+    out[#out + 1] = prefix .. "size"; out[#out + 1] = prefix .. "scale"
+    if own and own > 3 then out[#out + 1] = key end
+    return out
 end
 
-function D.WheelSize(page, m, key, delta)
-    local want = D.WheelKey(key)
+function D.WheelSize(page, m, key, delta, quick)
+    local want = D.WheelKey(key, quick)
     if not (want and page and page.rows) then return false end
     for _, k in ipairs(want) do
         for _, row in ipairs(page.rows) do
@@ -279,7 +302,7 @@ function D:AttachHot(hot, page, m)
     c:SetFrameLevel(hot:GetFrameLevel() + 3)
     -- design v4: the mouse wheel over a part sizes it (a text's font size, the auras' icon size, a frame's scale)
     hot:EnableMouseWheel(true)
-    hot:SetScript("OnMouseWheel", function(self, delta) D.WheelSize(page, m, self.key, delta) end)
+    hot:SetScript("OnMouseWheel", function(self, delta) D.WheelSize(page, m, self.key, delta, self.quick) end)
     -- the body: a press that turns into a drag moves the part; a press that does not stays a click
     hot:RegisterForDrag("LeftButton")
     hot:SetScript("OnDragStart", function(self) self.drag = D:Begin(page, m, self, "move", (split(self.key or ""))) end)

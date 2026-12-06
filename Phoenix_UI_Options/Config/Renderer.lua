@@ -1121,6 +1121,20 @@ local function buildScope(page, m, item)
     bar.units = W:Chips(bar, values, nil, { segmented = true })
     bar.units:SetPoint("TOPLEFT", 0, -20)
     bar.units:SetValue(scope.unit)
+    -- families (audit 5 Dec): pages that keep their own content tabs group a long chip row into families
+    -- (Bars 1-5 / Bars 6-8 / Pet, stance and items); a family switch over the chips picks which elements they offer
+    if item.families then
+        local fam = {}
+        for i, g in ipairs(item.families) do fam[i] = { value = i, label = text(g.label) } end
+        bar.families = W:Chips(bar, fam)
+        bar.families:SetValue(1)
+        bar.families.onChange = function(_, v)
+            local ui = ns.DB.sv.global.ui
+            if type(ui.lastFamily) ~= "table" then ui.lastFamily = {} end
+            ui.lastFamily[m.key] = v
+            page:SetScopeGroup(v)
+        end
+    end
 
     bar.all = W:Toggle(bar)
     bar.allLabel = W.Text(bar, "small", "text.secondary", "RIGHT")
@@ -1168,6 +1182,12 @@ local function buildScope(page, m, item)
         self.title:SetShown(several); self.hint:SetShown(several)
         self.title:ClearAllPoints(); self.title:SetPoint("TOPLEFT", INSET, -4)
         local top = several and 24 or TOP
+        if self.families then
+            self.families:ClearAllPoints(); self.families:SetPoint("TOPLEFT", INSET, -top)
+            self.families:SetWidth(width - 2 * INSET)
+            self.families:Arrange()
+            top = top + self.families:GetHeight() + 8
+        end
         local toolsW = self.copy:GetWidth() + TOOL_GAP + self.allLabel:GetStringWidth() + 8 + self.all:GetWidth()
         local room = width - 2 * INSET - toolsW - 24
         self.units:ClearAllPoints(); self.units:SetPoint("TOPLEFT", INSET, -top)
@@ -1264,13 +1284,25 @@ local function buildScope(page, m, item)
         for _, v in ipairs(values) do
             if v.value == u then bar.units:SetValue(u); bar.units.onChange(bar.units, u, false); return true end
         end
+        -- an element of another family: open its family first
+        for i, g in ipairs(item.families or {}) do
+            for _, gu in ipairs(g.units) do
+                if gu == u then
+                    self:SetScopeGroup(i)
+                    for _, v in ipairs(values) do if v.value == u then return self:SelectUnit(u) end end
+                    return false
+                end
+            end
+        end
         return false
     end
 
     -- a group tab: the chips (and Copy from, Edit all) offer that group's elements; the first is picked
     function page:SetScopeGroup(i)
-        local g = item.groups and item.groups[i]
+        local list = item.groups or item.families
+        local g = list and list[i]
         if not g then return end
+        if bar.families then bar.families:SetValue(i) end
         local want = {}
         for _, u in ipairs(g.units) do want[u] = true end
         wipe(values)
@@ -1292,6 +1324,11 @@ local function buildScope(page, m, item)
     function scope:Label()
         for _, v in ipairs(values) do if v.value == scope.unit then return v.label end end
         return ""
+    end
+    -- the family last open on this page opens again; never the whole chip row
+    if item.families then
+        local last = type(ns.DB.sv.global.ui.lastFamily) == "table" and ns.DB.sv.global.ui.lastFamily[m.key]
+        page:SetScopeGroup(item.families[last] and last or 1)
     end
     return bar
 end

@@ -59,14 +59,33 @@ M.PaintMenuRow = paintRow
 M._MenuRow = function(button) return rows[button] end
 
 -- The game's "NEW" label on a menu button (a NewFeatureLabel child) sat over the centred text: move it to the
--- row's right end (1 Nov screenshot review). Only plain child frames with a Label are touched.
+-- row's right end (1 Nov screenshot review). Only plain child frames with a Label are touched; their own points
+-- are kept (weak side table) and given back when the skin is switched off.
+local badgeHome = setmetatable({}, { __mode = "k" })
 function M.MenuBadge(button)
     if not (button and button.GetChildren) then return end
     for _, c in ipairs({ button:GetChildren() }) do
         if c ~= rows[button] and (c.Label or c.BGLabel) and not (c.IsProtected and c:IsProtected()) then
+            if not badgeHome[c] then
+                local pts = {}
+                for i = 1, (c.GetNumPoints and c:GetNumPoints() or 0) do pts[i] = { c:GetPoint(i) } end
+                badgeHome[c] = pts
+            end
             c:ClearAllPoints()
             c:SetPoint("RIGHT", button, "RIGHT", -22, 0)
         end
+    end
+end
+
+function M.MenuBadgeBack(button)
+    if not (button and button.GetChildren) then return end
+    for _, c in ipairs({ button:GetChildren() }) do
+        local pts = badgeHome[c]
+        if pts and #pts > 0 then
+            c:ClearAllPoints()
+            for _, pt in ipairs(pts) do c:SetPoint(unpack(pt)) end
+        end
+        badgeHome[c] = nil
     end
 end
 
@@ -138,6 +157,7 @@ function M.UnskinMenuButton(button)
     local fs = button.GetFontString and button:GetFontString()
     if fs then Skin:Restore(fs) end
     Skin:Restore(button)
+    M.MenuBadgeBack(button)
     o:Hide()
 end
 

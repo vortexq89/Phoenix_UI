@@ -36,6 +36,13 @@ for _, key in ipairs({ "player", "target", "focus", "pet", "boss", "arena" }) do
     if key ~= "arena" or ns:Supports("arena") then BARS[#BARS + 1] = { value = key, label = "UF_" .. key:upper() } end
 end
 
+local FAMILIES = {
+    { label = "CB_FAMILY_YOU", units = { "player", "pet" } },
+    { label = "CB_FAMILY_TARGETS", units = { "target", "focus" } },
+    { label = "CB_FAMILY_ENEMIES", units = { "boss", "arena" } },
+}
+if not ns:Supports("arena") then FAMILIES[3].label = "UF_BOSS" end -- Forever has no arena cast bars
+
 local function toggleTest(m)
     if not m:IsEnabled() then return end
     if not m:ShowTest(not m.testShown) then ns.Config:SetStatus(ns.L.UF_TEST_COMBAT, "state.warning", "warning") end
@@ -65,7 +72,7 @@ end
 local GCD_ATTACH = { { value = "castbar", label = "CB_GCD_ON_CASTBAR" }, { value = "free", label = "CB_GCD_FREE" } }
 
 ns:RegisterOptions("CastBars", {
-    { type = "scope", key = "bars", label = "CB_BAR", values = BARS },
+    { type = "scope", key = "bars", label = "CB_BAR", values = BARS, families = FAMILIES },
     { type = "preview", kind = "castbar" },
     ------------------------------------------------------------ bars
     { type = "tab", label = "CB_TAB_BARS" },

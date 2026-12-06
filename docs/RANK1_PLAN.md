@@ -35,6 +35,8 @@ pickers (no tag typing); Forever gating by feature; built-in error reports and i
 1. **Click-to-edit on every family** (Group Frames, Nameplates, Action Bars, Cast Bars, Auras, Cooldown Manager):
    scope groups as tabs, segmented chips, hot spots with quick bars, wheel sizing, the v4 inline text options.
    (Studio S6.) Benchmark: EllesmereUI Click to Edit, Platynator designer.
+   *Done 6 Dec (turns 47-48)*: a quick bar for every preview part, families over long chip rows (Action Bars, Cast
+   Bars, Cooldown Manager), tabs on Damage Meter and Automation, wheel sizing on every family.
 2. **Click to edit in the world**: a key or `/pui edit` turns the live UI into hot spots; clicking a real frame opens
    its page scoped to it (EllesmereUI `/euiedit`). Phoenix has Layout mode and previews; this joins them.
 3. **Unlock mode to EllesmereUI's level**: snap to elements, screen and pixel grid, anchor picker, match dimensions,

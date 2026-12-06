@@ -1125,6 +1125,30 @@ try("scope apply/copy", function()
     assert(m.db.units.pet.name.size == 17 and m.db.units.pet ~= m.db.units.player, "copy settings shares tables")
     assert(m.db.units["@"] == nil, "a scoped key was written literally")
 end)
+-- long chip rows come in families over the chips, and the page keeps its content tabs (audit 5 Dec)
+try("chip families", function()
+    for key, want in pairs({ ActionBars = { 3, "bar1", "bar6" }, CastBars = { 3, "player", "target" },
+        Tracker = { 2, "essential", "custom1" } }) do
+        local page = ns.Config:Show(key)
+        local bar = page.scope and page.scope.bar
+        assert(bar and bar.families, key .. " has no family switch")
+        assert(#page.tabList > 1 and not page.scopeGroups, key .. " lost its content tabs")
+        page:SetScopeGroup(1)
+        assert(#page.scope.values <= 5 and page.scope.unit == want[2], key .. " first family is " .. tostring(page.scope.unit))
+        page:SetScopeGroup(2)
+        assert(page.scope.unit == want[3], key .. " second family is " .. tostring(page.scope.unit))
+        -- a hot spot on an element of another family opens that family
+        assert(page:SelectUnit(want[2]) and page.scope.unit == want[2], key .. " did not reach " .. want[2])
+        page.scope.mode = "all"
+        assert(#page:Targets() == #page.scope.all, key .. " Edit all misses other families")
+        page.scope.mode = "this"
+        bar:Arrange(900)
+        local pt = Geo.points[bar.units] and Geo.points[bar.units][1]
+        assert(pt and math.abs(pt.y or 0) >= bar.families:GetHeight(), key .. " chips sit over the family switch")
+        assert(#page.scope.values <= 5, key .. " shows the whole chip row (" .. #page.scope.values .. ")")
+        assert(want[1] == #ns.options[key][1].families, key .. " family count")
+    end
+end)
 -- every cog popover builds its rows (and none nests another cog); tabs switch
 try("cogs and tabs", function()
     local opened = 0
@@ -1269,6 +1293,36 @@ try("wheel sizes a part", function()
     D.WheelSize(page, m, "units.@.tags.health", -1)
     assert(u.health.size == before, "the health text size did not come back")
     C:Show("home")
+end)
+-- T1-1: the wheel sizes a part on every family's preview, not only Unit Frames (falls back to the part's quick bar)
+try("wheel sizes every family", function()
+    local D, C = ns.PreviewDrag, ns.Config
+    assert(D.WheelKey("bars.@.iconSize", { "bars.@.icon", "bars.@.iconSize" })[1] == "bars.@.iconSize", "own size first")
+    local w = D.WheelKey("bars.@.nameLength", { "bars.@.text.show", "bars.@.text.size" })
+    assert(w[1] == "bars.@.text.size", "a text part does not wheel its font size")
+    local missing, total = {}, 0
+    for key, schema in pairs(ns.options) do
+        local hasPreview
+        for _, it in ipairs(schema) do if it.type == "preview" then hasPreview = true end end
+        local m = ns.modules[key]
+        if hasPreview and m then
+            local page = C:Show(key)
+            local pane = page and page.preview
+            for _, hot in ipairs(pane and pane.hots or {}) do
+                if hot.key and hot.quick then
+                    total = total + 1
+                    if page.scope then page.scope.mode = "this" end
+                    if D.WheelSize(page, m, hot.key, 1, hot.quick) then D.WheelSize(page, m, hot.key, -1, hot.quick)
+                    else missing[#missing + 1] = key .. ":" .. hot.key end
+                end
+            end
+        end
+    end
+    C:Show("home")
+    table.sort(missing)
+    assert(total > 30, "too few preview parts seen (" .. total .. ")")
+    assert(#missing <= math.floor(total / 4), "parts the wheel cannot size: " .. table.concat(missing, ", "))
+    if #missing > 0 then print("  wheel: no size for " .. table.concat(missing, ", ")) end
 end)
 -- buffs and debuffs size and sit on their own (debuffSize 0 = as big as buffs)
 try("aura groups apart", function()
@@ -7578,9 +7632,14 @@ try("screenshot review 1 Nov: one bug singular, game menu NEW label moved", func
     badge:SetPoint("TOPLEFT")
     rawset(b, "GetChildren", function() return badge end)
     local moved
+    rawset(badge, "GetNumPoints", function() return 1 end)
+    rawset(badge, "GetPoint", function() return "TOPLEFT", b, "TOPLEFT", 4, -2 end)
     rawset(badge, "SetPoint", function(_, point) moved = point end)
     S.MenuBadge(b)
     assert(moved == "RIGHT", "badge at the right end")
+    -- the skin switched off gives the label its own place back
+    S.MenuBadgeBack(b)
+    assert(moved == "TOPLEFT", "the NEW label stayed moved after the skin went off")
 end)
 
 try("live bugs 1 Nov: quest log count with two returns, Skin:Restore(nil)", function()

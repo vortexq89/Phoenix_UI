@@ -38,6 +38,13 @@ for _, key in ipairs({ "bar1", "bar2", "bar3", "bar4", "bar5", "bar6", "bar7", "
         or ("AB_BAR" .. key:sub(4)) }
 end
 
+-- families over the chips (the page keeps its Bars / Buttons / Text / Extra tabs)
+local FAMILIES = {
+    { label = "AB_FAMILY_MAIN", units = { "bar1", "bar2", "bar3", "bar4", "bar5" } },
+    { label = "AB_FAMILY_MORE", units = { "bar6", "bar7", "bar8" } },
+    { label = "AB_FAMILY_SPECIAL", units = { "pet", "stance", "items" } },
+}
+
 local function openLayout()
     local movers = ns:GetModule("Movers")
     if not movers or not movers:IsEnabled() then
@@ -51,7 +58,7 @@ end
 local function bars(row) return Opt.With(row, { disabled = noBars }) end
 
 ns:RegisterOptions("ActionBars", {
-    { type = "scope", key = "bars", label = "AB_BAR", values = BARS },
+    { type = "scope", key = "bars", label = "AB_BAR", values = BARS, families = FAMILIES },
     { type = "preview", kind = "actionbar" },
     ------------------------------------------------------------ bars
     { type = "tab", label = "AB_TAB_BARS" },
