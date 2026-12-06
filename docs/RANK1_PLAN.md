@@ -47,6 +47,8 @@ pickers (no tag typing); Forever gating by feature; built-in error reports and i
    and edges; grid, frame snapping, nudge, scale and opacity were there. Left: anchoring a frame to another.
 4. **Setup wizard that commits at Finish and resumes after a crash**, with screen-fitted layout sets (Classic centre,
    Healer, Low profile, Wide) and theme step with live preview. Phoenix has `Config/Installer.lua`: bring it to this.
+   *Done 6 Dec (turn 53)*: commit at Finish with Cancel, resume at the step after a crash or reload, layout sets
+   Classic, Wide (spread fitted to the screen width) and Low profile. Left: Healer, a theme crossfade.
 5. **Fresh-install quality**: the in-game diagnostics of 5 Dec showed default positions overlapping (cast bars,
    boss and arena frames, bars and cooldown viewers, buffs and minimap). Defaults must lay out cleanly at 1080p,
    1440p and ultrawide on both games; a smoke test runs the default layout through the overlap audit.

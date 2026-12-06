@@ -7,8 +7,9 @@ local U = ns.Util
 --[[ The installer: one window, nine steps (welcome, look, UI scale, accent, action bars, unit frames, chat,
     windows, finish). A step rail on the left, the step's choices in the middle and a live preview on the right;
     every choice is written straight away through ns.DB:Set (so the real frames change behind the window too)
-    and the preview is drawn from the same saved values. Back, Next and Skip on every step, the close button
-    leaves the rest untouched. Opens once on a first install and again with /pui install or Tools > Presets. ]]
+    and the preview is drawn from the same saved values. The setup keeps what it started from (I:Begin) until
+    Finish; Cancel puts it all back. Back, Next and Skip on every step; the close button pauses a first setup.
+    Opens once on a first install and again with /pui install or Tools > Presets. ]]
 local WIN_W, WIN_H, RAIL_W, PREVIEW_W, PAD, FOOT_H = 900, 580, 196, 300, 18, 54
 local CONTENT_W = WIN_W - RAIL_W - PREVIEW_W - 4 * PAD
 local ROW = 34
@@ -171,6 +172,17 @@ step({ key = "scale", label = "INST_SCALE", icon = "resize",
             function() return get(g, "fit") end,
             function(v) if g then g:ApplyFit(v); if inst then inst:Preview() end end end)
         rows[4] = label(body, g and g.IsShort() and L.GEN_FIT_SHORT or L.INST_FIT_OK, -184, "small", "text.muted")
+        -- the layout set (T1-4): classic, wide (suggested on an ultrawide screen) or low profile
+        rows[5] = label(body, L.GEN_LAYOUT_SET, -214, "body", "text.primary")
+        local sets = { { value = "classic", label = L.GEN_SET_CLASSIC }, { value = "wide", label = L.GEN_SET_WIDE },
+            { value = "low", label = L.GEN_SET_LOW } }
+        rows[6] = chipsRow(body, -238, sets,
+            function() return get(g, "layoutSet") end,
+            function(v) if g then g:ApplyLayoutSet(v); if inst then inst:Preview() end end end)
+        local uw, uh = 0, 0
+        if g then uw, uh = select(3, g.ScreenInfo()) end
+        rows[7] = label(body, uh > 0 and uw / uh >= 2.2 and L.INST_SET_WIDE_HINT or L.GEN_LAYOUT_SET_DESC, -278, "small",
+            "text.muted")
         return rows
     end,
     preview = function(pv)
@@ -416,7 +428,13 @@ local function buildFooter(f)
     end
     f.back.onClick = function() I:Go(I.index - 1) end
     f.skip.onClick = function() I:Go(#STEPS) end
-    f.close.onClick = function() I:Finish(false) end
+    -- T1-4: Cancel puts everything back as it was before the setup opened; the close button only pauses a first
+    -- setup (it opens again at the same step after a reload or a crash) and keeps the choices of a later run
+    f.cancel = W:Button(f, L.INST_CANCEL, "ghost", "close", RAIL_W - 2 * PAD)
+    f.cancel:SetPoint("BOTTOMLEFT", PAD, 14)
+    f.cancel.onClick = function() I:Cancel() end
+    W.AttachTooltip(f.cancel, L.INST_CANCEL, L.INST_CANCEL_DESC)
+    f.close.onClick = function() I:Close() end
 end
 
 local function build()
@@ -476,11 +494,56 @@ local function paintRail()
     end
 end
 
+-- What the setup started from (T1-4, commit at Finish): the profile's settings, the game's scale and the style
+-- pick, kept in the saved variables so a crash or a reload in the middle of a first setup can still be undone.
+function I:Begin()
+    local ui = ns.DB.sv.global.ui
+    if type(ui.setupSnapshot) == "table" then return end
+    ui.setupSnapshot = { profile = ns.DB:GetProfileName(), modules = ns.DB:SnapshotProfile().modules or {},
+        useUiScale = C_CVar.GetCVar("useUiScale"), uiScale = C_CVar.GetCVar("uiScale"), style = ui.stylePicked }
+end
+
+-- The choices stay: the snapshot is dropped.
+function I:Commit()
+    local ui = ns.DB.sv.global.ui
+    ui.setupSnapshot, ui.setupStep = nil, nil
+end
+
+-- Everything back as it was when the setup opened, live (modules reload their settings), then closed for good.
+function I:Cancel()
+    if InCombatLockdown() then ns:Print(L.INST_COMBAT) return false end
+    local ui = ns.DB.sv.global.ui
+    local snap = ui.setupSnapshot
+    if type(snap) == "table" and snap.profile == ns.DB:GetProfileName() then
+        local map = {}
+        for key in pairs(ns.DB:SnapshotProfile().modules or {}) do map[key] = snap.modules[key] or {} end
+        for key, v in pairs(snap.modules) do map[key] = v end
+        ns.DB:ReplaceModules(map)
+        if snap.useUiScale and C_CVar.GetCVar("useUiScale") ~= snap.useUiScale then C_CVar.SetCVar("useUiScale", snap.useUiScale) end
+        if snap.uiScale and C_CVar.GetCVar("uiScale") ~= snap.uiScale then C_CVar.SetCVar("uiScale", snap.uiScale) end
+        ui.stylePicked = snap.style
+    end
+    self:Commit()
+    ui.setupStarted, ui.setupDone = true, true
+    ui.stylePicked = ui.stylePicked or "skip"
+    if inst then inst:Hide() end
+    if self.reload then self.reload = false; ReloadUI() end
+    return true
+end
+
+-- The close button: a first setup pauses (it comes back at this step); a later run keeps what was chosen.
+function I:Close()
+    local ui = ns.DB.sv.global.ui
+    if ui.setupDone then return self:Finish(false) end
+    if inst then inst:Hide() end
+end
+
 function I:Go(i)
     if not inst then return end
     i = math.max(1, math.min(#STEPS, i))
     self.index = i
     self.visited[STEPS[i].key] = true
+    ns.DB.sv.global.ui.setupStep = i
     for k, p in pairs(inst.pages) do p:SetShown(k == i) end
     for k, p in pairs(inst.previews) do p:SetShown(k == i) end
     local body, pv = pageFor(i)
@@ -497,6 +560,7 @@ end
 
 function I:Finish(arrange)
     local ui = ns.DB.sv.global.ui
+    self:Commit()
     ui.setupStarted, ui.stylePicked, ui.modulesPicked, ui.setupDone = true, ui.stylePicked or "skip", true, true
     if arrange and InCombatLockdown() then ns:Print(L.MOVERS_COMBAT) return end -- keep the installer open
     if inst then inst:Hide() end
@@ -515,6 +579,7 @@ function Config:ShowInstaller(index)
     if not inst then inst = build(); I.visited = {} end
     I.reload = I.reload or false
     local ui = ns.DB.sv.global.ui
+    I:Begin()
     ui.setupStarted = true
     ui.stylePicked = ui.stylePicked or "skip" -- the first-install prompt has been shown; a pick overwrites it
     inst:Show()
@@ -537,5 +602,5 @@ function Config:ShowSetupFinish(force)
     if force then return oldFinish(self, force) end
     local ui = ns.DB.sv.global.ui
     if ui.setupDone or not ui.setupStarted then return end
-    return Config:ShowInstaller(#STEPS)
+    return Config:ShowInstaller(tonumber(ui.setupStep) or #STEPS) -- back at the step it was left on
 end

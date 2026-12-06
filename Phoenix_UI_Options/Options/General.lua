@@ -125,6 +125,12 @@ ns.GlobalRows = {
     }),
 }
 
+local LAYOUT_SETS = {
+    { value = "classic", label = "GEN_SET_CLASSIC" },
+    { value = "wide", label = "GEN_SET_WIDE" },
+    { value = "low", label = "GEN_SET_LOW" },
+}
+
 local generalRows = {
     { type = "tab", label = "TAB_DISPLAY" },
     { type = "header", label = "GEN_SCALE", icon = "layout", desc = "GEN_SCALE_HEADER_DESC" },
@@ -141,6 +147,9 @@ local generalRows = {
     { type = "range", label = "GEN_UI_SCALE", desc = "GEN_UI_SCALE_DESC", min = 0.64, max = 1, step = 0.01, combat = true,
       get = scaleGet, set = scaleSet, keywords = "ui scale size resolution uiscale",
       hidden = function(m) return m:ScaleMode() ~= "game" end },
+    { type = "select", label = "GEN_LAYOUT_SET", desc = "GEN_LAYOUT_SET_DESC", values = LAYOUT_SETS, combat = true,
+      get = function(m) return m.db.layoutSet end, set = function(m, v) m:ApplyLayoutSet(v) end,
+      keywords = "layout set preset classic wide ultrawide low profile arrangement" },
     { type = "select", label = "GEN_FIT_LAYOUT", desc = "GEN_FIT_LAYOUT_DESC", values = FITS, combat = true,
       get = function(m) return m.db.fit end, set = function(m, v) m:ApplyFit(v) end,
       keywords = "compact layout short screen fit 768 laptop" },

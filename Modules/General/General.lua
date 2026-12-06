@@ -39,6 +39,9 @@ local M = ns:NewModule("General", {
         scale = { enabled = false, auto = true, value = 0.71 },
         -- layout fit (screen fit): "standard" or "compact" (M.COMPACT, for screens under M.SHORT UI units tall)
         fit = "standard",
+        -- layout set (T1-4): "classic" (the defaults), "wide" (ultrawide: frames further apart), "low" (low profile)
+        layoutSet = "classic",
+        layoutSpread = 0, -- the spread the wide set was put on with (taken off with the same numbers)
     },
 })
 
@@ -189,6 +192,73 @@ function M:ApplyFit(name, only)
         end
     end
     if not only then ns.DB:Set(self, "fit", name) end
+end
+
+-- Layout sets (T1-4, EllesmereUI Layout Sets): the whole layout in one choice, in the same shape as the compact
+-- fit. Classic is the defaults. Wide spreads the unit frames and their cast bars further from the centre, by as
+-- much as the screen allows (none on a 1366-wide screen, 130 units from about 1630 up). Low profile shows bars 2
+-- and 3 on mouse-over and makes player and target slimmer. A value can be a function of that spread.
+local WIDE_MAX = 130
+function M.WideSpread(uw) return math.max(0, math.min(WIDE_MAX, math.floor(((uw or 0) - 1366) / 2))) end
+local function out(base, sign) return function(d) return base + sign * d end end
+M.LAYOUT_SETS = {
+    classic = {},
+    wide = {
+        { module = "UnitFrames", path = "units.player.x", value = out(-290, -1) },
+        { module = "UnitFrames", path = "units.target.x", value = out(290, 1) },
+        { module = "UnitFrames", path = "units.targettarget.x", value = out(474, 1) },
+        { module = "UnitFrames", path = "units.focus.x", value = out(-338, -1) },
+        { module = "UnitFrames", path = "units.focustarget.x", value = out(-188, -1) },
+        { module = "UnitFrames", path = "units.pet.x", value = out(-350, -1) },
+        { module = "CastBars", path = "bars.target.x", value = out(290, 1) },
+        { module = "CastBars", path = "bars.focus.x", value = out(-338, -1) },
+        { module = "CastBars", path = "bars.pet.x", value = out(-350, -1) },
+        { place = "SpellHistory", pos = function(d) return { point = "BOTTOM", x = 276 + d, y = 266 } end },
+    },
+    low = {
+        { module = "ActionBars", path = "bars.bar2.vis.mouseover", value = true },
+        { module = "ActionBars", path = "bars.bar3.vis.mouseover", value = true },
+        { module = "UnitFrames", path = "units.player.w", value = 200 },
+        { module = "UnitFrames", path = "units.player.h", value = 40 },
+        { module = "UnitFrames", path = "units.target.w", value = 200 },
+        { module = "UnitFrames", path = "units.target.h", value = 40 },
+    },
+}
+M.LAYOUT_SET_ORDER = { "classic", "wide", "low" }
+
+-- Puts one entry of a set on (to its value) or off (back to the module's default). Only a value still at the
+-- other end moves: anything the player set by hand stays.
+local function applyEntry(e, on, d)
+    if e.module then
+        local mod = ns.modules[e.module]
+        if not (mod and mod.db and mod.defaults) then return end
+        local std, now = ns.Util.GetPath(mod.defaults, e.path), ns.Util.GetPath(mod.db, e.path)
+        if std == nil then return end
+        local v = type(e.value) == "function" and e.value(d) or e.value
+        if v == std then return end
+        if same(now, on and std or v) then ns.DB:Set(mod, e.path, on and v or std) end
+    elseif e.place then
+        local pos = type(e.pos) == "function" and e.pos(d) or e.pos
+        local now = ns.EditMode:GetPlace(e.place)
+        if d == 0 and type(e.pos) == "function" then return end -- no spread: the place stays the default
+        if on and now == nil then ns.EditMode:SetPlace(e.place, pos)
+        elseif not on and same(now, pos) then ns.EditMode:SetPlace(e.place, nil) end
+    end
+end
+
+-- Switches the layout set: the old set's values go back to the defaults, then the new set's are put on.
+function M:ApplyLayoutSet(name)
+    if not M.LAYOUT_SETS[name] then return false end
+    local old = M.LAYOUT_SETS[self.db.layoutSet]
+    -- the spread the old set was put on with comes back off with the same numbers, whatever the screen is now
+    if old and self.db.layoutSet ~= name then
+        for _, e in ipairs(old) do applyEntry(e, false, tonumber(self.db.layoutSpread) or 0) end
+    end
+    local d = M.WideSpread(select(3, M.ScreenInfo()))
+    for _, e in ipairs(M.LAYOUT_SETS[name]) do applyEntry(e, true, d) end
+    ns.DB:Set(self, "layoutSpread", d)
+    ns.DB:Set(self, "layoutSet", name)
+    return true
 end
 
 function M:OnInitialize()

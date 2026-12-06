@@ -2797,6 +2797,76 @@ local function defaultLayout(W, H, all)
     for _, o in ipairs(out) do hits[#hits + 1] = o end
     return hits
 end
+-- T1-4 layout sets: each one lays out cleanly on every test screen, switching back gives the defaults, and a value
+-- the player set by hand is never moved
+try("layout sets", function()
+    local was = ns.DB:GetProfileName()
+    assert(ns.DB:NewProfile("SetCheck") ~= false, "fresh profile")
+    ns.DB:SetProfile("SetCheck")
+    local G, UF = ns.modules.General, ns.modules.UnitFrames
+    local GF = ns:GetModule("GroupFrames")
+    local raid = GF and GF.db and GF.db.profiles.raid
+    local keepGroups = raid and raid.groups
+    if raid then raid.groups = 4; GF:Layout() end -- the real 20-player state, as in "default layout"
+    local bad = {}
+    local UI = env.UIParent
+    for _, sz in ipairs(LAYOUT_SCREENS) do
+        -- a set is put on for the screen in use: the spread is worked out from its width
+        local ow, oh = rawget(UI, "__w"), rawget(UI, "__h")
+        rawset(UI, "__w", sz[1]); rawset(UI, "__h", sz[2])
+        for _, name in ipairs(G.LAYOUT_SET_ORDER) do
+            assert(G:ApplyLayoutSet(name), "set " .. name .. " refused")
+            local hits = defaultLayout(sz[1], sz[2])
+            if #hits > 0 then bad[#bad + 1] = name .. " " .. sz[1] .. "x" .. sz[2] .. ": " .. table.concat(hits, "; ") end
+        end
+        G:ApplyLayoutSet("classic")
+        rawset(UI, "__w", ow); rawset(UI, "__h", oh)
+    end
+    if raid then raid.groups = keepGroups; GF:Layout() end
+    assert(G.WideSpread(1366) == 0 and G.WideSpread(2133) == 130, "the wide spread does not follow the screen")
+    local ow = rawget(UI, "__w"); rawset(UI, "__w", 2133)
+    G:ApplyLayoutSet("wide")
+    rawset(UI, "__w", ow)
+    assert(UF.db.units.player.x == -420, "wide did not move the player frame")
+    G:ApplyLayoutSet("classic")
+    assert(UF.db.units.player.x == UF.defaults.units.player.x, "classic did not bring the player frame back")
+    ns.DB:Set(UF, "units.player.x", -300)
+    rawset(UI, "__w", 2133)
+    G:ApplyLayoutSet("wide")
+    rawset(UI, "__w", ow)
+    assert(UF.db.units.player.x == -300, "a hand-placed frame was moved by a set")
+    G:ApplyLayoutSet("classic")
+    ns.DB:SetProfile(was)
+    ns.DB:DeleteProfile("SetCheck")
+    assert(#bad == 0, "layout set overlaps: " .. table.concat(bad, " | "))
+end)
+
+-- T1-4 the setup commits only at Finish: Cancel puts back what it changed; the close button pauses a first setup
+try("setup cancel and resume", function()
+    local I, G = ns.Installer, ns.modules.General
+    local ui = ns.DB.sv.global.ui
+    local keep = { ui.setupDone, ui.setupStarted, ui.setupSnapshot, ui.setupStep, ui.stylePicked }
+    ui.setupSnapshot, ui.setupDone = nil, false
+    local before = G.db.layoutSet
+    ns.Config:ShowInstaller(3)
+    assert(type(ui.setupSnapshot) == "table" and ui.setupStep == 3, "the setup did not keep its start or step")
+    G:ApplyLayoutSet("wide")
+    I:Close()
+    assert(ui.setupSnapshot and not ui.setupDone, "closing a first setup ended it")
+    ns.Config:ShowSetupFinish()
+    assert(I.index == 3, "the setup did not come back at its step (" .. tostring(I.index) .. ")")
+    I:Cancel()
+    assert(G.db.layoutSet == before and ns.modules.UnitFrames.db.units.player.x == ns.modules.UnitFrames.defaults.units.player.x,
+        "Cancel did not put the layout back")
+    assert(ui.setupSnapshot == nil and ui.setupDone, "Cancel left the setup open")
+    ns.Config:ShowInstaller(1)
+    G:ApplyLayoutSet("low")
+    I:Finish(false)
+    assert(ui.setupSnapshot == nil and G.db.layoutSet == "low", "Finish did not keep the choice")
+    G:ApplyLayoutSet(before)
+    ui.setupDone, ui.setupStarted, ui.setupSnapshot, ui.setupStep, ui.stylePicked = keep[1], keep[2], keep[3], keep[4], keep[5]
+end)
+
 try("default layout", function()
     local only = os.getenv("PUI_LAYOUT_SIZE")
     local bad = {}
