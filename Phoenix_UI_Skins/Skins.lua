@@ -16,7 +16,7 @@ local M = ns:NewModule("Skins", {
     -- strip covered the portrait: all off by default. What stays on dresses Blizzard's own window without moving
     -- anything: backdrop, border, close glyph, accent title and tabs; every replacement is still one switch away.
     defaults = {
-        gameMenu = true, microMenu = true, microStyle = "bevel", panelIcons = false, worldMap = true, popups = true, readyCheck = true,
+        gameMenu = true, microMenu = false, microStyle = "bevel", panelIcons = false, worldMap = true, popups = true, readyCheck = true,
         character = true, inspect = true, spellbook = true, groupFinder = true, collections = true, professions = true,
         auction = true, mail = true, merchant = true, gossip = true, loot = true, achievements = true, journal = true,
         calendar = true, communities = true, friends = true, settings = true, vault = true, keystone = true,
@@ -30,7 +30,7 @@ local M = ns:NewModule("Skins", {
         ownInspect = false,
         backdrop = Style.Background({ alpha = 0.94 }), border = Style.Border({ shadow = "soft" }),
         titleStyle = "blizzard", closeStyle = "phoenix", tabs = true,
-        moveWindows = false, movedWindows = {}, mailAlts = true, premadeSearches = {},
+        moveWindows = false, movedWindows = {}, mailAlts = false, premadeSearches = {},
     },
 })
 
@@ -255,9 +255,13 @@ local NINE = { "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRig
 local KEEP = { NineSlice = true, Border = true, PortraitContainer = true }
 local function keepsFrame(dialog) return not dialog and M.db.titleStyle == "blizzard" end
 M.KeepsFrame = keepsFrame
-local function tintFrame(frame, on)
-    local nine = frame.NineSlice
+local tinted = setmetatable({}, { __mode = "k" })
+function M.FrameTinted(frame) return tinted[frame] and true or false end
+-- keepCenter: the frame's centre stays as it is (the world map border sits over the map itself)
+local function tintFrame(frame, on, keepCenter)
+    local nine = frame and frame.NineSlice
     if not nine then return end
+    tinted[frame] = on or nil
     local r, g, b = ns.Theme:Color("accent.primary")
     for _, key in ipairs(NINE) do
         local t = nine[key]
@@ -265,8 +269,10 @@ local function tintFrame(frame, on)
             if on then Skin:TintRegion(t, 0.55 + r * 0.35, 0.55 + g * 0.35, 0.55 + b * 0.35) else Skin:Restore(t) end
         end
     end
-    if nine.Center then if on then Skin:HideRegion(nine.Center) else Skin:Restore(nine.Center) end end
+    if nine.Center and not keepCenter then if on then Skin:HideRegion(nine.Center) else Skin:Restore(nine.Center) end end
 end
+
+M.TintFrame = function(frame, on) tintFrame(frame, on, true) end
 
 local function window(frame, dialog)
     if not frame or winOn[frame] then return end

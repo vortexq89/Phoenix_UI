@@ -1,4 +1,5 @@
 local _, ns = ...
+local styledBox = setmetatable({}, { __mode = "k" }) -- edit boxes we dressed (no field on Blizzard's frame)
 local L, W, Skin = ns.L, ns.Widgets, ns.Skin
 
 --[[ Chat windows: Phoenix backdrop and border (style library) instead of Blizzard's window textures, line fading,
@@ -81,12 +82,12 @@ local function styleEditBox(cf, restore)
         editBoxTextures(box, false)
         Skin:Backdrop(box, db.background, "bg.sunken")
         Skin:BorderSpec(box, db.border, "border.default")
-    elseif box.phoenixStyled then
+    elseif styledBox[box] then
         editBoxTextures(box, true)
         Skin:Backdrop(box, { alpha = 0 })
         Skin:BorderSpec(box, { style = "none", shadow = "none" })
     end
-    box.phoenixStyled = on and db.skinEditBox or nil
+    styledBox[box] = on and db.skinEditBox or nil
     if on and db.styleText then
         Skin:TextSpec(box, db.editBox, "body")
         if box.header then Skin:TextSpec(box.header, db.editBox, "body") end

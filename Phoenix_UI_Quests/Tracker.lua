@@ -17,8 +17,15 @@ local nameOf = setmetatable({}, { __mode = "k" }) -- module frame -> its global 
 local OUTLINES = { NONE = "", OUTLINE = "OUTLINE", THICK = "THICKOUTLINE", MONO = "MONOCHROME,OUTLINE" }
 
 -- A Font object (not a FontString): only its face, size and outline; colour stays per line.
+local fontWas = {} -- [font object] = { path, size, flags, shadow x, shadow y } before Phoenix set it
 local function setFontObject(font, spec, role)
     if not (font and font.SetFont) then return end
+    if not fontWas[font] and font.GetFont then
+        local p, s, f = font:GetFont()
+        local sx, sy = 0, 0
+        if font.GetShadowOffset then sx, sy = font:GetShadowOffset() end
+        fontWas[font] = { p, s, f, sx, sy }
+    end
     local path, size = Theme:Font(role, spec.size)
     if spec.font and spec.font ~= "" then path = Media:Font(spec.font) end
     font:SetFont(path, size, OUTLINES[spec.outline] or "")
@@ -135,7 +142,13 @@ local function dressModule(module)
     headerTick(module, on)
     headerArt(module.Header, on)
     if ObjectiveTrackerFrame then headerArt(ObjectiveTrackerFrame.Header, on) end
-    if not on then return end
+    if not on then
+        if module.Header and module.Header.Text then Skin:Restore(module.Header.Text) end
+        if module.EnumerateActiveBlocks then
+            module:EnumerateActiveBlocks(function(block) if block.HeaderText then Skin:Restore(block.HeaderText) end end)
+        end
+        return
+    end
     if module.Header and module.Header.Text then Skin:TextSpec(module.Header.Text, M.db.header, "heading", "accent.primary") end
     if module.EnumerateActiveBlocks then
         module:EnumerateActiveBlocks(function(block) dressBlock(module, block) end)
@@ -227,8 +240,10 @@ local function onCombat(_, event)
     if event == "ENCOUNTER_START" then inEncounter = true elseif event == "ENCOUNTER_END" then inEncounter = false end
     local fight = event == "PLAYER_REGEN_DISABLED" or (event ~= "PLAYER_REGEN_ENABLED" and InCombatLockdown())
     local fade = (mode == "combat" or mode == "both") and fight
-    -- "boss": the boss frames share the tracker's column at the right; it steps aside for the fight (alpha only)
-    if mode == "boss" and inEncounter then f:SetAlpha(0) return end
+    -- "boss": the boss frames share the tracker's column at the right; it steps aside for a raid boss fight (alpha
+    -- only). Not in dungeons: the Mythic+ timer and scenario steps live in the tracker there.
+    local _, kind = IsInInstance()
+    if mode == "boss" and inEncounter and kind == "raid" then f:SetAlpha(0) return end
     f:SetAlpha(fade and 0.15 or 1)
 end
 M.TrackerFade = onCombat
@@ -271,9 +286,15 @@ function M:RefreshTracker()
             if type(module) == "table" and module.EnumerateActiveBlocks then dressModule(module) end
         end
     else
+        -- off: the tracker's own fonts back exactly, and its header art (Blizzard lays the blocks out again)
+        for font, was in pairs(fontWas) do
+            if was[1] then font:SetFont(was[1], was[2], was[3] or "") end
+            if font.SetShadowOffset then font:SetShadowOffset(was[4] or 0, was[5] or 0) end
+        end
+        fontWas = {}
         for _, name in ipairs(MODULES) do
             local module = _G[name]
-            if type(module) == "table" then headerTick(module, false) end
+            if type(module) == "table" then dressModule(module) end
         end
     end
     ns.Combat:Run("quests.size", applySize)

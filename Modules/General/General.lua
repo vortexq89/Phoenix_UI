@@ -27,7 +27,8 @@ local M = ns:NewModule("General", {
             surfaceAlpha = 1, outline = "NONE", soundChannel = "Master", classColors = CLASS_DEFAULTS,
             powerColors = POWER_DEFAULTS, dispelColors = DISPEL_DEFAULTS,
         },
-        blizzardFonts = true, mute = "",
+        -- (6 Dec: re-fonting ~50 Blizzard font objects changed every menu and cut text: off by default)
+        blizzardFonts = false, mute = "",
         artPreset = "phoenix-wings", -- look: "phoenix-wings" (v8.1 game-frame art) or "settings" (v7.1 settings art only)
         artKit = false, -- one theme (t213 #5): the picture art kit is off; flat EllesmereUI-style surfaces
         -- v11 game-frame art (UI/ArtKitHQ_*.lua): version "v11" | "v10.3" | "v8" (the v8.1 pieces only)

@@ -6,6 +6,8 @@ local _, ns = ...
     manager lays them out again.
     Safety: only out of combat for protected windows; nothing is re-parented or resized; positions are stored as
     an offset from UIParent's centre so they survive scale and resolution changes. ]]
+-- drag state of Blizzard windows, kept here and never written onto their frames (rule 2)
+local moving, keepOf = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" })
 local D = {}
 ns.WindowDrag = D
 local hooked, session = {}, {}
@@ -45,18 +47,18 @@ local function hook(f, name)
         if button ~= "LeftButton" or not cfg.enabled() or not canTouch(self) then return end
         local shift, ctrl = IsShiftKeyDown(), IsControlKeyDown()
         if not (shift or ctrl) then return end
-        self.puiMoveKeep = shift
+        keepOf[self] = shift
         self:SetMovable(true)
         self:SetClampedToScreen(true)
         self:StartMoving()
-        self.puiMoving = true
+        moving[self] = true
     end)
     f:HookScript("OnMouseUp", function(self)
-        if not self.puiMoving then return end
-        self.puiMoving = nil
+        if not moving[self] then return end
+        moving[self] = nil
         self:StopMovingOrSizing()
         if self.SetUserPlaced then self:SetUserPlaced(false) end
-        remember(self, self.puiMoveKeep)
+        remember(self, keepOf[self])
     end)
     f:HookScript("OnShow", place)
 end

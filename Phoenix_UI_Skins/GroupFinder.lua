@@ -54,7 +54,8 @@ function M:SkinGroupFinder()
     if conq then M.SkinPopupButton(conq.JoinButton, "primary", isOn) end
     self:ReadyRing(isOn, false)
     self:RatingCards(isOn)
-    self:SearchChips(isOn)
+    -- (6 Dec: the chips sat over the first result, and SetText on Blizzard's secure search box is refused)
+    self:SearchChips(false)
 end
 
 ---------------------------------------------------------------- details

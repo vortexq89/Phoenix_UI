@@ -2,6 +2,9 @@
 
 ## 2.0.0-beta2 (in progress, 30–31 Oct 2026)
 
+### Fixed
+- **Phoenix no longer damages the game's own interface** (6 Dec, owner): the world map and quest log are no longer covered by a backdrop; talent borders keep their colours; the calendar, premade group finder and currency tab are no longer overlapped by Phoenix additions; the objective tracker, Blizzard's fonts, the tooltip fonts, the micro menu and the minimap stay as the game draws them unless you turn Phoenix's restyle on; Blizzard nameplates no longer show through under Phoenix's; totems show in combat; the player cast bar can no longer disappear; turning a Phoenix unit frame or action bar off gives Blizzard's back; settings Phoenix changes (damage meter, boss timeline, cooldown text) are restored exactly.
+
 ### New
 - **The game's own windows first** (5 Dec, owner): Phoenix no longer replaces Blizzard's quest log, achievements, character, guild and other windows with its own by default, and no longer draws medallions over their corners. Its skin now keeps each window's own frame, border and portrait, tints the border to the Phoenix colour and puts the Phoenix background behind the content, without moving or covering anything. Phoenix's replacement windows are still there, one switch each under Skins.
 - **Screen fit: any UI scale, and a compact layout** (5 Dec, owner): General › Display shows your screen and the room Phoenix has to lay out frames. The interface scale is one choice: the game's own (Blizzard's slider), Pixel perfect, or Custom (any size from 40% to 115%). For short screens, such as 1080p at the game's scale, a Compact layout fit narrows buffs and debuffs and moves the boss warnings and timeline so nothing overlaps, without touching anything you set yourself. The setup wizard offers the same. The boss warnings banner width is now a setting.

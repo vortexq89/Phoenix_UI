@@ -18,7 +18,7 @@ local M = ns:NewModule("Automation", {
         lowHealth = false, lowHealthSound = "AlertOnYou",
         mountFlyer = "", mountGround = "", mountSwimmer = "", -- PUI Mount rules (Macros.lua)
         petSummon = false, petMode = "favorite", -- auto summon pet (PetSummon.lua)
-        fishing = true, fishingQuiet = true, -- fishing helper (Fishing.lua)
+        fishing = false, fishingQuiet = false, -- fishing helper (Fishing.lua); quiet mode (sound CVars) opt-in
         junkWindow = true, -- junk window at vendors (Junk.lua)
         autoLog = false, autoLogMplus = true, autoLogRaid = true, autoLogDungeon = false, -- AutoLog.lua
         lootCouncil = false, lootCouncilOpen = true, lootCouncilRaidOnly = true, -- LootCouncil.lua

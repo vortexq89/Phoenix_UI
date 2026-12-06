@@ -14,8 +14,9 @@ function M:SkinCalendar()
     for i = 1, 42 do M.KitCard(_G["CalendarDayButton" .. i], isOn, "sunken", false) end
     local today = _G.CalendarTodayFrame
     if today then
-        local card = M.KitCard(today, isOn, "raised", true)
-        if card then card:SetFrameLevel(today:GetFrameLevel() + 1) end
+        -- (6 Dec: an opaque card over the today frame hid today's date and events and the next days' edges; the
+        -- today marker stays Blizzard's own)
+        M.KitCard(today, false, "raised", true)
     end
     for _, name in ipairs({ "CalendarViewEventFrame", "CalendarCreateEventFrame", "CalendarViewHolidayFrame" }) do
         local f = _G[name]

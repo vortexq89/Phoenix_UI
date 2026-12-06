@@ -87,8 +87,14 @@ local function setCVar(name, value) ns.Combat:Run("cvar." .. name, C_CVar.SetCVa
 -- Turns Blizzard's view off while Phoenix replaces it (or hides warnings) and restores the player's own
 -- value afterwards. A boss mod manages these CVars itself, so Phoenix leaves them alone while one is loaded.
 function M:ApplyCVars()
-    if self:BossMod() then return end
     local saved = self.global.cvars
+    if self:BossMod() then
+        -- a boss mod took over: the player's own values Phoenix held at 0 go back first (6 Dec audit)
+        for kind, cvar in pairs(OWNED) do
+            if saved[kind] ~= nil then setCVar(cvar, saved[kind]); saved[kind] = nil end
+        end
+        return
+    end
     for kind, cvar in pairs(OWNED) do
         -- a client without this system (ns.FEATURES) has nothing of the game's to hide or restore
         if self:HasFeature(kind) then

@@ -11,7 +11,6 @@ local M = ns:GetModule("Skins")
 
 local SIDE_TABS = { "QuestsTab", "EventsTab", "MapLegendTab" }
 local outlines = setmetatable({}, { __mode = "k" })
-local logPanel
 
 -- Is a quest-log side tab the open one? (its selected art shown; plain boolean read, no secret values)
 function M.SideTabSelected(tab)
@@ -52,26 +51,18 @@ function M:SkinWorldMap()
     local map = _G.WorldMapFrame
     if not map then return end
     local on = self:IsEnabled() and self.db.worldMap and true or false
+    -- 6 Dec: the border frame is HIGH strata over the whole window (Blizzard moves its Bg off it for that reason),
+    -- so the window skin's backdrop covered the map and the quest log. Only its metal frame is tinted now, and the
+    -- quest log keeps Blizzard's own background and headers.
     local border = map.BorderFrame
     if border then
-        if on then M.SkinWindow(border, false) else M.UnskinWindow(border) end
-    end
-    local qm = _G.QuestMapFrame
-    if qm then
-        if on and not logPanel then
-            logPanel = CreateFrame("Frame", nil, qm)
-            logPanel:SetAllPoints()
-            logPanel:SetFrameLevel(math.max(0, qm:GetFrameLevel() - 1))
-            Skin:Register(logPanel, function(self) Skin:Panel(self, "sunken", { border = "border.subtle" }) end)
-        end
-        if logPanel then logPanel:SetShown(on) end
-        if qm.Background then
-            if on then Skin:HideRegion(qm.Background) else Skin:Restore(qm.Background) end
-        end
+        M.TintFrame(border, on)
+        if M.IsWindowOn(border) then M.UnskinWindow(border) end
     end
     paintSideTabs(on)
     self:SkinQuestCards()
 end
+function M.MapTinted(border) return M.FrameTinted(border) end
 
 ---------------------------------------------------------------- quest log cards
 --[[ Quest log headers as cards: campaign headers get a raised Phoenix card with an accent bar on the left,
@@ -107,15 +98,21 @@ function M.StyleQuestCard(header, kind, on)
     if fs and fs.SetTextColor then Skin:Text(fs, "heading", "accent.primary") end
     c:Show()
 end
+local function unstyleCard(header)
+    local fs = header.Text or header.ButtonText or (header.GetFontString and header:GetFontString())
+    if fs then Skin:Restore(fs) end
+end
 
+-- (cards stay off: they covered Blizzard's header art and re-fonted pooled headers; any left from an older
+-- build are taken down and their text restored)
 function M:SkinQuestCards()
     local sf = _G.QuestScrollFrame
     if not sf then return end
-    local on = self:IsEnabled() and self.db.worldMap and true or false
+    local on = false
     for kind, key in pairs(self.QUEST_POOLS) do
         local pool = sf[key]
         if pool and pool.EnumerateActive then
-            for header in pool:EnumerateActive() do M.StyleQuestCard(header, kind, on) end
+            for header in pool:EnumerateActive() do M.StyleQuestCard(header, kind, on); unstyleCard(header) end
         end
     end
     if not on then for _, c in pairs(cards) do c:Hide() end end

@@ -175,7 +175,7 @@ ns:RegisterOptions("Tracker", {
       hidden = notCustom, disabled = customOff },
     { type = "toggle", key = "viewers.@.tooltips", label = "TRACKER_TOOLTIPS", hidden = notCustom, disabled = customOff },
     { type = "header", label = "TRACKER_LAYOUT", icon = "grid" },
-    { type = "toggle", key = "viewers.@.layout.enabled", label = "TRACKER_LAYOUT_ON", desc = "TRACKER_LAYOUT_ON_DESC",
+    { type = "toggle", key = "viewers.@.layout.enabled", reload = true, label = "TRACKER_LAYOUT_ON", desc = "TRACKER_LAYOUT_ON_DESC",
       disabled = unstyled, hidden = isCustom, keywords = "grid rows icons per row size spacing" },
     { type = "range", key = "viewers.@.layout.size", label = "ICON_SIZE", min = 16, max = 80, step = 1, disabled = noGrid,
       hidden = isBars },

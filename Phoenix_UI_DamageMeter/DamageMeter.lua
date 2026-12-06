@@ -11,6 +11,9 @@ local Theme, Skin, Media, Style = ns.Theme, ns.Skin, ns.Media, ns.Style
     stay Blizzard's (DamageMeter.lua, EditModeSettingDisplayInfo.lua). ]]
 local M = ns:NewModule("DamageMeter", {
     label = "DAMAGEMETER", desc = "DAMAGEMETER_DESC", category = "combat", order = 30,
+    -- the player's own Blizzard meter setting, kept account-wide while Phoenix holds it off (a profile switch
+    -- must not lose it, 6 Dec audit)
+    globalDefaults = { cvars = {} },
     defaults = {
         skin = true,
         -- "phoenix": Phoenix's own meter windows (Meter.lua, docs/DAMAGE_METER.md); "blizzard": Blizzard's window, skinned

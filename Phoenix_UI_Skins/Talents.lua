@@ -8,7 +8,6 @@ local M = ns:GetModule("Skins")
     Talent choices, loadouts and drag to bars stay Blizzard's. Live with Skins > Talents & spellbook. ]]
 
 local rings = setmetatable({}, { __mode = "k" })
-local vignette
 
 local function on() return M:IsEnabled() and M.db.spellbook and true or false end
 
@@ -23,7 +22,11 @@ end
 -- every round and octagonal node (t213 #10). The node's own state border follows its shape, so it is tinted
 -- instead; only a node without one gets the square ring.
 local tinted = setmetatable({}, { __mode = "k" })
+-- 6 Dec: the node borders' colours carry meaning (green can be chosen, grey locked, red error, yellow spent), and
+-- tinting them hid that: rings are never drawn now, and any tint from an older build is put back.
+local RINGS = false
 local function ringFor(button, isOn)
+    isOn = isOn and RINGS
     local r = rings[button]
     local edge = rawget(button, "StateBorder")
     if not isOn then
@@ -57,15 +60,7 @@ function M:SkinTalents()
     local isOn = on()
     local tf = psf.TalentsFrame
     if tf then
-        if isOn and not vignette then
-            vignette = tf:CreateTexture(nil, "BACKGROUND", nil, 7)
-            vignette:SetTexture(ns.Media.textures.WHITE)
-            vignette:SetAllPoints()
-        end
-        if vignette then
-            vignette:SetShown(isOn)
-            Skin:Gradient(vignette, "VERTICAL", "bg.base", "bg.base", 0.65, 0.35)
-        end
+        -- (6 Dec: the dark wash over the tree art is gone; Blizzard's art shows as drawn)
         if tf.EnumerateAllTalentButtons then
             local n = 0
             for button in tf:EnumerateAllTalentButtons() do

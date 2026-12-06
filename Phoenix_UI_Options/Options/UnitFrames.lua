@@ -197,7 +197,9 @@ ns:RegisterOptions("UnitFrames", arenaRows({
     bz(Opt.With(Opt.Border("auras.border"), { disabled = legacyAuras })),
     bz(Opt.Text("auras.count", "UF_AURA_COUNT_FONT", { max = 20, row = { disabled = legacyAuras } })),
     { type = "header", label = "UF_SIZE", icon = "layout", wide = true },
-    px({ type = "toggle", gate = true, key = "units.@.enabled", label = "UF_ENABLE", desc = "UF_ENABLE_DESC", combat = true }),
+    -- (reload: Blizzard's frame for that unit is parked or given back at load)
+    px({ type = "toggle", gate = true, key = "units.@.enabled", label = "UF_ENABLE", desc = "UF_ENABLE_DESC", combat = true,
+         reload = true }),
     px({ type = "range", key = "units.@.width", label = "UF_WIDTH", min = 60, max = 400, step = 1, combat = true }),
     px({ type = "range", key = "units.@.height", label = "UF_HEIGHT", min = 14, max = 120, step = 1, combat = true }),
     px({ type = "range", key = "units.@.scale", label = "SCALE", min = 0.5, max = 2, step = 0.05, combat = true }),

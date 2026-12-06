@@ -350,6 +350,25 @@ local function blizzardFrame(base)
     return nil
 end
 
+-- Blizzard's plate under ours stays see-through: CompactUnitFrame sets its alpha back on every range, phase and
+-- flags update (CompactUnitFrame.lua, UpdateCenterStatusIcon), which put two plates on each mob in game (6 Dec
+-- audit). A post-hook on that plate's own SetAlpha fades it again; the value is never read (it can be secret).
+local faded, hookedAlpha, refading = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" }), false
+local function fade(uf, on)
+    faded[uf] = on or nil
+    if on and not hookedAlpha[uf] then
+        hookedAlpha[uf] = true
+        hooksecurefunc(uf, "SetAlpha", function(self)
+            if refading or not faded[self] then return end
+            refading = true
+            self:SetAlpha(0)
+            refading = false
+        end)
+    end
+    uf:SetAlpha(on and 0 or 1)
+end
+M.FadeBlizzardPlate = fade
+
 local function release(unit)
     local p = active[unit]
     if not p then return end
@@ -361,7 +380,7 @@ local function release(unit)
     p.unit = nil
     p:Hide()
     local uf = blizzardFrame(p.base)
-    if uf then uf:SetAlpha(1) end
+    if uf then fade(uf, false) end
 end
 
 local UNIT_EVENTS = {
@@ -422,7 +441,7 @@ local function onAdded(_, _, unit)
     local kind = M.KindOf(unit)
     if kind ~= p.kind or not p.layoutDone then M:LayoutPlate(p, kind) else M.DressArt(p) end
     local uf = blizzardFrame(base)
-    if uf then uf:SetAlpha(0) end
+    if uf then fade(uf, true) end
     watch(unit)
     p:Show()
     M:UpdatePlate(p)

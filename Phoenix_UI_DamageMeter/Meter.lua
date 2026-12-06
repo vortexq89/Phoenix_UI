@@ -978,13 +978,19 @@ end
 function M:ApplyEngine(off)
     if not self:MeterAvailable() then return end
     local phoenix = not off and self:UsesPhoenixMeter()
-    local saved = self.db.meter
+    local saved = self.global.cvars
+    if self.db.meter.blizzardWas ~= nil then -- (older builds kept it in the profile)
+        if saved.damageMeterEnabled == nil then saved.damageMeterEnabled = self.db.meter.blizzardWas end
+        self.db.meter.blizzardWas = nil
+    end
     if phoenix then
-        if saved.blizzardWas == nil then saved.blizzardWas = C_CVar.GetCVarBool("damageMeterEnabled") and true or false end
+        if saved.damageMeterEnabled == nil then
+            saved.damageMeterEnabled = C_CVar.GetCVarBool("damageMeterEnabled") and true or false
+        end
         ns.Combat:Run("cvar.damageMeterEnabled", C_CVar.SetCVar, "damageMeterEnabled", "0")
-    elseif saved.blizzardWas ~= nil then
-        ns.Combat:Run("cvar.damageMeterEnabled", C_CVar.SetCVar, "damageMeterEnabled", saved.blizzardWas and "1" or "0")
-        saved.blizzardWas = nil
+    elseif saved.damageMeterEnabled ~= nil then
+        ns.Combat:Run("cvar.damageMeterEnabled", C_CVar.SetCVar, "damageMeterEnabled", saved.damageMeterEnabled and "1" or "0")
+        saved.damageMeterEnabled = nil
     end
 end
 

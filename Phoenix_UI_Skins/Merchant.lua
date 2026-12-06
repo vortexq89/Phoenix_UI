@@ -16,7 +16,7 @@ function M:SkinMerchant()
         local card = M.KitCard(item, isOn, "raised", false)
         local name = _G["MerchantItem" .. i .. "Name"]
         if name then
-            if isOn then ns.Skin:Text(name, "body", "text.primary") else ns.Skin:Restore(name) end
+            ns.Skin:Restore(name) -- (6 Dec: Blizzard's 10 pt names; a larger font cut them off)
         end
         if card and isOn then ns.Skin:SetBorderColor(card, "border.subtle") end
         -- extended cost (currencies / items instead of gold): the cost row on a sunken strip outlined in the

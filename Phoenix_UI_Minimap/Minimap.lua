@@ -13,7 +13,7 @@ local L, Skin, Media, W, Style = ns.L, ns.Skin, ns.Media, ns.Widgets, ns.Style
 local M = ns:NewModule("Minimap", {
     label = "MINIMAP", desc = "MINIMAP_DESC", category = "interface", order = 80, reloadOnToggle = true,
     defaults = {
-        shape = "SQUARE", rectHeight = 80,
+        shape = "ROUND", rectHeight = 80, -- (6 Dec: the game's own round map by default; square left buttons on the corners)
         border = Style.Border({ size = 2 }),
         wheelZoom = true, autoZoom = 0, zoomButtons = true,
         zoneText = true, zone = Style.Text(12, { outline = "OUTLINE" }), zonePvP = true,
@@ -24,7 +24,7 @@ local M = ns:NewModule("Minimap", {
         compartment = true,
         bin = true, binColumns = 4, binSize = 28, binIgnore = "", binMouseover = false, binMode = "flyout",
         pingNames = true, worldMapCoords = true, worldMapScale = 1, zoneLevels = true,
-        mapReveal = true, revealTint = true, revealAlpha = 0.85,
+        mapReveal = true, revealTint = false, revealAlpha = 0.85, -- (untinted: the map keeps its own colours)
         -- review 29 (Extras.lua): info line, difficulty text, vault button, clicks, fade, mouse-over texts
         info = false, infoLatency = "world", infoInterval = 2,
         infoText = Style.Text(10, { outline = "OUTLINE", anchor = "TOP" }),
@@ -173,15 +173,17 @@ end
 -- A round mask, put back when the shape is switched to Round without a reload (the one Blizzard's HybridMinimap uses).
 M.ROUND_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 
+local masked -- Phoenix changed the mask this session (round with no change leaves Blizzard's own mask alone)
 local function applyShape(self)
     local shape = self:Shape()
     local mask = M.MaskFor(shape, self.db.rectHeight)
-    Minimap:SetMaskTexture(mask or M.ROUND_MASK)
+    if mask then Minimap:SetMaskTexture(mask); masked = true
+    elseif masked then Minimap:SetMaskTexture(M.ROUND_MASK) end
     -- Community convention read by LibDBIcon and other minimap-button addons to lay buttons out
     -- along the edge. The one global Phoenix defines besides its SavedVariables; it follows the live shape.
     function GetMinimapShape() return M:Shape() == "ROUND" and "ROUND" or "SQUARE" end
     if HybridMinimap then hybridMask() end
-    if HybridMinimap and HybridMinimap.CircleMask and not mask then HybridMinimap.CircleMask:SetTexture(M.ROUND_MASK) end
+    if HybridMinimap and HybridMinimap.CircleMask and not mask and masked then HybridMinimap.CircleMask:SetTexture(M.ROUND_MASK) end
     if MinimapCompassTexture then
         if mask then Skin:HideRegion(MinimapCompassTexture) else MinimapCompassTexture:SetAlpha(1) end
     end

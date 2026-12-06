@@ -1,26 +1,19 @@
 local _, ns = ...
-local L = ns.L
 local Skin, W = ns.Skin, ns.Widgets
 local M = ns:GetModule("Skins")
 
 --[[ Reputation and currency tabs of the character sheet (plan window 6): reputation rows as progress rows
     (the bar in the theme's texture over a sunken track with a 1 px border; the standing colour stays the
-    game's), header rows in the accent, and currency rows on a subtle stripe with a search field above the
-    list that dims the rows that do not match (an overlay of ours; the list, its data and currency transfer
-    stay Blizzard's). Rows are dressed after each ScrollBox update (post-hook), live with Skins > Character. ]]
+    game's), header rows in the accent, and currency rows on a subtle stripe (the list, its data and currency
+    transfer stay Blizzard's). Rows are dressed after each ScrollBox update (post-hook), live with Skins > Character. ]]
 
 local rowDeco = setmetatable({}, { __mode = "k" })
-local search
 
 -- Does a currency / faction row name match the search text? (plain, case-insensitive; empty = all)
 function M.ListMatches(name, text)
     text = tostring(text or ""):lower()
     if text == "" then return true end
     return tostring(name or ""):lower():find(text, 1, true) ~= nil
-end
-
-local function textOf(fs)
-    return fs and fs.GetText and fs:GetText() or nil
 end
 
 local function decoFor(row)
@@ -64,9 +57,7 @@ function M.StyleListRow(row, kind, on)
     if name and name.SetTextColor then
         if header then Skin:Text(name, "heading", "accent.primary") else Skin:Text(name, "body", "text.primary") end
     end
-    local match = kind ~= "currency" or M.ListMatches(textOf(name), search and search:GetText())
-    W.Color(d.dim, "bg.base", 0.7)
-    d.dim:SetShown(not match)
+    d.dim:Hide() -- (no Phoenix search field any more: every row shows as Blizzard drew it)
 end
 
 local function dressList(scrollBox, kind)
@@ -79,14 +70,7 @@ function M:SkinCharacterLists()
     local rep, tok = _G.ReputationFrame, _G.TokenFrame
     if rep then dressList(rep.ScrollBox, "rep") end
     if tok then
-        local on = self:IsEnabled() and self.db.character and true or false
-        if on and not search then
-            search = W:Input(tok, 180, L.SEARCH_PLACEHOLDER)
-            search:SetPoint("TOPRIGHT", tok, "TOPRIGHT", -12, -32)
-            search.onTextChanged = function() dressList(tok.ScrollBox, "currency") end
-        end
-        if search then search:SetShown(on) end
-        if search and not on then search:SetValue("") end
+        -- (6 Dec: the search field that stood here covered Blizzard's own filter dropdown; it is gone)
         dressList(tok.ScrollBox, "currency")
     end
 end

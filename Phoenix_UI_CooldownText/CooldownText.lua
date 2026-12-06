@@ -62,6 +62,22 @@ local function barSize(cd)
 end
 
 local claimed = setmetatable({}, weak) -- cooldown -> true: another module paints these numbers (Cooldown Manager)
+-- cooldown -> { ms threshold, minimum duration } as Blizzard had them, put back when Phoenix lets go (6 Dec)
+local timing = setmetatable({}, weak)
+local function keepTiming(cd)
+    if timing[cd] or not cd.GetCountdownMillisecondsThreshold then return end
+    local ok1, ms = pcall(cd.GetCountdownMillisecondsThreshold, cd)
+    local ok2, min = pcall(cd.GetMinimumCountdownDuration, cd)
+    timing[cd] = { ok1 and tonumber(ms) or 0, ok2 and tonumber(min) or 0 }
+end
+local function giveTiming(cd)
+    local t = timing[cd]
+    if not t then return end
+    timing[cd] = nil
+    cd:SetCountdownMillisecondsThreshold(t[1])
+    cd:SetMinimumCountdownDuration(t[2])
+end
+M.GiveTiming = giveTiming
 
 local function style(cd)
     if not cd or claimed[cd] or cd:IsForbidden() or not cd.GetCountdownFontString then return end
@@ -81,6 +97,7 @@ local function style(cd)
     end
     local w = tonumber((cd:GetWidth()))
     paint(fs, barSize(cd) or M:SizeFor(w))
+    keepTiming(cd)
     cd:SetCountdownMillisecondsThreshold(db.decimals)
     cd:SetMinimumCountdownDuration(math.floor(db.minDuration * 1000 + 0.5))
 end
@@ -94,7 +111,7 @@ function M:Claim(cd, on)
         if claimed[cd] then return end
         claimed[cd] = true
         local fs = styled[cd]
-        if fs then Skin:Restore(fs); styled[cd] = nil end
+        if fs then Skin:Restore(fs); styled[cd] = nil; giveTiming(cd) end
         if hidden[cd] ~= nil then cd:SetHideCountdownNumbers(hidden[cd]); hidden[cd] = nil end
     elseif claimed[cd] then
         claimed[cd] = nil
@@ -214,6 +231,7 @@ function M:OnDisable()
     for cd, fs in pairs(styled) do
         Skin:Restore(fs)
         if hidden[cd] ~= nil then cd:SetHideCountdownNumbers(hidden[cd]); hidden[cd] = nil end
+        giveTiming(cd)
         release(cd)
         styled[cd] = nil
     end

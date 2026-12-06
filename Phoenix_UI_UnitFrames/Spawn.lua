@@ -43,6 +43,13 @@ local function parkFrame(name)
         local bar = rawget(fr, part)
         if type(bar) == "table" and bar.UnregisterAllEvents then bar:UnregisterAllEvents() end
     end
+    -- the vehicle events stay: Blizzard's buff frame and external defensives read PlayerFrame.unit, which only
+    -- switches to "vehicle" from these (the same as oUF does)
+    if fr == PlayerFrame then
+        for _, ev in ipairs({ "UNIT_ENTERING_VEHICLE", "UNIT_ENTERED_VEHICLE", "UNIT_EXITING_VEHICLE", "UNIT_EXITED_VEHICLE" }) do
+            pcall(fr.RegisterUnitEvent, fr, ev, "player")
+        end
+    end
 end
 
 M.ParkFrame = function(name) if parking then parkFrame(name) end end
@@ -52,12 +59,21 @@ local function parkBlizzard()
         parking = CreateFrame("Frame", "PhoenixUI_UnitFrameParking", UIParent)
         parking:Hide()
     end
+    -- only the units Phoenix draws: a unit switched off keeps Blizzard's frame (it was simply gone, 6 Dec audit)
     for key, list in pairs(BLIZZARD) do
-        if key ~= "arena" or M:Unit("arena").enabled then
+        local u = M:Unit(key)
+        if u and u.enabled ~= false and (key ~= "arena" or u.enabled) then
             for _, name in ipairs(list) do parkFrame(name) end
         end
     end
     if BossTargetFrameContainer and BossTargetFrameContainer.UnregisterAllEvents then BossTargetFrameContainer:UnregisterAllEvents() end
+    -- Edit Mode's "lock cast bar to player frame" parents the player cast bar to PlayerFrame (PlayerFrame.lua); parked
+    -- with it, the player had no cast bar at all when Phoenix's own was off (6 Dec audit). It goes back to UIParent;
+    -- the Cast Bars module parks it again only when Phoenix's player cast bar takes over.
+    local pcb = PlayerCastingBarFrame
+    if type(pcb) == "table" and not pcb:IsForbidden() and not pcb:IsProtected() and pcb:GetParent() == PlayerFrame then
+        pcb:SetParent(UIParent)
+    end
 end
 
 ---------------------------------------------------------------- cast bar anchors (S9 hook-up point)
@@ -361,11 +377,14 @@ local function registerEvents()
 end
 
 ---------------------------------------------------------------- totems
--- Blizzard's totem bar lives under the parked player frame: it moves under the Phoenix player frame.
+-- Blizzard's totem bar lives under the parked player frame: it moves under the Phoenix player frame. Each time it
+-- shows, Blizzard's managed-frame system puts it back inside the (parked) player frame, mostly in combat, so the
+-- totems were invisible in fights (6 Dec audit). TotemFrame and its buttons are plain frames (TotemFrame.xml, no
+-- secure template, both games), so it is moved back at once, in combat too.
 local totemHooked, totemPlacing
 local function placeTotems()
     local tf, p = TotemFrame, byToken.player
-    if type(tf) ~= "table" or not p or tf:IsForbidden() or InCombatLockdown() then return end
+    if type(tf) ~= "table" or not p or tf:IsForbidden() or tf:IsProtected() then return end
     if M.db.totems.style ~= "blizzard" then
         -- Phoenix's totem bar (Resources.lua) or none: the game's stays out of sight
         tf:SetAlpha(0)
@@ -384,9 +403,10 @@ local function adoptTotems()
     placeTotems()
     if not totemHooked then
         totemHooked = true
-        hooksecurefunc(TotemFrame, "SetPoint", function()
-            if not totemPlacing and M:IsEnabled() then ns.Combat:Run("uf.totems", placeTotems) end
-        end)
+        local function again() if not totemPlacing and M:IsEnabled() then placeTotems() end end
+        hooksecurefunc(TotemFrame, "SetPoint", again)
+        hooksecurefunc(TotemFrame, "SetParent", again)
+        TotemFrame:HookScript("OnShow", again)
     end
 end
 

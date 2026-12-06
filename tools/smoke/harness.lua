@@ -2546,6 +2546,20 @@ try("default layout", function()
     ns.DB:DeleteProfile("LayoutCheck")
     assert(#bad == 0, "default layout overlaps: " .. table.concat(bad, " | "))
 end)
+-- Blizzard's nameplate under a Phoenix plate stays faded when CompactUnitFrame sets its alpha back (two plates
+-- on each mob in game; 6 Dec audit)
+try("blizzard plate stays faded under ours", function()
+    local NP = ns.modules.NamePlates
+    if not (NP and NP.FadeBlizzardPlate) then return end
+    local uf, a = env.CreateFrame("Frame", nil, env.UIParent), 1
+    rawset(uf, "SetAlpha", function(_, v) a = v end); rawset(uf, "GetAlpha", function() return a end)
+    NP.FadeBlizzardPlate(uf, true)
+    uf:SetAlpha(1) -- what CompactUnitFrame_UpdateCenterStatusIcon does on range, phase and flag updates
+    assert(uf:GetAlpha() == 0, "Blizzard's plate came back under ours")
+    NP.FadeBlizzardPlate(uf, false)
+    uf:SetAlpha(0.5)
+    assert(uf:GetAlpha() == 0.5, "a released plate is still forced see-through")
+end)
 -- T1-6: on Forever the meter's rate showed as raw decimals ("9.1K (0.0021...)"); values go through
 -- AbbreviateLargeNumbers like Blizzard's own meter
 try("damage meter values rounded like Blizzard's", function()
@@ -2599,10 +2613,16 @@ try("quest tracker steps aside for boss fights", function()
     assert(Q.db.collapse == "boss", "the tracker does not step aside for boss fights by default")
     local alpha
     rawset(f, "SetAlpha", function(_, a) alpha = a end)
+    rawset(env, "IsInInstance", function() return true, "party" end)
+    Q.TrackerFade(nil, "ENCOUNTER_START")
+    assert(alpha ~= 0, "tracker faded in a dungeon (the Mythic+ timer lives there)")
+    Q.TrackerFade(nil, "ENCOUNTER_END")
+    rawset(env, "IsInInstance", function() return true, "raid" end)
     Q.TrackerFade(nil, "ENCOUNTER_START")
     local during = alpha
     Q.TrackerFade(nil, "ENCOUNTER_END")
     rawset(f, "SetAlpha", nil)
+    rawset(env, "IsInInstance", nil)
     assert(during == 0, "tracker still shown in a boss fight")
     assert(alpha == 1, "tracker not back after the fight")
 end)
@@ -3309,12 +3329,15 @@ try("map and quest log skin", function()
     qm.Background = qm:CreateTexture()
     env.WorldMapFrame, env.QuestMapFrame = map, qm
     assert(S.SideTabSelected(qm.QuestsTab) == true and S.SideTabSelected(nil) == false, "side tab state")
+    map.BorderFrame.NineSlice = CreateFrame("Frame", nil, map.BorderFrame)
+    map.BorderFrame.NineSlice.TopEdge = map.BorderFrame.NineSlice:CreateTexture()
     S:SkinWorldMap()
-    assert(S.IsWindowOn(map.BorderFrame), "map skinned")
+    -- the border frame covers the whole map: it is tinted, never given the window backdrop (6 Dec)
+    assert(S.MapTinted(map.BorderFrame) and not S.IsWindowOn(map.BorderFrame), "map border dressed as a window")
     S.db.worldMap = false; S:SkinWorldMap()
-    assert(not S.IsWindowOn(map.BorderFrame), "map back to Blizzard live")
+    assert(not S.MapTinted(map.BorderFrame), "map back to Blizzard live")
     S.db.worldMap = true; S:SkinWorldMap()
-    assert(S.IsWindowOn(map.BorderFrame), "map skinned again live")
+    assert(S.MapTinted(map.BorderFrame), "map tinted again live")
     -- campaign cards
     local st, bar = S.QuestCardStyle("campaign")
     assert(st == "raised" and bar and not select(2, S.QuestCardStyle("header")), "card styles")
@@ -4949,7 +4972,7 @@ try("forever extras: stats, fishing, junk", function()
     local og, os_ = CV.GetCVar, CV.SetCVar
     CV.GetCVar = function(k) return store[k] end
     CV.SetCVar = function(k, v) store[k] = v end
-    A.db.fishing = true
+    A.db.fishing, A.db.fishingQuiet = true, true
     A.global.fishingSaved = nil
     A:StartFishing()
     assert(store.Sound_SFXVolume == "1" and store.Sound_MusicVolume == "0", "boosted")
@@ -5090,17 +5113,14 @@ try("group frames clamp and group numbers", function()
     assert(ok, err)
 end)
 
--- talent nodes keep their own shape: the state border is tinted, no square ring on round nodes (t213 #10)
-try("talent node borders follow the node shape", function()
+-- talent node borders carry the node's state in their colour (green, grey, red, yellow): never tinted (6 Dec audit)
+try("talent node borders keep their own colours", function()
     local sk = ns.modules.Skins
     local tinted
     local button = { StateBorder = { SetVertexColor = function(_, r) tinted = r end },
         nodeInfo = { activeRank = 1 } }
     sk.TalentRing(button, true)
-    assert(tinted, "talent node border not tinted")
-    tinted = nil
-    sk.TalentRing(button, false)
-    assert(tinted == 1, "talent node border not restored")
+    assert(tinted == nil, "talent node border tinted")
 end)
 
 -- saved frame spots are placed again after Blizzard's Edit Mode layout pass on login / reload (t213 #23)
@@ -5274,10 +5294,12 @@ try("minimap shape live", function()
     local map = env.Minimap
     local old = map.SetMaskTexture
     rawset(map, "SetMaskTexture", function(_, t) masks[#masks + 1] = t end)
+    assert(m.defaults.shape == "ROUND", "the game's round minimap is not the default")
+    ns.DB:Set(m, "shape", "SQUARE")
+    assert(env.GetMinimapShape() == "SQUARE" and masks[#masks] ~= m.ROUND_MASK, "Square did not apply live")
     ns.DB:Set(m, "shape", "ROUND")
     assert(env.GetMinimapShape() == "ROUND" and masks[#masks] == m.ROUND_MASK, "Round did not apply live")
     ns.DB:Set(m, "shape", "SQUARE")
-    assert(env.GetMinimapShape() == "SQUARE" and masks[#masks] ~= m.ROUND_MASK, "Square did not apply live")
     rawset(map, "SetMaskTexture", old)
 end)
 -- the settings window and its widgets never use OnUpdate (ns.Anim's tween driver is the one allowed) (T015)
@@ -7956,7 +7978,7 @@ try("cooldown manager viewers", function()
     local f = ess.items[4]
     f.isOnGCD, f.isOnActualCooldown = true, true
     f:RefreshSpellCooldownInfo()
-    assert(f.phoenixReal, "real cooldown not noted")
+    assert(M.RealReady(f), "real cooldown not noted")
     local done = env.C_Timer
     rawset(env, "C_Timer", { After = function() end, NewTimer = function() return { Cancel = function() end } end,
         NewTicker = function() return { Cancel = function() end } end })
@@ -8549,7 +8571,10 @@ try("quest data (S14)", function()
     rawset(env, "C_QuestLine", { RequestQuestLinesForMap = function() end,
         GetAvailableQuestLines = function() return { { questID = 1, x = 0.1, y = 0.2, questName = "Q", questLineName = "Line" } } end })
     local mapID = RETAIL and 2393 or 1429
+    local keepLines, keepTurn = Q.db.questLines, Q.db.turnins
+    Q.db.questLines, Q.db.turnins = true, true -- (off by default since 6 Dec: Blizzard's map shows its own)
     local pins = Q:PinsFor(mapID)
+    Q.db.questLines, Q.db.turnins = keepLines, keepTurn
     assert(pins[1].questID == 1 and #pins > 5, "pins for map " .. mapID .. ": " .. #pins)
     Q:RefreshPins()
     Q:DrawWorldMap()

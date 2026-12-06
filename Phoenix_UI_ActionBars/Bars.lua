@@ -1,4 +1,5 @@
 local _, ns = ...
+local scaleHooked = setmetatable({}, { __mode = "k" }) -- Blizzard buttons with our SetScale hook (rule 2)
 local L, Skin, Theme = ns.L, ns.Skin, ns.Theme
 local M = ns:GetModule("ActionBars")
 
@@ -153,8 +154,8 @@ local function header(def)
                 -- Edit Mode re-applies its icon size by scaling the button: that shrank Phoenix bars (24 px
                 -- buttons, bars bunched together). Undo it whenever it happens out of combat; the layout
                 -- snippet also resets it in combat.
-                if b.SetScale and not b.puiScaleHook then
-                    b.puiScaleHook = true
+                if b.SetScale and not scaleHooked[b] then
+                    scaleHooked[b] = true
                     hooksecurefunc(b, "SetScale", function(self, s)
                         if s ~= 1 and h.def and M:IsPhoenix() and not InCombatLockdown() then self:SetScale(1) end
                     end)
@@ -179,7 +180,9 @@ local function park()
     parking:Hide()
     for _, def in ipairs(M.BARS) do
         local bar = def.blizzard and _G[def.blizzard]
-        if type(bar) == "table" and bar.SetParent and not bar:IsForbidden() then
+        -- a Blizzard bar whose Phoenix bar is off stays Blizzard's (Edit Mode bars 6-8 were lost, 6 Dec audit)
+        local mine = M.db.bars[def.key] and M.db.bars[def.key].enabled
+        if mine and type(bar) == "table" and bar.SetParent and not bar:IsForbidden() then
             bar:SetParent(parking)
         end
     end

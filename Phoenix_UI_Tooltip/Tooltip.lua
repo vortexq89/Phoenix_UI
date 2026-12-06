@@ -14,7 +14,7 @@ local M = ns:NewModule("Tooltip", {
         classBorder = true, qualityBorder = true, healthBar = true, mplusRating = true, simLine = true, bisList = "",
         backdrop = Style.Background({ alpha = 0.97 }),
         border = Style.Border(),
-        fonts = true,
+        fonts = false, -- (the tooltip font objects are shared with other Blizzard windows)
         header = Style.Text(14), body = Style.Text(12),
         barTexture = "", barHeight = 4,
         -- position

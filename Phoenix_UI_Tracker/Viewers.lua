@@ -1,6 +1,8 @@
 local _, ns = ...
+local realReady = setmetatable({}, { __mode = "k" }) -- cooldown items really ready (side table, rule 2)
 local Skin, Media, Theme, Secret = ns.Skin, ns.Media, ns.Theme, ns.Secret
 local M = ns.modules.Tracker
+function M.RealReady(frame) return realReady[frame] and true or false end
 
 --[[ Blizzard's Cooldown Manager viewers (EssentialCooldownViewer, UtilityCooldownViewer, BuffIconCooldownViewer,
     BuffBarCooldownViewer; Blizzard_CooldownViewer, loaded on retail and WoW Forever).
@@ -225,7 +227,7 @@ local function afterCooldown(frame)
         cd:SetDrawEdge(false)
     end
     local real = frame.isOnActualCooldown
-    if not Secret.IsSecret(real) then frame.phoenixReal = real and true or nil end
+    if not Secret.IsSecret(real) then realReady[frame] = real and true or nil end
 end
 
 local function afterColor(frame)
@@ -246,8 +248,8 @@ local function onDone(frame)
     local key = itemKey[frame]
     if not key or not M:IsEnabled() then return end
     local v = M:Viewer(key)
-    if v.readyGlow == "none" or not frame.phoenixReal then return end
-    frame.phoenixReal = nil
+    if v.readyGlow == "none" or not realReady[frame] then return end
+    realReady[frame] = nil
     local r, g, b, a = M:GlowColor(key, "readyColor")
     ns.Glow:Show(frame, v.readyGlow, r, g, b, a, "ready")
     local t = readyTimers[frame]

@@ -1,4 +1,6 @@
 local _, ns = ...
+-- per Blizzard button: its art state and whether our press hooks are on (side tables, nothing written on the button)
+local artState, artHooked = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" })
 local Skin, Theme, Media, Secret = ns.Skin, ns.Theme, ns.Media, ns.Secret
 local M = ns:GetModule("ActionBars")
 
@@ -131,12 +133,12 @@ function M.ArtBorder(frame, on, state)
     local A = ns.Art
     if not (A and A.DressAction) then return end
     if not on then return A:Undress(frame, "border") end
-    frame.puiArtState = state or frame.puiArtState or "normal"
-    A:DressAction(frame, frame.puiArtState, small(frame))
-    if not frame.puiArtHooked and frame.HookScript then
-        frame.puiArtHooked = true
-        frame:HookScript("OnMouseDown", function(b) if b.puiArtState then A:DressAction(b, "pressed", small(b)) end end)
-        frame:HookScript("OnMouseUp", function(b) if b.puiArtState then A:DressAction(b, b.puiArtState, small(b)) end end)
+    artState[frame] = state or artState[frame] or "normal"
+    A:DressAction(frame, artState[frame], small(frame))
+    if not artHooked[frame] and frame.HookScript then
+        artHooked[frame] = true
+        frame:HookScript("OnMouseDown", function(b) if artState[b] then A:DressAction(b, "pressed", small(b)) end end)
+        frame:HookScript("OnMouseUp", function(b) if artState[b] then A:DressAction(b, artState[b], small(b)) end end)
     end
 end
 
@@ -298,7 +300,7 @@ local function onAlert(_, button)
             alert:SetSize((tonumber((button:GetWidth())) or 45) * 1.4, (tonumber((button:GetHeight())) or 45) * 1.4)
         end
     end
-    if button.puiArtState then M.ArtBorder(button, true, has and "proc" or "normal") end
+    if artState[button] then M.ArtBorder(button, true, has and "proc" or "normal") end
     if has and style ~= "blizzard" and style ~= "none" then
         ns.Glow:Show(button, style, glowColor(M.db.feedback.procColor, "accent.glow"))
     else

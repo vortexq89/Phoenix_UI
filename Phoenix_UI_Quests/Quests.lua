@@ -10,22 +10,25 @@ local Style, Secret = ns.Style, ns.Secret
 local M = ns:NewModule("Quests", {
     label = "QUESTS", desc = "QUESTS_DESC", category = "utility", order = 25, icon = "maps", reloadOnToggle = true,
     defaults = {
-        -- objective tracker
-        restyle = true, width = 0, maxHeight = 0, avoidBars = true,
+        -- objective tracker. 6 Dec (owner: nothing may damage the game's own UI): the restyle re-fonted block titles
+        -- after Blizzard had measured them (titles overlapped objectives), the level tag lengthened titles and the
+        -- height cap dropped quests: all off by default; Blizzard's tracker is left as it is
+        restyle = false, width = 0, maxHeight = 0, avoidBars = false,
         header = Style.Text(14), objective = Style.Text(12),
         bar = "", difficulty = true, collapse = "boss", -- "boss": faded while a boss fight runs (boss frames sit there)
-        level = true, superTrack = true,
+        level = false, superTrack = true,
         -- waypoint arrow
         arrow = true, arrowStyle = "phoenix", arrowSize = 44, distance = true, eta = true,
         -- map pins
-        questLines = true, turnins = true, npcPins = true, minimap = true, pinSize = 18, hideTrivial = true,
+        -- (Blizzard's map already shows quest lines and turn-ins; ours repeated them over its pins)
+        questLines = false, turnins = false, npcPins = true, minimap = true, pinSize = 18, hideTrivial = true,
         slices = { midnight = true, tww = true, forever = true },
         -- automation
         autoAccept = false, autoTurnIn = false, reward = "off", rewardMark = true,
         tooltip = true, contribute = false,
         progressSound = true, progressAnnounce = "off", -- Progress.lua
         -- NPC locations (NPCs.lua): giver spot in quest tooltips, townsfolk / rare pins, map search, /way
-        npcLocation = true, townsfolk = false, rares = false, mapSearch = true, waySlash = true, wayText = "",
+        npcLocation = true, townsfolk = false, rares = false, mapSearch = false, waySlash = true, wayText = "",
     },
     -- local collector recordings (Collector.lua): this install only, never uploaded
     globalDefaults = { collected = {}, vignettes = {} },
