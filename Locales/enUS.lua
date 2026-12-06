@@ -18,6 +18,7 @@ ns.RegisterLocale("enUS", {
     DEFAULT = "Default",
     NONE = "None",
     OFF = "Off",
+    ON = "On",
     APPLY = "Apply",
     CLOSE = "Close",
     CONFIRM = "Click again to confirm",

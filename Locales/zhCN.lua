@@ -21,6 +21,7 @@ local T = {
     DEFAULT = "默认",
     NONE = "无",
     OFF = "关闭",
+    ON = "开",
     APPLY = "应用",
     CLOSE = "关闭",
     CONFIRM = "再次点击以确认",

@@ -21,6 +21,7 @@ local T = {
     DEFAULT = "Predefinito",
     NONE = "Nessuno",
     OFF = "Spento",
+    ON = "Attivo",
     APPLY = "Applica",
     CLOSE = "Chiudi",
     CONFIRM = "Fai di nuovo clic per confermare",

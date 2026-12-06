@@ -1381,6 +1381,37 @@ try("layout undo and anchor", function()
     rawset(env, "GetTime", was)
 end)
 
+-- T2-14: search results say what each setting is now and mark the ones that need a reload
+try("search shows values", function()
+    local C, G = ns.Config, ns.modules.General
+    C:Show("home")
+    local e = { key = "General", item = { type = "toggle", key = "blizzardFonts" } }
+    local was = G.db.blizzardFonts
+    G.db.blizzardFonts = false
+    assert(C.ResultValue(e) == ns.L.OFF, "a switch that is off does not read Off")
+    G.db.blizzardFonts = true
+    assert(C.ResultValue(e) == ns.L.ON, "a switch that is on does not read On")
+    G.db.blizzardFonts = was
+    assert(C.ResultValue({ key = "General", item = { type = "range", key = "scale.value", percent = true } }):find("%%"),
+        "a percent slider does not read as a percent")
+    assert(C.ResultValue({ key = "UnitFrames", item = { type = "toggle", key = "units.@.enabled" } }) == nil,
+        "a per-element setting showed one element's value")
+    local valued, reloadSeen = 0, 0
+    for _, q in ipairs({ "font", "scale", "reload", "enable", "minimap" }) do
+        C:Search(q)
+        local f = C.results
+        for i = 1, f.count or 0 do
+            local row = f.rows[i]
+            if row.valueText then valued = valued + 1 end
+            local needs = row.entry.item and row.entry.item.reload == true
+            assert(row.reload:IsShown() == (needs and true or false), "reload mark wrong on " .. tostring(row.entry.label))
+            if needs then reloadSeen = reloadSeen + 1 end
+        end
+    end
+    C:Search("")
+    assert(valued > 10, "too few results show a value (" .. valued .. ")")
+end)
+
 -- T1-2 click to edit in the world: every Layout box knows its settings page and opens it scoped to its frame
 try("layout boxes open their settings", function()
     local mv = ns.modules.Movers

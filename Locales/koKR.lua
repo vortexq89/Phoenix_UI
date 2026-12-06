@@ -21,6 +21,7 @@ local T = {
     DEFAULT = "기본값",
     NONE = "없음",
     OFF = "끄기",
+    ON = "켬",
     APPLY = "적용",
     CLOSE = "닫기",
     CONFIRM = "확인하려면 다시 클릭",

@@ -131,6 +131,13 @@ local function resultRow(parent, i)
     r.path:SetPoint("BOTTOMLEFT", r.iconBg, "BOTTOMRIGHT", 12, 1)
     r.go = W.Icon(r, "chevron-right", 12)
     r.go:SetPoint("RIGHT", -16, 0)
+    -- T2-14: what the setting is now ("On", "Off", "Large", "80%") and a mark when it needs a reload (Leatrix)
+    r.value = W.Text(r, "body", "text.secondary", "RIGHT")
+    r.value:SetPoint("RIGHT", r.go, "LEFT", -12, 0)
+    r.value:SetWidth(160)
+    r.reload = W:Badge(r, L.RELOAD_NEEDED, "accent.primary", "reload")
+    r.reload:SetPoint("RIGHT", r.value, "LEFT", -8, 0)
+    r.label:SetPoint("RIGHT", r.reload, "LEFT", -8, 0)
     local function paint(self)
         W.Color(self.bg, "bg.hover", (self.hover or self.selected) and 0.7 or 0)
         W.TileColor(self.iconBg, self.icon, "accent.soft")
@@ -145,6 +152,45 @@ local function resultRow(parent, i)
     r:SetScript("OnLeave", function(self) self.hover = false; paint(self) end)
     r:SetScript("OnClick", function(self) Config:OpenResult(self.entry) end)
     return r
+end
+
+-- The current value of a search result's setting, as short text with its colour token; nil when it has none to
+-- show (pages, buttons, lists, settings kept per element such as one per unit frame).
+local OFF_TYPES = { header = true, tab = true, button = true, description = true, custom = true, scope = true }
+local function formatValue(item, v, m)
+    if item.type == "toggle" then
+        if v then return L.ON, "state.success" end
+        return L.OFF, "text.muted"
+    elseif item.type == "select" then
+        local list = type(item.values) == "function" and item.values(m) or item.values
+        for _, o in ipairs(type(list) == "table" and list or {}) do
+            if type(o) == "table" and o.value == v then return L[o.label] or tostring(o.label), "text.secondary" end
+        end
+    elseif item.type == "range" and type(v) == "number" then
+        if item.percent then return ("%d%%"):format(math.floor(v * 100 + 0.5)), "text.secondary" end
+        return (v == math.floor(v)) and tostring(v) or ("%.2f"):format(v), "text.secondary"
+    elseif item.type == "key" and type(v) == "string" then
+        return W.KeyText(v), "text.secondary"
+    elseif item.type == "input" and type(v) == "string" and v ~= "" and #v <= 24 then
+        return v, "text.secondary"
+    end
+    return nil
+end
+function Config.ResultValue(e)
+    local item = e and e.item
+    local m = e and ns.modules[e.key]
+    if not (item and m and m.db) or OFF_TYPES[item.type] then return nil end
+    local v
+    if item.get then
+        local ok, got = pcall(item.get, m)
+        if not ok then return nil end
+        v = got
+    elseif type(item.key) == "string" and not item.key:find("@", 1, true) then
+        v = ns.Util.GetPath(m.db, item.key)
+    else
+        return nil
+    end
+    return formatValue(item, v, m)
 end
 
 function Config:OpenResult(e)
@@ -257,6 +303,11 @@ function Config:Search(query)
             row.path:SetText(e.path)
             row.selected = false
             row:Paint()
+            local text, token = Config.ResultValue(e)
+            row.value:SetText(text or "")
+            if text then Skin:Text(row.value, "body", token) end
+            row.valueText = text
+            row.reload:SetShown(e.item ~= nil and e.item.reload == true)
             row:Show()
         end
     end

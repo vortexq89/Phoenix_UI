@@ -72,7 +72,7 @@ pickers (no tag typing); Forever gating by feature; built-in error reports and i
     (EllesmereUI CDM, Coolinator).
 13. **Boss timeline restyle**: re-render `C_EncounterTimeline` with user bars and colours, hide Blizzard warnings,
     break and pull events (BigWigs, DBM); keep Forever's pull/break timers.
-14. **Global search that also shows what is on**, and a reload marker on options that need one (Leatrix).
+14. **Global search that also shows what is on**, and a reload marker on options that need one (Leatrix). *Done 6 Dec (turn 54).*
 15. **Clean uninstall/restore** of every CVar, Edit Mode value and chat setting Phoenix changed (EllesmereUI).
 16. **Forever extras**: on-next-swing glow, druid form mana bar, Shaman totem bar, classic talents/spellbook skins,
     pet happiness, flight timer polish (EllesmereUI Forever Essentials, NaowhForever).
