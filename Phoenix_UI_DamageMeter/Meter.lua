@@ -19,6 +19,9 @@ local wins = {}
 M.meterWindows = wins
 
 local function plain(v) return v ~= nil and not Secret.IsSecret(v) end
+-- Blizzard's own meter writes its numbers with AbbreviateLargeNumbers, which rounds below a thousand; AbbreviateNumbers
+-- printed a rate as raw decimals on Forever ("9.1K (0.0021...)"). Both take secret values.
+local function abbr(v) return (AbbreviateLargeNumbers or AbbreviateNumbers)(v) end
 local function plainNumber(v) return type(v) == "number" and not Secret.IsSecret(v) end
 -- The "never-secret" fields turned out secret on some clients (WoW Forever 1.60, bug report: specIconID):
 -- read them only through these, so a secret one counts as unknown instead of raising an error.
@@ -113,9 +116,9 @@ function M.Duration(i) return duration(cfgOf(i)) end
 M.FORMATS = { "both", "pipe", "total", "rate" }
 function M.PaintValue(fs, mode, fmt, total, perSecond)
     if mode.deaths then fs:SetText("") return end
-    if mode.rate or mode.count or fmt == "total" then fs:SetText(AbbreviateNumbers(total)) return end
-    if fmt == "rate" then fs:SetText(AbbreviateNumbers(perSecond)) return end
-    fs:SetFormattedText(fmt == "pipe" and "%s | %s" or "%s (%s)", AbbreviateNumbers(total), AbbreviateNumbers(perSecond))
+    if mode.rate or mode.count or fmt == "total" then fs:SetText(abbr(total)) return end
+    if fmt == "rate" then fs:SetText(abbr(perSecond)) return end
+    fs:SetFormattedText(fmt == "pipe" and "%s | %s" or "%s (%s)", abbr(total), abbr(perSecond))
 end
 
 -- Role of a spec icon (never secret), from the client's spec table: "TANK", "HEALER" or "DAMAGER".
@@ -508,7 +511,7 @@ local function paintSpell(r, spell, maxAmount, rank, other, otherMax)
     r.name:SetTextColor(Theme:Color("text.primary"))
     r.value:SetTextColor(Theme:Color("text.primary"))
     if other ~= nil then -- compare (plain values only): "A | B", B as a thin line under the bar
-        r.value:SetFormattedText("%s |cff8a8f99| %s|r", AbbreviateNumbers(spell.totalAmount), AbbreviateNumbers(other))
+        r.value:SetFormattedText("%s |cff8a8f99| %s|r", abbr(spell.totalAmount), abbr(other))
         local w = r:GetWidth() or 0
         local frac = (otherMax and otherMax > 0) and math.min(1, other / otherMax) or 0
         r.alt:SetWidth(math.max(1, w * frac))
@@ -529,7 +532,7 @@ local function paintPlain(r, name, amount, maxAmount, rank, class)
     r.icon:SetTexture(nil)
     r.rank:SetText(rank .. ".")
     r.name:SetText(name)
-    r.value:SetText(AbbreviateNumbers(amount))
+    r.value:SetText(abbr(amount))
     r.mine:Hide()
     r.src, r.spellID = nil, nil
 end
@@ -597,7 +600,7 @@ local function paintGraph(win, width, height)
             b:SetScript("OnEnter", function(self)
                 GameTooltip:SetOwner(self, "ANCHOR_TOP")
                 GameTooltip:SetText(self.point.name)
-                GameTooltip:AddDoubleLine(L[M.Mode(cfgOf(win.id).type).label], AbbreviateNumbers(self.point.amount), 0.7, 0.7, 0.7, 1, 1, 1)
+                GameTooltip:AddDoubleLine(L[M.Mode(cfgOf(win.id).type).label], abbr(self.point.amount), 0.7, 0.7, 0.7, 1, 1, 1)
                 if self.point.clock then GameTooltip:AddDoubleLine(L.DM_CLOCK, self.point.clock, 0.7, 0.7, 0.7, 1, 1, 1) end
                 GameTooltip:Show()
             end)
@@ -616,7 +619,7 @@ local function paintGraph(win, width, height)
                 b.fill:SetHeight(math.max(1, (height - 14) * frac))
                 local r, g, bl = Theme:Color("accent.primary")
                 b.fill:SetColorTexture(r, g, bl, i == n and 1 or 0.55)
-                b.label:SetText(i == n and AbbreviateNumbers(p.amount) or "")
+                b.label:SetText(i == n and abbr(p.amount) or "")
             end
         end
     end
@@ -809,8 +812,8 @@ function M.RecapLines(recapID, limit)
     for i = 1, math.min(#events, limit or 5) do
         local e = events[i]
         local name = plain(e.spellName) and e.spellName or (plain(e.event) and e.event) or "?"
-        local amount = plainNumber(e.amount) and AbbreviateNumbers(e.amount) or ""
-        local hp = plainNumber(e.currentHP) and AbbreviateNumbers(e.currentHP) or nil
+        local amount = plainNumber(e.amount) and abbr(e.amount) or ""
+        local hp = plainNumber(e.currentHP) and abbr(e.currentHP) or nil
         out[#out + 1] = { name = name, amount = amount, hp = hp }
     end
     return out
@@ -846,7 +849,7 @@ function M:RowTooltip(win, r)
                 if #spells > 0 then GameTooltip:AddLine(L.DM_TOP_SPELLS, Theme:Color("accent.primary")) end
                 for i = 1, math.min(#spells, 6) do
                     local name = spellLabel(spells[i].spellID)
-                    GameTooltip:AddDoubleLine(name, AbbreviateNumbers(spells[i].totalAmount), 1, 1, 1, 1, 1, 1)
+                    GameTooltip:AddDoubleLine(name, abbr(spells[i].totalAmount), 1, 1, 1, 1, 1, 1)
                 end
             else
                 GameTooltip:AddLine(L.DM_BREAKDOWN_LATER, Theme:Color("text.secondary"))
@@ -867,7 +870,7 @@ function M.ReportLines(win, count)
     for i, src in ipairs(s and s.combatSources or {}) do
         if i > count then break end
         if not (plain(src.name) and plainNumber(src.totalAmount)) then return nil end
-        lines[#lines + 1] = ("%d. %s  %s"):format(i, src.name, AbbreviateNumbers(src.totalAmount))
+        lines[#lines + 1] = ("%d. %s  %s"):format(i, src.name, abbr(src.totalAmount))
     end
     return lines
 end

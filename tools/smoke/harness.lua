@@ -223,6 +223,11 @@ local api = {
         if v >= 1e6 then return ("%.1fM"):format(v / 1e6) elseif v >= 1e3 then return ("%.0fK"):format(v / 1e3) end
         return tostring(math.floor(v))
     end,
+    AbbreviateLargeNumbers = function(v) -- the same, rounded below a thousand
+        v = tonumber(v) or 0
+        if v >= 1e6 then return ("%.1fM"):format(v / 1e6) elseif v >= 1e3 then return ("%.0fK"):format(v / 1e3) end
+        return tostring(math.floor(v))
+    end,
     GetLocale = function() return "enUS" end, GetTime = function() return os.clock() end,
     GetBuildInfo = RETAIL and function() return "12.1.7", "71263", "Dec 2026", 120107 end
         or function() return "1.60.1", "71139", "Nov 2026", 16001 end,
@@ -2540,6 +2545,22 @@ try("default layout", function()
     ns.DB:SetProfile(was)
     ns.DB:DeleteProfile("LayoutCheck")
     assert(#bad == 0, "default layout overlaps: " .. table.concat(bad, " | "))
+end)
+-- T1-6: on Forever the meter's rate showed as raw decimals ("9.1K (0.0021...)"); values go through
+-- AbbreviateLargeNumbers like Blizzard's own meter
+try("damage meter values rounded like Blizzard's", function()
+    local DM = ns.modules.DamageMeter
+    if not (DM and DM.PaintValue) then return end
+    local used = {}
+    local keepL, keepN = rawget(env, "AbbreviateLargeNumbers"), rawget(env, "AbbreviateNumbers")
+    rawset(env, "AbbreviateLargeNumbers", function(v) used[#used + 1] = v; return "L" end)
+    rawset(env, "AbbreviateNumbers", function() error("AbbreviateNumbers used for meter values") end)
+    local text
+    local fs = { SetText = function(_, t) text = t end, SetFormattedText = function(_, f, ...) text = f:format(...) end }
+    local ok, err = pcall(DM.PaintValue, fs, {}, "both", 9100, 0.0021)
+    rawset(env, "AbbreviateLargeNumbers", keepL); rawset(env, "AbbreviateNumbers", keepN)
+    assert(ok, err)
+    assert(#used == 2 and text == "L (L)", "meter values not written with AbbreviateLargeNumbers")
 end)
 -- game windows first (owner, 5 Dec): no replacement window and no corner medallion by default, and the default
 -- skin keeps a window's own frame and portrait (tinted), only the fill behind is Phoenix's
@@ -10571,7 +10592,7 @@ try("phoenix damage meter", function()
     local SECRET = setmetatable({}, { __tostring = function() return "<secret>" end, __lt = bad("compared"),
         __le = bad("compared"), __add = bad("added"), __sub = bad("subtracted"), __div = bad("divided"),
         __mul = bad("multiplied"), __concat = bad("concatenated"), __len = bad("measured") })
-    local names = { "C_DamageMeter", "issecretvalue", "AbbreviateNumbers", "C_DeathRecap", "C_ChatInfo", "DEFAULT_CHAT_FRAME",
+    local names = { "C_DamageMeter", "issecretvalue", "AbbreviateNumbers", "AbbreviateLargeNumbers", "C_DeathRecap", "C_ChatInfo", "DEFAULT_CHAT_FRAME",
         "IsControlKeyDown", "IsShiftKeyDown", "UnitAffectingCombat" }
     local saved = {}
     for _, k in ipairs(names) do saved[k] = rawget(env, k) end
@@ -10580,6 +10601,7 @@ try("phoenix damage meter", function()
     rawset(env, "issecretvalue", function(v) return v == SECRET end)
     ns.Secret.IsSecret = env.issecretvalue
     rawset(env, "AbbreviateNumbers", function(v) return v == SECRET and SECRET or tostring(v) end)
+    rawset(env, "AbbreviateLargeNumbers", env.AbbreviateNumbers)
     local ctrl, shift = false, false
     rawset(env, "IsControlKeyDown", function() return ctrl end)
     rawset(env, "IsShiftKeyDown", function() return shift end)
