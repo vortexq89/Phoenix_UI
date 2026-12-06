@@ -326,6 +326,8 @@ function S.Run(ctx)
                         item.font = rawget(r, "__font"); item.col = rawget(r, "__tcol"); item.jh = rawget(r, "__jh"); item.jv = rawget(r, "__jv")
                         item.wrap = rawget(r, "__wrap"); item.scale = Geo.EffectiveScale(r)
                         item.maxl = rawget(r, "__maxl")
+                        -- text on a preview sample: a real frame at the player's own sizes, not the window's text
+                        for _, p in ipairs(ancestors(r)) do if rawget(p, "isSample") then item.sample = true; break end end
                         items[#items + 1] = item
                     end
                 end

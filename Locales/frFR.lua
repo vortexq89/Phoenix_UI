@@ -1427,6 +1427,7 @@ local T = {
     GEN_LAYOUT_SET_DESC = "Toute la disposition en un choix. Classique : cadres autour du centre. Large : cadres d'unité plus écartés, pour écrans ultralarges. Discret : barres 2 et 3 au survol, cadres joueur et cible plus fins. Ce que vous avez déplacé reste.",
     GEN_SET_CLASSIC = "Classique",
     GEN_SET_WIDE = "Large",
+    GEN_SET_HEALER = "Soigneur",
     GEN_SET_LOW = "Discret",
     INST_SET_WIDE_HINT = "Votre écran est ultralarge : Large écarte les cadres pour l'utiliser.",
     INST_CANCEL = "Annuler la configuration",

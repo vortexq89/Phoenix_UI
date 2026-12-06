@@ -1427,6 +1427,7 @@ local T = {
     GEN_LAYOUT_SET_DESC = "Todo el diseño en una elección. Clásico: marcos alrededor del centro. Ancho: marcos de unidad más separados, para ultrapanorámicas. Discreto: barras 2 y 3 al pasar el ratón y marcos de jugador y objetivo más finos. Lo que moviste tú se queda.",
     GEN_SET_CLASSIC = "Clásico",
     GEN_SET_WIDE = "Ancho",
+    GEN_SET_HEALER = "Sanador",
     GEN_SET_LOW = "Discreto",
     INST_SET_WIDE_HINT = "Tu pantalla es ultrapanorámica: Ancho reparte los marcos para aprovecharla.",
     INST_CANCEL = "Cancelar configuración",

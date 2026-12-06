@@ -1427,6 +1427,7 @@ local T = {
     GEN_LAYOUT_SET_DESC = "Das ganze Layout mit einer Wahl. Klassisch: Rahmen um die Mitte. Breit: Einheitenrahmen weiter auseinander, für Ultrawide. Flach: Leisten 2 und 3 bei Mausberührung, schmalere Spieler- und Zielrahmen. Was du selbst verschoben hast, bleibt.",
     GEN_SET_CLASSIC = "Klassisch",
     GEN_SET_WIDE = "Breit",
+    GEN_SET_HEALER = "Heiler",
     GEN_SET_LOW = "Flach",
     INST_SET_WIDE_HINT = "Dein Bildschirm ist ultrabreit: Breit verteilt die Rahmen darauf.",
     INST_CANCEL = "Einrichtung abbrechen",

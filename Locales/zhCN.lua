@@ -1427,6 +1427,7 @@ local T = {
     GEN_LAYOUT_SET_DESC = "一次选择整个布局。经典：框体围绕中央。宽屏：单位框体分得更开，适合超宽屏。精简：2、3 号动作条鼠标悬停时显示，玩家和目标框体更窄。你自己移动过的保持不变。",
     GEN_SET_CLASSIC = "经典",
     GEN_SET_WIDE = "宽屏",
+    GEN_SET_HEALER = "治疗",
     GEN_SET_LOW = "精简",
     INST_SET_WIDE_HINT = "你的屏幕是超宽屏：宽屏方案会把框体分散开。",
     INST_CANCEL = "取消设置",

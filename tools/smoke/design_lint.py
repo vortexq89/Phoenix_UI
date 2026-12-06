@@ -14,6 +14,7 @@ as layout_lint.py, and checks the design rules a reader feels before anything el
     counted too; the scene does not record the disabled state). Lower the ratchet as pages are fixed, never raise it.
     6 Dec 2026 (104 scenes): 77 small text, 31 low contrast: disabled controls (drawn at 0.4) are exempt as WCAG's
     inactive components, section titles went from white 0.41 to 0.5 and text.muted from 0.48 to 0.5.
+    Turn 57: 0 small text (the 77 were preview samples: real frames at the player's own sizes, now exempt).
 """
 import glob
 import json
@@ -102,7 +103,9 @@ def lint(scene):
             continue
         size = float((it.get("font") or [None, 12])[1] or 12) * float(it.get("scale", 1) or 1)
         name = it["text"].replace("\n", " ")[:40]
-        if size < MIN_PX:
+        # text on a preview sample is a real frame at the player's chosen size (a 9 px nameplate name is the
+        # player's call, measured in game); the window's own text must reach MIN_PX
+        if size < MIN_PX and not it.get("sample"):
             out.append(("small text", size, "%s: %.1f px" % (name, size)))
         # a control drawn at the disabled alpha (W.SetEnabledState: 0.4) is an inactive component, which WCAG 1.4.3
         # exempts from the contrast minimum; its size still counts

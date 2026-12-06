@@ -1427,6 +1427,7 @@ local T = {
     GEN_LAYOUT_SET_DESC = "Tutto il layout con una scelta. Classico: riquadri attorno al centro. Ampio: riquadri delle unità più distanti, per schermi ultrawide. Discreto: barre 2 e 3 al passaggio del mouse, riquadri giocatore e bersaglio più sottili. Ciò che hai spostato resta.",
     GEN_SET_CLASSIC = "Classico",
     GEN_SET_WIDE = "Ampio",
+    GEN_SET_HEALER = "Guaritore",
     GEN_SET_LOW = "Discreto",
     INST_SET_WIDE_HINT = "Il tuo schermo è ultrawide: Ampio distribuisce i riquadri per sfruttarlo.",
     INST_CANCEL = "Annulla configurazione",

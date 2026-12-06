@@ -175,7 +175,7 @@ step({ key = "scale", label = "INST_SCALE", icon = "resize",
         -- the layout set (T1-4): classic, wide (suggested on an ultrawide screen) or low profile
         rows[5] = label(body, L.GEN_LAYOUT_SET, -214, "body", "text.primary")
         local sets = { { value = "classic", label = L.GEN_SET_CLASSIC }, { value = "wide", label = L.GEN_SET_WIDE },
-            { value = "low", label = L.GEN_SET_LOW } }
+            { value = "healer", label = L.GEN_SET_HEALER }, { value = "low", label = L.GEN_SET_LOW } }
         rows[6] = chipsRow(body, -238, sets,
             function() return get(g, "layoutSet") end,
             function(v) if g then g:ApplyLayoutSet(v); if inst then inst:Preview() end end end)

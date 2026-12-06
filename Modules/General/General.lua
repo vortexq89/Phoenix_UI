@@ -39,9 +39,11 @@ local M = ns:NewModule("General", {
         scale = { enabled = false, auto = true, value = 0.71 },
         -- layout fit (screen fit): "standard" or "compact" (M.COMPACT, for screens under M.SHORT UI units tall)
         fit = "standard",
-        -- layout set (T1-4): "classic" (the defaults), "wide" (ultrawide: frames further apart), "low" (low profile)
+        -- layout set (T1-4): "classic" (the defaults), "wide" (ultrawide: frames further apart), "healer" (group
+        -- frames in the middle), "low" (low profile)
         layoutSet = "classic",
         layoutSpread = 0, -- the spread the wide set was put on with (taken off with the same numbers)
+        layoutWidth = 0,  -- the screen width a set was put on for (the healer set's shift)
     },
 })
 
@@ -201,6 +203,10 @@ end
 local WIDE_MAX = 130
 function M.WideSpread(uw) return math.max(0, math.min(WIDE_MAX, math.floor(((uw or 0) - 1366) / 2))) end
 local function out(base, sign) return function(d) return base + sign * d end end
+-- left of the centre by as much as a 40-player raid (frames 60 wide in this set) needs to clear the buffs under the
+-- minimap (690 units from the right edge) while staying right of the main tank frames: -280 at 1366 wide, none
+-- from about 1930 up
+function M.HealerShift(uw) return math.min(0, math.floor((uw or 0) / 2 - 963)) end
 M.LAYOUT_SETS = {
     classic = {},
     wide = {
@@ -213,34 +219,54 @@ M.LAYOUT_SETS = {
         { module = "CastBars", path = "bars.target.x", value = out(290, 1) },
         { module = "CastBars", path = "bars.focus.x", value = out(-338, -1) },
         { module = "CastBars", path = "bars.pet.x", value = out(-350, -1) },
-        { place = "SpellHistory", pos = function(d) return { point = "BOTTOM", x = 276 + d, y = 266 } end },
+        { place = "SpellHistory", spread = true, pos = function(d) return { point = "BOTTOM", x = 276 + d, y = 266 } end },
+    },
+    -- Healer: party and raid frames in the middle of the screen, just above the cooldown rows and private auras
+    -- (where a healer looks), from the bottom centre; on a narrow screen they sit left of the centre, clear of the
+    -- buffs and debuffs under the minimap (M.HealerShift)
+    healer = {
+        { module = "GroupFrames", path = "profiles.party.point", value = "BOTTOM" },
+        { module = "GroupFrames", path = "profiles.party.x", value = function(_, uw) return M.HealerShift(uw) end },
+        { module = "GroupFrames", path = "profiles.party.y", value = 470 },
+        { module = "GroupFrames", path = "profiles.raid.point", value = "BOTTOM" },
+        { module = "GroupFrames", path = "profiles.raid.x", value = function(_, uw) return M.HealerShift(uw) end },
+        { module = "GroupFrames", path = "profiles.raid.y", value = 470 },
+        { module = "GroupFrames", path = "profiles.large.point", value = "BOTTOM" },
+        { module = "GroupFrames", path = "profiles.large.x", value = function(_, uw) return M.HealerShift(uw) end },
+        { module = "GroupFrames", path = "profiles.large.y", value = 470 },
+        { module = "GroupFrames", path = "profiles.large.width", value = 60 },
+        -- what shared that space moves aside: the boss timeline bars to the right of the group frames, the Mythic+
+        -- timer to the left edge (it sat where a dungeon party now is)
+        { place = "EncounterBars", pos = function(_, uw) return { point = "BOTTOM", x = M.HealerShift(uw) + 400, y = 500 } end },
+        { place = "MythicPlusTimer", pos = { point = "TOPLEFT", x = 24, y = -230 } },
     },
     low = {
         { module = "ActionBars", path = "bars.bar2.vis.mouseover", value = true },
         { module = "ActionBars", path = "bars.bar3.vis.mouseover", value = true },
-        { module = "UnitFrames", path = "units.player.w", value = 200 },
-        { module = "UnitFrames", path = "units.player.h", value = 40 },
-        { module = "UnitFrames", path = "units.target.w", value = 200 },
-        { module = "UnitFrames", path = "units.target.h", value = 40 },
+        { module = "UnitFrames", path = "units.player.width", value = 200 },
+        { module = "UnitFrames", path = "units.player.height", value = 40 },
+        { module = "UnitFrames", path = "units.target.width", value = 200 },
+        { module = "UnitFrames", path = "units.target.height", value = 40 },
     },
 }
-M.LAYOUT_SET_ORDER = { "classic", "wide", "low" }
+M.LAYOUT_SET_ORDER = { "classic", "wide", "healer", "low" }
 
 -- Puts one entry of a set on (to its value) or off (back to the module's default). Only a value still at the
 -- other end moves: anything the player set by hand stays.
-local function applyEntry(e, on, d)
+local function applyEntry(e, on, d, uw)
     if e.module then
         local mod = ns.modules[e.module]
         if not (mod and mod.db and mod.defaults) then return end
         local std, now = ns.Util.GetPath(mod.defaults, e.path), ns.Util.GetPath(mod.db, e.path)
         if std == nil then return end
-        local v = type(e.value) == "function" and e.value(d) or e.value
+        local v = e.value
+        if type(v) == "function" then v = v(d, uw) end
         if v == std then return end
         if same(now, on and std or v) then ns.DB:Set(mod, e.path, on and v or std) end
     elseif e.place then
-        local pos = type(e.pos) == "function" and e.pos(d) or e.pos
+        local pos = type(e.pos) == "function" and e.pos(d, uw) or e.pos
         local now = ns.EditMode:GetPlace(e.place)
-        if d == 0 and type(e.pos) == "function" then return end -- no spread: the place stays the default
+        if d == 0 and type(e.pos) == "function" and e.spread then return end -- no spread: the place stays the default
         if on and now == nil then ns.EditMode:SetPlace(e.place, pos)
         elseif not on and same(now, pos) then ns.EditMode:SetPlace(e.place, nil) end
     end
@@ -252,11 +278,13 @@ function M:ApplyLayoutSet(name)
     local old = M.LAYOUT_SETS[self.db.layoutSet]
     -- the spread the old set was put on with comes back off with the same numbers, whatever the screen is now
     if old and self.db.layoutSet ~= name then
-        for _, e in ipairs(old) do applyEntry(e, false, tonumber(self.db.layoutSpread) or 0) end
+        for _, e in ipairs(old) do applyEntry(e, false, tonumber(self.db.layoutSpread) or 0, tonumber(self.db.layoutWidth) or 0) end
     end
-    local d = M.WideSpread(select(3, M.ScreenInfo()))
-    for _, e in ipairs(M.LAYOUT_SETS[name]) do applyEntry(e, true, d) end
+    local uw = select(3, M.ScreenInfo())
+    local d = M.WideSpread(uw)
+    for _, e in ipairs(M.LAYOUT_SETS[name]) do applyEntry(e, true, d, uw) end
     ns.DB:Set(self, "layoutSpread", d)
+    ns.DB:Set(self, "layoutWidth", uw)
     ns.DB:Set(self, "layoutSet", name)
     return true
 end

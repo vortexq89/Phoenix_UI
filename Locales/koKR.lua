@@ -1427,6 +1427,7 @@ local T = {
     GEN_LAYOUT_SET_DESC = "레이아웃 전체를 한 번에 고릅니다. 클래식: 중앙 주변 배치. 와이드: 울트라와이드용으로 유닛 프레임을 더 넓게. 간소: 2·3번 바는 마우스를 올릴 때만, 플레이어·대상 프레임은 더 얇게. 직접 옮긴 것은 그대로 둡니다.",
     GEN_SET_CLASSIC = "클래식",
     GEN_SET_WIDE = "와이드",
+    GEN_SET_HEALER = "힐러",
     GEN_SET_LOW = "간소",
     INST_SET_WIDE_HINT = "울트라와이드 화면입니다: 와이드가 프레임을 넓게 배치합니다.",
     INST_CANCEL = "설정 취소",

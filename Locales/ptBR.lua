@@ -1427,6 +1427,7 @@ local T = {
     GEN_LAYOUT_SET_DESC = "Todo o layout em uma escolha. Clássico: quadros em volta do centro. Largo: quadros de unidade mais afastados, para ultrawide. Discreto: barras 2 e 3 ao passar o mouse e quadros de jogador e alvo mais finos. O que você moveu fica.",
     GEN_SET_CLASSIC = "Clássico",
     GEN_SET_WIDE = "Largo",
+    GEN_SET_HEALER = "Curador",
     GEN_SET_LOW = "Discreto",
     INST_SET_WIDE_HINT = "Sua tela é ultrawide: Largo espalha os quadros para aproveitá-la.",
     INST_CANCEL = "Cancelar configuração",

@@ -134,6 +134,7 @@ local function build(parent)
 
     -- the canvas: a sunken well across the page, the frames at their real size in it
     st.canvas = CreateFrame("Frame", nil, page)
+    st.canvas.isSample = true -- the real frames at the player's own sizes (design lint)
     st.canvas:SetPoint("TOPLEFT", PAD, -(HEAD_H + PICK_H))
     st.canvas:SetPoint("TOPRIGHT", -PAD, -(HEAD_H + PICK_H))
     st.canvas:SetHeight(200)

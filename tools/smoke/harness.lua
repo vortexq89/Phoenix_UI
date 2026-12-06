@@ -2911,6 +2911,13 @@ try("layout sets", function()
         for _, name in ipairs(G.LAYOUT_SET_ORDER) do
             assert(G:ApplyLayoutSet(name), "set " .. name .. " refused")
             local hits = defaultLayout(sz[1], sz[2])
+            -- and a 40-player raid (the large profile lent to the raid slot, as in "default layout")
+            if raid then
+                local profiles = GF.db.profiles
+                profiles.raid = profiles.large; GF:Layout()
+                for _, h in ipairs(defaultLayout(sz[1], sz[2])) do hits[#hits + 1] = "large: " .. h end
+                profiles.raid = raid; GF:Layout()
+            end
             if #hits > 0 then bad[#bad + 1] = name .. " " .. sz[1] .. "x" .. sz[2] .. ": " .. table.concat(hits, "; ") end
         end
         G:ApplyLayoutSet("classic")
@@ -2918,6 +2925,15 @@ try("layout sets", function()
     end
     if raid then raid.groups = keepGroups; GF:Layout() end
     assert(G.WideSpread(1366) == 0 and G.WideSpread(2133) == 130, "the wide spread does not follow the screen")
+    -- every entry names a setting that exists (a wrong path did nothing, silently)
+    for name, set in pairs(G.LAYOUT_SETS) do
+        for _, e in ipairs(set) do
+            if e.module then
+                local mod = ns.modules[e.module]
+                assert(not mod or ns.Util.GetPath(mod.defaults, e.path) ~= nil, name .. ": no setting " .. e.module .. "." .. e.path)
+            end
+        end
+    end
     local ow = rawget(UI, "__w"); rawset(UI, "__w", 2133)
     G:ApplyLayoutSet("wide")
     rawset(UI, "__w", ow)

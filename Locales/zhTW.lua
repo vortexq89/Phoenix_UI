@@ -1427,6 +1427,7 @@ local T = {
     GEN_LAYOUT_SET_DESC = "一次選擇整個版面。經典：框架圍繞中央。寬螢幕：單位框架分得更開，適合超寬螢幕。精簡：2、3 號快捷列滑鼠懸停時顯示，玩家和目標框架更窄。你自己移動過的保持不變。",
     GEN_SET_CLASSIC = "經典",
     GEN_SET_WIDE = "寬螢幕",
+    GEN_SET_HEALER = "治療",
     GEN_SET_LOW = "精簡",
     INST_SET_WIDE_HINT = "你的螢幕是超寬螢幕：寬螢幕方案會把框架分散開。",
     INST_CANCEL = "取消設定",

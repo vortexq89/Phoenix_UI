@@ -128,6 +128,7 @@ ns.GlobalRows = {
 local LAYOUT_SETS = {
     { value = "classic", label = "GEN_SET_CLASSIC" },
     { value = "wide", label = "GEN_SET_WIDE" },
+    { value = "healer", label = "GEN_SET_HEALER" },
     { value = "low", label = "GEN_SET_LOW" },
 }
 
