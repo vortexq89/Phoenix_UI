@@ -154,6 +154,56 @@ local function restore(e)
     e.orig = nil
 end
 
+---------------------------------------------------------------- undo / redo (T1-3)
+-- Every move, scale, opacity, exact position and reset in Layout mode is a step that Undo takes back and Redo
+-- puts again (Ctrl+Z / Ctrl+Y over a box, or the toolbar). Steps on the same frame within a moment (a drag of the
+-- wheel, held arrow keys) are one step. The history is kept for this session only.
+local history, future = {}, {}
+local MERGE, HISTORY_MAX = 0.8, 100
+local function copy(s)
+    if type(s) ~= "table" then return nil end
+    local t = {}
+    for k, v in pairs(s) do t[k] = v end
+    return t
+end
+-- Called before a change to entry e: remembers where it was.
+local function record(e)
+    local now = GetTime()
+    local last = history[#history]
+    if last and last.key == e.key and now - last.time < MERGE then last.time = now; return end
+    history[#history + 1] = { key = e.key, before = copy(saved(e)), time = now }
+    if #history > HISTORY_MAX then table.remove(history, 1) end
+    wipe(future)
+end
+-- Puts entry e back to the saved place s (nil: its default place).
+local function setSaved(e, s)
+    if s then
+        if e.store then e.store.set(copy(s)) else M.db.frames[e.key] = copy(s) end
+        apply(e)
+    else
+        if not e.store then M.db.frames[e.key] = nil end
+        restore(e)
+    end
+end
+local function moveStep(from, to)
+    local h = table.remove(from)
+    if not h then return false end
+    local e = byKey[h.key]
+    if not e then return false end
+    local f = resolve(e)
+    if f and blocked(f) then from[#from + 1] = h; return false end
+    to[#to + 1] = { key = h.key, before = copy(saved(e)), time = 0 }
+    setSaved(e, h.before)
+    if M.AfterStep then M.AfterStep(e) end
+    return true
+end
+function M:Undo() return moveStep(history, future) end
+function M:Redo() return moveStep(future, history) end
+function M:CanUndo() return #history > 0 end
+function M:CanRedo() return #future > 0 end
+function M:ClearHistory() wipe(history); wipe(future) end
+M.Record = record
+
 local function hookTarget(e)
     local f = resolve(e)
     if e.hooked or not f or not e.hook or type(f[e.hook]) ~= "function" then return end
@@ -230,6 +280,7 @@ end
 
 -- Save the target so its centre lands on (cx, cy).
 local function commit(e, cx, cy, scale, alpha)
+    record(e)
     local s
     s, scale = placement(e, cx, cy, scale, saved(e))
     if not e.noScale then s.scale = scale end
@@ -322,6 +373,13 @@ function M:SyncOverlay(key)
     if o then syncOverlay(o) end
 end
 
+-- After an undo or redo: the box, the toolbar and listeners follow the frame.
+function M.AfterStep(e)
+    if overlays[e.key] then syncOverlay(overlays[e.key]) end
+    if toolbar then toolbar:Update() end
+    ns.Events:Fire("PUI_MOVERS")
+end
+
 -- Every other shown overlay's box, for edge snapping.
 local function otherBoxes(self)
     local out = {}
@@ -331,6 +389,9 @@ local function otherBoxes(self)
             if x then out[#out + 1] = { x, y, other:GetWidth(), other:GetHeight() } end
         end
     end
+    -- the screen too: its centre lines and edges pull a box (T1-3; a frame centred by hand landed a pixel off)
+    local sw, sh = UIParent:GetWidth(), UIParent:GetHeight()
+    out[#out + 1] = { sw / 2, sh / 2, sw, sh }
     return out
 end
 
@@ -375,6 +436,7 @@ function M.SetPosition(e, point, x, y)
     if not f or blocked(f) then return end
     local s = M.PositionOf(e)
     if not s then return end
+    record(e)
     s = saved(e) or s
     if not e.noScale and not s.scale then s.scale = f:GetScale() end
     s.point, s.x, s.y = point or s.point, math.floor((x or s.x) + 0.5), math.floor((y or s.y) + 0.5)
@@ -382,6 +444,24 @@ function M.SetPosition(e, point, x, y)
     apply(e)
     if overlays[e.key] then syncOverlay(overlays[e.key]) end
     if toolbar then toolbar:Update() end
+end
+
+-- A new anchor for a frame that stays where it is (T1-3 anchor picker): the offsets are worked out from the frame's
+-- current place, so picking TOPRIGHT keeps the frame put and only changes which corner its numbers count from.
+function M.OffsetsFor(point, cx, cy, w, h, sw, sh)
+    local x, y = cx - sw / 2, cy - sh / 2
+    if point:find("LEFT") then x = cx - w / 2 elseif point:find("RIGHT") then x = cx + w / 2 - sw end
+    if point:find("BOTTOM") then y = cy - h / 2 elseif point:find("TOP") then y = cy + h / 2 - sh end
+    return math.floor(x + 0.5), math.floor(y + 0.5)
+end
+function M.SetAnchorKeepingPlace(e, point)
+    local f = resolve(e)
+    if not f or blocked(f) then return end
+    local cx, cy, w, h = centerOf(f)
+    if not cx then return end
+    local x, y = M.OffsetsFor(point, cx, cy, w, h, UIParent:GetWidth(), UIParent:GetHeight())
+    M.SetPosition(e, point, x, y)
+    return x, y
 end
 
 local function setScale(e, v)
@@ -407,6 +487,7 @@ M.SetFrameScale, M.SetFrameAlpha = setScale, setAlpha
 function M:ResetFrame(key)
     local e = byKey[key]
     if not e then return end
+    record(e)
     if not e.store then self.db.frames[key] = nil end
     restore(e)
     if overlays[key] then syncOverlay(overlays[key]) end
@@ -646,6 +727,10 @@ local function overlayFor(e)
             nudge(e, dir[1] * step, dir[2] * step)
         elseif key == "ESCAPE" then
             M:SetUnlocked(false)
+        elseif key == "Z" and IsControlKeyDown() then
+            if IsShiftKeyDown() then M:Redo() else M:Undo() end
+        elseif key == "Y" and IsControlKeyDown() then
+            M:Redo()
         end
     end)
     overlays[e.key] = o

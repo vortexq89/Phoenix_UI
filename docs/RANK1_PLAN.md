@@ -43,6 +43,8 @@ pickers (no tag typing); Forever gating by feature; built-in error reports and i
    frame (its element chip or its row).
 3. **Unlock mode to EllesmereUI's level**: snap to elements, screen and pixel grid, anchor picker, match dimensions,
    arrow-key nudge, undo/redo (Danders). Audit Movers against this list.
+   *Done 6 Dec (turn 52)*: undo/redo, the anchor picker keeps the frame in place, snap to the screen's centre
+   and edges; grid, frame snapping, nudge, scale and opacity were there. Left: anchoring a frame to another.
 4. **Setup wizard that commits at Finish and resumes after a crash**, with screen-fitted layout sets (Classic centre,
    Healer, Low profile, Wide) and theme step with live preview. Phoenix has `Config/Installer.lua`: bring it to this.
 5. **Fresh-install quality**: the in-game diagnostics of 5 Dec showed default positions overlapping (cast bars,

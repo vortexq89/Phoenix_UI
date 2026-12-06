@@ -97,6 +97,13 @@ function M:BuildToolbar()
     t.snap.onClick = function() ns.DB:Set(M, "snap", not M.db.snap) end
     t.grid = W:IconButton(t, "grid", 28, L.MOVERS_GRID, L.MOVERS_GRID_DESC)
     t.grid:SetPoint("RIGHT", t.snap, "LEFT", -4, 0)
+    -- undo / redo every move, scale, opacity and reset of this session (Ctrl+Z / Ctrl+Y over a box)
+    t.redo = W:IconButton(t, "reload", 28, L.MOVERS_REDO, L.MOVERS_REDO_DESC)
+    t.redo:SetPoint("RIGHT", t.grid, "LEFT", -12, 0)
+    t.redo.onClick = function() M:Redo() end
+    t.undo = W:IconButton(t, "reset", 28, L.UNDO, L.MOVERS_UNDO_DESC)
+    t.undo:SetPoint("RIGHT", t.redo, "LEFT", -4, 0)
+    t.undo.onClick = function() M:Undo() end
     t.grid.onClick = function() M:ShowGrid(not M.db.grid) end
     -- off: boxes only for frames on screen; on: also hidden ones (empty party frames, Blizzard message frames)
     t.hidden = W:IconButton(t, "preview", 28, L.MOVERS_SHOW_HIDDEN, L.MOVERS_SHOW_HIDDEN_DESC)
@@ -164,6 +171,8 @@ function M:BuildToolbar()
         W.SetEnabledState(self.scale, f ~= nil and not e.noScale)
         W.SetEnabledState(self.alpha, f ~= nil and not e.noAlpha)
         W.SetEnabledState(self.reset, s ~= nil)
+        W.SetEnabledState(self.undo, M:CanUndo())
+        W.SetEnabledState(self.redo, M:CanRedo())
         if f then
             self.scale:SetValue((s and s.scale) or f:GetScale())
             self.alpha:SetValue((s and s.alpha) or f:GetAlpha())

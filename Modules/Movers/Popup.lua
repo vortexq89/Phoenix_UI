@@ -125,8 +125,9 @@ function M.PlacePositionRows(p, e, y)
     p.anchor:SetValue(pos.point)
     p.anchor.onChange = function(_, v)
         if InCombatLockdown() then return end
-        M.SetPosition(e, v, 0, 0) -- a new anchor starts on that edge; the offsets read 0, 0
-        p.x.slider:SetValue(0); p.y.slider:SetValue(0)
+        -- the frame stays where it is; only the corner its offsets count from changes (it jumped to the edge)
+        local ox, oy = M.SetAnchorKeepingPlace(e, v)
+        if ox then p.x.slider:SetValue(ox); p.y.slider:SetValue(oy) end
     end
     y = y - 50
     for _, it in ipairs({ { p.x, "x", sw }, { p.y, "y", sh } }) do

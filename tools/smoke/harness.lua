@@ -1338,6 +1338,49 @@ try("mount picker", function()
     ns.Config:Show("home")
 end)
 
+-- T1-3: Layout mode undoes and redoes moves; a new anchor keeps the frame where it is
+try("layout undo and anchor", function()
+    local mv = ns.modules.Movers
+    local x, y = mv.OffsetsFor("TOPRIGHT", 900, 700, 100, 50, 1000, 800)
+    assert(x == -50 and y == -75, "TOPRIGHT offsets " .. x .. "," .. y)
+    x, y = mv.OffsetsFor("CENTER", 500, 400, 100, 50, 1000, 800)
+    assert(x == 0 and y == 0, "CENTER offsets")
+    local e
+    for _, it in ipairs(mv:GetEntries()) do
+        if it.key == "uf.player" or (not e and mv.PositionOf(it)) then e = it end
+    end
+    assert(e and mv.PositionOf(e), "no movable entry")
+    local clock, was = 100, rawget(env, "GetTime")
+    rawset(env, "GetTime", function() return clock end)
+    mv:ClearHistory()
+    local start = mv.PositionOf(e)
+    local p0 = { point = start.point, x = start.x, y = start.y }
+    mv.SetPosition(e, "CENTER", 10, 20)
+    clock = clock + 5
+    mv.SetPosition(e, "CENTER", 30, 40)
+    assert(mv:CanUndo() and not mv:CanRedo(), "no step to undo")
+    clock = clock + 5
+    mv:Undo()
+    local p = mv.PositionOf(e)
+    assert(p.x == 10 and p.y == 20, "undo did not go back one step: " .. p.x .. "," .. p.y)
+    mv:Undo()
+    p = mv.PositionOf(e)
+    assert(p.point == p0.point and p.x == p0.x and p.y == p0.y, "undo did not reach the start")
+    assert(mv:CanRedo(), "nothing to redo")
+    mv:Redo()
+    p = mv.PositionOf(e)
+    assert(p.x == 10 and p.y == 20, "redo did not put the move back")
+    -- quick changes on one frame are one step
+    mv:ClearHistory()
+    mv.SetPosition(e, "CENTER", 11, 20); mv.SetPosition(e, "CENTER", 12, 20); mv.SetPosition(e, "CENTER", 13, 20)
+    mv:Undo()
+    p = mv.PositionOf(e)
+    assert(p.x == 10, "quick nudges were not one step: " .. p.x)
+    mv:ResetFrame(e.key)
+    mv:ClearHistory()
+    rawset(env, "GetTime", was)
+end)
+
 -- T1-2 click to edit in the world: every Layout box knows its settings page and opens it scoped to its frame
 try("layout boxes open their settings", function()
     local mv = ns.modules.Movers
