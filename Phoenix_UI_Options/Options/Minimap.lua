@@ -2,6 +2,51 @@ local _, ns = ...
 local L, Opt = ns.L, ns.Opt
 local W = ns.Widgets
 
+-- Buttons to keep on the minimap (audit 5 Dec, no more typing): every addon button Phoenix knows is a chip; a lit
+-- chip stays on the minimap edge. The setting stays the comma separated names the bin already reads; a name saved
+-- earlier for an addon not loaded now is kept as its own chip.
+local function ignoreRow(row, m, page)
+    local h = CreateFrame("Frame", nil, row)
+    h:SetSize(W.CONTROL_WIDTH * 2, 30)
+    h.chips = W:Chips(h, {}, true)
+    h.chips:SetPoint("TOPLEFT")
+    h.none = W.Text(h, "desc", "text.muted")
+    h.none:SetPoint("TOPLEFT", 0, -6)
+    h.none:SetText(L.MINIMAP_BIN_NONE)
+    local function names()
+        local list, seen = m.BinNames and m:BinNames() or {}, {}
+        for _, n in ipairs(list) do seen[n:lower()] = true end
+        for word in tostring(m.db.binIgnore or ""):gmatch("[^,;]+") do
+            word = word:gsub("^%s+", ""):gsub("%s+$", "")
+            if word ~= "" and not seen[word:lower()] then seen[word:lower()] = true; list[#list + 1] = word end
+        end
+        return list
+    end
+    function h:SetValue()
+        local list, set = names(), {}
+        local kept = m.ParseIgnore(m.db.binIgnore)
+        local items = {}
+        for i, n in ipairs(list) do
+            items[i] = { value = n, label = n, tip = L.MINIMAP_BIN_IGNORE_DESC }
+            if kept[n:lower()] then set[n] = true end
+        end
+        self.chips:SetItems(items)
+        self.chips:SetValue(set)
+        self.chips:SetWidth(math.max(120, (row:GetWidth() or 400) - 40))
+        self.chips:Arrange()
+        self.none:SetShown(#list == 0)
+        self:SetHeight(#list == 0 and 24 or self.chips:GetHeight())
+    end
+    h.chips.onChange = function(_, set)
+        local out = {}
+        for _, n in ipairs(names()) do if set[n] then out[#out + 1] = n end end
+        ns.Config.SetRowValue(page, m, { key = "binIgnore" }, table.concat(out, ", "))
+    end
+    h.SetEnabledState = function(self, on) self.chips:SetEnabledState(on) end
+    h:SetValue()
+    return h
+end
+
 -- Size lives in Edit Mode (EditModeMinimapSetting.Size, 50-200 %). Writing Edit Mode layouts from an
 -- addon only takes effect after Edit Mode reloads them, and touching the system frame would taint it,
 -- so this row reports the current size and opens Edit Mode.
@@ -117,8 +162,8 @@ ns:RegisterOptions("Minimap", {
       disabled = off("bin") },
     { type = "range", key = "binSize", label = "MINIMAP_BIN_SIZE", desc = "MINIMAP_BIN_SIZE_DESC", min = 18, max = 40, step = 1,
       disabled = off("bin") },
-    { type = "input", key = "binIgnore", label = "MINIMAP_BIN_IGNORE", desc = "MINIMAP_BIN_IGNORE_DESC", disabled = off("bin"),
-      keywords = "exclude keep on minimap" },
+    { type = "custom", key = "binIgnore", label = "MINIMAP_BIN_IGNORE", desc = "MINIMAP_BIN_IGNORE_DESC", disabled = off("bin"),
+      fullWidth = true, resettable = true, build = ignoreRow, keywords = "exclude keep on minimap" },
     { type = "select", key = "binMode", label = "MINIMAP_BIN_MODE", desc = "MINIMAP_BIN_MODE_DESC",
       values = { { value = "flyout", label = "MINIMAP_BIN_FLYOUT" }, { value = "bar", label = "MINIMAP_BIN_BAR" } },
       disabled = function(m) return not m.db.bin end },

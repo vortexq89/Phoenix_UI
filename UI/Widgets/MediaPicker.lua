@@ -27,10 +27,10 @@ local SAMPLE_RU = "Съешь же ещё · 0123"
 -- Filter labels: bar styles (MEDIA_STYLE_*), font categories (MEDIA_CAT_*), "phoenix" and "shared" (MEDIA_*).
 local function filterLabel(key)
     local up = key:upper()
-    -- a missing key comes back as itself
-    for _, label in ipairs({ L["MEDIA_STYLE_" .. up], L["MEDIA_CAT_" .. up], L["MEDIA_" .. up] }) do
-        if not label:find("^MEDIA_") then return label end
-    end
+    -- probed quietly: the in-game diagnostics counted every guess as a missing translation
+    if ns.LocaleHas("MEDIA_STYLE_" .. up) then return L["MEDIA_STYLE_" .. up] end
+    if ns.LocaleHas("MEDIA_CAT_" .. up) then return L["MEDIA_CAT_" .. up] end
+    if ns.LocaleHas("MEDIA_" .. up) then return L["MEDIA_" .. up] end
     return key
 end
 

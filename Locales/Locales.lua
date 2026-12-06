@@ -10,6 +10,11 @@ ns.L = setmetatable({}, {
     end,
 })
 
+-- Whether a key has a string, without counting a miss in the diagnostics (for probing optional keys).
+function ns.LocaleHas(key)
+    return rawget(ns.L, key) ~= nil or base[key] ~= nil
+end
+
 -- Register strings. enUS fills the base table; other locales override only when they match the client.
 function ns.RegisterLocale(locale, strings)
     if locale == "enUS" then

@@ -39,9 +39,9 @@ end
 local POPOVER_W = 400
 -- rows that can share a line: no description, a control that fits half a card
 local COMPACT = { toggle = true, range = true, select = true, font = true, texture = true, sound = true, style = true,
-    color = true, input = true }
+    color = true, input = true, key = true }
 -- controls that stretch to the cell's width in paired layout
-local STRETCH = { range = true, select = true, font = true, texture = true, sound = true, style = true, input = true }
+local STRETCH = { range = true, select = true, font = true, texture = true, sound = true, style = true, input = true, key = true }
 
 local function text(key) return key and (L[key] or key) or "" end
 local rowTip -- defined after the reset helpers
@@ -308,7 +308,7 @@ ns.Events:On("PLAYER_LOGOUT", Config, endHover)
 
 ---------------------------------------------------------------- setting counts (page header, module list depth)
 local SETTING = { toggle = true, range = true, select = true, font = true, texture = true, sound = true, style = true,
-    color = true, input = true }
+    color = true, input = true, key = true }
 
 -- Settings a schema offers: every control row and every row behind a cog (colour groups count each swatch).
 function Config.CountSettings(schema)
@@ -365,6 +365,8 @@ local function makeControl(row, page, m, item)
         return c
     elseif t == "input" then
         c = W:Input(row, item.width)
+    elseif t == "key" then
+        c = W:KeyCapture(row, item.width)
     elseif t == "custom" then
         return item.build(row, m, page)
     elseif t == "button" then
@@ -409,7 +411,19 @@ local function openCog(row, page, m, item)
         page.cogRows = page.cogRows or {}
         for _, r in ipairs(content.rows) do page.cogRows[#page.cogRows + 1] = r end
     end
-    for _, r in ipairs(content.rows) do r:Refresh() end
+    -- a cog row can hide itself (the click-cast spell picker shows only for Cast a spell): stack the visible ones
+    local y = 0
+    for _, r in ipairs(content.rows) do
+        r:Refresh()
+        r:SetShown(not r.hiddenState)
+        if not r.hiddenState then
+            r:ClearAllPoints()
+            r:SetPoint("TOPLEFT", 0, -y); r:SetPoint("TOPRIGHT", 0, -y)
+            if r.sep then r.sep:SetShown(y > 0) end
+            y = y + r:GetHeight()
+        end
+    end
+    content.height = y + 6
     W:Popover(row.cog, text(item.label), content, POPOVER_W, content.height)
 end
 

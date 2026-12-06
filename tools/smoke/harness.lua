@@ -1125,6 +1125,48 @@ try("scope apply/copy", function()
     assert(m.db.units.pet.name.size == 17 and m.db.units.pet ~= m.db.units.player, "copy settings shares tables")
     assert(m.db.units["@"] == nil, "a scoped key was written literally")
 end)
+-- no more typing (audit 5 Dec): keys are captured by pressing them, never typed
+try("key capture", function()
+    local W = ns.Widgets
+    local b = W:KeyCapture(UIParent)
+    local got
+    b.onChange = function(_, v) got = v end
+    assert(b.shownText == ns.L.KEY_NOT_BOUND, "an empty key does not read Not bound")
+    b.onClick(b, "LeftButton")
+    assert(b.listening and b.shownText == ns.L.KEY_PRESS, "a click does not start listening")
+    b:GetScript("OnKeyDown")(b, "LSHIFT")
+    assert(b.listening and got == nil, "a lone modifier ended the capture")
+    local was = { rawget(env, "IsAltKeyDown"), rawget(env, "IsControlKeyDown"), rawget(env, "IsShiftKeyDown") }
+    local function mods(a, c, sh)
+        rawset(env, "IsAltKeyDown", function() return a end)
+        rawset(env, "IsControlKeyDown", function() return c end)
+        rawset(env, "IsShiftKeyDown", function() return sh end)
+    end
+    mods(false, true, false)
+    b:GetScript("OnKeyDown")(b, "F")
+    mods(false, false, false)
+    assert(got == "CTRL-F" and b:GetValue() == "CTRL-F" and not b.listening, "Ctrl-F was not captured: " .. tostring(got))
+    b.onClick(b, "LeftButton"); b:GetScript("OnKeyDown")(b, "ESCAPE")
+    assert(b:GetValue() == "CTRL-F" and not b.listening, "Esc changed the key")
+    b.onClick(b, "LeftButton"); b:GetScript("OnMouseWheel")(b, 1)
+    assert(got == "MOUSEWHEELUP", "the wheel was not captured")
+    b.onClick(b, "RightButton")
+    assert(got == "" and b.shownText == ns.L.KEY_NOT_BOUND, "a right-click did not clear the key")
+    assert(ns.modules.Automation.QuickKeyString("X") == "X", "Quickdraw does not share the key string")
+    rawset(env, "IsAltKeyDown", was[1]); rawset(env, "IsControlKeyDown", was[2]); rawset(env, "IsShiftKeyDown", was[3])
+    -- every key setting is a capture button now, and it writes the module's setting
+    local want = { ActionBars = { "items.hotkey", "ring.key" }, DamageMeter = { "meter.toggleKey", "meter.resetKey" },
+        Movers = { "unlockKey" } }
+    for key, keys in pairs(want) do
+        local page = ns.Config:Show(key)
+        for _, k in ipairs(keys) do
+            local row
+            for _, r in ipairs(page.rows) do if r.item.key == k then row = r end end
+            assert(row and row.item.type == "key" and row.control.shownText, key .. " " .. k .. " is not a key capture")
+        end
+    end
+    ns.Config:Show("home")
+end)
 -- long chip rows come in families over the chips, and the page keeps its content tabs (audit 5 Dec)
 try("chip families", function()
     for key, want in pairs({ ActionBars = { 3, "bar1", "bar6" }, CastBars = { 3, "player", "target" },
@@ -1148,6 +1190,53 @@ try("chip families", function()
         assert(#page.scope.values <= 5, key .. " shows the whole chip row (" .. #page.scope.values .. ")")
         assert(want[1] == #ns.options[key][1].families, key .. " family count")
     end
+end)
+-- click casting picks the spell from the spellbook; macro text only for Run a macro (audit 5 Dec, item 4)
+try("click casting spell picker", function()
+    local m = ns.modules.GroupFrames
+    local page = ns.Config:Show("GroupFrames")
+    local row
+    for _, r in ipairs(page.rows) do if r.item.key == "clickCast.bindings.1.action" then row = r end end
+    assert(row and row.cog, "no click cast slot with a cog")
+    local b = m.db.clickCast.bindings[1]
+    local was = b.action
+    local function shown()
+        local out = {}
+        for _, r in ipairs(row.cogContent.rows) do
+            if not r.hiddenState then out[#out + 1] = r.item.type .. ":" .. tostring(r.item.label) end
+        end
+        return table.concat(out, ",")
+    end
+    b.action = "spell"; row.cog.onClick(row.cog)
+    local s1 = shown()
+    assert(s1:find("custom:UF_CLICK_SPELL_PICK", 1, true) and not s1:find("UF_CLICK_MACRO_TEXT", 1, true), "spell: " .. s1)
+    b.action = "macro"; row.cog.onClick(row.cog)
+    local s2 = shown()
+    assert(s2:find("input:UF_CLICK_MACRO_TEXT", 1, true) and not s2:find("SPELL_PICK", 1, true), "macro: " .. s2)
+    b.action = "target"; row.cog.onClick(row.cog)
+    assert(not shown():find("UF_CLICK_", 1, true), "target still asks for a text")
+    b.action = was
+    ns.Config:Show("home")
+end)
+-- buttons kept on the minimap are picked as chips, not typed (audit 5 Dec)
+try("minimap buttons picked", function()
+    local m = ns.modules.Minimap
+    local was, names = m.db.binIgnore, m.BinNames
+    rawset(m, "BinNames", function() return { "BugSack", "Details" } end)
+    m.db.binIgnore = "details, OldAddon"
+    local page = ns.Config:Show("Minimap")
+    local row
+    for _, r in ipairs(page.rows) do if r.item.key == "binIgnore" then row = r end end
+    assert(row and row.item.type == "custom" and row.control and row.control.chips, "the ignore list is still typed")
+    row.control:SetValue()
+    local set = row.control.chips:GetValue()
+    assert(set.Details and set.OldAddon and not set.BugSack, "saved names are not lit")
+    set.BugSack = true
+    row.control.chips.onChange(row.control.chips, set)
+    assert(m.db.binIgnore == "BugSack, Details, OldAddon", "picked buttons not saved: " .. tostring(m.db.binIgnore))
+    assert(m.ParseIgnore(m.db.binIgnore).bugsack, "the bin does not read the picked button")
+    rawset(m, "BinNames", names); m.db.binIgnore = was
+    ns.Config:Show("home")
 end)
 -- every cog popover builds its rows (and none nests another cog); tabs switch
 try("cogs and tabs", function()

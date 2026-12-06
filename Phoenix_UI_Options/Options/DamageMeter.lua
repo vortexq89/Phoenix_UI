@@ -204,9 +204,9 @@ add({
     meter({ type = "range", key = "meter.reportLines", label = "DM_REPORT_LINES", min = 1, max = 25, step = 1 }),
     meter({ type = "description", text = "DM_REPORT_TEXT" }),
     { type = "header", label = "DM_KEYS", icon = "editmode" },
-    meter({ type = "input", key = "meter.toggleKey", label = "DM_KEY_TOGGLE", desc = "DM_KEY_DESC", combat = true,
+    meter({ type = "key", key = "meter.toggleKey", label = "DM_KEY_TOGGLE", desc = "DM_KEY_DESC", combat = true,
       keywords = "keybind hotkey shortcut" }),
-    meter({ type = "input", key = "meter.resetKey", label = "DM_KEY_RESET", desc = "DM_KEY_DESC", combat = true,
+    meter({ type = "key", key = "meter.resetKey", label = "DM_KEY_RESET", desc = "DM_KEY_DESC", combat = true,
       keywords = "keybind hotkey shortcut" }),
 })
 

@@ -89,7 +89,9 @@ ns:RegisterOptions("Tooltip", {
       keywords = "mythic plus score rating io keystone" },
     { type = "toggle", key = "simLine", label = "TOOLTIP_SIM", desc = "TOOLTIP_SIM_DESC", feature = "sim",
       keywords = "simulationcraft simc dps upgrade sim" },
-    { type = "input", key = "bisList", label = "TOOLTIP_BIS", desc = "TOOLTIP_BIS_DESC", keywords = "bis best in slot import list" },
+    -- the items shown as tiles with their icons (bag picker, or IDs and PUI-BIS: strings in the picker's text box)
+    ns.Opt.SpellList({ key = "bisList", label = "TOOLTIP_BIS", desc = "TOOLTIP_BIS_DESC", items = true, rows = 2,
+      keywords = "bis best in slot import list" }),
     { type = "toggle", key = "ids", label = "TOOLTIP_IDS", desc = "TOOLTIP_IDS_DESC", keywords = "spellid itemid npcid idtip",
       cog = idCog },
 })

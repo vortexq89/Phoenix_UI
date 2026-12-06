@@ -14,6 +14,7 @@
     <Script file="Widgets\MediaPicker.lua"/>
     <Script file="Widgets\ColorSwatch.lua"/>
     <Script file="Widgets\Input.lua"/>
+    <Script file="Widgets\KeyCapture.lua"/>
     <Script file="Widgets\Scroll.lua"/>
     <Script file="Widgets\Section.lua"/>
     <Script file="Widgets\ItemCard.lua"/>

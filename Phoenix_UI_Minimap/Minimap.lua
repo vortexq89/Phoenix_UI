@@ -432,6 +432,18 @@ function M.PlaceBin(bar)
     end
 end
 
+-- The addon buttons Phoenix knows (in the bin or kept out of it), sorted: the settings page offers them as chips.
+function M:BinNames()
+    local out, seen = {}, {}
+    local function add(name) if type(name) == "string" and name ~= "" and not seen[name:lower()] then
+        seen[name:lower()] = true; out[#out + 1] = name end end
+    if bin then for _, b in ipairs(bin.list) do add(bin.buttons[b]) end end
+    local lib = libIcon()
+    if lib and lib.GetButtonList then for _, name in ipairs(lib:GetButtonList()) do add(name) end end
+    table.sort(out, function(a, b) return a:lower() < b:lower() end)
+    return out
+end
+
 -- Buttons currently in the bin, and a way to show it from the settings page.
 function M:BinCount() return bin and bin.count or 0 end
 function M:OpenBin() if bin and (bin.count or 0) > 0 then bin.flyout:Show() end end

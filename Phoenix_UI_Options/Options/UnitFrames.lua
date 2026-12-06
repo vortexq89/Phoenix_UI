@@ -97,6 +97,15 @@ local ARENA_LAYOUT = {
 local CLICK = { { value = "target", label = "UF_CLICK_TARGET" }, { value = "focus", label = "UF_CLICK_FOCUS" },
     { value = "togglemenu", label = "UF_CLICK_MENU" }, { value = "spell", label = "UF_CLICK_SPELL" },
     { value = "macro", label = "UF_CLICK_MACRO" }, { value = "none", label = "UF_CLICK_NONE" } }
+-- A click's text on arena frames: the spell picked from your spellbook (Cast a spell) or macro text (Run a macro).
+local function clickText(btn)
+    local key = "units.@.click." .. btn .. "Text"
+    local function action(m, u) local c = u and m.db.units[u] and m.db.units[u].click; return c and c[btn] end
+    return Opt.SpellList({ key = key, label = "UF_CLICK_SPELL_PICK", desc = "UF_CLICK_SPELL_DESC", rows = 1, single = true,
+        store = "name", hidden = function(m, u) return action(m, u) ~= "spell" end }),
+        { type = "input", key = key, label = "UF_CLICK_MACRO_TEXT", desc = "UF_CLICK_TEXT_DESC",
+          hidden = function(m, u) return action(m, u) ~= "macro" end }
+end
 local QUICK_KEY = { { value = "none", label = "OFF" }, { value = "shift", label = "UF_KEY_SHIFT" },
     { value = "ctrl", label = "UF_KEY_CTRL" }, { value = "alt", label = "UF_KEY_ALT" } }
 local MARKER = {
@@ -532,13 +541,13 @@ ns:RegisterOptions("UnitFrames", arenaRows({
     { type = "header", label = "UF_CLICKS", icon = "keyboard", hidden = notArenaAny, feature = "arena" },
     px({ type = "select", key = "units.@.click.left", label = "UF_CLICK_LEFT", values = CLICK, combat = true, hidden = notArena,
       feature = "arena", keywords = "click action left right middle",
-      cog = { { type = "input", key = "units.@.click.leftText", label = "UF_CLICK_TEXT", desc = "UF_CLICK_TEXT_DESC" } } }),
+      cog = { clickText("left") } }),
     px({ type = "select", key = "units.@.click.right", label = "UF_CLICK_RIGHT", values = CLICK, combat = true, hidden = notArena,
       feature = "arena",
-      cog = { { type = "input", key = "units.@.click.rightText", label = "UF_CLICK_TEXT", desc = "UF_CLICK_TEXT_DESC" } } }),
+      cog = { clickText("right") } }),
     px({ type = "select", key = "units.@.click.middle", label = "UF_CLICK_MIDDLE", values = CLICK, combat = true, hidden = notArena,
       feature = "arena",
-      cog = { { type = "input", key = "units.@.click.middleText", label = "UF_CLICK_TEXT", desc = "UF_CLICK_TEXT_DESC" } } }),
+      cog = { clickText("middle") } }),
     { type = "description", text = "UF_ARENA_NOTE3" },
     ------------------------------------------------------------ resources (detached player bars, totems)
     { type = "header", label = "UF_RESOURCES", icon = "speed", hidden = notPlayer },

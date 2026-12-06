@@ -359,7 +359,13 @@ function M:PlaceAnchor(key, w, h)
         anchors[key] = a
     end
     local v = self:Viewer(key)
-    a:SetSize(math.max(1, w or a:GetWidth()), math.max(1, h or a:GetHeight()))
+    -- an empty bar (no spells yet, no tracked buff bars) keeps one slot's footprint: Layout mode can still grab
+    -- it, and the in-game audit no longer reports a 1x1 frame
+    local L = v.layout or {}
+    w, h = w or a:GetWidth(), h or a:GetHeight()
+    if not w or w < 2 then w = L.width or L.size or 36 end
+    if not h or h < 2 then h = L.height or L.size or 36 end
+    a:SetSize(w, h)
     a:ClearAllPoints()
     local viewer = viewers[key]
     if v.position.mode == "editmode" and viewer then

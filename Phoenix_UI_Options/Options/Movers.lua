@@ -50,7 +50,7 @@ local schema = {
       keywords = "snap edges align magnet" },
     { type = "toggle", key = "arrows", label = "MOVERS_ARROWS", desc = "MOVERS_ARROWS_DESC", keywords = "arrow keys nudge pixel" },
     { type = "toggle", key = "coords", label = "MOVERS_COORDS", desc = "MOVERS_COORDS_DESC", keywords = "coordinates position x y" },
-    { type = "input", key = "unlockKey", label = "MOVERS_KEY", desc = "MOVERS_KEY_DESC", combat = true,
+    { type = "key", key = "unlockKey", label = "MOVERS_KEY", desc = "MOVERS_KEY_DESC", combat = true,
       keywords = "keybind hotkey shortcut unlock" },
     { type = "header", label = "MOVERS_WINDOWS", icon = "skins" },
     -- drag and place Blizzard windows (saved by Skins: module = "Skins", so no saved setting moved; specs/005 T002)

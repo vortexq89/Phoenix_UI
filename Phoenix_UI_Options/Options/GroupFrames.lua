@@ -65,6 +65,16 @@ local CC_ACTION = { { value = "none", label = "UF_CLICK_NONE" }, { value = "spel
     { value = "macro", label = "UF_CLICK_MACRO" }, { value = "target", label = "UF_CLICK_TARGET" },
     { value = "focus", label = "UF_CLICK_FOCUS" }, { value = "assist", label = "GF_CC_ASSIST" },
     { value = "togglemenu", label = "UF_CLICK_MENU" } }
+-- What a binding's text is: the spell picked from your spellbook (Cast a spell) or macro text (Run a macro); the
+-- other actions need none. Both rows write the same text the click-cast code already reads.
+local function ccAction(m, i) local b = m.db.clickCast.bindings[i]; return b and b.action end
+local function ccText(i)
+    local key = "clickCast.bindings." .. i .. ".text"
+    return Opt.SpellList({ key = key, label = "UF_CLICK_SPELL_PICK", desc = "GF_CC_SPELL_DESC", rows = 1, single = true,
+        store = "name", hidden = function(m) return ccAction(m, i) ~= "spell" end }),
+        { type = "input", key = key, label = "UF_CLICK_MACRO_TEXT", desc = "GF_CC_TEXT_DESC",
+          hidden = function(m) return ccAction(m, i) ~= "macro" end }
+end
 local CC_MOD = { { value = "", label = "GF_CC_MOD_NONE" }, { value = "shift", label = "UF_KEY_SHIFT" },
     { value = "ctrl", label = "UF_KEY_CTRL" }, { value = "alt", label = "UF_KEY_ALT" } }
 local CC_BUTTON = { { value = 1, label = "UF_CLICK_LEFT" }, { value = 2, label = "UF_CLICK_RIGHT" },
@@ -377,31 +387,31 @@ ns:RegisterOptions("GroupFrames", splice({
       keywords = "click cast binding spell heal mouse modifier",
       cog = { { type = "select", key = "clickCast.bindings.1.mod", label = "GF_CC_MOD", values = CC_MOD },
               { type = "select", key = "clickCast.bindings.1.button", label = "GF_CC_BUTTON", values = CC_BUTTON },
-              { type = "input", key = "clickCast.bindings.1.text", label = "UF_CLICK_TEXT", desc = "GF_CC_TEXT_DESC" } } }),
+              ccText(1) } }),
     px({ type = "select", key = "clickCast.bindings.2.action", label = "GF_CC_SLOT_2", values = CC_ACTION, combat = true, disabled = ccOff,
       keywords = "click cast binding spell heal mouse modifier",
       cog = { { type = "select", key = "clickCast.bindings.2.mod", label = "GF_CC_MOD", values = CC_MOD },
               { type = "select", key = "clickCast.bindings.2.button", label = "GF_CC_BUTTON", values = CC_BUTTON },
-              { type = "input", key = "clickCast.bindings.2.text", label = "UF_CLICK_TEXT", desc = "GF_CC_TEXT_DESC" } } }),
+              ccText(2) } }),
     px({ type = "select", key = "clickCast.bindings.3.action", label = "GF_CC_SLOT_3", values = CC_ACTION, combat = true, disabled = ccOff,
       keywords = "click cast binding spell heal mouse modifier",
       cog = { { type = "select", key = "clickCast.bindings.3.mod", label = "GF_CC_MOD", values = CC_MOD },
               { type = "select", key = "clickCast.bindings.3.button", label = "GF_CC_BUTTON", values = CC_BUTTON },
-              { type = "input", key = "clickCast.bindings.3.text", label = "UF_CLICK_TEXT", desc = "GF_CC_TEXT_DESC" } } }),
+              ccText(3) } }),
     px({ type = "select", key = "clickCast.bindings.4.action", label = "GF_CC_SLOT_4", values = CC_ACTION, combat = true, disabled = ccOff,
       keywords = "click cast binding spell heal mouse modifier",
       cog = { { type = "select", key = "clickCast.bindings.4.mod", label = "GF_CC_MOD", values = CC_MOD },
               { type = "select", key = "clickCast.bindings.4.button", label = "GF_CC_BUTTON", values = CC_BUTTON },
-              { type = "input", key = "clickCast.bindings.4.text", label = "UF_CLICK_TEXT", desc = "GF_CC_TEXT_DESC" } } }),
+              ccText(4) } }),
     px({ type = "select", key = "clickCast.bindings.5.action", label = "GF_CC_SLOT_5", values = CC_ACTION, combat = true, disabled = ccOff,
       keywords = "click cast binding spell heal mouse modifier",
       cog = { { type = "select", key = "clickCast.bindings.5.mod", label = "GF_CC_MOD", values = CC_MOD },
               { type = "select", key = "clickCast.bindings.5.button", label = "GF_CC_BUTTON", values = CC_BUTTON },
-              { type = "input", key = "clickCast.bindings.5.text", label = "UF_CLICK_TEXT", desc = "GF_CC_TEXT_DESC" } } }),
+              ccText(5) } }),
     px({ type = "select", key = "clickCast.bindings.6.action", label = "GF_CC_SLOT_6", values = CC_ACTION, combat = true, disabled = ccOff,
       keywords = "click cast binding spell heal mouse modifier",
       cog = { { type = "select", key = "clickCast.bindings.6.mod", label = "GF_CC_MOD", values = CC_MOD },
               { type = "select", key = "clickCast.bindings.6.button", label = "GF_CC_BUTTON", values = CC_BUTTON },
-              { type = "input", key = "clickCast.bindings.6.text", label = "UF_CLICK_TEXT", desc = "GF_CC_TEXT_DESC" } } }),
+              ccText(6) } }),
     ------------------------------------------------------------ raid marker bar (Markers.lua)
 }))

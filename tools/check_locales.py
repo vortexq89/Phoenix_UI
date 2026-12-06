@@ -23,7 +23,7 @@ USE_PATTERNS = [
     re.compile(r"\bsample\s*=\s*\"(" + KEY + r")\""),          # preview sample captions  # option kit defaults: label = label or "KEY"
 ]
 # Locale keys built dynamically: prefix .. VALUE
-DYNAMIC = re.compile(r"L\[\"(" + KEY + r"_)\"\s*\.\.")
+DYNAMIC = re.compile(r"(?:L\[|LocaleHas\()\"(" + KEY + r"_)\"\s*\.\.")
 
 used, dynamic_prefixes = {}, set()
 for path in SRC:

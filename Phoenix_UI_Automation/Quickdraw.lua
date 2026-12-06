@@ -62,12 +62,6 @@ function M:QuickBind(name, key)
 end
 
 -- A key press as a binding string with its modifiers ("ALT-CTRL-SHIFT-X"); nil for a lone modifier.
-local MODS = { LSHIFT = true, RSHIFT = true, LCTRL = true, RCTRL = true, LALT = true, RALT = true, UNKNOWN = true }
 function M.QuickKeyString(key)
-    if not key or MODS[key] then return nil end
-    local s = ""
-    if IsAltKeyDown() then s = s .. "ALT-" end
-    if IsControlKeyDown() then s = s .. "CTRL-" end
-    if IsShiftKeyDown() then s = s .. "SHIFT-" end
-    return s .. key
+    return ns.Widgets.KeyString(key) -- one key string for every capture (UI/Widgets/KeyCapture.lua)
 end
