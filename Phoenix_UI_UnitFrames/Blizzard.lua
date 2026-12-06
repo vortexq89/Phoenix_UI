@@ -39,6 +39,7 @@ local function texture(bar, key)
         local o = barOriginal[bar]
         barOriginal[bar] = nil
         if o.atlas then bar:SetStatusBarTexture(o.atlas) elseif o.file then bar:SetStatusBarTexture(o.file) end
+        bar:SetStatusBarColor(1, 1, 1) -- (Blizzard's art carries its own colour; our class tint must not stay)
     end
 end
 
@@ -69,14 +70,19 @@ function M:StyleTexts(texts, key)
 end
 
 ---------------------------------------------------------------- Blizzard frames
+local tinted = setmetatable({}, { __mode = "k" })
 local function colorHealth(bar, unit)
-    if not (M:IsEnabled() and M.db.classColor) or not healthBars[bar] then return end
+    if not healthBars[bar] then return end
+    if not (M:IsEnabled() and M.db.classColor) then
+        if tinted[bar] then tinted[bar] = nil; bar:SetStatusBarColor(1, 1, 1) end -- switched off live: no tint left
+        return
+    end
     unit = unit or bar.unit
     if not plain(unit) or not unit then return end
     local isPlayer = UnitIsPlayer(unit)
     if not plain(isPlayer) or not isPlayer then return end
     local _, classFile = UnitClass(unit)
-    if plain(classFile) and classFile then bar:SetStatusBarColor(ns.Util.ClassColor(classFile)) end
+    if plain(classFile) and classFile then bar:SetStatusBarColor(ns.Util.ClassColor(classFile)); tinted[bar] = true end
 end
 
 local function onHealthUpdate(bar, unit)

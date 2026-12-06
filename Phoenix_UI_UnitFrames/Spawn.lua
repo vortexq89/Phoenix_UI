@@ -87,6 +87,7 @@ function M:CastBarAnchor(key, index)
 end
 
 local lent, placing = {}, {} -- Blizzard cast bar -> our frame; bars being placed by us (never fields on theirs)
+local homeOf, hookedBar = {}, {} -- a lent bar's own parent (given back), bars carrying our position hook
 local function anchorSpellbar(bar)
     local f = lent[bar]
     if not f or placing[bar] then return end
@@ -114,13 +115,19 @@ local function lendSpellbars()
                 -- the bar asks its parent where to sit; our anchor answers like a plain frame would
                 anchor.ShouldAnchorSpellBarToAuraContainer = anchor.ShouldAnchorSpellBarToAuraContainer or function() return false end
                 anchor.powerBarAlt = anchor.powerBarAlt or anchor
-                if not lent[bar] then
+                if not hookedBar[bar] then
+                    hookedBar[bar] = true
                     hooksecurefunc(bar, "AdjustPosition", anchorSpellbar)
                 end
+                homeOf[bar] = homeOf[bar] or bar:GetParent()
                 lent[bar] = f
                 bar:SetParent(anchor)
                 bar:SetScale(1)
                 anchorSpellbar(bar)
+            elseif type(bar) == "table" and lent[bar] and not bar:IsForbidden() then
+                -- no longer wanted (attach "none", unit off, Cast Bars took it): back where Blizzard keeps it
+                lent[bar] = nil
+                if homeOf[bar] then bar:SetParent(homeOf[bar]) end
             end
         end
     end

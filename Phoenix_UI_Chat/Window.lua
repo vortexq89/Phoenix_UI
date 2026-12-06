@@ -133,6 +133,10 @@ function M:StyleWindow(cf)
         if s.bg then s.bg:Hide() end
         windowTextures(cf, true)
     end
+    -- the window's own fading, time visible and line count are kept the first time so Restore gives them back
+    if not s.was then
+        s.was = { fading = cf:GetFading(), time = cf:GetTimeVisible(), lines = cf:GetMaxLines() }
+    end
     cf:SetFading(db.fade)
     cf:SetTimeVisible(math.max(5, db.fadeAfter or 120))
     if (db.maxLines or 0) > 0 and cf:GetMaxLines() ~= db.maxLines then cf:SetMaxLines(db.maxLines) end
@@ -216,6 +220,12 @@ function M:RestoreWindows()
         windowTextures(cf, true)
         placeEditBox(cf, s, true)
         styleEditBox(cf, true)
+        if s.was then
+            cf:SetFading(s.was.fading)
+            cf:SetTimeVisible(s.was.time)
+            if s.was.lines and cf:GetMaxLines() ~= s.was.lines then cf:SetMaxLines(s.was.lines) end
+            s.was = nil
+        end
     end
     for frame in pairs(tucked) do tuck(frame, true) end
 end

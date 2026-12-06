@@ -204,7 +204,7 @@ local function setupEditBox(chatFrame)
     local box = chatFrame.editBox
     if not box then return end
     if not editBoxes[box] then
-        editBoxes[box] = { altArrows = box:GetAltArrowKeyMode() }
+        editBoxes[box] = { altArrows = box:GetAltArrowKeyMode(), lines = box:GetHistoryLines() }
         hooksecurefunc(box, "AddHistoryLine", onHistoryLine)
         if M.db.keepHistory then
             restoring = true
@@ -295,7 +295,10 @@ function M:OnDisable()
     self:ApplyTimestampColor(true)
     EventRegistry:UnregisterCallback("SetItemRef", self)
     for _, b in pairs(buttons) do b:Hide() end
-    for box, saved in pairs(editBoxes) do box:SetAltArrowKeyMode(saved.altArrows) end
+    for box, saved in pairs(editBoxes) do
+        box:SetAltArrowKeyMode(saved.altArrows)
+        if saved.lines then box:SetHistoryLines(saved.lines) end
+    end
     self:RestoreWindows()
     if self.RefreshPills then self:RefreshPills() end -- IsEnabled is false here: pills and bars come off
     self:HideBar()

@@ -67,8 +67,6 @@ ns:RegisterOptions("Quality", {
       end },
     { type = "toggle", key = "filterErrors", label = "FILTER_ERRORS", desc = "FILTER_ERRORS_DESC", keywords = "red text spam" },
     { type = "toggle", key = "achievementScreenshot", label = "ACHIEVEMENT_SCREENSHOT", desc = "ACHIEVEMENT_SCREENSHOT_DESC" },
-    { type = "toggle", key = "knownTint", label = "QUALITY_KNOWN", desc = "QUALITY_KNOWN_DESC",
-      keywords = "merchant vendor recipe known learned green" },
     { type = "header", label = "QUALITY_COMBAT", icon = "cat-combat" },
     { type = "toggle", key = "combatAlert", label = "QUALITY_COMBAT_ALERT", desc = "QUALITY_COMBAT_ALERT_DESC", gate = true,
       keywords = "enter leave combat banner alert" },

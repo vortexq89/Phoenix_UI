@@ -355,17 +355,22 @@ function M:HookSize()
 end
 
 ---------------------------------------------------------------- contexts (out of combat CVars)
+local CONTEXT_CVARS = { "nameplateShowFriendlyPlayers", "nameplateShowEnemyMinions" }
 local function applyContext()
-    if not (M:IsEnabled() and M:IsPhoenix()) then return end
+    if not (M:IsEnabled() and M:IsPhoenix() and M.db.contexts.enabled) then
+        for _, cv in ipairs(CONTEXT_CVARS) do ns.Combat.ReleaseCVar(cv) end -- the player's own settings back
+        return
+    end
     local c = M:Context()
     if not c then return end
-    C_CVar.SetCVar("nameplateShowFriendlyPlayers", c.friendly == "hide" and "0" or "1")
-    C_CVar.SetCVar("nameplateShowEnemyMinions", c.minions and "1" or "0")
+    ns.Combat.HoldCVar("nameplateShowFriendlyPlayers", c.friendly == "hide" and "0" or "1")
+    ns.Combat.HoldCVar("nameplateShowEnemyMinions", c.minions and "1" or "0")
 end
+M.ApplyContext = applyContext
 
 function M:UpdateContext()
     self.context = self:CurrentContext()
-    if self.db.contexts.enabled then ns.Combat:Run("np.context", applyContext) end
+    ns.Combat:Run("np.context", applyContext)
 end
 
 ---------------------------------------------------------------- lifecycle
@@ -379,7 +384,10 @@ function M:OnEnable()
     ns.Events:Listen("PUI_THEME_CHANGED", self, function() M:Refresh() end)
 end
 
-function M:OnDisable() self:ShowTest(false) end
+function M:OnDisable()
+    self:ShowTest(false)
+    ns.Combat:Run("np.context", applyContext) -- (off: the context CVars go back to the player's own)
+end
 
 function M:Refresh()
     if self:IsPhoenix() then self:RefreshPhoenix() else self:RefreshBlizzard() end

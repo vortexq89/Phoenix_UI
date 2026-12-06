@@ -429,6 +429,8 @@ function M.FrameByName(name)
     if type(f) ~= "table" or type(f.GetObjectType) ~= "function" or not f.SetPoint then return nil, "MOVERS_ANY_BAD" end
     if f:IsForbidden() then return nil, "MOVERS_ANY_BAD" end
     if M.IsManaged(f) then return nil, "MOVERS_ANY_MANAGED" end
+    -- a UI panel window: UIParent's panel layout places those and would fight a saved spot (6 Dec audit)
+    if type(UIPanelWindows) == "table" and rawget(UIPanelWindows, name) then return nil, "MOVERS_ANY_MANAGED" end
     return f, name
 end
 
@@ -846,6 +848,10 @@ function M:OnDisable()
     self:ApplyUnlockKey(true)
     EventRegistry:UnregisterCallback("EditMode.Enter", self)
     for _, e in ipairs(entries) do if not e.store then restore(e) end end
+    -- windows Phoenix scaled go back to the game's scale (out of combat for protected ones)
+    for f in pairs(scaledHooks) do
+        if not f:IsForbidden() then ns.Combat:Run("movers.unscale." .. tostring(f), f.SetScale, f, 1) end
+    end
 end
 
 function M:Refresh()

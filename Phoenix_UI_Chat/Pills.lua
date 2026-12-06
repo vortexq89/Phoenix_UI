@@ -108,7 +108,16 @@ local pillHooks
 function M:HookPills()
     if pillHooks then return end
     pillHooks = true
-    if _G.ChatEdit_UpdateHeader then
+    -- the channel bar follows the edit box header: 12.x and Forever keep it on the box itself
+    -- (ChatFrameEditBoxMixin:UpdateHeader; the old global ChatEdit_UpdateHeader is gone on both games)
+    if ChatFrameUtil and ChatFrameUtil.ForEachChatFrame then
+        ChatFrameUtil.ForEachChatFrame(function(cf)
+            local box = cf.editBox
+            if box and type(box.UpdateHeader) == "function" then
+                hooksecurefunc(box, "UpdateHeader", function(b) M:StyleEditBar(b) end)
+            end
+        end)
+    elseif _G.ChatEdit_UpdateHeader then
         hooksecurefunc("ChatEdit_UpdateHeader", function(box) M:StyleEditBar(box) end)
     end
     if _G.FCF_StopAlertFlash then

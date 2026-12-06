@@ -19,7 +19,7 @@ local M = ns:NewModule("Quality", {
         -- boss fights: mute these sound channels from pull to kill or wipe (inside the quiet scope)
         muteMusic = false, muteAmbience = false, muteSfx = false, muteErrorSpeech = false,
         cursorRing = false, ringSize = 48, ringCombatOnly = false,
-        combatAlert = false, combatSound = "", knownTint = true,
+        combatAlert = false, combatSound = "",
         -- flight timer (Flight.lua)
         flight = { enabled = true, mapTimes = true, land = true, width = 260, point = "TOP", x = 0, y = -170 },
         -- loot feed (LootFeed.lua)
@@ -198,43 +198,24 @@ local function showBanner(entering)
 end
 M.ShowCombatBanner = showBanner
 
----------------------------------------------------------------- known items at merchants
-local function isKnown(index)
-    local data = C_TooltipInfo and C_TooltipInfo.GetMerchantItem and C_TooltipInfo.GetMerchantItem(index)
-    for _, line in ipairs(data and data.lines or {}) do
-        if line.leftText == ITEM_SPELL_KNOWN then return true end
-    end
-    return false
-end
-
-local function onMerchant()
-    if not (M:IsEnabled() and M.db.knownTint and MerchantFrame and MerchantFrame.selectedTab == 1) then return end
-    for i = 1, MERCHANT_ITEMS_PER_PAGE or 10 do
-        local button = _G["MerchantItem" .. i .. "ItemButton"]
-        if button and button:IsShown() then
-            local index = ((MerchantFrame.page or 1) - 1) * (MERCHANT_ITEMS_PER_PAGE or 10) + i
-            if isKnown(index) and button.icon then button.icon:SetVertexColor(0.35, 0.95, 0.4) end
-        end
-    end
-end
-
 ---------------------------------------------------------------- lifecycle
 local hooked
 function M:OnEnable()
     if not hooked then
         hooksecurefunc(TalkingHeadFrame, "PlayCurrent", talkingHeadHook)
-        if type(MerchantFrame_UpdateMerchantInfo) == "function" then
-            hooksecurefunc("MerchantFrame_UpdateMerchantInfo", onMerchant)
-        end
         hooked = true
     end
     -- Error spam (not ready / out of range ...) is muted only while in combat.
+    -- (only what Phoenix removed is registered back: a frame another addon muted stays muted, 6 Dec audit)
     ns.Events:On("PLAYER_REGEN_DISABLED", self, function()
-        if self.db.filterErrors then UIErrorsFrame:UnregisterEvent("UI_ERROR_MESSAGE") end
+        if self.db.filterErrors and UIErrorsFrame:IsEventRegistered("UI_ERROR_MESSAGE") then
+            UIErrorsFrame:UnregisterEvent("UI_ERROR_MESSAGE")
+            self.mutedErrors = true
+        end
         showBanner(true)
     end)
     ns.Events:On("PLAYER_REGEN_ENABLED", self, function()
-        UIErrorsFrame:RegisterEvent("UI_ERROR_MESSAGE")
+        if self.mutedErrors then UIErrorsFrame:RegisterEvent("UI_ERROR_MESSAGE"); self.mutedErrors = nil end
         showBanner(false)
     end)
     ns.Events:On("ACHIEVEMENT_EARNED", self, function()
@@ -260,7 +241,7 @@ function M:Refresh()
 end
 
 function M:OnDisable()
-    UIErrorsFrame:RegisterEvent("UI_ERROR_MESSAGE")
+    if self.mutedErrors then UIErrorsFrame:RegisterEvent("UI_ERROR_MESSAGE"); self.mutedErrors = nil end
     self:RestoreBossSound()
     self:Refresh()
 end

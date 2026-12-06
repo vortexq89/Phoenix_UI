@@ -186,10 +186,12 @@ M.AdoptArenaParts = adoptAll
 local function syncCVars()
     if InCombatLockdown() or not ns:Supports("arena") or not (C_CVar and C_CVar.SetCVar) then return end
     local u = M:Unit("arena")
-    if not (u.enabled and u.dr.show) then return end
-    if C_CVar.GetCVar(DR_CVAR) ~= "1" then C_CVar.SetCVar(DR_CVAR, "1") end
-    local mine = u.dr.mineOnly and "1" or "0"
-    if C_CVar.GetCVar(DR_MINE_CVAR) ~= nil and C_CVar.GetCVar(DR_MINE_CVAR) ~= mine then C_CVar.SetCVar(DR_MINE_CVAR, mine) end
+    if not (u.enabled and u.dr.show) then -- the player's own values back
+        ns.Combat.ReleaseCVar(DR_CVAR); ns.Combat.ReleaseCVar(DR_MINE_CVAR)
+        return
+    end
+    ns.Combat.HoldCVar(DR_CVAR, "1")
+    ns.Combat.HoldCVar(DR_MINE_CVAR, u.dr.mineOnly and "1" or "0")
 end
 
 local generated

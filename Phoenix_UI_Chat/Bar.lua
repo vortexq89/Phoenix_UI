@@ -73,7 +73,7 @@ local function editBoxPicker(box)
     if not b then
         b = CreateFrame("Button", nil, box)
         b:SetSize(16, 16)
-        b:SetPoint("RIGHT", box, "RIGHT", -8, 0)
+        b:SetPoint("LEFT", box, "RIGHT", 2, 0) -- beside the box, never over the text being typed (6 Dec audit)
         b.tex = b:CreateTexture(nil, "ARTWORK")
         b.tex:SetAllPoints()
         setMarker(b.tex, 1)

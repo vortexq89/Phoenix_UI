@@ -4360,8 +4360,6 @@ ns.RegisterLocale("enUS", {
     QUALITY_QUIET_PICK_DESC = "An instance on the quiet list; Delete takes it off.",
     QUALITY_QUIET_REMOVE = "Remove from the list",
     QUALITY_QUIET_REMOVE_DESC = "Takes the picked instance off the quiet list; the hide switches stop applying there.",
-    QUALITY_KNOWN = "Tint known items at merchants",
-    QUALITY_KNOWN_DESC = "Recipes, mounts, pets and toys you already know turn green in the merchant window.",
     QUALITY_COMBAT = "Combat",
     QUALITY_COMBAT_ALERT = "Combat enter / leave alert",
     QUALITY_COMBAT_ALERT_DESC = "A short banner when combat starts and ends. The game has its own text for this (Combat Text > Blizzard floating text > Combat state); keep one of the two on so it does not show twice.",

@@ -270,9 +270,23 @@ function M.StyleStatCategory(cat)
     if cat.Title then Skin:Text(cat.Title, "heading", "accent.primary", 12) end
 end
 
+-- off: the pane exactly as Blizzard draws it (art, fonts, colours back; our stripes hidden)
+local function unstyleStats(pane)
+    for _, key in ipairs(M.STAT_CATEGORIES) do
+        local cat = pane[key]
+        if cat then Skin:Restore(cat.Background); Skin:Restore(cat.Title) end
+    end
+    for row, stripe in pairs(stripes) do
+        stripe:Hide()
+        Skin:Restore(row.Background); Skin:Restore(row.Label); Skin:Restore(row.Value)
+    end
+end
+M.UnstyleStats = unstyleStats
+
 function M.StyleStats()
     local pane = CharacterStatsPane
-    if not (pane and M:IsEnabled() and M.db.statsPanel) then return end
+    if not pane then return end
+    if not (M:IsEnabled() and M.db.statsPanel) then unstyleStats(pane) return end
     for _, key in ipairs(M.STAT_CATEGORIES) do M.StyleStatCategory(pane[key]) end
     M.StyleStatRow(pane.ItemLevelFrame)
     local pool = pane.statsFramePool
@@ -319,6 +333,7 @@ end
 function M:OnDisable()
     for _, fs in pairs(labels) do fs:SetText("") end
     for _, fs in pairs(extras) do fs:SetText("") end
+    if CharacterStatsPane then unstyleStats(CharacterStatsPane) end
 end
 
 -- Re-paints what is on screen: character slots directly, bags through the same path as UpdateItems.

@@ -713,7 +713,9 @@ function Sk:Tuck(frame, anyTime, keepChildren)
     if type(frame) ~= "table" or not frame.GetChildren or tucked[frame] then return tucked[frame] ~= nil end
     if (InCombatLockdown() and not anyTime) or (frame.IsProtected and frame:IsProtected()) then return false end
     if not tuckHolder then tuckHolder = CreateFrame("Frame"); tuckHolder:Hide() end
-    local rec = { mouse = frame.IsMouseEnabled and frame:IsMouseEnabled(), children = {} }
+    -- the size too: a child that sizes its parent (the bank panel) left the window at the wrong size (6 Dec audit)
+    local rec = { mouse = frame.IsMouseEnabled and frame:IsMouseEnabled(), children = {},
+        w = frame.GetWidth and frame:GetWidth(), h = frame.GetHeight and frame:GetHeight() }
     if keepChildren then
         rec.scale = frame:GetScale()
         frame:SetScale(0.001)
@@ -740,6 +742,9 @@ function Sk:Untuck(frame, anyTime)
     tucked[frame] = nil
     for _, c in ipairs(rec.children) do c[1]:SetParent(frame); c[1]:SetFrameLevel(c[2]) end
     if rec.scale then frame:SetScale(rec.scale) end
+    if type(rec.w) == "number" and type(rec.h) == "number" and rec.w > 0 and rec.h > 0 and frame.SetSize then
+        frame:SetSize(rec.w, rec.h)
+    end
     frame:SetAlpha(1)
     if frame.EnableMouse then frame:EnableMouse(rec.mouse and true or false) end
     return true
