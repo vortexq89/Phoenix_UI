@@ -176,7 +176,7 @@ ns:RegisterOptions("CastBars", {
     { type = "toggle", key = "ticks", label = "CB_TICKS", desc = "CB_TICKS_DESC", hidden = notPlayer, disabled = playerOff,
       keywords = "channel ticks mind flay drain",
       cog = { { type = "color", key = "colors.tick", label = "CB_TICK_COLOR", token = "text.primary", reset = true } } },
-    ns.Opt.SpellList({ key = "customTicks", label = "CB_CUSTOM_TICKS", desc = "CB_CUSTOM_TICKS_DESC", hidden = notPlayer,
+    ns.Opt.SpellList({ key = "customTicks", extra = "ticks", label = "CB_CUSTOM_TICKS", desc = "CB_CUSTOM_TICKS_DESC", hidden = notPlayer,
       disabled = playerOff, rows = 1, addSuffix = ":4" }),
     { feature = "retailClasses", type = "toggle", key = "empower", label = "CB_EMPOWER",
       desc = "CB_EMPOWER_DESC", hidden = notPlayer, disabled = playerOff,

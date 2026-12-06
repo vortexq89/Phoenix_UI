@@ -1238,6 +1238,85 @@ try("minimap buttons picked", function()
     rawset(m, "BinNames", names); m.db.binIgnore = was
     ns.Config:Show("home")
 end)
+-- no more typing: what a list entry carries (talent condition, ticks, aura, class or role) is set with controls
+try("list entry editor", function()
+    local O = ns.Opt
+    assert(select(2, O.SpellListSplitExtra("11366=48108", "aura")) == "48108", "aura split")
+    assert(O.SpellListSplitExtra("item:123", "rule") == "item:123", "an item: entry was split as a rule")
+    assert(O.SpellListJoinExtra("123", "talent", "!45") == "123!45" and O.SpellListJoinExtra("15407", "ticks", "6") == "15407:6",
+        "join")
+    local talents, buffs = O.TalentSpells, O.PlayerBuffs
+    O.TalentSpells = function() return { { id = 456, name = "Talent", icon = 1 } } end
+    O.PlayerBuffs = function() return { { id = 48108, name = "Hot Streak", icon = 1 } } end
+    local function rowOf(page, key)
+        for _, r in ipairs(page.rows) do if r.item.key == key then return r end end
+    end
+    local function firstTile(r)
+        r.control:SetValue()
+        local t = r.control.tiles[1]
+        t:GetScript("OnClick")(t, "LeftButton")
+        return t, r.control.editor
+    end
+    -- cast bar ticks
+    local cb = ns.modules.CastBars
+    local was1 = cb.db.customTicks
+    cb.db.customTicks = "15407"
+    local page = ns.Config:Show("CastBars")
+    local r = rowOf(page, "customTicks")
+    assert(r and r.item.extra == "ticks", "cast bar ticks have no editor")
+    local t, e = firstTile(r)
+    assert(e and e.kind == "ticks" and e.slider, "the ticks editor did not open")
+    e.slider.onChange(e.slider, 6)
+    assert(cb.db.customTicks == "15407:6", "ticks not saved: " .. tostring(cb.db.customTicks))
+    r.control:SetValue()
+    assert(r.control.tiles[1].badge and t.index == 1, "no badge on the tile")
+    cb.db.customTicks = was1
+    -- Cooldown Manager: talent condition, aura glow, reminder rule
+    local tr = ns.modules.Tracker
+    local was2, was3 = tr.db.auraGlows, tr.db.reminders.custom
+    tr.db.auraGlows, tr.db.reminders.custom = "11366", "1459"
+    page = ns.Config:Show("Tracker")
+    r = rowOf(page, "auraGlows")
+    assert(r, "no aura glow list")
+    do
+        t, e = firstTile(r)
+        assert(e.kind == "aura", "the aura editor did not open")
+        e.cells[1]:GetScript("OnClick")(e.cells[1])
+        assert(tr.db.auraGlows == "11366=48108", "aura not saved: " .. tostring(tr.db.auraGlows))
+        e.idBox.onChange(e.idBox, "999")
+        assert(tr.db.auraGlows == "11366=999", "aura ID not saved")
+    end
+    r = rowOf(page, "reminders.custom")
+    assert(r or not ns:Supports("cdmReminders"), "no custom reminders list")
+    if r then
+        t, e = firstTile(r)
+        e.chips.onChange(e.chips, "TANK")
+        assert(tr.db.reminders.custom == "1459:TANK", "role not saved: " .. tostring(tr.db.reminders.custom))
+        e.chips.onChange(e.chips, "")
+        assert(tr.db.reminders.custom == "1459", "Anyone did not clear the rule")
+    end
+    tr.db.auraGlows, tr.db.reminders.custom = was2, was3
+    local v = tr.db.viewers.custom1
+    local was4 = v.list
+    v.list = "123"
+    page = ns.Config:Show("Tracker")
+    page:SelectUnit("custom1")
+    r = rowOf(page, "viewers.@.list")
+    assert(r and r.item.extra == "talent", "custom bars have no talent editor")
+    t, e = firstTile(r)
+    e.chips.onChange(e.chips, "?")
+    e = r.control.editor
+    assert(e.cells[1]:IsShown(), "no talent to pick after With talent")
+    e.cells[1]:GetScript("OnClick")(e.cells[1])
+    assert(v.list == "123?456", "talent condition not saved: " .. tostring(v.list))
+    e.chips.onChange(e.chips, "!")
+    assert(v.list == "123!456", "Without talent not saved: " .. tostring(v.list))
+    e.chips.onChange(e.chips, "")
+    assert(v.list == "123", "Always did not clear the condition")
+    v.list = was4
+    O.TalentSpells, O.PlayerBuffs = talents, buffs
+    ns.Config:Show("home")
+end)
 -- every cog popover builds its rows (and none nests another cog); tabs switch
 try("cogs and tabs", function()
     local opened = 0

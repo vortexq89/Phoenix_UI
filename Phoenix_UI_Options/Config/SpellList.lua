@@ -42,7 +42,9 @@ local function describe(part, items)
     if slot then return { kind = "slot", id = 12 + tonumber(slot) } end
     if lower:match("^macro:") then return { kind = "other", name = part } end
     if num then return { kind = items and "item" or "spell", id = tonumber(num) } end
-    return { kind = "name", name = part }
+    -- a name with a condition or count after it ("Pyroblast?12345", "Mind Flay:4"): the name alone is looked up
+    local bare = part:gsub("%s*[%?!]%d+%s*$", ""):gsub("%s*[:=]%s*[%w]+%s*$", "")
+    return { kind = "name", name = bare ~= "" and bare or part }
 end
 ns.Opt.SpellListDescribe = describe
 
@@ -118,6 +120,245 @@ local function matches(d, cell)
     return d.name and cell.name and d.name:lower() == cell.name:lower() or false
 end
 
+---------------------------------------------------------------- entry editor
+--[[ Turn 50 (no more typing): what an entry carries besides its spell is set with controls, not codes. A list
+    names it with item.extra; a left-click on a tile opens the editor for that entry:
+      "talent"  ?ID / !ID   shown only with / without a talent: three chips and a picker of your talents
+      "ticks"   :N          a channel's tick count: a slider
+      "aura"    =ID         glow while an aura is on you: your current buffs to pick, or the aura's ID
+      "rule"    :CLASS/ROLE who the reminder is for: chips for anyone, the three roles and every class
+    The stored text is unchanged (the modules parse it as before); the editor only splits and joins it. ]]
+local EXTRA = {
+    talent = "^(.-)%s*([%?!]%d+)%s*$",
+    ticks = "^(.-)%s*[:=]%s*(%d+)%s*$",
+    aura = "^(.-)%s*=%s*(%d+)%s*$",
+    rule = "^(.-)%s*:%s*(%a+)%s*$",
+}
+-- An entry as its base and its extra ("11366=48108" -> "11366", "48108"); no extra -> part, nil.
+local function splitExtra(part, kind)
+    local pat = EXTRA[kind]
+    if not pat then return part, nil end
+    local base, extra = part:match(pat)
+    if base and base ~= "" and not base:lower():match("^item$") then return base, extra end
+    return part, nil
+end
+local function joinExtra(base, kind, extra)
+    if not extra or extra == "" then return base end
+    if kind == "talent" then return base .. extra end
+    if kind == "aura" then return base .. "=" .. extra end
+    return base .. ":" .. extra
+end
+ns.Opt.SpellListSplitExtra, ns.Opt.SpellListJoinExtra = splitExtra, joinExtra
+
+-- The short mark a tile wears for its extra (tick count, talent condition, aura set, class or role).
+local function badgeOf(kind, extra)
+    if not kind then return "" end
+    if not extra then return kind == "aura" and "?" or "" end
+    if kind == "talent" then return extra:sub(1, 1) == "?" and "+T" or "-T" end
+    if kind == "rule" then return extra:sub(1, 3):upper() end
+    if kind == "aura" then return "*" end
+    return extra
+end
+
+-- Your talents (spells behind the nodes of the active loadout), each once; empty where the game has none.
+function ns.Opt.TalentSpells()
+    local out, seen = {}, {}
+    local CT, T = C_ClassTalents, C_Traits
+    if not (CT and T and CT.GetActiveConfigID and T.GetConfigInfo) then return out end
+    local okC, config = pcall(CT.GetActiveConfigID)
+    if not okC or not config then return out end
+    local okI, info = pcall(T.GetConfigInfo, config)
+    if not okI or type(info) ~= "table" then return out end
+    local name, icon = api("GetSpellName", "C_Spell"), api("GetSpellTexture", "C_Spell")
+    for _, tree in ipairs(info.treeIDs or {}) do
+        local okN, nodes = pcall(T.GetTreeNodes, tree)
+        for _, node in ipairs(okN and nodes or {}) do
+            local okD, n = pcall(T.GetNodeInfo, config, node)
+            for _, entryID in ipairs(okD and type(n) == "table" and n.entryIDs or {}) do
+                local okE, e = pcall(T.GetEntryInfo, config, entryID)
+                local def = okE and type(e) == "table" and e.definitionID
+                local okF, d = false, nil
+                if def then okF, d = pcall(T.GetDefinitionInfo, def) end
+                local id = okF and type(d) == "table" and d.spellID
+                if id and not seen[id] and name then
+                    seen[id] = true
+                    local nm = name(id)
+                    if type(nm) == "string" then out[#out + 1] = { id = id, name = nm, icon = icon and icon(id) } end
+                end
+            end
+        end
+    end
+    table.sort(out, function(a, b) return a.name < b.name end)
+    return out
+end
+
+-- Your buffs right now (out of combat only: aura data can be secret in a fight).
+function ns.Opt.PlayerBuffs()
+    local out, seen = {}, {}
+    local get = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
+    if not get or InCombatLockdown() then return out end
+    local secret = ns.Secret and ns.Secret.IsSecret or function() return false end
+    for i = 1, 40 do
+        local ok, a = pcall(get, "player", i, "HELPFUL")
+        if not ok or type(a) ~= "table" then break end
+        local id, nm = a.spellId, a.name
+        if not secret(id) and not secret(nm) and type(id) == "number" and not seen[id] then
+            seen[id] = true
+            out[#out + 1] = { id = id, name = tostring(nm), icon = a.icon }
+        end
+    end
+    return out
+end
+
+local CLASS_ORDER = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "DEATHKNIGHT", "SHAMAN", "MAGE", "WARLOCK",
+    "MONK", "DRUID", "DEMONHUNTER", "EVOKER" }
+local ROLE_LABEL = { TANK = "DM_FILTER_TANK", HEALER = "DM_FILTER_HEALER", DAMAGER = "DM_FILTER_DAMAGER" }
+
+-- The editor's controls for each extra kind. c = { e (the editor frame), y (next row, grows down), extra (the
+-- entry's current extra), save(extra or nil), reopen() } plus the layout helpers grid, hint and chips.
+local KINDS = {}
+function KINDS.ticks(c)
+    local e = c.e
+    e.slider = e.slider or W:Slider(e, 1, 30, 1)
+    e.slider:ClearAllPoints()
+    e.slider:SetPoint("TOPLEFT", 12, c.y)
+    e.slider:SetValue(tonumber(c.extra) or 3)
+    e.slider.onChange = function(_, v) c.save(tostring(math.floor(v + 0.5)), true) end
+    e.slider:Show()
+    c.y = c.y - 36
+    c.hint(L.SPELLLIST_TICKS_HINT)
+end
+function KINDS.talent(c)
+    local op = c.extra and c.extra:sub(1, 1)
+    local want = c.extra and tonumber(c.extra:sub(2))
+    local mode = op or c.e.mode
+    c.chips({ { value = "", label = L.SPELLLIST_ALWAYS }, { value = "?", label = L.SPELLLIST_WITH_TALENT },
+        { value = "!", label = L.SPELLLIST_WITHOUT_TALENT } }, mode or "", function(v)
+        c.e.mode = nil
+        if v == "" then c.save(nil) elseif want then c.save(v .. want) else c.e.mode = v; c.reopen() end
+    end)
+    if not mode or mode == "" then return end
+    local list = ns.Opt.TalentSpells()
+    if #list == 0 then list = ns.Opt.SpellbookSpells() end
+    c.hint(L.SPELLLIST_PICK_TALENT)
+    c.grid(list, want, function(id) c.e.mode = nil; c.save(mode .. id) end)
+end
+function KINDS.aura(c)
+    local e, want = c.e, tonumber(c.extra)
+    c.hint(InCombatLockdown() and L.SPELLLIST_AURA_COMBAT or L.SPELLLIST_PICK_AURA)
+    c.grid(ns.Opt.PlayerBuffs(), want, function(id) c.save(tostring(id)) end)
+    e.idLabel = e.idLabel or W.Text(e, "small", "text.secondary")
+    e.idLabel:ClearAllPoints(); e.idLabel:SetPoint("TOPLEFT", 12, c.y - 10)
+    e.idLabel:SetText(L.SPELLLIST_AURA_ID)
+    e.idLabel:Show()
+    e.idBox = e.idBox or W:Input(e, 120)
+    e.idBox:ClearAllPoints(); e.idBox:SetPoint("LEFT", e.idLabel, "RIGHT", 10, 0)
+    e.idBox:SetValue(want and tostring(want) or "")
+    e.idBox.onChange = function(_, v) local id = tonumber((tostring(v):match("%d+"))); c.save(id and tostring(id) or nil) end
+    e.idBox:Show()
+    c.y = c.y - 38
+end
+function KINDS.rule(c)
+    local list = { { value = "", label = L.SPELLLIST_ANYONE } }
+    for _, r in ipairs({ "TANK", "HEALER", "DAMAGER" }) do list[#list + 1] = { value = r, label = L[ROLE_LABEL[r]] } end
+    for _, cl in ipairs(ns:ClassList(CLASS_ORDER)) do
+        list[#list + 1] = { value = cl, label = LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[cl] or cl }
+    end
+    c.chips(list, c.extra and c.extra:upper() or "", function(v) c.save(v ~= "" and v or nil) end)
+end
+ns.Opt.SpellListKinds = KINDS
+
+local EDIT_W, GRID_COLS, GRID_ROWS = 360, 10, 3
+local function editorFrame(h)
+    if h.editor then return h.editor end
+    local e = CreateFrame("Frame", nil, h)
+    e.icon = tile(e, 36)
+    e.icon:SetPoint("TOPLEFT", 12, 0)
+    e.name = W.Text(e, "heading", "text.primary")
+    e.name:SetPoint("LEFT", e.icon, "RIGHT", 10, 0)
+    e.name:SetPoint("RIGHT", e, "RIGHT", -12, 0)
+    e.cells = {}
+    for i = 1, GRID_COLS * GRID_ROWS do
+        local b = tile(e, PICK_TILE)
+        b:SetScript("OnEnter", function(self) gameTip(self, { kind = "spell", id = self.id }) end)
+        b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        e.cells[i] = b
+    end
+    h.editor = e
+    return e
+end
+
+-- The layout helpers a kind uses: a grid of spell tiles, a hint line and a chip row, each below the last.
+local function helpers(c)
+    local e = c.e
+    function c.grid(list, picked, onPick)
+        local n = 0
+        for _, sp in ipairs(list) do
+            if n >= #e.cells then break end
+            n = n + 1
+            local b = e.cells[n]
+            b.id, b.on = sp.id, picked == sp.id
+            b.icon:SetTexture(sp.icon or UNKNOWN)
+            Skin:Border(b.edge, b.on and "accent.primary" or "border.subtle")
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", 12 + ((n - 1) % GRID_COLS) * (PICK_TILE + GAP), c.y - math.floor((n - 1) / GRID_COLS) * (PICK_TILE + GAP))
+            b:SetScript("OnClick", function(self) onPick(self.id) end)
+            b:Show()
+        end
+        c.y = c.y - math.max(1, math.ceil(n / GRID_COLS)) * (PICK_TILE + GAP)
+    end
+    function c.hint(textValue)
+        e.hint = e.hint or W.Text(e, "small", "text.muted")
+        e.hint:ClearAllPoints()
+        e.hint:SetPoint("TOPLEFT", 12, c.y)
+        e.hint:SetWidth(EDIT_W - 24)
+        e.hint:SetText(textValue)
+        e.hint:Show()
+        c.y = c.y - 18
+    end
+    function c.chips(list, picked, onPick)
+        e.chips = e.chips or W:Chips(e, {}, false)
+        e.chips:ClearAllPoints()
+        e.chips:SetPoint("TOPLEFT", 12, c.y)
+        e.chips:SetWidth(EDIT_W - 24)
+        e.chips:SetItems(list)
+        e.chips:SetValue(picked)
+        e.chips.onChange = function(_, v) onPick(v) end
+        e.chips:Show()
+        c.y = c.y - e.chips:GetHeight() - 10
+    end
+end
+
+-- The editor for tile t of h's list (item.extra names what it edits); value() reads the list, store() saves it.
+local function openEditor(h, t, item, value, store)
+    local kind = item.extra
+    local parts = split(value(), item.items)
+    local part = parts[t.index]
+    if not (part and KINDS[kind]) then return end
+    local e = editorFrame(h)
+    local base, extra = splitExtra(part, kind)
+    local icon, nm = look(describe(base, item.items))
+    e.icon.icon:SetTexture(icon)
+    e.name:SetText(nm or base)
+    for _, k in ipairs({ "chips", "slider", "idBox", "idLabel", "hint" }) do if e[k] then e[k]:Hide() end end
+    for _, b in ipairs(e.cells) do b:Hide() end
+    local c = { e = e, y = -46, extra = extra }
+    -- quiet = true while a slider is dragged (the editor stays as it is); otherwise it redraws with the new value
+    function c.save(newExtra, quiet)
+        local now = split(value(), item.items)
+        if not now[t.index] then return end
+        now[t.index] = joinExtra((splitExtra(now[t.index], kind)), kind, newExtra)
+        store(now)
+        if not quiet then c.reopen() end
+    end
+    function c.reopen() W.HidePopover(); openEditor(h, t, item, value, store) end
+    helpers(c)
+    KINDS[kind](c)
+    e.height = -c.y + 8
+    e.kind, e.extra = kind, extra
+    W:Popover(t, L[item.label] or item.label, e, EDIT_W, e.height)
+end
+
 local function build(row, m, page, item)
     local h = CreateFrame("Frame", nil, row)
     h:SetHeight((item.rows or 2) * (TILE + GAP))
@@ -128,6 +369,7 @@ local function build(row, m, page, item)
         h:SetValue()
         if h.picker and h.picker:IsVisible() then h.picker:Refresh() end
     end
+    h.Store = store -- the entry editor and the smoke test save through the same path
 
     h.empty = W.Text(h, "desc", "text.muted")
     h.empty:SetPoint("LEFT", TILE + 10, 0)
@@ -158,10 +400,17 @@ local function build(row, m, page, item)
         t = tile(h, TILE)
         t:RegisterForClicks("LeftButtonUp", "RightButtonUp")
         t:RegisterForDrag("LeftButton")
-        t:SetScript("OnEnter", function(self) gameTip(self, self.d, L.SPELLLIST_TIP) end)
+        t:SetScript("OnEnter", function(self)
+            gameTip(self, self.d, item.extra and L["SPELLLIST_TIP_" .. item.extra:upper()] or L.SPELLLIST_TIP)
+        end)
         t:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        t.badge = W.Text(t, "small", "accent.text", "RIGHT")
+        t.badge:SetPoint("BOTTOMRIGHT", -1, 1)
         t:SetScript("OnClick", function(self, button)
-            if button ~= "RightButton" then return end
+            if button ~= "RightButton" then
+                if item.extra then GameTooltip:Hide(); openEditor(h, self, item, value, store) end
+                return
+            end
             local parts = split(value(), item.items)
             table.remove(parts, self.index)
             GameTooltip:Hide()
@@ -190,7 +439,9 @@ local function build(row, m, page, item)
         local shown = math.min(#parts, room)
         for i = 1, shown do
             local t = entry(i)
-            t.index, t.d = i, describe(parts[i], item.items)
+            local base, extra = splitExtra(parts[i], item.extra)
+            t.index, t.d = i, describe(base, item.items)
+            t.badge:SetText(badgeOf(item.extra, extra))
             t.icon:SetTexture((look(t.d)))
             t:ClearAllPoints()
             t:SetPoint("TOPLEFT", ((i - 1) % cols) * (TILE + GAP), -math.floor((i - 1) / cols) * (TILE + GAP))
