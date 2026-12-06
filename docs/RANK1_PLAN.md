@@ -61,7 +61,7 @@ pickers (no tag typing); Forever gating by feature; built-in error reports and i
 ### T2: lead
 7. **Appearance hub**: every look setting in one page, six themes, live crossfade preview, plus Phoenix's
    accent-tinted art (EllesmereUI v10 Appearance, beaten with depth and the colour-following emblem).
-8. **Spec overrides inside one profile** with automatic capture, and profile mirror groups with exclusions.
+8. **Spec overrides inside one profile** with automatic capture, and profile mirror groups with exclusions. *Mirror groups done 6 Dec (turn 56)* as modules shared by every profile. Left: spec overrides.
 9. **Presets gallery and sharing**: import strings, chat-link sharing between players (ElvUI distributor, MoveAny),
    a gallery on vq8s.com/phoenix.
 10. **Raid frames designer**: aura and filter designer on the 12.1 containers, simulated test group with hover-to-

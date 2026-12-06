@@ -174,6 +174,28 @@ local function buildSchema()
     schema[#schema + 1] = { type = "button", label = "PRESETS_LINK", desc = "PRESETS_LINK_DESC", button = "PRESETS_OPEN",
         icon = "presets", func = function() Config:ShowLooks() end }
 
+    -- T2-8: modules whose settings are the same in every profile (chat, minimap, bags ... set once)
+    schema[#schema + 1] = { type = "header", label = "PROFILE_SHARED", icon = "link", desc = "PROFILE_SHARED_DESC" }
+    schema[#schema + 1] = { type = "custom", label = "PROFILE_SHARED_PICK", desc = "PROFILE_SHARED_PICK_DESC", fullWidth = true,
+      height = 210, keywords = "share link same every all profiles mirror sync global", build = function(row)
+        local c = W:Chips(row, moduleChips(), true)
+        local function current()
+            local set = {}
+            for _, m in ipairs(ns.moduleList) do if DB:IsShared(m.key) then set[m.key] = true end end
+            return set
+        end
+        c:SetValue(current())
+        c.onChange = function(_, set)
+            local now, n = current(), 0
+            for _, m in ipairs(ns.moduleList) do
+                local want = set[m.key] and true or false
+                if want ~= (now[m.key] or false) and DB:SetShared(m.key, want) then n = n + 1 end
+            end
+            if n > 0 then Config:SetStatus(L.PROFILE_SHARED_DONE, "state.success") end
+        end
+        return c
+    end }
+
     -- which profile every character of the account loads (this one switches now, the others on their next login)
     schema[#schema + 1] = { type = "tab", label = "PROFILES_TAB_AUTO" }
     local chars = DB:GetCharacters()

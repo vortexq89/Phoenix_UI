@@ -12,6 +12,8 @@ as layout_lint.py, and checks the design rules a reader feels before anything el
       --max-small N / --max-contrast N   ratchet: exit 1 when a total grows past the recorded baseline
     Baseline 5 Dec 2026 (97 scenes, 1300x946): 77 small text, 923 low contrast (disabled controls such as Undo are
     counted too; the scene does not record the disabled state). Lower the ratchet as pages are fixed, never raise it.
+    6 Dec 2026 (104 scenes): 77 small text, 31 low contrast: disabled controls (drawn at 0.4) are exempt as WCAG's
+    inactive components, section titles went from white 0.41 to 0.5 and text.muted from 0.48 to 0.5.
 """
 import glob
 import json
@@ -20,6 +22,7 @@ import sys
 
 MIN_PX = 11.0       # px: smallest text a settings window may draw
 LARGE_PX = 18.0     # px: from here WCAG's large-text ratio (3:1) applies
+DISABLED_ALPHA = 0.41  # W.SetEnabledState draws a disabled control at 0.4: inactive, exempt from contrast
 SURFACE = (0.09, 0.085, 0.08)  # the window surface (bg.base on the Phoenix theme, before art)
 
 
@@ -101,6 +104,10 @@ def lint(scene):
         name = it["text"].replace("\n", " ")[:40]
         if size < MIN_PX:
             out.append(("small text", size, "%s: %.1f px" % (name, size)))
+        # a control drawn at the disabled alpha (W.SetEnabledState: 0.4) is an inactive component, which WCAG 1.4.3
+        # exempts from the contrast minimum; its size still counts
+        if (it.get("alpha", 1) or 0) <= DISABLED_ALPHA:
+            continue
         bg = backdrop(texs, it)
         ratio = contrast(over(col, alpha, bg), bg)
         need = 3.0 if size >= LARGE_PX else 4.5

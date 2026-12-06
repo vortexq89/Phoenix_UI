@@ -1447,6 +1447,34 @@ try("restore game settings", function()
     rawset(env, "C_CVar", real)
 end)
 
+-- T2-8 shared modules: one set of settings for every profile; unsharing hands them to the active profile
+try("shared modules", function()
+    local DB, M = ns.DB, ns.modules.Minimap
+    local was = DB:GetProfileName()
+    DB:NewProfile("ShareA"); DB:NewProfile("ShareB")
+    DB:SetProfile("ShareA")
+    ns.DB:Set(M, "shape", "SQUARE")
+    assert(DB:SetShared("Minimap", true) and DB:IsShared("Minimap"), "Minimap was not shared")
+    DB:SetProfile("ShareB")
+    assert(M.db.shape == "SQUARE", "profile B does not see the shared setting: " .. tostring(M.db.shape))
+    ns.DB:Set(M, "shape", "ROUND")
+    DB:SetProfile("ShareA")
+    assert(M.db.shape == "ROUND", "a change in B did not reach A through the share")
+    local snap = DB:SnapshotProfile()
+    assert(snap.modules.Minimap ~= nil, "an export leaves out a shared module")
+    assert(DB:SetShared("Minimap", false) and not DB:IsShared("Minimap"), "unshare refused")
+    assert(M.db.shape == "ROUND", "the active profile lost the shared settings")
+    DB:SetProfile("ShareB")
+    assert(M.db.shape ~= "ROUND" or M.defaults.shape == "ROUND", "profile B kept the shared value after unsharing")
+    DB:SetProfile(was)
+    DB:DeleteProfile("ShareA"); DB:DeleteProfile("ShareB")
+    local page = ns.Config:Show("profiles")
+    local found
+    for _, r in ipairs(page.rows) do if r.item.label == "PROFILE_SHARED_PICK" then found = r end end
+    assert(found, "no shared modules picker on the Profiles page")
+    ns.Config:Show("home")
+end)
+
 -- T1-2 click to edit in the world: every Layout box knows its settings page and opens it scoped to its frame
 try("layout boxes open their settings", function()
     local mv = ns.modules.Movers

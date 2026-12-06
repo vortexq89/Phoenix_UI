@@ -11,13 +11,24 @@ local U = ns.Util
 
 local DEFAULT_PROFILE = "Default"
 
+-- T2-8 shared modules (EllesmereUI profile mirror groups): a module marked "same in every profile" keeps one set of
+-- settings in global.shared[key], read by every profile; the profiles' own copies stay untouched underneath and
+-- come back when the module is unshared.
+local function sharedOf(self) return type(self.sv.global.shared) == "table" and self.sv.global.shared or nil end
+
 local function bindModule(self, m)
     local profile, global = self.profile, self.sv.global
     profile.modules = profile.modules or {}
     global.modules = global.modules or {}
     local key = m.key
-    profile.modules[key] = U.MergeDefaults(type(profile.modules[key]) == "table" and profile.modules[key] or {}, m.defaults)
-    m.db = profile.modules[key]
+    local shared = sharedOf(self)
+    if shared and type(shared[key]) == "table" then
+        shared[key] = U.MergeDefaults(shared[key], m.defaults)
+        m.db = shared[key]
+    else
+        profile.modules[key] = U.MergeDefaults(type(profile.modules[key]) == "table" and profile.modules[key] or {}, m.defaults)
+        m.db = profile.modules[key]
+    end
     if m.globalDefaults then
         global.modules[key] = U.MergeDefaults(type(global.modules[key]) == "table" and global.modules[key] or {}, m.globalDefaults)
         m.global = global.modules[key]
@@ -36,8 +47,10 @@ end
 
 local function stripModules(self)
     if not self.profile then return end
+    local shared = sharedOf(self)
     for _, m in ipairs(ns.moduleList) do
         U.StripDefaults(self.profile.modules[m.key], m.defaults)
+        if shared and shared[m.key] then U.StripDefaults(shared[m.key], m.defaults) end
         if m.globalDefaults then U.StripDefaults(self.sv.global.modules[m.key], m.globalDefaults) end
     end
 end
@@ -135,19 +148,48 @@ function DB:ResetProfile()
     end)
 end
 
--- Returns a stripped deep copy of the active profile (for export).
+-- Returns a stripped deep copy of the active profile (for export), shared modules' settings included.
 function DB:SnapshotProfile()
     stripModules(self)
     local copy = U.DeepCopy(self.profile)
+    copy.modules = copy.modules or {}
+    for key, t in pairs(sharedOf(self) or {}) do copy.modules[key] = U.DeepCopy(t) end
     bindModules(self)
     return copy
+end
+
+function DB:IsShared(key) local s = sharedOf(self); return s ~= nil and type(s[key]) == "table" end
+
+-- Shares a module's settings across every profile (on: from the active profile's) or gives each profile its own
+-- again (off: the active profile takes the shared settings; the others keep their own from before).
+function DB:SetShared(key, on)
+    local m = ns.modules[key]
+    if not m or not self.profile or (on and true or false) == self:IsShared(key) then return false end
+    ns.Combat:Run("db.share." .. key, function()
+        stripModules(self)
+        self.sv.global.shared = sharedOf(self) or {}
+        local shared = self.sv.global.shared
+        if on then
+            shared[key] = U.DeepCopy(self.profile.modules[key] or {})
+        else
+            self.profile.modules[key] = shared[key]
+            shared[key] = nil
+        end
+        bindModules(self)
+        ns:ReloadModules()
+        ns.Events:Fire("PUI_PROFILE_CHANGED", self.profileName)
+    end)
+    return true
 end
 
 -- Replaces the given modules' settings in the active profile ({ [key] = savedTable }) and reloads them.
 function DB:ReplaceModules(map)
     ns.Combat:Run("db.merge", function()
         stripModules(self)
-        for key, values in pairs(map) do self.profile.modules[key] = U.DeepCopy(values) end
+        local shared = sharedOf(self)
+        for key, values in pairs(map) do
+            if shared and shared[key] then shared[key] = U.DeepCopy(values) else self.profile.modules[key] = U.DeepCopy(values) end
+        end
         bindModules(self)
         ns:ReloadModules()
         ns.Events:Fire("PUI_PROFILE_CHANGED", self.profileName)

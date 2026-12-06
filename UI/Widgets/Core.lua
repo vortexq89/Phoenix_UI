@@ -23,7 +23,7 @@ W.EUI = {
     button = { bg = "bg.raised", bgA = 0.6, bgHoverA = 0.9, borderA = 0.3, borderHoverA = 0.45,
         textA = 0.55, textHoverA = 0.70 },
     row = { h = 50, dualW = 350, dualGap = 42, tripleW = 180, tripleGap = 50, oddA = 0.1, evenA = 0.2 },
-    section = { textA = 0.41 },
+    section = { textA = 0.5 }, -- 0.41 measured 3.96:1 over the section cards; 0.5 clears 4.5:1 (design lint)
     window = { w = 1300, h = 946, sidebar = 295, header = 138, tabs = 40, footer = 82, pad = 45 },
     -- design v2: smooth corners (Skin:SetRound / Skin:RoundFill); control = buttons, fields and dropdowns
     radius = { control = 5, box = 4, card = 10, nav = 6 },
