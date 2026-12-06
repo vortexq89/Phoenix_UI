@@ -103,9 +103,8 @@ function M:OpenPopup(e, anchor)
     popup.all:ClearAllPoints()
     popup.all:SetPoint("TOPLEFT", 12, y - 4)
     popup.all.onClick = function()
-        local page = M.SettingsPageOf and M.SettingsPageOf(e)
         popup:Hide()
-        if page and ns.Config and ns.Config.Show then ns.Config:Show(page) end
+        M.OpenSettings(e)
     end
     popup:SetHeight(-y + 44)
     popup:ClearAllPoints()

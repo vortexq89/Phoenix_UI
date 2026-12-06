@@ -39,6 +39,8 @@ pickers (no tag typing); Forever gating by feature; built-in error reports and i
    Bars, Cooldown Manager), tabs on Damage Meter and Automation, wheel sizing on every family.
 2. **Click to edit in the world**: a key or `/pui edit` turns the live UI into hot spots; clicking a real frame opens
    its page scoped to it (EllesmereUI `/euiedit`). Phoenix has Layout mode and previews; this joins them.
+   *Done 6 Dec (turn 51)*: `/pui edit` opens Layout mode; a double-click on any frame's box opens its page on that
+   frame (its element chip or its row).
 3. **Unlock mode to EllesmereUI's level**: snap to elements, screen and pixel grid, anchor picker, match dimensions,
    arrow-key nudge, undo/redo (Danders). Audit Movers against this list.
 4. **Setup wizard that commits at Finish and resumes after a crash**, with screen-fitted layout sets (Classic centre,

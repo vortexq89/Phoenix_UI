@@ -619,6 +619,10 @@ local function overlayFor(e)
     o:SetScript("OnClick", function(_, button)
         if button == "RightButton" then M:ResetFrame(e.key) else selectEntry(e) end
     end)
+    -- T1-2 click to edit in the world: a double-click on a box opens that frame's settings, scoped to it
+    o:SetScript("OnDoubleClick", function(_, button)
+        if button == "LeftButton" and M.OpenSettings then selectEntry(e); M.OpenSettings(e) end
+    end)
     o:SetScript("OnMouseWheel", function(_, delta)
         selectEntry(e)
         local s, f = saved(e) or {}, resolve(e)

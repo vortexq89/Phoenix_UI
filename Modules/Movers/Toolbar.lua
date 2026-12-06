@@ -7,12 +7,45 @@ local M = ns:GetModule("Movers")
     done. A Phoenix-owned, draggable frame; built on first unlock. ]]
 local WIDTH, HEIGHT = 940, 104 -- room between the groups of buttons (it was cramped, specs/003 T010)
 
--- The options page that holds the selected frame's settings, from its mover key prefix.
-local PAGES = { ab = "ActionBars", auras = "Auras", bags = "Bags", cb = "CastBars", cdm = "Tracker",
-    gf = "GroupFrames", pvp = "PvP", quests = "Quests", tooltip = "Tooltip", uf = "UnitFrames" }
+-- The options page that holds a frame's settings, from its mover key: the prefix ("uf.player" -> Unit Frames),
+-- or for frames placed through ns.EditMode ("em.<key>") the key itself (T1-2: every box in Layout opens its page).
+local PAGES = { ab = "ActionBars", auras = "Auras", bags = "Bags", bank = "Bags", cb = "CastBars", cdm = "Tracker",
+    gf = "GroupFrames", pvp = "PvP", quests = "Quests", tooltip = "Tooltip", uf = "UnitFrames", dm = "DamageMeter",
+    fct = "CombatText", quality = "Quality", auto = "Automation", mplus = "MythicPlus", mail = "Skins",
+    BugIndicator = "Bugs" }
+local EM_PAGES = { MythicPlusTimer = "MythicPlus", EncounterBars = "Encounters", EncounterBarsBig = "Encounters",
+    EncounterTimerBars = "Encounters", EncounterWarnings = "Encounters", DataTexts = "DataTexts",
+    DataTexts2 = "DataTexts", DataTextsXP = "DataTexts", SpellHistory = "SpellHistory" }
+-- The setting a box opens on when its page has no element chips for it (looked up at open time; a key the page
+-- does not have just opens the page).
+local FOCUS = { ["em.EncounterWarnings"] = "warnings.width", ["em.EncounterBars"] = "timeline.max",
+    ["em.EncounterBarsBig"] = "timeline.big.width", ["em.EncounterTimerBars"] = "timeline.timerBars.width",
+    ["dm.threat"] = "threat.enabled", ["dm.group"] = "group.enabled", ["ab.vehicle"] = "vehicle.enabled" }
+
 function M.SettingsPageOf(e)
     if not e or not e.key then return nil end
-    return PAGES[e.key:match("^([%a]+)%.")]
+    local em = e.key:match("^em%.(.+)$")
+    if em then return EM_PAGES[em] end
+    -- Blizzard's own frames on the verified list (zone text, alerts, ready check ...) live on the Layout page
+    return PAGES[e.key:match("^([%a]+)%.") or e.key] or "Movers"
+end
+
+-- Opens a frame's settings scoped to it: its page, the element chip for it ("uf.target" picks Target, "ab.bar4"
+-- Bar 4), or the row it is about. Returns the page.
+function M.OpenSettings(e)
+    local key = M.SettingsPageOf(e)
+    if not (key and ns.Config and ns.Config.Show) then return false end
+    local page = ns.Config:Show(key)
+    if not page then return false end
+    local element = e.key:match("^[%a]+%.([%w]+)$")
+    if element and page.SelectUnit and page:SelectUnit(element) then return page end
+    local want = FOCUS[e.key]
+    if want and page.rows and page.Focus then
+        for _, r in ipairs(page.rows) do
+            if r.item and r.item.key == want then page:Focus(r.item); break end
+        end
+    end
+    return page
 end
 
 local function cycle(dir)
@@ -108,10 +141,7 @@ function M:BuildToolbar()
     -- open the selected frame's own settings (size, layout, visibility) next to the movers
     t.settings = W:Button(t, L.MOVERS_SETTINGS, "secondary", "cog", 110)
     t.settings:SetPoint("RIGHT", t.reset, "LEFT", -8, 0)
-    t.settings.onClick = function()
-        local page = M.SettingsPageOf(M:GetSelected())
-        if page and ns.Config and ns.Config.Show then ns.Config:Show(page) end
-    end
+    t.settings.onClick = function() M.OpenSettings(M:GetSelected()) end
 
     Skin:Register(t, function(self)
         Skin:Panel(self, "raised", { border = "border.strong", shadow = 14, sheen = 30 })

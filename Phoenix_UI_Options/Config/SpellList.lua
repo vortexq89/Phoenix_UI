@@ -210,6 +210,22 @@ function ns.Opt.PlayerBuffs()
     return out
 end
 
+-- Your collected mounts, favourites first, as picker tiles (id is the mount's spell, so the tooltip shows it).
+function ns.Opt.Mounts()
+    local out = {}
+    local J = C_MountJournal
+    if not (J and J.GetMountIDs and J.GetMountInfoByID) then return out end
+    local okL, ids = pcall(J.GetMountIDs)
+    for _, mountID in ipairs(okL and ids or {}) do
+        local ok, name, spellID, icon, _, _, _, fav, _, _, hide, collected = pcall(J.GetMountInfoByID, mountID)
+        if ok and collected and not hide and type(name) == "string" then
+            out[#out + 1] = { id = spellID, name = name, icon = icon, fav = fav and true or false }
+        end
+    end
+    table.sort(out, function(a, b) if a.fav ~= b.fav then return a.fav end return a.name < b.name end)
+    return out
+end
+
 local CLASS_ORDER = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "DEATHKNIGHT", "SHAMAN", "MAGE", "WARLOCK",
     "MONK", "DRUID", "DEMONHUNTER", "EVOKER" }
 local ROLE_LABEL = { TANK = "DM_FILTER_TANK", HEALER = "DM_FILTER_HEALER", DAMAGER = "DM_FILTER_DAMAGER" }
@@ -495,7 +511,8 @@ local function build(row, m, page, item)
             end
             local q = (self.search:GetText() or ""):lower()
             local n = 0
-            for _, s in ipairs(item.items and bagItems() or ns.Opt.SpellbookSpells()) do
+            local source = item.source and item.source() or item.items and bagItems() or ns.Opt.SpellbookSpells()
+            for _, s in ipairs(source) do
                 if n >= #self.cells then break end
                 if q == "" or tostring(s.name):lower():find(q, 1, true) then
                     n = n + 1

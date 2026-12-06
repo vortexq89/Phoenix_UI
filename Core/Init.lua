@@ -36,6 +36,17 @@ function Init.Report(full)
     C_UI.Reload()
 end
 
+-- Phoenix's Layout mode: a box on every frame; drag to move, double-click to open its settings (T1-2). Without
+-- the Movers module (or in combat) Blizzard's Edit Mode opens instead.
+function ns.OpenLayoutMode()
+    local movers = ns:GetModule("Movers")
+    if movers and movers.SetUnlocked and movers:IsEnabled() and not InCombatLockdown() then
+        movers:SetUnlocked(true)
+    else
+        ns.EditMode:Open()
+    end
+end
+
 local function slash(msg)
     local cmd, rest = strtrim(msg or ""):match("^(%S*)%s*(.-)$")
     cmd = (cmd or ""):lower()
@@ -43,7 +54,9 @@ local function slash(msg)
         ns.Config:Toggle()
     elseif cmd == "settings" then
         ns.Config:OpenBlizzardSettings()
-    elseif cmd == "edit" or cmd == "editmode" or cmd == "move" then
+    elseif cmd == "edit" or cmd == "move" or cmd == "layout" then
+        ns.OpenLayoutMode()
+    elseif cmd == "editmode" then
         ns.EditMode:Open()
     elseif cmd == "profile" then
         if rest == "" then

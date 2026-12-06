@@ -1317,6 +1317,54 @@ try("list entry editor", function()
     O.TalentSpells, O.PlayerBuffs = talents, buffs
     ns.Config:Show("home")
 end)
+-- mounts are picked from the mount journal, favourites first (no names typed)
+try("mount picker", function()
+    local J = rawget(env, "C_MountJournal")
+    rawset(env, "C_MountJournal", {
+        GetMountIDs = function() return { 1, 2, 3 } end,
+        GetMountInfoByID = function(id)
+            local t = { { "Zebra", 11, 1, false, true, 0, false, false, nil, false, true },
+                { "Albatross", 12, 1, false, true, 0, true, false, nil, false, true },
+                { "Hidden", 13, 1, false, true, 0, false, false, nil, false, false } }
+            return unpack(t[id])
+        end })
+    local list = ns.Opt.Mounts()
+    rawset(env, "C_MountJournal", J)
+    assert(#list == 2 and list[1].name == "Albatross" and list[2].name == "Zebra", "mounts not listed favourites first")
+    local page = ns.Config:Show("Automation")
+    local found
+    for _, r in ipairs(page.rows) do if r.item.key == "mountFlyer" then found = r.item end end
+    assert(found and found.source and found.single and found.store == "name", "the flyer mount is still typed")
+    ns.Config:Show("home")
+end)
+
+-- T1-2 click to edit in the world: every Layout box knows its settings page and opens it scoped to its frame
+try("layout boxes open their settings", function()
+    local mv = ns.modules.Movers
+    local missing = {}
+    for _, e in ipairs(mv:GetEntries()) do
+        local page = mv.SettingsPageOf(e)
+        if not (page and ns.options[page]) then missing[#missing + 1] = e.key end
+    end
+    table.sort(missing)
+    assert(#missing == 0, "Layout boxes with no settings page: " .. table.concat(missing, ", "))
+    local p1 = mv.OpenSettings({ key = "uf.target" })
+    assert(p1 and p1.scope and p1.scope.unit == "target", "uf.target did not open Unit Frames on Target")
+    local p2 = mv.OpenSettings({ key = "ab.bar4" })
+    assert(p2 and p2.scope and p2.scope.unit == "bar4", "ab.bar4 did not open Bar 4")
+    assert(mv.OpenSettings({ key = "em.EncounterWarnings" }), "the warnings banner opened nothing")
+    ns.Config:Show("home")
+    -- /pui edit is Phoenix's Layout mode; /pui editmode is Blizzard's Edit Mode
+    local opened = false
+    local open = ns.EditMode.Open
+    ns.EditMode.Open = function() opened = true end
+    ns.TestSlash("edit")
+    assert(mv:IsUnlocked() and not opened, "/pui edit did not unlock Layout mode")
+    mv:SetUnlocked(false)
+    ns.TestSlash("editmode")
+    assert(opened, "/pui editmode did not open Edit Mode")
+    ns.EditMode.Open = open
+end)
 -- every cog popover builds its rows (and none nests another cog); tabs switch
 try("cogs and tabs", function()
     local opened = 0
