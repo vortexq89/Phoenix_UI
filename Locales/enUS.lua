@@ -1437,6 +1437,8 @@ ns.RegisterLocale("enUS", {
     TRACKER_COUNT_FONT = "Stacks and charges font",
     TRACKER_NAME_FONT = "Spell name font",
     TAB_BEHAVIOUR = "Behaviour",
+    TRACKER_READY_SOUND = "Sound when ready",
+    TRACKER_READY_SOUND_DESC = "Plays when one of this row's spells comes back from a real cooldown (not the global one). None: silent.",
     PROFILE_SHARED = "Same in every profile",
     PROFILE_SHARED_DESC = "Modules lit here keep one set of settings that every profile uses.",
     PROFILE_SHARED_PICK = "Shared modules",

@@ -18,6 +18,10 @@ local samples = {}    -- key -> { frames }
 M.customBars = bars
 local NAME_CACHE = {}
 
+-- icons on a real (not global) cooldown: their swipe ending plays the bar's ready sound (T2-12)
+local realCD = setmetatable({}, { __mode = "k" })
+M.CustomRealCD = realCD
+
 local function newIcon(parent)
     local f = CreateFrame("Frame", nil, parent)
     f.Icon = f:CreateTexture(nil, "ARTWORK")
@@ -25,6 +29,11 @@ local function newIcon(parent)
     f.Cooldown = CreateFrame("Cooldown", nil, f, "CooldownFrameTemplate")
     f.Cooldown:SetAllPoints()
     f.Cooldown:SetDrawEdge(false)
+    f.Cooldown:SetScript("OnCooldownDone", function()
+        local key = realCD[f]
+        realCD[f] = nil
+        if key then M.PlayReady(M:Viewer(key)) end
+    end)
     f.Charge = CreateFrame("Cooldown", nil, f, "CooldownFrameTemplate")
     f.Charge:SetAllPoints()
     f.Charge:SetDrawSwipe(false)
@@ -218,6 +227,10 @@ local function updateSpell(key, f, id)
     else
         local ok, d = pcall(C_Spell.GetSpellCooldownDuration, id)
         if ok and d then
+            -- isActive and isOnGCD are never secret: a real cooldown is active and not just the global one
+            local okI, info = pcall(C_Spell.GetSpellCooldown, id)
+            local active = okI and type(info) == "table" and info.isActive
+            if active == true and not onGCD(id) then realCD[f] = key end
             pcall(f.Cooldown.SetCooldownFromDurationObject, f.Cooldown, d)
             fillBar(f, d)
             local okZ, z = pcall(d.IsZero, d)

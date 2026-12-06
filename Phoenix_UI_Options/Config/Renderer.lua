@@ -800,8 +800,8 @@ function buildRow(card, page, m, item)
         if c then (c.SetEnabledState or W.SetEnabledState)(c, enabled) end
         if self.cog then W.SetEnabledState(self.cog, enabled) end
         if self.applyAll then W.SetEnabledState(self.applyAll, enabled) end
-        self.label:SetAlpha(enabled and 1 or 0.45)
-        if self.icon then self.icon:SetAlpha(enabled and 1 or 0.45) end
+        self.label:SetAlpha(enabled and 1 or 0.4) -- the disabled alpha of every control (W.SetEnabledState)
+        if self.icon then self.icon:SetAlpha(enabled and 1 or 0.4) end
     end
 
     -- "MIXED": the selected elements hold different values for this row (multi-select / Edit all)

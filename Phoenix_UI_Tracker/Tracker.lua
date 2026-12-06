@@ -40,6 +40,7 @@ local function viewer(timer, size, y, extra)
         keybind = Style.Text(10, { outline = "OUTLINE", shadow = false, anchor = "TOPRIGHT", x = -1, y = -1 }),
         timerSource = "cooldowntext", desaturate = true, hideGCD = false, swipeAlpha = 0.7, rangeTint = true,
         keybinds = false, procGlow = "blizzard", procColor = false, readyGlow = "none", readyColor = false,
+        readySound = "", -- T2-12: a sound when a real cooldown (not the global one) comes back ("": none)
         readyTime = 1.5, layout = grid(size), position = place("editmode", y), visibility = visibility(),
     }, extra)
 end

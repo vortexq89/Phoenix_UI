@@ -238,6 +238,17 @@ local function afterColor(frame)
     if frame.OutOfRange then frame.OutOfRange:SetAlpha(0) end
 end
 
+-- The viewer's ready sound, at most once in a short moment (several cooldowns ending together make one sound).
+local lastReady = 0
+function M.PlayReady(v)
+    local s = v and v.readySound
+    if type(s) ~= "string" or s == "" then return end
+    local now = GetTime()
+    if now - lastReady < 0.3 then return end
+    lastReady = now
+    ns.Media:PlaySound(s)
+end
+
 local function hideReady(frame)
     readyTimers[frame] = nil
     ns.Glow:Hide(frame, "ready")
@@ -248,8 +259,10 @@ local function onDone(frame)
     local key = itemKey[frame]
     if not key or not M:IsEnabled() then return end
     local v = M:Viewer(key)
-    if v.readyGlow == "none" or not realReady[frame] then return end
+    if not realReady[frame] then return end
     realReady[frame] = nil
+    M.PlayReady(v)
+    if v.readyGlow == "none" then return end
     local r, g, b, a = M:GlowColor(key, "readyColor")
     ns.Glow:Show(frame, v.readyGlow, r, g, b, a, "ready")
     local t = readyTimers[frame]

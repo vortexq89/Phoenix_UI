@@ -1475,6 +1475,45 @@ try("shared modules", function()
     ns.Config:Show("home")
 end)
 
+-- T2-12: the Cooldown Manager plays its ready sound when a real cooldown ends, once for cooldowns ending together
+try("cooldown ready sound", function()
+    local T = ns.modules.Tracker
+    local played, was = {}, ns.Media.PlaySound
+    ns.Media.PlaySound = function(_, key) played[#played + 1] = key end
+    local clock, wasT = 50, rawget(env, "GetTime")
+    rawset(env, "GetTime", function() return clock end)
+    T.PlayReady({ readySound = "" })
+    assert(#played == 0, "a silent row played a sound")
+    T.PlayReady({ readySound = "AlertOnYou" })
+    T.PlayReady({ readySound = "AlertOnYou" })
+    assert(#played == 1 and played[1] == "AlertOnYou", "cooldowns ending together played " .. #played .. " sounds")
+    clock = clock + 1
+    T.PlayReady({ readySound = "AlertOnYou" })
+    assert(#played == 2, "a later cooldown played no sound")
+    -- a custom bar icon on a real cooldown plays its row's sound when the swipe ends
+    local f = T.customBars and next(T.customBars) and nil
+    for _, bar in pairs(T.customBars or {}) do
+        for _, icon in ipairs(bar.icons or {}) do f = f or icon end
+    end
+    if f then
+        clock = clock + 1
+        local v = T:Viewer("custom1")
+        local keep = v.readySound
+        v.readySound = "AlertOnYou"
+        T.CustomRealCD[f] = "custom1"
+        f.Cooldown:GetScript("OnCooldownDone")(f.Cooldown)
+        assert(#played == 3 and T.CustomRealCD[f] == nil, "a custom bar cooldown ending played nothing")
+        v.readySound = keep
+    end
+    ns.Media.PlaySound = was
+    rawset(env, "GetTime", wasT)
+    local page = ns.Config:Show("Tracker")
+    local found
+    for _, r in ipairs(page.rows) do if r.item.key == "viewers.@.readySound" then found = r end end
+    assert(found and found.item.type == "sound", "no ready sound row")
+    ns.Config:Show("home")
+end)
+
 -- T1-2 click to edit in the world: every Layout box knows its settings page and opens it scoped to its frame
 try("layout boxes open their settings", function()
     local mv = ns.modules.Movers
