@@ -9,3 +9,7 @@ uploader/*.syso
 # watch output (machine-local)
 tools/watch/state.json
 tools/watch/report.md
+
+# local secrets (Discord changelog webhook and others)
+.env
+.env.*

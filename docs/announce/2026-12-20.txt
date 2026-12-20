@@ -1,0 +1,9 @@
+# Phoenix UI changelog post (tools/announce.py). One short, player-facing line per change; at most 8.
+Click a frame to edit it: /pui edit opens Layout mode, double-click any frame to open its settings
+Layout mode undo and redo (Ctrl+Z / Ctrl+Y), and changing an anchor keeps the frame in place
+Layout sets in one click: Classic, Wide, Healer and Low profile, fitted to your screen
+No more typing: press a key to bind it, pick spells, mounts and minimap buttons from lists
+Search shows what each setting is set to now, and which ones need a reload
+Restore the game: put back every game setting Phoenix changed, in one click
+Share chosen modules' settings across all your profiles
+Cooldown Manager can play a sound when a cooldown is ready

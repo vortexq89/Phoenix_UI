@@ -13,7 +13,13 @@ Phoenix UI must be the easiest addon in World of Warcraft to make a UI your own,
 3. Git: branch `feat/phoenix-colors`, never `main`, never force. The PC project folder (`C:\Users\Vorte\Phoenix_UI\repo`) is the working copy: edit there first, then commit, push to GitHub, then install to both clients (owner's standing instruction of 4 Dec). Lua 5.1 and luacheck for the PC's Linux shell: `. ../pctools/linux/env.sh`. A call there is limited to three minutes, so the long gates run in the cloud workspace on an exact copy of the PC tree.
 4. English first; the other nine locales get the same keys and are polished later.
 5. No FPS cost: nothing in the settings window runs when it is closed; no OnUpdate while idle; the frame budget test must hold.
-6. Say what was not verified. The offline renderer cannot see the game; anything only the game can show is listed as "needs an in-game look".
+6. Announce what players will notice: after a release or install that changes something users can see, write
+   `docs/announce/<date>.txt` (one short, player-facing line per change, at most 8; no internal fixes) and run
+   `python3 tools/announce.py docs/announce/<date>.txt`. It posts one embed in Phoenix's colour to the vq8s.com
+   Discord changelog channel (title "Phoenix UI · <version> · <date>", link to vq8s.com/phoenix-ui). The webhook is
+   `DISCORD_WEBHOOK_VQ8S` in the git-ignored `.env` (cloud workspace and PC repo), never committed or printed. A
+   failed post prints ANNOUNCE FAILED: tell the owner, never hold the release for it.
+7. Say what was not verified. The offline renderer cannot see the game; anything only the game can show is listed as "needs an in-game look".
 
 ## The loop
 
