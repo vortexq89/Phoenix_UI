@@ -125,17 +125,40 @@ local function auditText(root, where)
 end
 
 ---------------------------------------------------------------- frames
+-- Does the player see anything of it? Boss frames without a boss, raid frames while solo or "casts on me" with nobody
+-- casting are shown but empty; counted as overlaps they buried the real ones (20 of 31 in the 8 Dec report).
+local function drawn(f, depth)
+    for _, r in ipairs({ f:GetRegions() }) do
+        if yes(r:IsVisible()) then
+            if r:GetObjectType() ~= "FontString" then return true end
+            local text = r:GetText()
+            if isSecret(text) or (text and text ~= "") then return true end
+        end
+    end
+    if depth > 0 then
+        for _, c in ipairs({ f:GetChildren() }) do
+            if yes(c:IsVisible()) and drawn(c, depth - 1) then return true end
+        end
+    end
+    return false
+end
+-- frames laid into each other on purpose: each boss cast bar sits in the gap under its boss frame
+local NESTED = { ["cb.boss"] = "uf.boss", ["cb.arena"] = "uf.arena" }
+
 local function phoenixFrames()
     local list, seen = {}, {}
-    local function add(f, label, active)
-        if f and not seen[f] then seen[f] = true; list[#list + 1] = { f = f, label = label or nameOf(f), active = active } end
+    local function add(f, label, active, key)
+        if f and not seen[f] then
+            seen[f] = true
+            list[#list + 1] = { f = f, label = label or nameOf(f), active = active, key = key }
+        end
     end
     local M = ns:GetModule("Movers")
     if M and M.GetEntries then
         for _, e in ipairs(M:GetEntries()) do
             if e.owned then
                 local active = e.store and e.store.active and e.store.active()
-                add(e.target, M:LabelOf(e) or e.key, active)
+                add(e.target, M:LabelOf(e) or e.key, active, e.key)
             end
         end
     end
@@ -158,7 +181,7 @@ local function auditOneFrame(x, shown, sw, sh)
     elseif l < -1 or b < -1 or l + w > sw + 1 or b + h > sh + 1 then
         issue(3, "partly-off-screen", x.label, rectText(l, b, w, h))
     end
-    shown[#shown + 1] = { f = f, label = x.label, r = { l, b, w, h } }
+    if drawn(f, 5) then shown[#shown + 1] = { f = f, label = x.label, key = x.key, r = { l, b, w, h } } end
     auditText(f, "frame")
 end
 
@@ -172,7 +195,8 @@ local function auditOverlaps(shown)
     for i = 1, #shown do
         for j = i + 1, #shown do
             local a, b = shown[i], shown[j]
-            if not ancestor(a.f, b.f) and not ancestor(b.f, a.f) then
+            local nested = (a.key and NESTED[a.key] == b.key) or (b.key and NESTED[b.key] == a.key)
+            if not nested and not ancestor(a.f, b.f) and not ancestor(b.f, a.f) then
                 local area = overlap(a.r, b.r)
                 if area then issue(2, "overlap", a.label .. " x " .. b.label, ("%d px2"):format(round(area))) end
             end

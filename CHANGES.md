@@ -3,9 +3,17 @@
 ## 2.0.0-beta2 (in progress, 30–31 Oct 2026)
 
 ### Fixed
+- **Empty button boxes gone from the middle of the screen** (22 Dec): action bars 6 to 8 that you use in the game's own settings now come over to Phoenix, instead of staying behind as rows of empty boxes.
+- **Damage meter clock and rates** (22 Dec): a fight the game left open over a logout no longer shows a clock of days and "(0.0)" beside every name.
+- **Short key names from the first login** (22 Dec): action buttons show S-M4 instead of a cut "s-Mi..." right after logging in, not only after a reload.
+- **Settings window errors** (22 Dec): opening a search result whose setting is hidden, and changing the UI scale while the window is open, no longer raise an error.
+- **Casts on me** (22 Dec): the number of bars starts at 4 on a new profile (it was empty).
+- **The Home button opens Phoenix's Layout mode** (22 Dec): it opened Blizzard's Edit Mode, which cannot move a Phoenix frame.
 - **Phoenix no longer damages the game's own interface** (6 Dec, owner): the world map and quest log are no longer covered by a backdrop; talent borders keep their colours; the calendar, premade group finder and currency tab are no longer overlapped by Phoenix additions; the objective tracker, Blizzard's fonts, the tooltip fonts, the micro menu and the minimap stay as the game draws them unless you turn Phoenix's restyle on; Blizzard nameplates no longer show through under Phoenix's; totems show in combat; the player cast bar can no longer disappear; turning a Phoenix unit frame or action bar off gives Blizzard's back; settings Phoenix changes (damage meter, boss timeline, cooldown text) are restored exactly.
 
 ### New
+- **A much smaller download** (22 Dec): painted art that no setting could show any more is no longer installed. Phoenix is about 185 MB smaller and loads less at login.
+- **A tidier settings window** (22 Dec): soft lines on Home, section icons in line with their rows, the version badge inside the sidebar, only the damage meter windows you use, and page descriptions that say what each page does today.
 - **Cooldown ready sound** (6 Dec): each Cooldown Manager row can play a sound when a spell comes off a real cooldown.
 - **Healer layout set** (6 Dec): party and raid frames in the middle of the screen above the cooldown rows, fitted to the screen width. Fixed: the Low profile set now really makes the player and target frames slimmer.
 - **Same settings in every profile** (6 Dec): Profiles lets you pick modules (chat, minimap, bags ...) whose settings are shared by all profiles. Section titles and hint texts are easier to read.

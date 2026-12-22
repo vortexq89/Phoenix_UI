@@ -6,7 +6,7 @@ if GetLocale() ~= "koKR" then return end
 
 local T = {
     ---------------------------------------------------------------- shell & common
-    TAGLINE = "기본 인터페이스를 위한 평면적이고 일관된 디자인.",
+    TAGLINE = "인터페이스 전체를 내 방식대로: 무엇이든 가리키고 바꾸세요.",
     HOME = "홈",
     MODULES_ENABLED = "사용 중인 모듈",
     ACTIVE_PROFILE = "현재 프로필",
@@ -187,7 +187,7 @@ local T = {
     AB_RANGE_DESC = "대상이 사거리 밖이면 아이콘 전체를 빨갛게 칠합니다.",
     ---------------------------------------------------------------- Unit frames
     UNITFRAMES = "개체 창",
-    UNITFRAMES_DESC = "플레이어, 대상, 주시 대상, 소환수 창의 텍스처, 색상, 글꼴.",
+    UNITFRAMES_DESC = "플레이어, 대상, 주시 대상, 소환수, 우두머리 창: 크기, 바, 글자, 초상화, 강화 효과, 자원.",
     UF_TEXTURE = "Phoenix 바 텍스처",
     UF_TEXTURE_DESC = "일반 탭의 바 텍스처를 사용합니다.",
     UF_CLASSCOLOR = "직업 색상 생명력",
@@ -209,7 +209,7 @@ local T = {
     GF_NOTE = "배치, 정렬, 크기는 편집 모드에서 설정합니다.",
     ---------------------------------------------------------------- Cast bars
     CASTBARS = "시전 바",
-    CASTBARS_DESC = "아이콘, 타이머, 지연 시간을 갖춘 평면 시전 바.",
+    CASTBARS_DESC = "나, 대상, 주시 대상, 소환수, 우두머리의 시전 바: 아이콘, 타이머, 틱, 지연 시간.",
     CB_SKIN = "Phoenix 스타일",
     CB_SKIN_DESC = "플레이어, 대상, 주시 대상의 시전 바를 새로 꾸밉니다.",
     CB_CLASSCOLOR = "직업 색상",
@@ -234,8 +234,8 @@ local T = {
     AURAS_REMINDERS_LINK_DESC = "알림 아이콘(클릭하면 아이템 사용 또는 강화 효과 시전)은 재사용 대기시간 관리자의 알림 탭에서 설정합니다. 이 버튼으로 엽니다.",
     ---------------------------------------------------------------- Nameplates
     NAMEPLATES = "이름표",
-    NAMEPLATES_DESC = "블리자드 이름표에 바 텍스처, 생명력 백분율, 신화+ 적 병력을 표시합니다.",
-    NAMEPLATES_DESC_PLAIN = "블리자드 이름표에 바 텍스처와 생명력 백분율을 표시합니다.",
+    NAMEPLATES_DESC = "Phoenix 자체 이름표: 생명력, 시전 바, 오라, 대상 표시, 신화+ 적 병력.",
+    NAMEPLATES_DESC_PLAIN = "Phoenix 자체 이름표: 생명력, 시전 바, 오라, 대상 표시, 퀘스트 몬스터.",
     NP_TEXTURE = "Phoenix 바 텍스처",
     NP_TEXTURE_DESC = "일반 탭의 바 텍스처를 사용합니다.",
     NP_HEALTH_TEXT = "생명력 백분율",

@@ -77,8 +77,9 @@ add({
 })
 local WIN_HEADS = {
     { type = "header", label = "DM_WIN_1", icon = "damagemeter" },
-    { type = "header", label = "DM_WIN_2", icon = "damagemeter" },
-    { type = "header", label = "DM_WIN_3", icon = "damagemeter" },
+    -- only the windows in use have a section
+    { type = "header", label = "DM_WIN_2", icon = "damagemeter", hidden = function(m) return m.db.meter.windows < 2 end },
+    { type = "header", label = "DM_WIN_3", icon = "damagemeter", hidden = function(m) return m.db.meter.windows < 3 end },
 }
 for i = 1, 3 do add(windowRows(i, WIN_HEADS[i])) end
 add({

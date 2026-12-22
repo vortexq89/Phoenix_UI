@@ -6,7 +6,7 @@ if GetLocale() ~= "esES" and GetLocale() ~= "esMX" then return end
 
 local T = {
     ---------------------------------------------------------------- shell & common
-    TAGLINE = "Un aspecto plano y coherente para la interfaz predeterminada.",
+    TAGLINE = "Toda tu interfaz, a tu manera: señala algo y cámbialo.",
     HOME = "Inicio",
     MODULES_ENABLED = "Módulos activados",
     ACTIVE_PROFILE = "Perfil activo",
@@ -187,7 +187,7 @@ local T = {
     AB_RANGE_DESC = "Tiñe todo el icono de rojo cuando el objetivo está fuera de alcance.",
     ---------------------------------------------------------------- Unit frames
     UNITFRAMES = "Marcos de unidad",
-    UNITFRAMES_DESC = "Texturas, colores y fuentes para los marcos de jugador, objetivo, foco y mascota.",
+    UNITFRAMES_DESC = "Marcos de jugador, objetivo, foco, mascota y jefe: tamaño, barras, textos, retratos, beneficios y recursos.",
     UF_TEXTURE = "Textura de barras de Phoenix",
     UF_TEXTURE_DESC = "Usa la textura de barras de General.",
     UF_CLASSCOLOR = "Salud con color de clase",
@@ -209,7 +209,7 @@ local T = {
     GF_NOTE = "La disposición, el orden y los tamaños se ajustan en el Modo Edición.",
     ---------------------------------------------------------------- Cast bars
     CASTBARS = "Barras de lanzamiento",
-    CASTBARS_DESC = "Barras de lanzamiento planas con icono, temporizador y latencia.",
+    CASTBARS_DESC = "Barras de lanzamiento para ti, tu objetivo, foco, mascota y jefes, con icono, temporizador, tics y latencia.",
     CB_SKIN = "Estilo Phoenix",
     CB_SKIN_DESC = "Cambia el estilo de las barras de lanzamiento de jugador, objetivo y foco.",
     CB_CLASSCOLOR = "Color de clase",
@@ -234,8 +234,8 @@ local T = {
     AURAS_REMINDERS_LINK_DESC = "Los iconos de recordatorio (clic para usar el objeto o lanzar el beneficio) se configuran en la pestaña Recordatorios del gestor de reutilizaciones. Esto la abre.",
     ---------------------------------------------------------------- Nameplates
     NAMEPLATES = "Placas de nombre",
-    NAMEPLATES_DESC = "Textura de barras, porcentaje de salud y fuerzas enemigas de Mítica+ en las placas de nombre de Blizzard.",
-    NAMEPLATES_DESC_PLAIN = "Textura de barras y porcentaje de salud en las placas de nombre de Blizzard.",
+    NAMEPLATES_DESC = "Placas de nombre propias de Phoenix: salud, barra de lanzamiento, auras, marcas de objetivo y fuerzas enemigas de Mítica+.",
+    NAMEPLATES_DESC_PLAIN = "Placas de nombre propias de Phoenix: salud, barra de lanzamiento, auras, marcas de objetivo y enemigos de misión.",
     NP_TEXTURE = "Textura de barras de Phoenix",
     NP_TEXTURE_DESC = "Usa la textura de barras de General.",
     NP_HEALTH_TEXT = "Porcentaje de salud",

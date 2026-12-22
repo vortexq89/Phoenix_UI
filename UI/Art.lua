@@ -266,18 +266,6 @@ function A:FitBackground(frame)
     t:Show()
 end
 
--- The logo (Home, empty states). Returns the texture; size w (height w / 2).
-function A:Logo(parent, w, layer)
-    local t = parent.phoenixLogo or parent:CreateTexture(nil, layer or "ARTWORK")
-    parent.phoenixLogo = t
-    t:SetSize(w, w / 2)
-    local on = self.Enabled() and self:Token("logo.enabled")
-    t:SetTexture(on and self:Token("logo.image") or nil)
-    t:SetAlpha(self:Token("logo.alpha"))
-    t:SetShown(on and true or false)
-    return t
-end
-
 -- Puts the module icon art over a flat glyph (fades the flat one); with "flat" or no art for the key the flat
 -- glyph stays. Returns the art texture or nil.
 function A:AttachModuleIcon(flat, key, px)

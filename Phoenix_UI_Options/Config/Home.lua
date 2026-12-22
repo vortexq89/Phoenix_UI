@@ -275,9 +275,10 @@ local function buildHero(parent)
         s:SetPoint("LEFT", prev or h.accentLabel, "RIGHT", i == 1 and 12 or 6, 0)
         h.swatches[i], prev = s, s
     end
-    h.edit = W:Button(h, L.OPEN_EDIT_MODE, "primary", "editmode")
+    -- Phoenix's own Layout mode: Blizzard's Edit Mode, which this used to open, cannot move one Phoenix frame
+    h.edit = W:Button(h, L.AB_LAYOUT_MODE_BUTTON, "primary", "editmode")
     h.edit:SetPoint("BOTTOMRIGHT", -20, 18)
-    h.edit.onClick = function() Config.frame:Hide(); ns.EditMode:Open() end
+    h.edit.onClick = function() Config.frame:Hide(); ns.OpenLayoutMode() end
     h.profiles = W:Button(h, L.PROFILES, "secondary", "profiles")
     h.profiles:SetPoint("RIGHT", h.edit, "LEFT", -8, 0)
     h.profiles.onClick = function() Config:Show("profiles") end

@@ -96,7 +96,7 @@ E.Hash = function(message, stack) return hash(normalize(message) .. "\n" .. norm
 local function addonIn(text)
     local name = text:match("[Aa]dd[Oo]ns[/\\]([^/\\\"%]]+)[/\\]")
     if not name then return nil end
-    if name == ADDON then return ADDON end
+    if name == ADDON or name:sub(1, #ADDON + 1) == ADDON .. "_" then return ADDON end -- the settings and plugin folders too
     if name:find("^Blizzard_") then return "Blizzard" end
     return name
 end
@@ -463,10 +463,8 @@ function E:SetActive(on)
     active = on and true or false
 end
 
-function E:IsActive() return active end
 function E:SetKinds(t) kinds = t end
 function E:SetScope(v) scope = v == "phoenix" and "phoenix" or "all" end
-function E:GetScope() return scope end
 function E:GetMode() return self.mode end
 function E:SetListener(fn) listener = fn end
 function E:GetSession() return db and db.session or 0 end

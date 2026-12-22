@@ -132,7 +132,7 @@ Then add `<Script file="Example\Example.lua"/>` to `Modules/Modules.xml` (in its
 6. `luacheck .` must be clean. Then run the in-game checklist (§7).
 7. Update `docs/ARCHITECTURE.md` if you changed a contract. Add an entry to `CHANGES.md`.
 8. Does it exist on WoW Forever? If not, tag the module or option rows with `feature = "…"` (`ns.FEATURES` in
-   `Core/Flavor.lua`) so Forever hides it, and run `python3 tools/check_flavors.py`. After any TOC edit run
+   `Core/Flavor.lua`) so Forever hides it, and run `python3 tools/test.py`. After any TOC edit run
    `python3 tools/gen_tocs.py`; never edit a `_Forever.toc` by hand.
 
 ## 7. Testing
@@ -147,9 +147,10 @@ python3 tools/check_api.py          # methods/events/CVars/templates/atlases vs 
 python3 tools/check_ids.py          # every icon path, atlas, spellID, SOUNDKIT and enum fallback vs the pinned 12.1.7 snapshot
 python3 tools/check_locales.py      # enUS has every key used, and no unused or duplicate keys
 lua5.1 tools/smoke/harness.lua .    # offline load: every file, boot events, every settings page, profiles, slash
-python3 tools/check_flavors.py      # all of the above for retail and for WoW Forever (wowf std, Forever data, 16001 boot)
+python3 tools/test.py               # all of the above for retail and WoW Forever, side by side (--quick while working)
 ```
-CI (`.github/workflows/luacheck.yml`) runs the same five commands. The harness uses permissive stubs: it proves the
+`tools/test.py` is the gate: it runs on this machine, never on GitHub, which only stores the code (owner, 22 Dec 2026).
+The harness uses permissive stubs: it proves the
 load order and boot path, not in-game behaviour.
 
 **In-game (human, before merge to main):** `/console scriptErrors 1`, BugSack optional, then:

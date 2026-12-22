@@ -8,8 +8,8 @@ $repo = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 if (Get-Process Wow, WowClassic, WowT -ErrorAction SilentlyContinue) { "WoW is running: installing anyway (user t218); /reload in game to load it" }
 if (-not (Test-Path $AddOns)) { "AddOns folder not found: $AddOns"; exit 1 }
 $folders = Get-ChildItem $repo -Directory -Filter "Phoenix_UI_*" | ForEach-Object Name
-$skip = @(".git", ".github", ".cursor", ".tools", ".luacheck", "docs", "tools", "uploader") + $folders
-robocopy $repo "$AddOns\Phoenix_UI" /MIR /XD $skip /XF .gitignore .luacheckrc .pkgmeta AGENTS.md /NJH /NJS /NFL /NDL | Out-Null
+$skip = @(".git", ".github", ".cursor", ".tools", ".luacheck", ".specify", ".grok", "docs", "design", "specs", "tools", "uploader") + $folders
+robocopy $repo "$AddOns\Phoenix_UI" /MIR /XD $skip /XF .gitignore .luacheckrc .pkgmeta AGENTS.md REVIEW_LOG.md README.md /NJH /NJS /NFL /NDL | Out-Null
 if ($LASTEXITCODE -ge 8) { "copy failed: Phoenix_UI"; exit 1 }
 foreach ($f in $folders) {
     robocopy (Join-Path $repo $f) "$AddOns\$f" /MIR /NJH /NJS /NFL /NDL | Out-Null

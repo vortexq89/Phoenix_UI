@@ -23,7 +23,7 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-# PUI_FLAVOR=forever checks against the WoW Forever 1.60.1 reference instead (tools/check_flavors.py runs both).
+# PUI_FLAVOR=forever checks against the WoW Forever 1.60.1 reference instead (tools/test.py runs both).
 FLAVOR = os.environ.get("PUI_FLAVOR", "retail")
 REF_FILE = {"retail": "reference_12.1.7.json", "forever": "reference_forever_1.60.1.json"}[FLAVOR]
 REF = json.loads((ROOT / ".luacheck" / REF_FILE).read_text(encoding="utf-8"))

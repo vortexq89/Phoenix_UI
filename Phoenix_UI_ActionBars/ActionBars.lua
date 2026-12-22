@@ -48,10 +48,11 @@ local DEFAULTS = {
         -- end under the minimap cluster (256 tall) even on a 768-tall screen (T1-5)
         bar4 = bar("BOTTOMRIGHT", -6, 92, vertical({ width = 32, height = 32 })),
         bar5 = bar("BOTTOMRIGHT", -42, 92, vertical({ width = 32, height = 32 })),
-        -- off by default; when switched on they open on the left edge and right of bar 5, clear of everything
-        bar6 = bar("LEFT", 6, 0, vertical({ enabled = false, wrap = "RIGHT" })),
-        bar7 = bar("LEFT", 50, 0, vertical({ enabled = false, wrap = "RIGHT" })),
-        bar8 = bar("RIGHT", -94, 0, vertical({ enabled = false })),
+        -- off by default; when switched on they open on the left edge and right of bar 5, clear of everything.
+        -- follow: not looked at yet, so the first login takes over the game's own switch for that bar (Bars.lua)
+        bar6 = bar("LEFT", 6, 0, vertical({ enabled = false, follow = true, wrap = "RIGHT" })),
+        bar7 = bar("LEFT", 50, 0, vertical({ enabled = false, follow = true, wrap = "RIGHT" })),
+        bar8 = bar("RIGHT", -94, 0, vertical({ enabled = false, follow = true })),
         pet = bar("BOTTOM", 0, 166, { buttons = 10, width = 32, height = 32 }),
         -- above the pet bar: clear of the player and target frames on a 768 px high UI (pixel-perfect scale)
         stance = bar("BOTTOM", 0, 202, { buttons = 10, width = 32, height = 32 }),

@@ -68,7 +68,28 @@ end
 G.EffectiveScale = eff
 
 -- rect(f) -> left, bottom, width, height in screen units, or nil when it cannot be resolved
+-- Inside G.Measure(fn) nothing moves, so each frame is solved once: without it a chain of frames with two anchors
+-- each was solved 2^n times and the layout tests took minutes.
+local solved
+local rect
 function G.Rect(f, depth)
+    if not solved or f == nil then return rect(f, depth) end
+    local r = solved[f]
+    if r == nil then
+        r = { rect(f, depth) }
+        solved[f] = r
+    end
+    return r[1], r[2], r[3], r[4]
+end
+function G.Measure(fn)
+    if solved then return fn() end
+    solved = {}
+    local ok, e = pcall(fn)
+    solved = nil
+    if not ok then error(e, 0) end
+end
+
+function rect(f, depth)
     depth = depth or 0
     if f == nil or depth > 40 then return nil end
     if f == G.root then return 0, 0, G.rootW, G.rootH end

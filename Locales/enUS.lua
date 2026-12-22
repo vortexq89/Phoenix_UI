@@ -3,7 +3,7 @@ local _, ns = ...
 -- English (base) strings. Every key used by the addon lives here; tools/check_locales.py enforces it.
 ns.RegisterLocale("enUS", {
     ---------------------------------------------------------------- shell & common
-    TAGLINE = "A flat, consistent look for the default interface.",
+    TAGLINE = "Your whole interface, made yours: point at anything and change it.",
     HOME = "Home",
     MODULES_ENABLED = "Modules enabled",
     ACTIVE_PROFILE = "Active profile",
@@ -188,7 +188,7 @@ ns.RegisterLocale("enUS", {
 
     ---------------------------------------------------------------- Unit frames
     UNITFRAMES = "Unit Frames",
-    UNITFRAMES_DESC = "Textures, colours and fonts for player, target, focus and pet frames.",
+    UNITFRAMES_DESC = "Player, target, focus, pet and boss frames: size, bars, texts, portraits, buffs and resources.",
     UF_TEXTURE = "Phoenix bar texture",
     UF_TEXTURE_DESC = "Use the bar texture from General.",
     UF_CLASSCOLOR = "Class-coloured health",
@@ -212,7 +212,7 @@ ns.RegisterLocale("enUS", {
 
     ---------------------------------------------------------------- Cast bars
     CASTBARS = "Cast Bars",
-    CASTBARS_DESC = "Flat cast bars with icon, timer and latency.",
+    CASTBARS_DESC = "Cast bars for you, your target, focus, pet and bosses, with icon, timer, ticks and latency.",
     CB_SKIN = "Phoenix style",
     CB_SKIN_DESC = "Restyle player, target and focus cast bars.",
     CB_CLASSCOLOR = "Class colour",
@@ -239,8 +239,8 @@ ns.RegisterLocale("enUS", {
 
     ---------------------------------------------------------------- Nameplates
     NAMEPLATES = "Nameplates",
-    NAMEPLATES_DESC = "Bar texture, health percent and Mythic+ enemy forces on Blizzard nameplates.",
-    NAMEPLATES_DESC_PLAIN = "Bar texture and health percent on Blizzard nameplates.",
+    NAMEPLATES_DESC = "Phoenix's own nameplates: health, cast bar, auras, target marks and Mythic+ enemy forces.",
+    NAMEPLATES_DESC_PLAIN = "Phoenix's own nameplates: health, cast bar, auras, target marks and quest mobs.",
     NP_TEXTURE = "Phoenix bar texture",
     NP_TEXTURE_DESC = "Use the bar texture from General.",
     NP_HEALTH_TEXT = "Health percent",

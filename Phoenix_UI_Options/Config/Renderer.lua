@@ -1877,8 +1877,9 @@ local function newCard(page, m, child, item, tab)
     card.hideIf = isHead and type(item.hidden) == "function" and item.hidden or nil
     card.headH = CARD_HEAD
     card.header:ClearAllPoints()
-    -- design v3: titles start at the rows' inset (the accent icon only shows with Window art)
-    local iconGap = item.icon and isHead and ns.Art and ns.Art.WindowArt() and 22 or 16
+    -- titles start at the rows' inset (16); with Window art their 14 px icon and its gap do (at 22 the icon sat on
+    -- the card's edge, out of line with every row under it)
+    local iconGap = item.icon and isHead and ns.Art and ns.Art.WindowArt() and 36 or 16
     card.header:SetPoint("BOTTOMLEFT", card, "TOPLEFT", iconGap, -(CARD_HEAD - 8))
     card.rows = {}
     card.tab = tab or 1
@@ -2316,9 +2317,12 @@ function Config.BuildSchemaPage(parent, m, schema)
                 end
                 self:Layout()
                 local clear = 40 -- the preview band sits above the scroll area now, so nothing covers the row
-                local top = child:GetTop() - row:GetTop() - clear
-                self.scroll:SetVerticalScroll(math.max(0, math.min(self.scroll:GetVerticalScrollRange(), top)))
-                self.scroll:UpdateBar()
+                -- a hidden row (its setting does not apply now) has no place to scroll to
+                local from, to = child:GetTop(), row:GetTop()
+                if from and to then
+                    self.scroll:SetVerticalScroll(math.max(0, math.min(self.scroll:GetVerticalScrollRange(), from - to - clear)))
+                    self.scroll:UpdateBar()
+                end
                 row:Flash()
                 self:MarkEditing(row.card)
             end

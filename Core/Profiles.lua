@@ -108,22 +108,6 @@ function P:Decode(text)
     return payload
 end
 
--- Human-readable summary for the import preview: which modules the string changes.
-function P:Summarize(payload)
-    local list = {}
-    local mods = type(payload.profile.modules) == "table" and payload.profile.modules or {}
-    for key, values in pairs(mods) do
-        local m = ns.modules[key]
-        if m and type(values) == "table" then
-            local n = 0
-            for _ in pairs(values) do n = n + 1 end
-            list[#list + 1] = { key = key, label = ns.L[m.label] or key, count = n }
-        end
-    end
-    table.sort(list, function(a, b) return a.label < b.label end)
-    return list
-end
-
 -- Never overwrites: a taken name becomes "Name (2)", "Name (3)" …
 local function freeName(base)
     local profiles, name, n = ns.DB.sv.profiles, base, 1

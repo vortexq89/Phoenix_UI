@@ -6,7 +6,7 @@ if GetLocale() ~= "frFR" then return end
 
 local T = {
     ---------------------------------------------------------------- shell & common
-    TAGLINE = "Un style épuré et cohérent pour l'interface par défaut.",
+    TAGLINE = "Toute votre interface, à votre façon : montrez un élément et changez-le.",
     HOME = "Accueil",
     MODULES_ENABLED = "Modules activés",
     ACTIVE_PROFILE = "Profil actif",
@@ -187,7 +187,7 @@ local T = {
     AB_RANGE_DESC = "Teinte toute l'icône en rouge quand la cible est hors de portée.",
     ---------------------------------------------------------------- Unit frames
     UNITFRAMES = "Cadres d'unité",
-    UNITFRAMES_DESC = "Textures, couleurs et polices des cadres du joueur, de la cible, de la focalisation et du familier.",
+    UNITFRAMES_DESC = "Cadres du joueur, de la cible, de la focalisation, du familier et des boss : taille, barres, textes, portraits, améliorations et ressources.",
     UF_TEXTURE = "Texture des barres Phoenix",
     UF_TEXTURE_DESC = "Utilise la texture des barres de l'onglet Général.",
     UF_CLASSCOLOR = "Vie aux couleurs de classe",
@@ -209,7 +209,7 @@ local T = {
     GF_NOTE = "La disposition, le tri et les tailles se règlent en Mode Édition.",
     ---------------------------------------------------------------- Cast bars
     CASTBARS = "Barres d'incantation",
-    CASTBARS_DESC = "Barres d'incantation sobres avec icône, minuteur et latence.",
+    CASTBARS_DESC = "Barres d'incantation pour vous, la cible, la focalisation, le familier et les boss, avec icône, minuteur, tics et latence.",
     CB_SKIN = "Style Phoenix",
     CB_SKIN_DESC = "Restylise les barres d'incantation du joueur, de la cible et de la focalisation.",
     CB_CLASSCOLOR = "Couleur de classe",
@@ -234,8 +234,8 @@ local T = {
     AURAS_REMINDERS_LINK_DESC = "Les icônes de rappel (clic pour utiliser l'objet ou lancer l'amélioration) se règlent dans l'onglet Rappels du gestionnaire de temps de recharge. Ceci l'ouvre.",
     ---------------------------------------------------------------- Nameplates
     NAMEPLATES = "Plaques de nom",
-    NAMEPLATES_DESC = "Texture des barres, pourcentage de vie et forces ennemies Mythique+ sur les plaques de nom de Blizzard.",
-    NAMEPLATES_DESC_PLAIN = "Texture des barres et pourcentage de vie sur les plaques de nom de Blizzard.",
+    NAMEPLATES_DESC = "Les plaques de nom de Phoenix : vie, barre d'incantation, auras, marques de cible et forces ennemies Mythique+.",
+    NAMEPLATES_DESC_PLAIN = "Les plaques de nom de Phoenix : vie, barre d'incantation, auras, marques de cible et ennemis de quête.",
     NP_TEXTURE = "Texture des barres Phoenix",
     NP_TEXTURE_DESC = "Utilise la texture des barres de l'onglet Général.",
     NP_HEALTH_TEXT = "Pourcentage de vie",

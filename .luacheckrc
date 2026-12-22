@@ -5,7 +5,7 @@
 -- API does not exist in 12.1.7 -> fix the code, never whitelist it here.
 stds.wow = dofile(".luacheck/wow_std_12.1.7.lua")
 -- WoW Forever 1.60.1, generated the same way from the forever branch: `luacheck --std lua51+wowf .`
--- (tools/check_flavors.py runs every check for both games).
+-- (tools/test.py runs every check for both games).
 stds.wowf = dofile(".luacheck/wow_std_forever_1.60.1.lua")
 std = "lua51+wow"
 max_line_length = 140
@@ -45,14 +45,12 @@ ignore = {
 exclude_files = {
   "Libs/**",           -- third-party embeds, linted upstream
   ".luacheck/**", "tools/**",
+  "design/**",         -- kept source art, not part of the addon
   "uploader/**",       -- Go companion app; its testdata is a sample SavedVariables dump
 }
 
 -- Locale files are prose; long string lines are expected there.
 files["Locales/*.lua"] = { max_line_length = false }
--- generated v11 atlas tables and the handoff render helpers (UI/ArtKitHQ_*.lua)
-files["UI/ArtKitHQ_atlas.lua"] = { max_line_length = false }
-files["UI/ArtKitHQ_render.lua"] = { max_line_length = false, max_cyclomatic_complexity = false }
 -- Generated quest slices (tools/questdata/build_questdata.py): one packed string per map.
 files["Phoenix_UI_Data/Quests_*.lua"] = { max_line_length = false }
 files["Phoenix_UI_Data/NPCs_*.lua"] = { max_line_length = false }

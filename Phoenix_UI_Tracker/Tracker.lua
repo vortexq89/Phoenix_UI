@@ -237,14 +237,6 @@ function M:AlphaFor(key, state)
     return 1
 end
 
--- Is Blizzard's Cooldown Manager running on this client and character (WoW Forever has it too; low levels may not)?
-function M.ViewerAvailable()
-    local api = C_CooldownViewer
-    if not (api and api.IsCooldownViewerAvailable) then return false end
-    local ok, yes = pcall(api.IsCooldownViewerAvailable)
-    return ok and yes == true
-end
-
 ---------------------------------------------------------------- lifecycle
 local function onState()
     if M:IsEnabled() then M:ApplyVisibility() end

@@ -503,7 +503,6 @@ function A:DressBags(win)
     self:Dress(win, "panels", "bag_panel", { slot = "panel", out = 4, scale = 0.5, layer = "BACKGROUND", level = 0 })
     return self:Dress(win, "panels", "bag_clasp", { slot = "clasp", size = { 60, 43 }, point = "CENTER", relPoint = "TOP", level = 3 })
 end
-function A:DressBagSlot(btn) return self:Dress(btn, "panels", "bag_slot", { slot = "slot", out = 2, scale = 0.6, layer = "BACKGROUND", level = 0 }) end
 
 -- the default status-bar fill: greyscale baked art, tinted by the class / power / reaction colour the bar already gets
 function A.BarFill(cast)

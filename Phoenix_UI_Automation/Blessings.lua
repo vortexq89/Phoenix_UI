@@ -143,7 +143,6 @@ function M:UpdateBlessings()
     end
     paint(list)
 end
-function M:BlessingsWindow() return win end
 
 function M:SetupBlessings()
     if self.blessHooked then return end

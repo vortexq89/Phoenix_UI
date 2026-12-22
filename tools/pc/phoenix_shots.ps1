@@ -1,7 +1,9 @@
 <#
   Phoenix UI passive screen capture for the overnight self-test loop. Called by bugwatch.ps1 each time a
-  Phoenix_UI SavedVariables file changes and every 10 minutes while the game runs. It only READS the screen
-  (System.Drawing CopyFromScreen) and never sends input to anything. The game's own Screenshots folder is
+  Phoenix_UI SavedVariables file changes and every 10 minutes while the game runs. It pictures the game window only,
+  and only while the game is the window in front: other monitors, other programs and the desktop are never saved
+  (until 22 Dec 2026 it kept the whole desktop). It only READS the screen (System.Drawing CopyFromScreen) and never
+  sends input to anything. The game's own Screenshots folder is
   never read, copied or touched. Keeps the newest -Keep screen_*.png files it wrote itself.
 
   Why files used to come out empty: several watcher instances could capture in the same second and write the
@@ -31,6 +33,28 @@ try {
     [void][PuiShots.Dpi]::SetProcessDPIAware()
 } catch { }
 
+try {
+    Add-Type -Namespace PuiShots -Name Win -MemberDefinition @'
+[StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+[StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
+[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+[DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+[DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out RECT r);
+[DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref POINT p);
+'@
+} catch { }
+function Get-GameWindow {
+    $h = [PuiShots.Win]::GetForegroundWindow()
+    if ($h -eq [IntPtr]::Zero) { return $null }
+    $id = [uint32]0; [void][PuiShots.Win]::GetWindowThreadProcessId($h, [ref]$id)
+    $proc = Get-Process -Id $id -ErrorAction SilentlyContinue
+    if (-not $proc -or $proc.ProcessName -notmatch '^Wow') { return $null }
+    $r = New-Object PuiShots.Win+RECT; $p = New-Object PuiShots.Win+POINT
+    if (-not [PuiShots.Win]::GetClientRect($h, [ref]$r) -or -not [PuiShots.Win]::ClientToScreen($h, [ref]$p)) { return $null }
+    if ($r.Right -lt 640 -or $r.Bottom -lt 480) { return $null }
+    return New-Object Drawing.Rectangle $p.X, $p.Y, $r.Right, $r.Bottom
+}
+
 function Test-Png([byte[]]$bytes, [Drawing.Bitmap]$bmp) {
     if ($bytes.Length -lt 1024) { return "too small ($($bytes.Length) bytes)" }
     $sig = 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A
@@ -47,6 +71,8 @@ function Test-Png([byte[]]$bytes, [Drawing.Bitmap]$bmp) {
     return $null
 }
 
+$game = Get-GameWindow
+if (-not $game) { if ($SelfTest) { 'selftest: the game is not the window in front, nothing saved' }; return }
 $mutex = New-Object Threading.Mutex($false, 'Local\PhoenixUI_Shots')
 $saved = $null; $problem = $null
 if (-not $mutex.WaitOne(15000)) { Write-Warning 'another capture is still running; skipped'; if ($SelfTest) { exit 1 }; return }
@@ -55,7 +81,7 @@ try {
     Get-ChildItem $Out -File -Filter 'screen_*.png' | Where-Object { $_.Length -lt 1024 } | Remove-Item -Force
     Get-ChildItem $Out -File -Filter 'screen_*.png.tmp' | Remove-Item -Force
 
-    $b = [Windows.Forms.SystemInformation]::VirtualScreen
+    $b = $game # only the game's window
     $bmp = New-Object Drawing.Bitmap $b.Width, $b.Height
     $g = [Drawing.Graphics]::FromImage($bmp)
     $ms = New-Object IO.MemoryStream

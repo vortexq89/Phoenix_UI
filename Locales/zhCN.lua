@@ -6,7 +6,7 @@ if GetLocale() ~= "zhCN" then return end
 
 local T = {
     ---------------------------------------------------------------- shell & common
-    TAGLINE = "为默认界面带来扁平、统一的外观。",
+    TAGLINE = "整个界面随你掌控：指向任意元素即可修改。",
     HOME = "主页",
     MODULES_ENABLED = "已启用模块",
     ACTIVE_PROFILE = "当前配置文件",
@@ -187,7 +187,7 @@ local T = {
     AB_RANGE_DESC = "目标超出距离时将整个图标染成红色。",
     ---------------------------------------------------------------- Unit frames
     UNITFRAMES = "单位框体",
-    UNITFRAMES_DESC = "玩家、目标、焦点和宠物框体的材质、颜色与字体。",
+    UNITFRAMES_DESC = "玩家、目标、焦点、宠物和首领框体：大小、状态条、文字、头像、增益与资源。",
     UF_TEXTURE = "Phoenix 状态条材质",
     UF_TEXTURE_DESC = "使用“常规”中的状态条材质。",
     UF_CLASSCOLOR = "生命值按职业着色",
@@ -209,7 +209,7 @@ local T = {
     GF_NOTE = "布局、排序和大小在编辑模式中设置。",
     ---------------------------------------------------------------- Cast bars
     CASTBARS = "施法条",
-    CASTBARS_DESC = "扁平施法条，带图标、计时和延迟显示。",
+    CASTBARS_DESC = "你、目标、焦点、宠物和首领的施法条，带图标、计时、跳数和延迟。",
     CB_SKIN = "Phoenix 风格",
     CB_SKIN_DESC = "重新美化玩家、目标和焦点的施法条。",
     CB_CLASSCOLOR = "职业颜色",
@@ -234,8 +234,8 @@ local T = {
     AURAS_REMINDERS_LINK_DESC = "提醒图标（点击使用物品或施放增益）在冷却管理器的“提醒”标签中设置。点此打开。",
     ---------------------------------------------------------------- Nameplates
     NAMEPLATES = "姓名板",
-    NAMEPLATES_DESC = "在暴雪姓名板上显示状态条材质、生命百分比和史诗钥石敌方部队。",
-    NAMEPLATES_DESC_PLAIN = "在暴雪姓名板上显示状态条材质和生命百分比。",
+    NAMEPLATES_DESC = "Phoenix 自己的姓名板：生命值、施法条、光环、目标标记和史诗钥石敌方部队。",
+    NAMEPLATES_DESC_PLAIN = "Phoenix 自己的姓名板：生命值、施法条、光环、目标标记和任务怪物。",
     NP_TEXTURE = "Phoenix 状态条材质",
     NP_TEXTURE_DESC = "使用“常规”中的状态条材质。",
     NP_HEALTH_TEXT = "生命百分比",

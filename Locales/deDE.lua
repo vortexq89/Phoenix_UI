@@ -6,7 +6,7 @@ if GetLocale() ~= "deDE" then return end
 
 local T = {
     ---------------------------------------------------------------- shell & common
-    TAGLINE = "Ein flacher, einheitlicher Look für die Standardoberfläche.",
+    TAGLINE = "Deine ganze Oberfläche, ganz deins: zeig auf etwas und ändere es.",
     HOME = "Startseite",
     MODULES_ENABLED = "Aktive Module",
     ACTIVE_PROFILE = "Aktives Profil",
@@ -187,7 +187,7 @@ local T = {
     AB_RANGE_DESC = "Färbt das ganze Symbol rot, wenn das Ziel außer Reichweite ist.",
     ---------------------------------------------------------------- Unit frames
     UNITFRAMES = "Einheitenfenster",
-    UNITFRAMES_DESC = "Texturen, Farben und Schriften für Spieler-, Ziel-, Fokus- und Begleiterfenster.",
+    UNITFRAMES_DESC = "Spieler-, Ziel-, Fokus-, Begleiter- und Bossfenster: Größe, Leisten, Texte, Porträts, Buffs und Ressourcen.",
     UF_TEXTURE = "Phoenix-Leistentextur",
     UF_TEXTURE_DESC = "Verwendet die Leistentextur aus „Allgemein“.",
     UF_CLASSCOLOR = "Gesundheit in Klassenfarbe",
@@ -209,7 +209,7 @@ local T = {
     GF_NOTE = "Anordnung, Sortierung und Größen legst du im Bearbeitungsmodus fest.",
     ---------------------------------------------------------------- Cast bars
     CASTBARS = "Zauberleisten",
-    CASTBARS_DESC = "Flache Zauberleisten mit Symbol, Timer und Latenz.",
+    CASTBARS_DESC = "Zauberleisten für dich, Ziel, Fokus, Begleiter und Bosse, mit Symbol, Timer, Ticks und Latenz.",
     CB_SKIN = "Phoenix-Stil",
     CB_SKIN_DESC = "Gestaltet die Zauberleisten von Spieler, Ziel und Fokus neu.",
     CB_CLASSCOLOR = "Klassenfarbe",
@@ -234,8 +234,8 @@ local T = {
     AURAS_REMINDERS_LINK_DESC = "Die Erinnerungssymbole (Klick benutzt den Gegenstand oder wirkt den Buff) werden im Reiter Erinnerungen des Abklingzeitenmanagers eingerichtet. Dies öffnet ihn.",
     ---------------------------------------------------------------- Nameplates
     NAMEPLATES = "Namensplaketten",
-    NAMEPLATES_DESC = "Leistentextur, Gesundheit in Prozent und feindliche Streitkräfte (Mythisch+) auf Blizzards Namensplaketten.",
-    NAMEPLATES_DESC_PLAIN = "Leistentextur und Gesundheit in Prozent auf Blizzards Namensplaketten.",
+    NAMEPLATES_DESC = "Phoenix' eigene Namensplaketten: Gesundheit, Zauberleiste, Auren, Zielmarkierung und feindliche Streitkräfte (Mythisch+).",
+    NAMEPLATES_DESC_PLAIN = "Phoenix' eigene Namensplaketten: Gesundheit, Zauberleiste, Auren, Zielmarkierung und Questgegner.",
     NP_TEXTURE = "Phoenix-Leistentextur",
     NP_TEXTURE_DESC = "Verwendet die Leistentextur aus „Allgemein“.",
     NP_HEALTH_TEXT = "Gesundheit in Prozent",

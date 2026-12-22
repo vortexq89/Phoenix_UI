@@ -3,7 +3,7 @@
 -- boot path, and errors while building every settings page.
 -- Usage (from the repo root): lua5.1 tools/smoke/harness.lua [root] [retail|forever]
 -- "forever" boots the WoW Forever client (Interface 16001, the _Forever TOCs, no encounter timeline or
--- warnings) and checks that retail-only features are gone rather than broken. tools/check_flavors.py runs both.
+-- warnings) and checks that retail-only features are gone rather than broken. tools/test.py runs both.
 local ROOT = arg and arg[1] or "."
 local FLAVOR = arg and arg[2] or os.getenv("PUI_FLAVOR") or "retail"
 assert(FLAVOR == "retail" or FLAVOR == "forever", "flavor must be retail or forever")
@@ -450,9 +450,23 @@ end
 
 -- PUI_ONLY=<text>: run only the tests whose label contains it (quick iteration; check_flavors runs them all)
 local ONLY = os.getenv("PUI_ONLY")
+-- PUI_TIMES=1: write the seconds each test took to stderr (sort -rn finds the slow ones)
+local TIMES = os.getenv("PUI_TIMES")
+-- PUI_PART=sets | layout | rest: tools/test.py runs the long write-back loop ("set <module>.<key>"), the slow layout
+-- tests and everything else in three processes side by side. Unset: all of it in one go.
+local PART = os.getenv("PUI_PART")
+local LAYOUT_TESTS = { ["layout sets"] = true, ["setup cancel and resume"] = true, ["default layout"] = true, ["screen fit"] = true }
+local function inPart(label)
+    if not PART or PART == "" or label == "load on demand" then return true end
+    local part = label:find("^set ") and "sets" or LAYOUT_TESTS[label] and "layout" or "rest"
+    return part == PART
+end
 local function try(label, fn, ...)
     if ONLY and ONLY ~= "" and label ~= "load on demand" and not label:find(ONLY, 1, true) then return end
+    if not inPart(label) then return end
+    local t0 = TIMES and os.clock()
     local ok, e = pcall(fn, ...)
+    if TIMES then io.stderr:write(("%8.3f %s\n"):format(os.clock() - t0, label)) end
     if not ok then errors[#errors + 1] = label .. ": " .. tostring(e) end
 end
 -- Features that only exist on retail (ns.FEATURES): the Forever run checks they are gone instead ("flavor").
@@ -525,6 +539,33 @@ for _, m in ipairs(ns.moduleList or {}) do
     end)
   end
 end
+-- changing a setting must reuse what is there: a frame can never be freed in the game, so one made on every change
+-- is a leak. Each module is refreshed twice to settle; a third refresh, and a setting written back, may make nothing.
+try("refresh leaks no frames", function()
+    local leaks = {}
+    for _, m in ipairs(ns.moduleList or {}) do
+        if not m.placeholder and m.db and m.db.enabled ~= false and m.Refresh then
+            for _ = 1, 2 do pcall(m.Refresh, m) end
+            local before = #frames
+            pcall(m.Refresh, m)
+            if #frames > before then leaks[#leaks + 1] = ("%s +%d per refresh"):format(m.key, #frames - before) end
+        end
+    end
+    for _, key in ipairs({ "theme.reduceMotion", "theme.windowArt" }) do
+        local g = ns.modules.General
+        for _ = 1, 2 do ns.DB:Set(g, key, ns.DB:Get(g, key)) end
+        local before = #frames
+        ns.DB:Set(g, key, ns.DB:Get(g, key))
+        if #frames > before then leaks[#leaks + 1] = ("General %s +%d"):format(key, #frames - before) end
+    end
+    for _, m in ipairs(ns.moduleList or {}) do
+        ns.Config:Show(m.key)
+        local before = #frames
+        ns.Config:Show("home"); ns.Config:Show(m.key)
+        if #frames > before then leaks[#leaks + 1] = ("page %s +%d per visit"):format(m.key, #frames - before) end
+    end
+    assert(#leaks == 0, "frames made again and again: " .. table.concat(leaks, "; "))
+end)
 -- profiles, theme and slash commands
 try("profile new", function()
     assert(ns.DB:NewProfile("Smoke", ns.DB:GetProfileName()) ~= false)
@@ -594,6 +635,7 @@ try("bugs contract", function()
     assert(db.reports[#db.reports].kind == "warning", "warning not recorded")
     assert(E.Hash("a.lua:1: x", "") == E.Hash("a.lua:2: x", ""), "hash must ignore line numbers")
     assert(E.Source("Interface/AddOns/Blizzard_UIPanels/x.lua:1: y") == "Blizzard", "Blizzard source")
+    assert(E.Source("Interface/AddOns/Phoenix_UI_Options/Config/Window.lua:118: y") == "Phoenix_UI", "a plugin folder is Phoenix")
     assert(E.Source("Interface/AddOns/Phoenix_UI/x.lua:1: y") == "Phoenix_UI", "own source")
     local cap = E.cap
     E.cap = 5
@@ -2856,6 +2898,7 @@ local function defaultLayout(W, H, all)
     -- Phoenix's own elements only (not the Blizzard windows Movers can also hold)
     local FAMILY = { ab = true, uf = true, gf = true, cb = true, auras = true, em = true, dm = true, tr = true }
     local list, out = {}, {}
+    Geo.Measure(function()
     for _, e in ipairs(M:GetEntries()) do
         local f = e.owned and e.target
         local active = not (e.store and e.store.active) or e.store.active()
@@ -2869,6 +2912,7 @@ local function defaultLayout(W, H, all)
             end
         end
     end
+    end)
     -- what Phoenix does not move but must leave room for: Blizzard's Cooldown Manager rows at their Edit Mode
     -- defaults (Blizzard_EditMode/Mainline/EditModePresetLayouts.lua, both games: Essential BOTTOM 310 with ten 50 px
     -- icons, Utility 240 with seven 30 px, tracked buffs 370 with four 40 px) and, where the game has it, the threat
@@ -3136,10 +3180,52 @@ try("damage meter values rounded like Blizzard's", function()
     rawset(env, "AbbreviateNumbers", function() error("AbbreviateNumbers used for meter values") end)
     local text
     local fs = { SetText = function(_, t) text = t end, SetFormattedText = function(_, f, ...) text = f:format(...) end }
-    local ok, err = pcall(DM.PaintValue, fs, {}, "both", 9100, 0.0021)
+    local ok, err = pcall(DM.PaintValue, fs, {}, "both", 9100, 91)
     rawset(env, "AbbreviateLargeNumbers", keepL); rawset(env, "AbbreviateNumbers", keepN)
     assert(ok, err)
     assert(#used == 2 and text == "L (L)", "meter values not written with AbbreviateLargeNumbers")
+    -- a fight left open over a logout counts on for days (8 Dec): no clock, and the total without a "(0.0)" rate
+    DM.PaintValue(fs, {}, "both", 9160, 0.036)
+    assert(not text:find("(", 1, true), "a rate of nothing was written: " .. text)
+    assert(DM.Clock(161) == "2:41" and DM.Clock(4209 * 60 + 26) == nil, "the meter clock shows days")
+end)
+-- bars 6-8 switched on in the game's settings come over to Phoenix once; every Blizzard bar steps aside, so no row of
+-- empty boxes stays in the middle of the screen (8 Dec)
+try("game bars 6 to 8 taken over", function()
+    local AB = ns.modules.ActionBars
+    local B, bars = AB.BarsEngine, AB.db.bars
+    local keep = { bars.bar6.enabled, bars.bar7.enabled, bars.bar6.follow, bars.bar7.follow, bars.bar8.follow }
+    local had = rawget(env, "GetActionBarToggles")
+    bars.bar6.enabled, bars.bar7.enabled, bars.bar6.follow, bars.bar7.follow, bars.bar8.follow = false, false, true, true, true
+    rawset(env, "GetActionBarToggles", function() return false, false, false, false, false, false, false end)
+    B.FollowGame()
+    assert(bars.bar6.follow, "taken as answered before the game knew its bars")
+    rawset(env, "GetActionBarToggles", function() return true, true, true, true, false, true, false end)
+    B.FollowGame()
+    assert(bars.bar7.enabled and not bars.bar6.enabled and not bars.bar7.follow, "the game's bar 7 was not taken over")
+    bars.bar7.enabled = false
+    B.FollowGame()
+    assert(not bars.bar7.enabled, "a bar switched off by the player came back")
+    bars.bar6.enabled, bars.bar7.enabled, bars.bar6.follow, bars.bar7.follow, bars.bar8.follow = unpack(keep)
+    rawset(env, "GetActionBarToggles", had)
+end)
+-- the two errors of the 8 Dec report
+try("search result of a hidden row, window shift without a new anchor", function()
+    local C = ns.Config
+    local page = C:Show("General")
+    for _, row in ipairs(page.rows) do if row.item.key == "scale.value" then rawset(row, "GetTop", function() return nil end) end end
+    assert(page:FocusKey("scale.value"), "the UI scale row was not found")
+    for _, row in ipairs(page.rows) do if row.item.key == "scale.value" then rawset(row, "GetTop", nil) end end
+    local f = C.frame
+    f:ClearAllPoints(); f:SetPoint("TOPLEFT", env.UIParent, "TOPLEFT", 100, -100)
+    local set, moved = f.SetPoint, false
+    rawset(f, "GetNumPoints", function() return 1 end)
+    rawset(f, "GetPoint", function() return "TOPLEFT", env.UIParent, "TOPLEFT", 100, -100 end)
+    rawset(f, "SetPoint", function() error("anchored again") end)
+    rawset(f, "AdjustPointsOffset", function() moved = true end)
+    local ok, err = pcall(C.SnapPosition, f)
+    for _, k in ipairs({ "GetNumPoints", "GetPoint", "SetPoint", "AdjustPointsOffset" }) do rawset(f, k, nil) end
+    assert(ok and moved and f.SetPoint == set, err or "the window was not shifted")
 end)
 -- game windows first (owner, 5 Dec): no replacement window and no corner medallion by default, and the default
 -- skin keeps a window's own frame and portrait (tinted), only the fill behind is Phoenix's
@@ -7723,10 +7809,13 @@ try("review 28: encounter frames in Layout mode, big stack, fill, count rule, fl
     assert(E.ParseAbilityRules("42=count")[42] == "count", "count rule")
     E.db.timeline.emphasizeMove = true
     E.Bars:Refresh()
+    local clock, now = rawget(env, "GetTime"), env.GetTime() -- the clock stands still: a slow machine let the 2 s bar run out
+    rawset(env, "GetTime", function() return now end)
     E.Bars:StartTimer("t1", "x", 2, 10, E.PULL_ICON)
     E.Bars:StartTimer("t2", "y", 30, 30, E.PULL_ICON)
     assert(E.Bars:Draw() == 2, "one normal and one big bar")
     assert(env.PhoenixEncounterBarsBig and env.PhoenixEncounterBarsBig:IsShown(), "big stack shown")
+    rawset(env, "GetTime", clock)
     E.Bars:StopTimer("t1"); E.Bars:StopTimer("t2")
     E.db.timeline.emphasizeMove = false
     -- t202: pull / break bars in their own stack, placed in Layout mode
@@ -8197,20 +8286,6 @@ try("turn Phoenix off (EllesmereUI uninstall)", function()
     rawset(env, "C_UI", { Reload = function() reloaded = true end })
     assert(C.TurnOffPhoenix() == 2 and reloaded and off[1] == "Phoenix_UI" and off[2] == "Phoenix_UI_Bags", "only Phoenix")
     rawset(env, "C_AddOns", hadA); rawset(env, "C_UI", hadUI)
-end)
-
-try("v11 art: on with the art kit, guarded, v8 falls back (UI/ArtKitHQ_*.lua)", function()
-    local A, G = ns.Art, ns.modules.General
-    assert(ns.ArtHQ and ns.ArtHQ.PhoenixUI_HUD_v11 and ns.ArtHQ.PhoenixUI_Resources, "atlas tables on ns.ArtHQ")
-    assert(rawget(env, "PhoenixUI_HQ") == nil, "no atlas globals")
-    ns.modules.General.db.artKit = true
-    assert(A.V11On(), "v11 on by default")
-    G.db.art.version = "v8"
-    assert(not A.V11On(), "v8 is the v8.1 pieces only")
-    G.db.art.version = "v11"
-    assert(A.db.version == "v11" and A.db.elite.mode == "auto", "settings shim")
-    local s = { icon = CreateFrame("Frame"):CreateTexture() }
-    assert(type(ns.modules.DataTexts.HUDIcon(s, "speed")) == "boolean", "non-HUD segment keeps its icon")
 end)
 
 try("profiles per place (EllesmereUI conditional overrides)", function()

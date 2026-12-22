@@ -67,7 +67,7 @@ end
 function W:Separator(parent, token)
     local t = W.Texture(parent, "ARTWORK")
     t:SetHeight(PixelUtil.ConvertPixelsToUIForRegion(1, parent))
-    W.Color(t, token or "border.subtle", 0.6)
+    W.Color(t, token or "border.subtle") -- the token's own alpha: a fixed 0.6 drew hard white lines on Home
     return t
 end
 

@@ -174,15 +174,29 @@ end
 function B.Header(key) return headers[key] end
 function B.Headers() return headers end
 
+-- Bars 6-8 the player uses in the game's own settings are switched on in Phoenix once, so no bar is lost and none
+-- is left behind as Blizzard's row of empty boxes in the middle of the screen (in-game screenshot, 8 Dec).
+local GAME_TOGGLE = { bar6 = 5, bar7 = 6, bar8 = 7 } -- place in GetActionBarToggles()
+function B.FollowGame()
+    local on = { GetActionBarToggles() }
+    if not (on[1] or on[2] or on[3] or on[4] or on[5] or on[6] or on[7]) then return end -- all off, or not known yet
+    for key, i in pairs(GAME_TOGGLE) do
+        local b = M.db.bars[key]
+        if b.follow then
+            b.follow = false
+            if on[i] then b.enabled = true end
+        end
+    end
+end
+
 local function park()
     if parking then return end
     parking = CreateFrame("Frame", "PhoenixUI_ActionBarParking", UIParent)
     parking:Hide()
     for _, def in ipairs(M.BARS) do
+        -- off in Phoenix is off: the Blizzard bar does not appear in its place
         local bar = def.blizzard and _G[def.blizzard]
-        -- a Blizzard bar whose Phoenix bar is off stays Blizzard's (Edit Mode bars 6-8 were lost, 6 Dec audit)
-        local mine = M.db.bars[def.key] and M.db.bars[def.key].enabled
-        if mine and type(bar) == "table" and bar.SetParent and not bar:IsForbidden() then
+        if type(bar) == "table" and bar.SetParent and not bar:IsForbidden() then
             bar:SetParent(parking)
         end
     end
@@ -437,6 +451,7 @@ end
 
 ---------------------------------------------------------------- lifecycle
 local function adopt()
+    B.FollowGame()
     park()
     for _, def in ipairs(M.BARS) do
         local h = header(def)

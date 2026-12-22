@@ -95,8 +95,6 @@ local function getPopup()
     return popup
 end
 
-function W.StylePickerPopup() return getPopup() end
-
 function W:StylePicker(parent, kind, values)
     local d = CreateFrame("Button", nil, parent)
     d:SetSize(W.CONTROL_WIDTH, 26)

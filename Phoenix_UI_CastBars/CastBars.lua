@@ -87,11 +87,11 @@ local DEFAULTS = {
     -- Blizzard mode (Blizzard.lua): the 2.0 skin of Blizzard's own bars
     style = true, icon = true, timer = true, classColor = false, iconZoom = 0.08,
 }
+DEFAULTS.bars.onme.count = 4 -- before NewModule: a plugin gets its defaults the moment it registers
 local M = ns:NewModule("CastBars", {
     label = "CASTBARS", desc = "CASTBARS_DESC", category = "interface", order = 40, reloadOnToggle = true,
     defaults = DEFAULTS,
 })
-DEFAULTS.bars.onme.count = 4
 M.KEYS, M.COUNT, M.TOKENS, M.ATTACHABLE, M.DEFAULTS = KEYS, COUNT, TOKENS, ATTACHABLE, DEFAULTS
 -- The settings shape of one bar; other modules that draw bars with this engine (nameplates, S10) build theirs with it.
 M.NewBarSettings = bar

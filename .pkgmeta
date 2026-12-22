@@ -42,6 +42,11 @@ ignore:
   - .luacheckrc
   - .gitignore
   - docs
+  - design
+  - specs
+  - .specify
+  - .grok
+  - REVIEW_LOG.md
   - tools
   - AGENTS.md
   - README.md

@@ -6,7 +6,7 @@ if GetLocale() ~= "ptBR" then return end
 
 local T = {
     ---------------------------------------------------------------- shell & common
-    TAGLINE = "Um visual plano e consistente para a interface padrão.",
+    TAGLINE = "Sua interface inteira, do seu jeito: aponte para algo e mude.",
     HOME = "Início",
     MODULES_ENABLED = "Módulos ativados",
     ACTIVE_PROFILE = "Perfil ativo",
@@ -187,7 +187,7 @@ local T = {
     AB_RANGE_DESC = "Pinta o ícone inteiro de vermelho quando o alvo está fora de alcance.",
     ---------------------------------------------------------------- Unit frames
     UNITFRAMES = "Quadros de unidade",
-    UNITFRAMES_DESC = "Texturas, cores e fontes para os quadros de jogador, alvo, foco e ajudante.",
+    UNITFRAMES_DESC = "Quadros de jogador, alvo, foco, ajudante e chefe: tamanho, barras, textos, retratos, bônus e recursos.",
     UF_TEXTURE = "Textura de barras do Phoenix",
     UF_TEXTURE_DESC = "Usa a textura de barras da aba Geral.",
     UF_CLASSCOLOR = "Vida na cor da classe",
@@ -209,7 +209,7 @@ local T = {
     GF_NOTE = "Disposição, ordenação e tamanhos são definidos no Modo de Edição.",
     ---------------------------------------------------------------- Cast bars
     CASTBARS = "Barras de lançamento",
-    CASTBARS_DESC = "Barras de lançamento planas com ícone, cronômetro e latência.",
+    CASTBARS_DESC = "Barras de lançamento para você, alvo, foco, ajudante e chefes, com ícone, cronômetro, tiques e latência.",
     CB_SKIN = "Estilo Phoenix",
     CB_SKIN_DESC = "Reestiliza as barras de lançamento de jogador, alvo e foco.",
     CB_CLASSCOLOR = "Cor da classe",
@@ -234,8 +234,8 @@ local T = {
     AURAS_REMINDERS_LINK_DESC = "Os ícones de lembrete (clique para usar o item ou lançar o bônus) são configurados na aba Lembretes do Gerenciador de Recargas. Isto a abre.",
     ---------------------------------------------------------------- Nameplates
     NAMEPLATES = "Placas de nome",
-    NAMEPLATES_DESC = "Textura das barras, porcentagem de vida e forças inimigas da Mítica+ nas placas de nome da Blizzard.",
-    NAMEPLATES_DESC_PLAIN = "Textura das barras e porcentagem de vida nas placas de nome da Blizzard.",
+    NAMEPLATES_DESC = "As placas de nome do Phoenix: vida, barra de lançamento, auras, marcas de alvo e forças inimigas da Mítica+.",
+    NAMEPLATES_DESC_PLAIN = "As placas de nome do Phoenix: vida, barra de lançamento, auras, marcas de alvo e inimigos de missão.",
     NP_TEXTURE = "Textura de barras do Phoenix",
     NP_TEXTURE_DESC = "Usa a textura de barras da aba Geral.",
     NP_HEALTH_TEXT = "Porcentagem de vida",

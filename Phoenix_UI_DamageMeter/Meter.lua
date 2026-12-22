@@ -88,9 +88,11 @@ local function sourceDetail(cfg, meterType, guid, creature)
     return ok and s or nil
 end
 
--- Fight length in whole seconds as "m:ss"; nil when unknown or secret.
+-- Fight length in whole seconds as "m:ss"; nil when unknown, secret or longer than any fight: the game keeps a fight
+-- that never ended open over a logout and counts on ("4209:26" three days later, screenshot of 8 Dec).
+local LONGEST = 3 * 3600
 function M.Clock(seconds)
-    if not plainNumber(seconds) then return nil end
+    if not plainNumber(seconds) or seconds >= LONGEST then return nil end
     seconds = math.floor(seconds)
     return ("%d:%02d"):format(math.floor(seconds / 60), seconds % 60)
 end
@@ -116,7 +118,9 @@ function M.Duration(i) return duration(cfgOf(i)) end
 M.FORMATS = { "both", "pipe", "total", "rate" }
 function M.PaintValue(fs, mode, fmt, total, perSecond)
     if mode.deaths then fs:SetText("") return end
-    if mode.rate or mode.count or fmt == "total" then fs:SetText(abbr(total)) return end
+    -- under 1 a second is no rate, only an old total over days ("9,160 (0.0)"): the total says it all
+    local noRate = plainNumber(perSecond) and perSecond < 1 and fmt ~= "rate"
+    if mode.rate or mode.count or fmt == "total" or noRate then fs:SetText(abbr(total)) return end
     if fmt == "rate" then fs:SetText(abbr(perSecond)) return end
     fs:SetFormattedText(fmt == "pipe" and "%s | %s" or "%s (%s)", abbr(total), abbr(perSecond))
 end

@@ -96,7 +96,6 @@ function C.ReleaseCVar(name)
     h[name] = nil
     if C_CVar.GetCVar(name) ~= was then C:Run("cvar." .. name, C_CVar.SetCVar, name, was) end
 end
-function C.IsHeld(name) local h = held(); return h and h[name] ~= nil or false end
 
 -- get/set pair for a CVar exposed as an option (writes are deferred out of combat).
 -- kind: "bool" (default), "number" or "string" (the raw value, for CVars that hold a choice).

@@ -6,7 +6,7 @@ if GetLocale() ~= "itIT" then return end
 
 local T = {
     ---------------------------------------------------------------- shell & common
-    TAGLINE = "Uno stile piatto e coerente per l'interfaccia predefinita.",
+    TAGLINE = "Tutta la tua interfaccia, a modo tuo: indica un elemento e cambialo.",
     HOME = "Home",
     MODULES_ENABLED = "Moduli attivati",
     ACTIVE_PROFILE = "Profilo attivo",
@@ -187,7 +187,7 @@ local T = {
     AB_RANGE_DESC = "Colora di rosso tutta l'icona quando il bersaglio è fuori portata.",
     ---------------------------------------------------------------- Unit frames
     UNITFRAMES = "Riquadri delle unità",
-    UNITFRAMES_DESC = "Texture, colori e caratteri per i riquadri di giocatore, bersaglio, focus e famiglio.",
+    UNITFRAMES_DESC = "Riquadri di giocatore, bersaglio, focus, famiglio e boss: dimensione, barre, testi, ritratti, benefici e risorse.",
     UF_TEXTURE = "Texture delle barre Phoenix",
     UF_TEXTURE_DESC = "Usa la texture delle barre della scheda Generale.",
     UF_CLASSCOLOR = "Salute col colore della classe",
@@ -209,7 +209,7 @@ local T = {
     GF_NOTE = "Disposizione, ordinamento e dimensioni si impostano in Modalità Modifica.",
     ---------------------------------------------------------------- Cast bars
     CASTBARS = "Barre di lancio",
-    CASTBARS_DESC = "Barre di lancio piatte con icona, timer e latenza.",
+    CASTBARS_DESC = "Barre di lancio per te, bersaglio, focus, famiglio e boss, con icona, timer, tick e latenza.",
     CB_SKIN = "Stile Phoenix",
     CB_SKIN_DESC = "Ristilizza le barre di lancio di giocatore, bersaglio e focus.",
     CB_CLASSCOLOR = "Colore della classe",
@@ -234,8 +234,8 @@ local T = {
     AURAS_REMINDERS_LINK_DESC = "Le icone dei promemoria (clic per usare l'oggetto o lanciare il beneficio) si impostano nella scheda Promemoria del gestore delle ricariche. Questo la apre.",
     ---------------------------------------------------------------- Nameplates
     NAMEPLATES = "Targhette",
-    NAMEPLATES_DESC = "Texture delle barre, percentuale di salute e forze nemiche della Mitica+ sulle targhette Blizzard.",
-    NAMEPLATES_DESC_PLAIN = "Texture delle barre e percentuale di salute sulle targhette Blizzard.",
+    NAMEPLATES_DESC = "Le targhette di Phoenix: salute, barra di lancio, aure, segni del bersaglio e forze nemiche della Mitica+.",
+    NAMEPLATES_DESC_PLAIN = "Le targhette di Phoenix: salute, barra di lancio, aure, segni del bersaglio e nemici delle missioni.",
     NP_TEXTURE = "Texture delle barre Phoenix",
     NP_TEXTURE_DESC = "Usa la texture delle barre della scheda Generale.",
     NP_HEALTH_TEXT = "Percentuale di salute",

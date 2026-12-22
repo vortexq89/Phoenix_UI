@@ -114,6 +114,13 @@ function snapPosition(f)
     if not unit or unit <= 0 then return end
     local x = math.floor(left / unit + 0.5) * unit
     local y = math.floor((top - UIParent:GetHeight() / f:GetScale()) / unit + 0.5) * unit
+    local point, rel, relPoint, _, _ = f:GetPoint(1)
+    if f:GetNumPoints() == 1 and point == "TOPLEFT" and relPoint == "TOPLEFT" and (rel == UIParent or rel == nil) then
+        -- already anchored there: shift it. Anchoring again while a scale change runs can be refused by the game
+        -- ("anchor family connection"), which left the window with no place at all (8 Dec report).
+        f:AdjustPointsOffset(x - left, y - (top - UIParent:GetHeight() / f:GetScale()))
+        return
+    end
     f:ClearAllPoints()
     f:SetPoint("TOPLEFT", UIParent, "TOPLEFT", x, y)
 end
@@ -281,8 +288,8 @@ local function buildTopBar(f)
     end
     W.AttachTooltip(h.version, "Phoenix UI", "v" .. ns.version)
     Skin:Register(h, function(self)
-        Skin:Text(self.brand, "brand", "text.primary", 22)
-        Skin:Text(self.brandUI, "brand", "accent.primary", 22)
+        Skin:Text(self.brand, "brand", "text.primary", 20) -- 22 pushed the version badge over the sidebar edge
+        Skin:Text(self.brandUI, "brand", "accent.primary", 20)
         W.Color(self.searchIcon, "text.muted")
         W.Color(self.rule, "border.subtle")
         local r, g, b = ns.Theme:Color("accent.primary")

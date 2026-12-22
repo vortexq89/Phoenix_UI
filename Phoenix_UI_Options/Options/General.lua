@@ -18,10 +18,11 @@ local function screenText()
 end
 local function screenReadout(row)
     local f = CreateFrame("Frame", nil, row)
-    f:SetSize(300, 34)
+    f:SetSize(300, 48) -- three lines on a short screen: the numbers and the hint (it was cut there, 8 Dec report)
     f.text = ns.Widgets.Text(f, "small", "text.secondary", "RIGHT")
     f.text:SetPoint("RIGHT")
     f.text:SetWidth(300)
+    f.text:SetWordWrap(true)
     function f:SetValue(v) self.text:SetText(v) end
     f:SetValue(screenText())
     return f
@@ -135,7 +136,7 @@ local LAYOUT_SETS = {
 local generalRows = {
     { type = "tab", label = "TAB_DISPLAY" },
     { type = "header", label = "GEN_SCALE", icon = "layout", desc = "GEN_SCALE_HEADER_DESC" },
-    { type = "custom", label = "GEN_FIT_SCREEN", desc = "GEN_FIT_SCREEN_DESC", height = 40, get = screenText,
+    { type = "custom", label = "GEN_FIT_SCREEN", desc = "GEN_FIT_SCREEN_DESC", height = 54, get = screenText,
       build = screenReadout, keywords = "screen resolution size units fit" },
     { type = "select", label = "GEN_SCALE_MODE", desc = "GEN_SCALE_MODE_DESC", values = SCALE_MODES, combat = true,
       get = function(m) return m:ScaleMode() end, set = function(m, v) m:SetScaleMode(v) end,

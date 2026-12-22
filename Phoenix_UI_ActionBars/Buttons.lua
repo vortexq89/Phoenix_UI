@@ -48,7 +48,6 @@ function M:FeedbackColor(state)
     end
     return 1, 1, 1
 end
-function M:RangeColor() return self:FeedbackColor("range") end
 
 function M:BorderColor()
     local b = self.db.border
@@ -457,7 +456,10 @@ function M:EnableButtons()
     if AssistedCombatManager and AssistedCombatManager.SetAssistedHighlightFrameShown then
         hooksecurefunc(AssistedCombatManager, "SetAssistedHighlightFrameShown", onAssist)
     end
-    ns.Events:On("UPDATE_BINDINGS", self, function() for _, b in ipairs(list) do hotkeys(b) end end)
+    local function allHotkeys() for _, b in ipairs(list) do hotkeys(b) end end
+    ns.Events:On("UPDATE_BINDINGS", self, allHotkeys)
+    -- a fresh login (not a reload) showed the game's long names, "s-Mi...": write the short ones once it settled
+    ns.Events:On("PLAYER_ENTERING_WORLD", self, function() C_Timer.After(1, allHotkeys) end)
     ns.Events:Listen("PUI_COMBAT_END", self, function()
         if self.placeAfterCombat then
             self.placeAfterCombat = nil

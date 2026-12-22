@@ -62,7 +62,7 @@ python3 tools/audit/gen_reference.py                       # -> .luacheck/refere
 cp $PUI_REF/wow_std_forever_1.60.1.lua .luacheck/
 python3 tools/ids/refresh.py --flavor forever --ui-source $PUI_REF/wow-ui-source-forever --enum-source $PUI_REF/bir_forever
 unset PUI_FLAVOR
-python3 tools/check_flavors.py                             # every check, retail and Forever
+python3 tools/test.py                             # every check, retail and Forever
 ```
 
 `.luacheckrc` defines both stds (`wow`, `wowf`); `luacheck --std lua51+wowf .` checks against Forever.
