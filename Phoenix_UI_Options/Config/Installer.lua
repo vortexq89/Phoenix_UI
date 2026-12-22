@@ -381,7 +381,6 @@ step({ key = "finish", label = "INST_FINISH", icon = "check",
         end
         local rows = {}
         if not ns.EditMode:PhoenixLayoutActive() then
-            I.gameLayout = not ns.DB.sv.global.ui.setupDone -- on in a first setup only
             rows[1] = toggleRow(body, -204, L.GEN_GAME_LAYOUT_USE, function() return I.gameLayout end,
                 function(v) I.gameLayout = v; inst:Refresh(); I:NameNext() end)
             label(body, L.GEN_GAME_LAYOUT_USE_DESC, -204 - ROW - 6, "small", "text.muted")
@@ -601,6 +600,7 @@ function Config:ShowInstaller(index)
     local ui = ns.DB.sv.global.ui
     I:Begin()
     ui.setupStarted = true
+    I.gameLayout = not ui.setupDone and not ns.EditMode:PhoenixLayoutActive() -- offered switched on in a first setup only
     ui.stylePicked = ui.stylePicked or "skip" -- the first-install prompt has been shown; a pick overwrites it
     inst:Show()
     I:Go(index or 1)
