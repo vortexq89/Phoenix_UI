@@ -3,6 +3,7 @@
 ## 2.0.0-beta2 (in progress, 30–31 Oct 2026)
 
 ### Fixed
+- **Exporting a profile** (22 Dec): an export or a profile copy no longer disturbs the settings in use (Home could raise an error afterwards).
 - **Empty button boxes gone from the middle of the screen** (22 Dec): action bars 6 to 8 that you use in the game's own settings now come over to Phoenix, instead of staying behind as rows of empty boxes.
 - **Damage meter clock and rates** (22 Dec): a fight the game left open over a logout no longer shows a clock of days and "(0.0)" beside every name.
 - **Short key names from the first login** (22 Dec): action buttons show S-M4 instead of a cut "s-Mi..." right after logging in, not only after a reload.
@@ -12,6 +13,7 @@
 - **Phoenix no longer damages the game's own interface** (6 Dec, owner): the world map and quest log are no longer covered by a backdrop; talent borders keep their colours; the calendar, premade group finder and currency tab are no longer overlapped by Phoenix additions; the objective tracker, Blizzard's fonts, the tooltip fonts, the micro menu and the minimap stay as the game draws them unless you turn Phoenix's restyle on; Blizzard nameplates no longer show through under Phoenix's; totems show in combat; the player cast bar can no longer disappear; turning a Phoenix unit frame or action bar off gives Blizzard's back; settings Phoenix changes (damage meter, boss timeline, cooldown text) are restored exactly.
 
 ### New
+- **Settings per specialization** (22 Dec, Retail): in Profiles, light the modules that should differ, then just play and change them. What you change belongs to the specialization you are in and comes back with it: frame places, bar sizes, anything. What you never changed stays the same for all, "Copy to all" makes them equal again, and each settings page says whose settings you are looking at. No second profile needed.
 - **Frames that move together** (22 Dec): in Layout mode, click the cog on a frame's box and pick another frame under "Moves with". From then on it keeps its distance when you move, scale or resize that frame: a cast bar under your player frame, a bar beside another bar, or a whole chain. Undo brings everything back, and "Nothing" lets it go again.
 - **One click for the game's own pieces** (22 Dec): "Use the Phoenix layout" in General > Display adds an Edit Mode layout made for Phoenix. The quest tracker fits under the minimap, the cooldown rows sit clear of Phoenix's frames, the micro menu and bags go to the corner, and the experience bar to the top edge. Your own layouts and your chat window stay as they are, and one button takes you back. A first setup offers it on its last step.
 - **A much smaller download** (22 Dec): painted art that no setting could show any more is no longer installed. Phoenix is about 185 MB smaller and loads less at login.

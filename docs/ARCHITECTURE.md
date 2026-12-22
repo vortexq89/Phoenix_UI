@@ -787,6 +787,8 @@ managed: UIParent lays it out every update), `TicketStatusFrame` (placed by the 
   Edit Mode entry (`EditMode.Enter`) lock it.
 * **Storage.** Per profile in `modules.Movers.frames[key] = { point, x, y, scale, alpha }`. Offsets are UIParent
   units from the nearest screen third, so positions survive UI scale and resolution changes.
+* **Per specialization.** `profile.specModules[key]`, `profile.specs[specID][key]` (steps from `U.Diff`) and
+  `profile.specKept[key]`: see `Core/DB.lua`. Read settings through `m.db`, never through `profile.modules[key]`.
 * **Attached frames** (`Modules/Movers/Links.lua`). `modules.Movers.links[child] = { to = parent, ... }`: the child
   keeps its distance to the parent when that one is moved, scaled or reset in Layout mode, or resized in the settings
   (action bars, unit frames, cast bars). Frames are never `SetPoint` to each other (that would spread protection);

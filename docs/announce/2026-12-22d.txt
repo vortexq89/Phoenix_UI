@@ -1,0 +1,4 @@
+New on Retail: settings per specialization, inside one profile
+In Profiles, light the modules that should differ, then just play and change them
+Frame places, bar sizes, anything you change comes back when you return to that specialization
+Settings you never changed stay the same for all, and Copy to all makes them equal again
