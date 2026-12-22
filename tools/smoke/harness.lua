@@ -1845,7 +1845,7 @@ try("layout coverage", function()
     local rows = 0
     for key in pairs(seen) do
         local page = C:Show(key)
-        assert(C.navRows[key] and C.navRows[key]:IsShown(), key .. ": its sidebar row is hidden after Show")
+        assert(C.navRows[C:RowOf(key)] and C.navRows[C:RowOf(key)]:IsShown(), key .. ": its sidebar row is hidden after Show")
         local schema = ns.options[key] or page.schema
         local owned = {}
         for _, r in ipairs(page.rows or {}) do
