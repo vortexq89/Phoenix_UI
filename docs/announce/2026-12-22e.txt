@@ -1,0 +1,4 @@
+Fixed: many features stayed off after logging in until you touched a setting. They now start with the game
+The vehicle exit button and the threat window work from the first moment again
+Fixed: the game's own damage meter no longer comes back beside Phoenix's at every login
+Minimap, tooltip, quest, bag, chat and cooldown extras are on right away

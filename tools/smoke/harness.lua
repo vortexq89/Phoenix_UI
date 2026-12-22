@@ -151,11 +151,16 @@ mt.__le = function() return false end
 mt.__len = function() return 0 end
 magic = setmetatable({}, mt)
 
-local function CreateFrame(kind, name, parent)
+-- PUI_JOURNEY=<stage>: one login of a made-up player (tools/smoke/journey.lua, driven by tools/journey.py), then exit
+local JOURNEY = os.getenv("PUI_JOURNEY")
+local Journey = JOURNEY and dofile((arg and arg[1] or ".") .. "/tools/smoke/journey.lua")
+
+local function CreateFrame(kind, name, parent, template)
     local f = newMagic()
     owned[f] = true
     if SHOT then rawset(f, "__type", tostring(kind)) end
     if type(parent) == "table" then Geo.parent[f] = parent end
+    if Journey then Journey.Created(f, name, template) end
     frames[#frames + 1] = f
     if name then _G[name] = f end
     return f
@@ -300,6 +305,8 @@ env._G = env
 rawset(env, "getfenv", function(n) if n == 0 then return env end return getfenv(n) end)
 rawset(env, "PhoenixUIDB", nil)
 
+if Journey then Journey.Install({ env = env, frameMethods = frameMethods, Geo = Geo, owned = owned, errors = errors, retail = RETAIL }) end
+
 ---------------------------------------------------------------- fake embedded libraries
 local libs = {
     ["LibSharedMedia-3.0"] = {
@@ -424,6 +431,13 @@ if Shot then
     Shot.Run({ ns = ns, Geo = Geo, frames = frames, regions = regions, scripts = scripts, env = env, slashes = slashes, out = SHOT })
     for _, e in ipairs(errors) do print("  error: " .. e) end
     os.exit(0)
+end
+
+if Journey then
+    Journey.Run(JOURNEY, { ns = ns, fire = fire, slashes = slashes, scripts = scripts, frames = frames, libs = libs })
+    print(("journey %s: %d files loaded, %d errors"):format(JOURNEY, loaded, #errors))
+    for _, e in ipairs(errors) do print("  " .. e) end
+    os.exit(#errors == 0 and 0 or 1)
 end
 
 -- Core alone (no plugin folders): every plugin is a placeholder, and every page and the plugin manager still open.
@@ -1607,6 +1621,7 @@ try("settings per specialization", function()
     assert(#steps == 4, "steps: " .. #steps)
     assert(U.Equal(U.Patch(U.DeepCopy(from), steps), to), "a difference put back is not the same table")
     assert(#U.Diff(to, U.DeepCopy(to)) == 0, "equal tables differ")
+    assert(#U.Diff({ c = {} }, { b = { d = {} } }) == 0, "an empty table counts as a setting")
     local SI = env.C_SpecializationInfo
     local wasSpec, wasInfo, wasSelect, was = SI.GetSpecialization, SI.GetSpecializationInfo, ns.FEATURES.specSelection, DB:GetProfileName()
     local spec = 1

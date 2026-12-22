@@ -3,6 +3,8 @@
 ## 2.0.0-beta2 (in progress, 30–31 Oct 2026)
 
 ### Fixed
+- **Features that stayed off after a login** (22 Dec): parts of 16 modules only started after you touched a setting or changed zone. Now they start with the game: the vehicle exit button, the threat window, minimap, tooltip, quest, bag, chat and cooldown extras among them.
+- **Two damage meters** (22 Dec): the game's own meter no longer comes back beside Phoenix's at every login.
 - **Exporting a profile** (22 Dec): an export or a profile copy no longer disturbs the settings in use (Home could raise an error afterwards).
 - **Empty button boxes gone from the middle of the screen** (22 Dec): action bars 6 to 8 that you use in the game's own settings now come over to Phoenix, instead of staying behind as rows of empty boxes.
 - **Damage meter clock and rates** (22 Dec): a fight the game left open over a logout no longer shows a clock of days and "(0.0)" beside every name.

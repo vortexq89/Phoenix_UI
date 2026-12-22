@@ -53,6 +53,12 @@ end
 -- The difference between two saved tables as a list of steps: { path = { key, ... }, v = value } sets a value,
 -- without v the key is gone. A list (any number key) is one value: half of a changed list makes no sense.
 local function isList(t) for k in pairs(t) do if type(k) == "number" then return true end end return false end
+-- A table with nothing in it but empty tables says nothing (reading a path that is not there leaves some behind).
+local function hollow(t)
+    if type(t) ~= "table" then return false end
+    for _, v in pairs(t) do if not hollow(v) then return false end end
+    return true
+end
 local function walk(from, to, path, out)
     local function step(k, v)
         local p = {}
@@ -66,11 +72,11 @@ local function walk(from, to, path, out)
             path[#path + 1] = k
             walk(old, v, path, out)
             path[#path] = nil
-        elseif not U.Equal(old, v) then
+        elseif not U.Equal(old, v) and not (old == nil and hollow(v)) then
             step(k, v)
         end
     end
-    for k in pairs(from) do if to[k] == nil then step(k, nil) end end
+    for k, old in pairs(from) do if to[k] == nil and not hollow(old) then step(k, nil) end end
 end
 function U.Diff(from, to)
     local out = {}

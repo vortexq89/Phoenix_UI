@@ -111,6 +111,9 @@ end
 function Module:Enable()
     if self.state == "enabled" then return true end
     local ok = true
+    -- on from here: much of a module's own code asks IsEnabled() while it starts. When the state was set after OnEnable,
+    -- some 70 places heard "off" at every login and left their part switched off (Blizzard's damage meter came back)
+    self.state = "enabled"
     if self.OnEnable then ok = ns.SafeCall(self.OnEnable, self) end
     self.state = ok and "enabled" or "errored"
     ns.Events:Fire("PUI_MODULE_STATE", self.key, self.state)
