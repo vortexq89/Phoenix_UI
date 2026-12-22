@@ -7889,6 +7889,7 @@ try("review 28: encounter frames in Layout mode, big stack, fill, count rule, fl
     E.Bars:Refresh()
     local clock, now = rawget(env, "GetTime"), env.GetTime() -- the clock stands still: a slow machine let the 2 s bar run out
     rawset(env, "GetTime", function() return now end)
+    for _, key in ipairs({ "pull", "break", "layout1", "layout2", "layout3" }) do E.Bars:StopTimer(key) end -- samples other tests started
     E.Bars:StartTimer("t1", "x", 2, 10, E.PULL_ICON)
     E.Bars:StartTimer("t2", "y", 30, 30, E.PULL_ICON)
     assert(E.Bars:Draw() == 2, "one normal and one big bar")
