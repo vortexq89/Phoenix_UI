@@ -1598,6 +1598,86 @@ try("restore game settings", function()
 end)
 
 -- T2-8 shared modules: one set of settings for every profile; unsharing hands them to the active profile
+-- T2-8: settings per specialization inside one profile
+try("settings per specialization", function()
+    local DB, U, M, Mv = ns.DB, ns.Util, ns.modules.Minimap, ns.modules.Movers
+    local from = { a = 1, b = { c = 2, d = 3 }, list = { 1, 2, 3 }, gone = true }
+    local to = { a = 1, b = { c = 5, d = 3, e = { f = 1 } }, list = { 1, 3 } }
+    local steps = U.Diff(from, to)
+    assert(#steps == 4, "steps: " .. #steps)
+    assert(U.Equal(U.Patch(U.DeepCopy(from), steps), to), "a difference put back is not the same table")
+    assert(#U.Diff(to, U.DeepCopy(to)) == 0, "equal tables differ")
+    local SI = env.C_SpecializationInfo
+    local wasSpec, wasInfo, wasSelect, was = SI.GetSpecialization, SI.GetSpecializationInfo, ns.FEATURES.specSelection, DB:GetProfileName()
+    local spec = 1
+    SI.GetSpecialization = function() return spec end
+    SI.GetSpecializationInfo = function(i) return 100 + i, "Spec" .. i, "", 0 end
+    ns.FEATURES.specSelection = function() return true end
+    local function play(i) spec = i; ns.Events:Fire("none"); DB:ApplySpec() end
+    local ok, err = pcall(function()
+        DB:NewProfile("SpecA"); DB:SetProfile("SpecA")
+        local other = M.defaults.shape == "SQUARE" and "ROUND" or "SQUARE"
+        assert(DB:SetSpecOwn("Minimap", true) and DB:SetSpecOwn("Movers", true) and DB:IsSpecOwn("Minimap"), "not marked")
+        -- a change made in a specialization stays with it, also one written straight into the settings (Layout mode)
+        DB:Set(M, "shape", other)
+        Mv.db.frames["x.spec"] = { point = "CENTER", x = 5, y = 6 }
+        play(2)
+        assert(M.db.shape == M.defaults.shape, "specialization 2 got the change of 1")
+        assert(Mv.db.frames["x.spec"] == nil, "specialization 2 got the place of 1")
+        Mv.db.frames["x.spec"] = { point = "TOP", x = 1, y = 2 }
+        play(1)
+        assert(M.db.shape == other and Mv.db.frames["x.spec"].x == 5, "specialization 1 lost its settings")
+        assert(DB:SpecCount(101) >= 2 and DB:SpecCount(102) == 1, "counts " .. DB:SpecCount(101) .. "/" .. DB:SpecCount(102))
+        -- a module that is not marked is common
+        local C = ns.modules.Chat
+        local urls = C.db.urls
+        DB:Set(C, "urls", not urls); play(2); assert(C.db.urls == not urls, "an unmarked module changed with the specialization"); play(1)
+        -- logout and login: what is on disk brings both back, and holds no defaults
+        ns.DB:SetProfile(was); DB:SetProfile("SpecA")
+        assert(M.db.shape == other, "lost over a profile switch")
+        local saved = DB.sv.profiles.SpecA
+        assert(saved.specs[101].Minimap[1].path[1] == "shape", "not saved as a step")
+        -- an export carries what is in use, not the machinery
+        local snap = DB:SnapshotProfile()
+        assert(snap.modules.Minimap.shape == other and snap.specs == nil and snap.specModules == nil, "export")
+        assert(M.db.shape == other, "an export changed the settings")
+        assert(ns.Theme.settings.preset, "an export emptied the theme in use")
+        -- replacing a module (import, Cancel setup) touches this specialization only
+        DB:ReplaceModules({ Movers = { frames = { ["x.spec"] = { point = "LEFT", x = 9, y = 9 } } } })
+        assert(Mv.db.frames["x.spec"].x == 9, "replace"); play(2); assert(Mv.db.frames["x.spec"].x == 1, "replace reached the other"); play(1)
+        -- unmarked: the settings in use stay for all; marked again: each gets its own back
+        DB:SetSpecOwn("Movers", false); play(2)
+        assert(Mv.db.frames["x.spec"].x == 9, "unmarked module still changes")
+        play(1); DB:SetSpecOwn("Movers", true)
+        assert(Mv.db.frames["x.spec"].x == 9, "marking changed the settings in use"); play(2)
+        assert(Mv.db.frames["x.spec"].x == 1, "specialization 2 did not get its settings back")
+        -- copy to all
+        DB:SpecToAll(); play(1)
+        assert(Mv.db.frames["x.spec"].x == 1 and M.db.shape == M.defaults.shape, "not the same for all")
+        assert(DB:SpecCount(101) == 0, "steps left after a copy")
+        -- shared by every profile, or per specialization: never both
+        DB:SetShared("Minimap", true); assert(not DB:IsSpecOwn("Minimap") and DB:IsShared("Minimap"), "shared and per specialization")
+        DB:SetSpecOwn("Minimap", true); assert(DB:IsSpecOwn("Minimap") and not DB:IsShared("Minimap"), "still shared")
+        -- the game does not say which specialization yet: the last one played counts, and nothing is thrown away
+        DB:Set(M, "shape", other); SI.GetSpecialization = function() return 0 end
+        assert(DB:ApplySpec() == false and M.db.shape == other, "an unknown specialization")
+        DB:SetProfile(was); DB:SetProfile("SpecA"); assert(M.db.shape == other, "a login before the game knows")
+        SI.GetSpecialization = function() return spec end
+        -- the page says whose settings these are
+        local page = ns.Config:Show("Minimap"); page:Refresh()
+        assert(page.header.PaintDesc, "the page does not say whose settings these are")
+        -- one profile's marks do not leak into another
+        DB:SetProfile(was); assert(not DB:IsSpecOwn("Minimap"), "marks leaked into another profile")
+    end)
+    play(1)
+    SI.GetSpecialization, SI.GetSpecializationInfo, ns.FEATURES.specSelection = wasSpec, wasInfo, wasSelect
+    DB:GetSpecProfiles().current = nil
+    DB:SetShared("Minimap", false)
+    if DB:GetProfileName() ~= was then DB:SetProfile(was) end
+    DB:DeleteProfile("SpecA")
+    ns.Config:Show("home")
+    assert(ok, err)
+end)
 try("shared modules", function()
     local DB, M = ns.DB, ns.modules.Minimap
     local was = DB:GetProfileName()

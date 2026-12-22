@@ -59,6 +59,8 @@ function Plugins:Wanted(p)
     if not ns:Supports(p.feature) then return false end
     local mods = ns.DB.profile and ns.DB.profile.modules
     local db = mods and mods[p.key]
+    local own = ns.DB:SpecValue(p.key, "enabled")
+    if own ~= nil then return own ~= false end
     return not (type(db) == "table" and db.enabled == false)
 end
 

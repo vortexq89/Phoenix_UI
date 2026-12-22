@@ -50,6 +50,47 @@ function U.Equal(a, b)
     return true
 end
 
+-- The difference between two saved tables as a list of steps: { path = { key, ... }, v = value } sets a value,
+-- without v the key is gone. A list (any number key) is one value: half of a changed list makes no sense.
+local function isList(t) for k in pairs(t) do if type(k) == "number" then return true end end return false end
+local function walk(from, to, path, out)
+    local function step(k, v)
+        local p = {}
+        for i, key in ipairs(path) do p[i] = key end
+        p[#p + 1] = k
+        out[#out + 1] = { path = p, v = U.DeepCopy(v) }
+    end
+    for k, v in pairs(to) do
+        local old = from[k]
+        if type(v) == "table" and type(old) == "table" and not isList(v) and not isList(old) then
+            path[#path + 1] = k
+            walk(old, v, path, out)
+            path[#path] = nil
+        elseif not U.Equal(old, v) then
+            step(k, v)
+        end
+    end
+    for k in pairs(from) do if to[k] == nil then step(k, nil) end end
+end
+function U.Diff(from, to)
+    local out = {}
+    walk(from, to, {}, out)
+    return out
+end
+-- Puts U.Diff's steps onto a table (made from the same defaults, perhaps changed since).
+function U.Patch(tbl, steps)
+    for _, s in ipairs(steps) do
+        local t, n = tbl, type(s) == "table" and type(s.path) == "table" and #s.path or 0
+        for i = 1, n - 1 do
+            local k = s.path[i]
+            if type(t[k]) ~= "table" then t[k] = {} end
+            t = t[k]
+        end
+        if n > 0 then t[s.path[n]] = U.DeepCopy(s.v) end
+    end
+    return tbl
+end
+
 function U.GetPath(tbl, path)
     for key in path:gmatch("[^%.]+") do
         if type(tbl) ~= "table" then return nil end

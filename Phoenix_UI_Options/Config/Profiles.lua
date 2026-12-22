@@ -196,6 +196,57 @@ local function buildSchema()
         return c
     end }
 
+    -- T2-8: modules that keep their own settings for each specialization, inside this profile
+    local _, _, class = UnitClass("player")
+    local count = ns:Supports("specSelection") and class and C_SpecializationInfo.GetNumSpecializationsForClassID(class) or 0
+    if count > 1 then
+        schema[#schema + 1] = { type = "header", label = "SPEC_OWN", icon = "spec", desc = "SPEC_OWN_DESC" }
+        schema[#schema + 1] = { type = "custom", label = "SPEC_OWN_PICK", desc = "SPEC_OWN_PICK_DESC", fullWidth = true,
+          height = 210, combat = true, keywords = "specialization spec talent override own separate healer tank dps", build = function(row)
+            local c = W:Chips(row, moduleChips(), true)
+            local function current()
+                local set = {}
+                for _, m in ipairs(ns.moduleList) do if DB:IsSpecOwn(m.key) then set[m.key] = true end end
+                return set
+            end
+            c:SetValue(current())
+            c.onChange = function(_, set)
+                if InCombatLockdown() then c:SetValue(current()) return end
+                local now = current()
+                for _, m in ipairs(ns.moduleList) do
+                    local want = set[m.key] and true or false
+                    if want ~= (now[m.key] or false) then DB:SetSpecOwn(m.key, want) end
+                end
+                c:SetValue(current())
+                Config:SetStatus(L.SPEC_OWN_DONE, "state.success")
+            end
+            return c
+        end }
+        schema[#schema + 1] = { type = "custom", label = "SPEC_OWN_NOW", height = 30, get = function()
+            local out = {}
+            for i = 1, count do
+                local id, name = C_SpecializationInfo.GetSpecializationInfo(i)
+                if id then out[#out + 1] = ("%s: %d"):format(name or id, DB:SpecCount(id)) end
+            end
+            return table.concat(out, "  ·  ")
+        end, build = function(row)
+            local f = CreateFrame("Frame", nil, row)
+            f:SetSize(420, 20)
+            f.text = W.Text(f, "small", "text.secondary", "RIGHT")
+            f.text:SetPoint("RIGHT"); f.text:SetWidth(420)
+            function f:SetValue(v) self.text:SetText(v) end
+            return f
+        end }
+        schema[#schema + 1] = { type = "custom", label = "SPEC_OWN_COPY", desc = "SPEC_OWN_COPY_DESC", combat = true,
+          keywords = "copy all specializations same", build = function(row)
+            return confirmButton(row, L.SPEC_OWN_COPY_BUTTON, function()
+                if InCombatLockdown() then return end
+                DB:SpecToAll()
+                Config:SetStatus(L.SPEC_OWN_COPIED, "state.success")
+            end, "duplicate")
+        end }
+    end
+
     -- which profile every character of the account loads (this one switches now, the others on their next login)
     schema[#schema + 1] = { type = "tab", label = "PROFILES_TAB_AUTO" }
     local chars = DB:GetCharacters()

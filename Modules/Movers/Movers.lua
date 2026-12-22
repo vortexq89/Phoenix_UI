@@ -1005,6 +1005,7 @@ function M:Refresh()
 end
 
 function M:OnProfileChanged()
+    self:ClearHistory() -- those steps belong to the other profile or specialization
     self:RegisterAnyFrames()
     if self:ShouldEnable() then
         if self:IsEnabled() then self:Refresh() else self:Enable() end

@@ -968,7 +968,13 @@ local function buildPageHeader(page, m, schema)
     h.desc:SetWordWrap(false)
     h.desc:SetMaxLines(1)
     h.descWraps = 1
-    h.desc:SetText(text(m.desc))
+    -- a module with settings per specialization says whose settings these are
+    function h:PaintDesc()
+        local _, spec = ns.DB:CurrentSpec()
+        local own = m.key and spec and ns.DB:IsSpecOwn(m.key)
+        self.desc:SetText((own and ns.Theme:Wrap(L.SPEC_OWN_PAGE:format(spec), "accent.text") .. "  " or "") .. text(m.desc))
+    end
+    h:PaintDesc()
     h.descHit = CreateFrame("Frame", nil, h)
     h.descHit:SetAllPoints(h.desc)
     W.AttachTooltip(h.descHit, text(m.label), text(m.desc))
@@ -2277,6 +2283,7 @@ function Config.BuildSchemaPage(parent, m, schema)
 
     function page:Refresh()
         self.header:Refresh()
+        if self.header.PaintDesc then self.header:PaintDesc() end
         for _, row in ipairs(self.rows) do row:Refresh() end
         for _, row in ipairs(self.cogRows or {}) do row:Refresh() end
         self:Layout()
