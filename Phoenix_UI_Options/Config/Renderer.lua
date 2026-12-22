@@ -1008,7 +1008,9 @@ local function buildPageHeader(page, m, schema)
     end
     if hasDefaults(m) then
         h.reset = W:IconButton(h, "reset", 30, L.RESET_MODULE, L.RESET_MODULE_DESC)
-        h.reset:SetPoint("RIGHT", anchor, "LEFT", -4, 0)
+        -- a page without a switch (General, Combat Text) has nothing to stand beside: the button takes the corner itself
+        -- (it hung on the header's left edge, over the sidebar, and left the title no width at all)
+        if anchor then h.reset:SetPoint("RIGHT", anchor, "LEFT", -4, 0) else h.reset:SetPoint("TOPRIGHT", -40, -54) end
         armReset(h.reset, L.RESET_MODULE_CONFIRM:format(text(m.label)), function() resetModule(page, m) end)
         anchor = h.reset
     end

@@ -63,6 +63,9 @@ def lint(scene):
         # a centre anchor (LEFT/RIGHT pin the vertical centre, TOP/BOTTOM the horizontal one) next to an edge anchor
         # on the same axis fights it: the game stretches the box and the text lands somewhere in between
         if it['kind'] == 'text':
+            L = shot_render.layout_text(it, 1.0) if it.get('text', '').strip() and it.get('alpha', 1) >= 0.05 else None
+            if L and L['width'] < 0:  # its right edge is left of its left edge: the game draws nothing (22 Dec: two page titles)
+                problems['outside'].append('"%s" has no room at all' % it['text'][:60])
             for axis, pts in (('vertical', it.get('ys') or []), ('horizontal', it.get('xs') or [])):
                 kinds = {p[0] for p in pts}
                 if 0.5 in kinds and (0.0 in kinds or 1.0 in kinds):

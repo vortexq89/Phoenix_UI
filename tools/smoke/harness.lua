@@ -6694,6 +6694,17 @@ try("options window geometry", function()
     C:UpdateFooter()
     local pl = f.header.profile:GetValue()
     assert(pl and pl ~= "" and pl == ns.DB:GetProfileName(), "profile dropdown shows no profile: " .. tostring(pl))
+    -- every page has room for its title (General and Combat Text showed none: their Reset button had nothing to hang on)
+    Geo.rootW, Geo.rootH = 1366, 768
+    rawset(UI, "__w", 1366); rawset(UI, "__h", 768)
+    C.FitToScreen(f)
+    for _, m in ipairs(ns.moduleList) do
+        local pg = not m.hidden and C:EntryExists(m.key) and C:Show(m.key)
+        if pg and pg.header and pg.header.textArea then
+            local _, _, tw = Geo.Rect(pg.header.textArea)
+            assert(tw and tw > 100, m.key .. " has no room for its title: " .. tostring(tw))
+        end
+    end
     local AB = ns.modules.ActionBars
     for _, res in ipairs({ { 1366, 768 }, { 1920, 1080 }, { 4830, 2717 } }) do
         Geo.rootW, Geo.rootH = res[1], res[2]

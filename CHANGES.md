@@ -3,6 +3,7 @@
 ## 2.0.0-beta2 (in progress, 30–31 Oct 2026)
 
 ### Fixed
+- **General and Combat Text pages** (22 Dec): their title and description are back, and their Reset button is in the corner instead of over the sidebar.
 - **Features that stayed off after a login** (22 Dec): parts of 16 modules only started after you touched a setting or changed zone. Now they start with the game: the vehicle exit button, the threat window, minimap, tooltip, quest, bag, chat and cooldown extras among them.
 - **Two damage meters** (22 Dec): the game's own meter no longer comes back beside Phoenix's at every login.
 - **Exporting a profile** (22 Dec): an export or a profile copy no longer disturbs the settings in use (Home could raise an error afterwards).
