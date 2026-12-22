@@ -1,0 +1,8 @@
+Phoenix UI is about 185 MB smaller: old art that could never show is no longer installed
+Action bars 6 to 8 from the game's own settings now come over to Phoenix, no more rows of empty boxes
+Damage meter no longer shows a clock of days and (0.0) rates for a fight left open over a logout
+Short key names on your buttons from the first login
+Fixed two errors in the settings window: opening a hidden search result and changing the UI scale
+A tidier settings window: softer lines, aligned icons, and page descriptions that match what each page does
+The main button on Home now opens Phoenix's own Layout mode
+What's new in the game is up to date again, in plain words
