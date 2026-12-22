@@ -100,7 +100,7 @@ local function FRAMES(m)
 end
 schema[#schema + 1] = { type = "header", label = "MOVERS_FIND", icon = "search" }
 schema[#schema + 1] = { type = "select", label = "MOVERS_FIND_LIST", desc = "MOVERS_FIND_LIST_DESC", values = FRAMES,
-    keywords = "find search frame list layout", get = function(m) return found or (FRAMES(m)[1] or {}).value end,
+    keywords = "find search frame list layout attach anchor link moves with together", get = function(m) return found or (FRAMES(m)[1] or {}).value end,
     set = function(_, v) found = v end }
 schema[#schema + 1] = { type = "button", label = "MOVERS_FIND_GO", desc = "MOVERS_FIND_GO_DESC", button = "MOVERS_FIND_GO",
     icon = "movers", combat = true, func = function(m)

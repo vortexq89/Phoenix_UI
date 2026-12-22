@@ -1382,6 +1382,113 @@ try("mount picker", function()
 end)
 
 -- T1-3: Layout mode undoes and redoes moves; a new anchor keeps the frame where it is
+-- T1-3: a frame attached to another moves with it, keeps its gap when the other is resized, and undoes with it
+try("attached frames move together", function()
+    local mv = ns.modules.Movers
+    local clock, was = 100, rawget(env, "GetTime")
+    rawset(env, "GetTime", function() clock = clock + 5; return clock end)
+    local keptLinks = mv.db.links
+    mv.db.links = {}
+    mv:ClearHistory()
+    local sw, sh = env.UIParent:GetWidth(), env.UIParent:GetHeight()
+    -- plain frames that stand where their store says, as a module's frame does
+    local boxes, on = {}, {}
+    local function box(key, x, y, w, h)
+        local home = { point = "CENTER", x = x, y = y, scale = 1 }
+        local b = { pos = env.CopyTable(home), w = w, h = h }
+        local f = env.CreateFrame("Frame", nil, env.UIParent)
+        f.GetWidth, f.GetHeight = function() return b.w end, function() return b.h end
+        f.GetScale, f.GetEffectiveScale = function() return 1 end, function() return env.UIParent:GetEffectiveScale() end
+        f.IsVisible, f.IsForbidden, f.IsProtected = function() return true end, function() return false end, function() return false end
+        f.GetCenter = function()
+            local p = b.pos
+            local cx, cy = sw / 2 + p.x, sh / 2 + p.y
+            if p.point:find("LEFT") then cx = p.x + b.w / 2 elseif p.point:find("RIGHT") then cx = sw + p.x - b.w / 2 end
+            if p.point:find("BOTTOM") then cy = p.y + b.h / 2 elseif p.point:find("TOP") then cy = sh + p.y - b.h / 2 end
+            return cx, cy
+        end
+        b.f, on[key] = f, true
+        mv:Register(key, f, key, { active = function() return on[key] end, get = function() return env.CopyTable(b.pos) end,
+            set = function(s) for k, v in pairs(s) do b.pos[k] = v end end, apply = function() end,
+            reset = function() b.pos = env.CopyTable(home) end })
+        boxes[key] = b
+        return mv:GetEntry(key)
+    end
+    local function at(key) local x, y = boxes[key].f:GetCenter(); return math.floor(x - sw / 2 + 0.5), math.floor(y - sh / 2 + 0.5) end
+    local function is(key, x, y, what)
+        local ax, ay = at(key)
+        assert(math.abs(ax - x) <= 1 and math.abs(ay - y) <= 1, ("%s: %s at %d,%d, not %d,%d"):format(what, key, ax, ay, x, y))
+    end
+    local keep = env.CopyTable
+    if not rawget(env, "CopyTable") then
+        local function deep(t) if type(t) ~= "table" then return t end local o = {} for k, v in pairs(t) do o[k] = deep(v) end return o end
+        rawset(env, "CopyTable", deep)
+    end
+    local ok, err = pcall(function()
+        local a = box("uf.testA", 0, 0, 200, 40)      -- a unit frame
+        local b = box("cb.testB", 0, -35, 200, 20)    -- its cast bar, 5 under it
+        local c = box("x.testC", 0, -60, 100, 20)     -- a third one under the cast bar
+        assert(mv:SetLink("cb.testB", "uf.testA") and mv:SetLink("x.testC", "cb.testB"), "could not attach")
+        is("cb.testB", 0, -35, "attaching moved it")
+        assert(not mv:SetLink("uf.testA", "x.testC") and not mv:SetLink("uf.testA", "uf.testA"), "a circle was allowed")
+        for _, it in ipairs(mv.LinkChoices(a)) do assert(it.value ~= "cb.testB" and it.value ~= "x.testC", "a follower is offered") end
+        mv.Nudge(a, 50, 30)
+        is("uf.testA", 50, 30, "move"); is("cb.testB", 50, -5, "move"); is("x.testC", 50, -30, "move")
+        mv:Undo()
+        is("uf.testA", 0, 0, "undo"); is("cb.testB", 0, -35, "undo"); is("x.testC", 0, -60, "undo")
+        mv:Redo()
+        is("cb.testB", 50, -5, "redo"); is("x.testC", 50, -30, "redo")
+        mv:Undo()
+        -- far across the screen, where the saved corner changes; no drift after a round trip
+        for _ = 1, 5 do mv.Nudge(a, 600, 300); mv.Nudge(a, -600, -300) end
+        is("cb.testB", 0, -35, "round trip"); is("x.testC", 0, -60, "round trip")
+        -- a follower moved by hand keeps its new distance; its parent stays
+        mv.Nudge(b, 0, -10)
+        is("uf.testA", 0, 0, "own move"); is("cb.testB", 0, -45, "own move"); is("x.testC", 0, -70, "own move")
+        mv.Nudge(a, 10, 0)
+        is("cb.testB", 10, -45, "after own move")
+        -- the settings make the parent taller: the gap under it stays
+        boxes["uf.testA"].h = 60
+        local after, timer = nil, env.C_Timer.After
+        env.C_Timer.After = function(_, fn) after = fn end
+        ns.Events:Fire("PUI_SETTING_CHANGED", "UnitFrames", "units.testA.height", 60)
+        env.C_Timer.After = timer
+        assert(after, "a changed size is not heard"); after()
+        is("cb.testB", 10, -55, "taller parent"); is("x.testC", 10, -80, "taller parent")
+        mv:SyncLinks("Chat"); is("cb.testB", 10, -55, "another module's setting")
+        -- a follower that is switched off is left alone
+        on["x.testC"] = false; mv.Nudge(a, 5, 0); on["x.testC"] = true
+        is("x.testC", 10, -80, "switched off")
+        -- reset: its own place, on its own; undo brings the attachment back
+        mv:ResetFrame("cb.testB")
+        assert(mv.LinkTarget("cb.testB") == nil, "still attached after a reset")
+        is("cb.testB", 0, -35, "reset")
+        mv:Undo()
+        assert(mv.LinkTarget("cb.testB") == a, "undo did not attach it again")
+        is("cb.testB", 15, -55, "undo of the reset")
+        assert(mv:SetLink("cb.testB", nil), "could not detach")
+        mv.Nudge(a, 40, 0)
+        is("cb.testB", 15, -55, "detached")
+        -- a damaged file with a circle in it does not hang
+        mv.db.links = { ["uf.testA"] = { to = "cb.testB" }, ["cb.testB"] = { to = "uf.testA" } }
+        mv.Nudge(a, 1, 0); mv:SyncLinks(); assert(#mv.Followers("uf.testA") == 1, "circle")
+        -- the box popup offers it
+        mv.db.links = {}
+        local p = mv:OpenPopup(c)
+        assert(p.link:IsShown() ~= false and #p.link.items >= 3, "no Moves with picker")
+        p.link.onChange(p.link, "uf.testA")
+        assert(mv.LinkTarget("x.testC") == a, "the picker did not attach it")
+        p.link.onChange(p.link, "")
+        assert(mv.LinkTarget("x.testC") == nil, "the picker did not detach it")
+        mv:ClosePopup()
+    end)
+    for key in pairs(boxes) do on[key] = false end
+    rawset(env, "CopyTable", keep)
+    mv.db.links = keptLinks
+    mv:ClearHistory()
+    rawset(env, "GetTime", was)
+    assert(ok, err)
+end)
 try("layout undo and anchor", function()
     local mv = ns.modules.Movers
     local x, y = mv.OffsetsFor("TOPRIGHT", 900, 700, 100, 50, 1000, 800)

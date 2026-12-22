@@ -1,0 +1,4 @@
+Frames can now move together: in Layout mode, click the cog on a frame and choose what it moves with
+Keep a cast bar under your player frame, a bar beside another bar, or build a whole chain
+The distance stays the same when you move, scale or resize the main frame
+Undo brings every frame back with one step

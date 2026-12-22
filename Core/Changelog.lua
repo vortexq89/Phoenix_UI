@@ -9,6 +9,7 @@ ns.CHANGELOG = {
         "22 Dec · Casts on me: the number of bars starts at 4 on a new profile (it was empty)",
         "22 Dec · The Home button opens Phoenix's Layout mode: it opened Blizzard's Edit Mode, which cannot move a Phoenix frame",
         "6 Dec · Phoenix no longer damages the game's own interface: the world map and quest log are no longer covered by a…",
+        "22 Dec · Frames that move together: in Layout mode, click the cog on a frame's box and pick another frame under \"Moves…",
         "22 Dec · One click for the game's own pieces: \"Use the Phoenix layout\" in General > Display adds an Edit Mode layout…",
         "22 Dec · A much smaller download: painted art that no setting could show any more is no longer installed",
         "22 Dec · A tidier settings window: soft lines on Home, section icons in line with their rows, the version badge inside…",
@@ -25,7 +26,6 @@ ns.CHANGELOG = {
         "6 Dec · Shorter settings pages: long element rows come in families",
         "5 Dec · The game's own windows first: Phoenix no longer replaces Blizzard's quest log, achievements, character, guild…",
         "5 Dec · Screen fit: any UI scale, and a compact layout: General › Display shows your screen and the room Phoenix has…",
-        "5 Dec · A clean layout on a new install: Phoenix's frames no longer start on top of each other",
     } },
     { version = "2.0.0-beta1", items = {
         "Spec icon styles: 15 looks for every spec icon Phoenix draws",

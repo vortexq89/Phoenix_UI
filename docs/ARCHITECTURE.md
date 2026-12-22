@@ -787,6 +787,10 @@ managed: UIParent lays it out every update), `TicketStatusFrame` (placed by the 
   Edit Mode entry (`EditMode.Enter`) lock it.
 * **Storage.** Per profile in `modules.Movers.frames[key] = { point, x, y, scale, alpha }`. Offsets are UIParent
   units from the nearest screen third, so positions survive UI scale and resolution changes.
+* **Attached frames** (`Modules/Movers/Links.lua`). `modules.Movers.links[child] = { to = parent, ... }`: the child
+  keeps its distance to the parent when that one is moved, scaled or reset in Layout mode, or resized in the settings
+  (action bars, unit frames, cast bars). Frames are never `SetPoint` to each other (that would spread protection);
+  the child's own saved place is worked out again and stored, so nothing runs while playing.
 
 ## 17. Games (flavours): retail and WoW Forever
 

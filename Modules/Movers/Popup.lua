@@ -53,6 +53,10 @@ local function build()
     p.anchorLabel:SetText(L.AB_ANCHOR)
     p.x, p.y = row(p, "x"), row(p, "y")
     p.x.label:SetText(L.OFFSET_X); p.y.label:SetText(L.OFFSET_Y)
+    -- the frame this one moves with (Links.lua)
+    p.linkLabel = W.Text(p, "body", "text.secondary")
+    p.linkLabel:SetText(L.MOVERS_LINK)
+    p.link = W:Dropdown(p, {}, nil, 256)
     -- hide (MoveAny's per-frame hide), for the frames whose opacity Movers owns
     p.hideLabel = W.Text(p, "body", "text.secondary")
     p.hideLabel:SetText(L.MOVERS_HIDE)
@@ -99,6 +103,7 @@ function M:OpenPopup(e, anchor)
         y = y - 44
     end
     y = M.PlacePositionRows(popup, e, y)
+    y = M.PlaceLinkRow(popup, e, y)
     y = M.PlaceHideRow(popup, e, y)
     popup.all:ClearAllPoints()
     popup.all:SetPoint("TOPLEFT", 12, y - 4)
@@ -142,6 +147,22 @@ function M.PlacePositionRows(p, e, y)
         y = y - 44
     end
     return y
+end
+
+-- The "Moves with" picker under the position rows; returns the next y.
+function M.PlaceLinkRow(p, e, y)
+    local can = M.PositionOf(e) ~= nil
+    p.link:SetShown(can); p.linkLabel:SetShown(can)
+    if not can then return y end
+    p.linkLabel:ClearAllPoints(); p.linkLabel:SetPoint("TOPLEFT", 12, y)
+    p.link:ClearAllPoints(); p.link:SetPoint("TOPLEFT", 12, y - 16)
+    p.link.items = M.LinkChoices(e)
+    local function current() local to = M.LinkTarget(e.key); return to and to.key or "" end
+    p.link:SetValue(current())
+    p.link.onChange = function(d, v)
+        if InCombatLockdown() or not M:SetLink(e.key, v ~= "" and v or nil) then d:SetValue(current()) end
+    end
+    return y - 50
 end
 
 -- The Hide switch under the position rows; returns the next y.

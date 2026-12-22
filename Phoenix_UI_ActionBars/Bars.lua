@@ -413,6 +413,7 @@ function M.MoveWithSelection(key, dx, dy)
     for _, k in ipairs(targets) do if k == key then inGroup = true end end
     if not inGroup then return end
     local movers = ns:GetModule("Movers")
+    if movers and movers.IsFollowing() then return end -- it moves because the frame it is attached to moved
     for _, k in ipairs(targets) do
         local b = k ~= key and M.db.bars[k]
         if b then

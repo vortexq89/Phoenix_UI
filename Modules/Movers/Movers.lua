@@ -16,11 +16,12 @@ local W, Skin = ns.Widgets, ns.Skin
       binding to our own button, set out of combat) and one scale for Blizzard's UI panel windows (M.WINDOWS,
       none of them Edit Mode systems; scaled on show, protected ones out of combat only).
     * MoveAny parity (t194 / t198): any named frame, a per-frame hide (alpha 0, kept against Blizzard's own SetAlpha)
-      and a scale per Blizzard window on top of the shared one (db.windowScales[name]). ]]
+      and a scale per Blizzard window on top of the shared one (db.windowScales[name]).
+    * A frame can be attached to another so they move together (db.links, Links.lua). ]]
 local M = ns:NewModule("Movers", {
     label = "MOVERS", desc = "MOVERS_DESC", category = "interface", order = 95,
     defaults = { showHidden = false, grid = true, gridSize = 32, snap = true, frames = {}, snapFrames = true, arrows = true, coords = true,
-        unlockKey = "", windowScale = 1, windowScales = {}, any = {} },
+        unlockKey = "", windowScale = 1, windowScales = {}, any = {}, links = {} },
 })
 
 local OVERLAY_MIN_W, OVERLAY_MIN_H = 48, 20 -- the box matches the frame; tiny frames still get a grabbable box
@@ -105,6 +106,13 @@ local function uiScale(f) return f:GetEffectiveScale() / UIParent:GetEffectiveSc
 
 local function blocked(f) return InCombatLockdown() and f:IsProtected() end
 
+-- Can this frame be measured and placed right now (on screen or not)?
+function M.CanPlace(e)
+    local f = resolve(e)
+    if not f or f:IsForbidden() or blocked(f) or (e.store and e.store.active and not e.store.active()) then return false end
+    return e.owned or not M.IsManaged(f)
+end
+
 -- Keep Blizzard's own anchors the first time we touch a frame.
 local function remember(e, f)
     if e.orig then return end
@@ -166,12 +174,18 @@ local function copy(s)
     for k, v in pairs(s) do t[k] = v end
     return t
 end
+-- Where entry e is now, with its attachment and the frames attached to it: they follow it, so they go back with it.
+local function snapshot(e, time)
+    local kids = {}
+    for i, kid in ipairs(M.Followers(e.key)) do kids[i] = { key = kid.key, before = copy(saved(kid)) } end
+    return { key = e.key, before = copy(saved(e)), link = M.CopyLink(e.key), kids = kids, time = time }
+end
 -- Called before a change to entry e: remembers where it was.
 local function record(e)
     local now = GetTime()
     local last = history[#history]
     if last and last.key == e.key and now - last.time < MERGE then last.time = now; return end
-    history[#history + 1] = { key = e.key, before = copy(saved(e)), time = now }
+    history[#history + 1] = snapshot(e, now)
     if #history > HISTORY_MAX then table.remove(history, 1) end
     wipe(future)
 end
@@ -192,8 +206,15 @@ local function moveStep(from, to)
     if not e then return false end
     local f = resolve(e)
     if f and blocked(f) then from[#from + 1] = h; return false end
-    to[#to + 1] = { key = h.key, before = copy(saved(e)), time = 0 }
+    to[#to + 1] = snapshot(e, 0)
     setSaved(e, h.before)
+    M.db.links[h.key] = h.link
+    M.WhileFollowing(function()
+        for _, k in ipairs(h.kids) do
+            local kid = byKey[k.key]
+            if kid then setSaved(kid, k.before); if M.AfterStep then M.AfterStep(kid) end end
+        end
+    end)
     if M.AfterStep then M.AfterStep(e) end
     return true
 end
@@ -278,9 +299,10 @@ local function placement(e, cx, cy, scale, s)
     return s, scale
 end
 
+M.CenterOf = centerOf
+
 -- Save the target so its centre lands on (cx, cy).
-local function commit(e, cx, cy, scale, alpha)
-    record(e)
+local function placeAt(e, cx, cy, scale, alpha)
     local s
     s, scale = placement(e, cx, cy, scale, saved(e))
     if not e.noScale then s.scale = scale end
@@ -288,6 +310,12 @@ local function commit(e, cx, cy, scale, alpha)
     if e.store then e.store.set(s) else M.db.frames[e.key] = s end
     apply(e)
 end
+local function commit(e, cx, cy, scale, alpha)
+    record(e)
+    placeAt(e, cx, cy, scale, alpha)
+    M.Moved(e)
+end
+M.PlaceAt = placeAt
 
 local function snapped(v, origin)
     local g = M.db.gridSize
@@ -324,7 +352,10 @@ local overlays = {}
 
 local function paintOverlay(o)
     local sel = selected == o.entry
-    Skin:Panel(o, "raised", { border = sel and "accent.primary" or "border.strong" })
+    -- the frame the selected one is attached to, and the ones attached to it, light up with it
+    local kin = selected and not sel and M.AreLinked(o.entry.key, selected.key)
+    Skin:Panel(o, "raised", { border = (sel or kin) and "accent.primary" or "border.strong" })
+    o.linkIcon:SetShown(M.LinkTarget(o.entry.key) ~= nil)
     -- big boxes (combat text areas, banners) are mostly empty space: a faint fill keeps the frames under them
     -- readable (they covered half the screen, specs/003 T010)
     W.Color(o.fill, "accent.primary", sel and 0.22 or (o.big and 0.04 or 0.1))
@@ -384,7 +415,7 @@ end
 local function otherBoxes(self)
     local out = {}
     for _, other in pairs(overlays) do
-        if other ~= self and other:IsShown() then
+        if other ~= self and other:IsShown() and not M.Follows(other.entry.key, self.entry.key) then
             local x, y = other:GetCenter()
             if x then out[#out + 1] = { x, y, other:GetWidth(), other:GetHeight() } end
         end
@@ -442,6 +473,7 @@ function M.SetPosition(e, point, x, y)
     s.point, s.x, s.y = point or s.point, math.floor((x or s.x) + 0.5), math.floor((y or s.y) + 0.5)
     if e.store then e.store.set(s) else M.db.frames[e.key] = s end
     apply(e)
+    M.Moved(e)
     if overlays[e.key] then syncOverlay(overlays[e.key]) end
     if toolbar then toolbar:Update() end
 end
@@ -488,8 +520,10 @@ function M:ResetFrame(key)
     local e = byKey[key]
     if not e then return end
     record(e)
+    self.db.links[key] = nil -- its own place again, so attached to nothing
     if not e.store then self.db.frames[key] = nil end
     restore(e)
+    M.Moved(e)
     if overlays[key] then syncOverlay(overlays[key]) end
     if toolbar then toolbar:Update() end
     ns.Events:Fire("PUI_MOVERS")
@@ -540,6 +574,7 @@ function M:RemoveAnyFrame(name)
     for i = #list, 1, -1 do if list[i] == name then table.remove(list, i); found = true end end
     if not found then return false end
     self:ResetFrame(key)
+    for child, t in pairs(self.db.links) do if t.to == key then self.db.links[child] = nil end end
     for i = #entries, 1, -1 do if entries[i].key == key then table.remove(entries, i) end end
     byKey[key] = nil
     if overlays[key] then overlays[key]:Hide(); overlays[key] = nil end
@@ -590,6 +625,7 @@ function M:PickFrame(done)
 end
 
 function M:ResetAll()
+    wipe(self.db.links)
     for _, e in ipairs(entries) do
         if not e.store then self.db.frames[e.key] = nil end
         restore(e)
@@ -674,17 +710,27 @@ local function overlayFor(e)
     o.cog = W:IconButton(o, "cog", 18, L.MOVERS_SETTINGS)
     o.cog:SetPoint("TOPRIGHT", -2, -2)
     o.cog.onClick = function() selectEntry(e); M:OpenPopup(e, o) end
+    o.linkIcon = W.Icon(o, "link", 12, "accent.primary")
+    o.linkIcon:SetPoint("TOPLEFT", 4, -4)
     Skin:Register(o, paintOverlay)
     o:SetScript("OnDragStart", function(self)
         if blocked(resolve(e)) then return end
         selectEntry(e)
         self.dragging = true
+        -- the boxes of the frames attached to it hang on this one until it is dropped
+        local x, y = self:GetCenter()
+        for _, kid in ipairs(M.Followers(e.key)) do
+            local box = overlays[kid.key]
+            local bx, by
+            if box and box:IsShown() then bx, by = box:GetCenter() end
+            if x and bx then box:ClearAllPoints(); box:SetPoint("CENTER", self, "CENTER", bx - x, by - y) end
+        end
         self:StartMoving()
         -- live coordinates while dragging
         if M.db.coords then
             self:SetScript("OnUpdate", function(me)
-                local x, y = me:GetCenter()
-                if x then me.state:SetFormattedText("%d, %d", x - UIParent:GetWidth() / 2, y - UIParent:GetHeight() / 2) end
+                local mx, my = me:GetCenter()
+                if mx then me.state:SetFormattedText("%d, %d", mx - UIParent:GetWidth() / 2, my - UIParent:GetHeight() / 2) end
             end)
         end
     end)
@@ -694,6 +740,7 @@ local function overlayFor(e)
         self.dragging = false
         commit(e, dropPoint(self))
         syncOverlay(self)
+        for _, kid in ipairs(M.Followers(e.key)) do M:SyncOverlay(kid.key) end
         if toolbar then toolbar:Update() end
         ns.Events:Fire("PUI_MOVERS")
     end)
@@ -713,7 +760,8 @@ local function overlayFor(e)
     -- Arrow keys nudge the hovered overlay (keyboard is captured only while the cursor is on it).
     o:SetScript("OnEnter", function(self)
         if M.db.arrows and not InCombatLockdown() then self:EnableKeyboard(true) end
-        W.ShowTooltip(self, M:LabelOf(e), L.MOVERS_OVERLAY_TIP)
+        local to = M.LinkTarget(e.key)
+        W.ShowTooltip(self, M:LabelOf(e), (to and L.MOVERS_LINKED_TO:format(M:LabelOf(to)) .. "\n" or "") .. L.MOVERS_OVERLAY_TIP)
     end)
     o:SetScript("OnLeave", function(self)
         if not InCombatLockdown() then self:EnableKeyboard(false) end
@@ -800,6 +848,7 @@ function M:SetUnlocked(on)
         if e.store and e.store.preview then ns.SafeCall(e.store.preview, unlocked) end
     end
     if unlocked then
+        M:SyncLinks()
         grid = grid or buildGrid()
         if self.db.grid then grid:Layout(); grid:Show() else grid:Hide() end
         for _, o in pairs(overlays) do o:Hide() end
@@ -900,6 +949,7 @@ end
 
 ---------------------------------------------------------------- lifecycle
 function M:OnEnable()
+    self:WatchLinks()
     self:RegisterAnyFrames()
     self:ApplyAll()
     self:ApplyWindowScale()
