@@ -1,0 +1,5 @@
+New button in General > Display: Use the Phoenix layout. One click moves the game's own pieces clear of Phoenix's frames
+The quest tracker now fits under the minimap instead of covering it
+Cooldown rows, micro menu and bags, and the experience bar each get their own spot
+Your own Edit Mode layouts and your chat window stay as they are, and one button takes you back
+New players are offered it on the last step of the setup

@@ -293,6 +293,7 @@ local api = {
     Settings = { RegisterCanvasLayoutCategory = function() return { GetID = function() return 1 end } end,
                  RegisterAddOnCategory = function() end, OpenToCategory = function() end },
     Enum = setmetatable({}, { __index = function() return setmetatable({}, { __index = function() return 0 end }) end }),
+    Constants = { EditModeConsts = { EditModeMaxLayoutsPerType = 5 } },
 }
 for k, v in pairs(api) do rawset(env, k, v) end
 env._G = env
@@ -2934,7 +2935,7 @@ local function defaultLayout(W, H, all)
     end
     fixed("cdm.essential", "BOTTOM", 0, 310, 518, 50)
     fixed("blizzard.minimap", "TOPRIGHT", 0, 0, 256, 256) -- MinimapCluster (Blizzard_Minimap, both games)
-    fixed("blizzard.micro", "BOTTOMRIGHT", -6, 6, 232, 80) -- MicroButtonAndBagsBar: micro menu and bags (both games)
+    fixed("blizzard.micro", "BOTTOMRIGHT", -6, 6, 232, 80) -- micro menu and bags: Retail's default; on Forever where the Phoenix game layout puts them
     fixed("cdm.utility", "BOTTOM", 0, 240, 222, 30)
     fixed("cdm.buffs", "BOTTOM", 0, 370, 175, 40)
     local DMod = ns:GetModule("DamageMeter")
@@ -3121,6 +3122,75 @@ try("default layout", function()
     ns.DB:SetProfile(was)
     ns.DB:DeleteProfile("LayoutCheck")
     assert(#bad == 0, "default layout overlaps: " .. table.concat(bad, " | "))
+end)
+-- the Edit Mode layout made for Phoenix: added beside the player's own, never over it, and the way back
+try("phoenix game layout", function()
+    local EM = ns.EditMode
+    local saved = {}
+    local function lend(name, v) saved[name] = rawget(env, name); rawset(env, name, v) end
+    local function sys(system, index, rel, settings)
+        return { system = system, systemIndex = index, settings = settings or {}, isInDefaultPosition = true,
+            anchorInfo = { point = "BOTTOM", relativeTo = rel or "UIParent", relativePoint = "BOTTOM", offsetX = 0, offsetY = 0 } }
+    end
+    local function modern(rel)
+        return { sys(8), sys(12, nil, nil, { { setting = 0, value = 40 } }), sys(13, nil, rel), sys(14, nil, rel), sys(15, 1), sys(15, 2), sys(20, 1) }
+    end
+    local micro = "UIParent"
+    lend("CopyTable", function(t) local function c(x) if type(x) ~= "table" then return x end
+        local o = {} for k, v in pairs(x) do o[k] = c(v) end return o end return c(t) end)
+    lend("Enum", setmetatable({ EditModePresetLayoutsMeta = { NumValues = 3 }, EditModeLayoutType = { Preset = 0, Account = 1, Character = 2 },
+        EditModeSystem = { ChatFrame = 8, ObjectiveTracker = 12, MicroMenu = 13, Bags = 14, StatusTrackingBar = 15 },
+        EditModeObjectiveTrackerSetting = { Height = 0 },
+        EditModeStatusTrackingBarSystemIndices = { StatusTrackingBar1 = 1, StatusTrackingBar2 = 2 } }, { __index = env.Enum }))
+    lend("Constants", { EditModeConsts = { EditModeMaxLayoutsPerType = 5 } })
+    lend("EditModePresetLayoutManager", { GetCopyOfPresetLayouts = function() return { { layoutIndex = 0, layoutName = "Modern", layoutType = 0, systems = modern(micro) } } end })
+    local mine = modern(); mine[1].anchorInfo.offsetX = 77
+    local server = { activeLayout = 4, layouts = { { layoutName = "A", layoutType = 1, systems = mine }, { layoutName = "Alt", layoutType = 2, systems = modern() } } }
+    lend("C_EditMode", { GetLayouts = function() return env.CopyTable(server) end,
+        SaveLayouts = function(i) server.layouts = env.CopyTable(i.layouts) end,
+        SetActiveLayout = function(i) server.activeLayout = i end,
+        OnLayoutAdded = function(i, on) if on then server.activeLayout = i end end })
+    local combat, shown = false, false
+    lend("InCombatLockdown", function() return combat end)
+    lend("EditModeManagerFrame", { IsShown = function() return shown end })
+    local g = ns.DB.sv.global
+    local places, before = g.layouts["Phoenix UI"], g.gameLayoutBefore
+    g.layouts["Phoenix UI"], g.gameLayoutBefore = nil, nil
+    local ok, err = pcall(function()
+        combat = true
+        assert(select(2, EM:UsePhoenixLayout()) == ns.L.GEN_GAME_LAYOUT_COMBAT and #server.layouts == 2, "changed the game's layout in combat")
+        combat, shown = false, true
+        assert(select(2, EM:UsePhoenixLayout()) == ns.L.GEN_GAME_LAYOUT_EDITING, "changed it under an open Edit Mode")
+        shown = false
+        assert(EM:UsePhoenixLayout() == true and #server.layouts == 3, "layout not added")
+        local new = server.layouts[2]
+        assert(new.layoutName == "Phoenix UI" and new.layoutType == 1 and server.activeLayout == 5, "not the active account layout")
+        assert(server.layouts[1].layoutName == "A" and server.layouts[1].systems[2].settings[1].value == 40, "the player's layout changed")
+        local by = {}
+        for _, s in ipairs(new.systems) do by[s.system .. "." .. (s.systemIndex or 0)] = s end
+        assert(by["8.0"].anchorInfo.offsetX == 77, "the player's chat window moved")
+        assert(by["13.0"].anchorInfo.point == "BOTTOMRIGHT" and by["14.0"].anchorInfo.relativeTo == "MicroMenuContainer", "micro menu left under the bars")
+        assert(by["15.1"].anchorInfo.point == "TOP" and by["20.1"].isInDefaultPosition, "experience bar or cooldown rows misplaced")
+        -- a second click only switches; the way back is the layout by name
+        assert(EM:UsePhoenixLayout() and #server.layouts == 3, "layout added twice")
+        assert(EM:LeavePhoenixLayout() and server.activeLayout == 4, "not back on the player's layout")
+        -- the tracker fits under the minimap on every screen; Retail's micro menu corner stays the game's own
+        micro = "MicroButtonAndBagsBar"
+        for _, h in ipairs({ 768, 1080, 1200 }) do
+            local set = EM.PhoenixSystems(modern(micro), nil, h)
+            assert(275 + 400 + set[2].settings[1].value * 10 <= h, "tracker taller than the screen at " .. h)
+            assert(set[3].anchorInfo.relativeTo == micro and set[4].isInDefaultPosition, "Retail's micro menu was moved")
+        end
+        -- five account layouts: refused, nothing saved
+        server.layouts = {}
+        for i = 1, 5 do server.layouts[i] = { layoutName = "L" .. i, layoutType = 1, systems = modern() } end
+        assert(select(2, EM:UsePhoenixLayout()) == ns.L.GEN_GAME_LAYOUT_FULL and #server.layouts == 5, "a sixth account layout was saved")
+    end)
+    g.layouts["Phoenix UI"], g.gameLayoutBefore = places, before
+    for name in pairs({ CopyTable = 1, Enum = 1, Constants = 1, EditModePresetLayoutManager = 1, C_EditMode = 1, InCombatLockdown = 1, EditModeManagerFrame = 1 }) do
+        rawset(env, name, saved[name])
+    end
+    assert(ok, err)
 end)
 -- T1-1 / audit 1: every part of every preview opens a quick-edit bar with its own controls (a hot spot that opened
 -- nothing, or the plate's sliders for a text, was the gap)
@@ -6273,7 +6343,15 @@ try("installer", function()
     end
     f.back.onClick(); assert(I.index == 8, "Back")
     C:ShowInstaller(2); f.skip.onClick(); assert(I.index == 9, "Skip goes to the finish")
+    -- a first setup offers the game layout switched on; Finish makes it, then reloads
+    local EM, reload = ns.EditMode, rawget(env, "ReloadUI")
+    local use, made, reloads = EM.UsePhoenixLayout, 0, 0
+    EM.UsePhoenixLayout = function() made = made + 1; return true end
+    rawset(env, "ReloadUI", function() reloads = reloads + 1 end)
+    assert(I.gameLayout, "finish does not offer the game layout")
     f.next.onClick()
+    EM.UsePhoenixLayout = use; rawset(env, "ReloadUI", reload); I.reload = false
+    assert(made == 1 and reloads == 1 and not I.gameLayout, "finish did not make the game layout once, with one reload")
     assert(ui.setupDone and not f:IsShown(), "finish did not close the installer")
     slashes.pui("install")
     assert(f:IsShown() and I.index == 1, "/pui install reopens the installer")

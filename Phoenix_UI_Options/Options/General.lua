@@ -133,6 +133,14 @@ local LAYOUT_SETS = {
     { value = "low", label = "GEN_SET_LOW" },
 }
 
+-- the game's own Edit Mode layout: Phoenix's, or back to the one before; both need the reload (Core/EditMode.lua)
+local function switchGameLayout(use)
+    local ok, why
+    if use then ok, why = ns.EditMode:UsePhoenixLayout() else ok, why = ns.EditMode:LeavePhoenixLayout() end
+    if ok then ReloadUI() else ns:Print(why) end
+end
+local LAYOUT_WORDS = "edit mode layout quest tracker objective cooldown manager micro menu bags experience minimap overlap position"
+
 local generalRows = {
     { type = "tab", label = "TAB_DISPLAY" },
     { type = "header", label = "GEN_SCALE", icon = "layout", desc = "GEN_SCALE_HEADER_DESC" },
@@ -155,6 +163,15 @@ local generalRows = {
     { type = "select", label = "GEN_FIT_LAYOUT", desc = "GEN_FIT_LAYOUT_DESC", values = FITS, combat = true,
       get = function(m) return m.db.fit end, set = function(m, v) m:ApplyFit(v) end,
       keywords = "compact layout short screen fit 768 laptop" },
+    { type = "header", label = "GEN_GAME_LAYOUT", icon = "editmode", desc = "GEN_GAME_LAYOUT_DESC" },
+    { type = "custom", label = "GEN_GAME_LAYOUT_NOW", height = 30, build = screenReadout, keywords = LAYOUT_WORDS,
+      get = function() return ns.EditMode:ActiveLayout() end },
+    { type = "button", label = "GEN_GAME_LAYOUT_USE", desc = "GEN_GAME_LAYOUT_USE_DESC", button = "GEN_GAME_LAYOUT_USE",
+      icon = "editmode", variant = "primary", combat = true, keywords = LAYOUT_WORDS,
+      hidden = function() return ns.EditMode:PhoenixLayoutActive() end, func = function() switchGameLayout(true) end },
+    { type = "button", label = "GEN_GAME_LAYOUT_BACK", desc = "GEN_GAME_LAYOUT_BACK_DESC", button = "GEN_GAME_LAYOUT_BACK",
+      icon = "reset", combat = true, keywords = LAYOUT_WORDS,
+      hidden = function() return not ns.EditMode:PhoenixLayoutActive() end, func = function() switchGameLayout(false) end },
     { type = "header", label = "SPECICON_HEADER", icon = "user", desc = "SPECICON_HEADER_DESC",
       descWithout = { feature = "arena", desc = "SPECICON_HEADER_DESC_PLAIN" } },
     { type = "select", key = "specIconStyle", label = "SPECICON_STYLE", desc = "SPECICON_STYLE_DESC",

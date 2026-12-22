@@ -5,7 +5,8 @@ local _, ns = ...
     active Edit Mode layout name, so saved spots follow Blizzard's layout switch as before (review 28: the encounter bars and
     warnings, M+ timer, spell history, XP bar and data text panels were only in Edit Mode).
     Positions are stored per Edit Mode layout in PhoenixUIDB.global.layouts[layout][key]; a place set in Layout
-    mode also carries the frame's scale and opacity. Blizzard's own systems are never moved by Phoenix_UI. ]]
+    mode also carries the frame's scale and opacity. Blizzard's own systems are never moved by Phoenix_UI: the player
+    can switch to a game layout made for it (EM:UsePhoenixLayout), and the game places them. ]]
 local LEM = LibStub("LibEditMode")
 local EM = {}
 ns.EditMode = EM
@@ -139,6 +140,110 @@ function EM:CopyLayout(from)
         dst[key] = copy
     end
     for _, entry in pairs(registered) do ns.SafeCall(apply, entry) end
+    return true
+end
+
+-- A game layout made for Phoenix. Blizzard's own pieces (quest tracker, cooldown rows, micro menu, bags, experience
+-- bar) stand where the active Edit Mode layout puts them; one made for another UI runs them through Phoenix's frames
+-- (owner's screenshots, 8 Dec), and Forever's own default has the micro menu under the action bars. This one is the
+-- game's Modern layout with those pieces moved clear and the player's own chat window. It is added beside the
+-- player's layouts, never over one, through C_EditMode only; the caller reloads at once, so nothing Blizzard's Edit
+-- Mode ran inside this click stays tainted.
+local PHOENIX_LAYOUT = "Phoenix UI"
+
+local function presetCount() return Enum.EditModePresetLayoutsMeta.NumValues end
+-- where a saved layout is: its place in the list, and the index the game counts it by (the presets come first)
+local function findLayout(info, name)
+    for i, l in ipairs(info.layouts) do if l.layoutName == name then return i, presetCount() + i end end
+end
+local function busy()
+    if InCombatLockdown() then return ns.L.GEN_GAME_LAYOUT_COMBAT end
+    if EditModeManagerFrame and EditModeManagerFrame:IsShown() then return ns.L.GEN_GAME_LAYOUT_EDITING end
+end
+
+function EM:PhoenixLayoutActive() return self:ActiveLayout() == PHOENIX_LAYOUT end
+
+local function moveSystem(systems, system, index, point, relativeTo, relativePoint, x, y)
+    for _, s in ipairs(systems) do
+        if s.system == system and (index == nil or s.systemIndex == index) then
+            s.anchorInfo = { point = point, relativeTo = relativeTo, relativePoint = relativePoint, offsetX = x, offsetY = y }
+            s.isInDefaultPosition = false
+            return s
+        end
+    end
+end
+
+-- The systems of the Phoenix layout. mine: the layout in use (nil: a preset); height: the screen in UI units.
+local TRACKER_TOP, TRACKER_BOTTOM = 275, 96 -- below the minimap; above the micro menu and bags
+function EM.PhoenixSystems(systems, mine, height)
+    local S = Enum.EditModeSystem
+    local tracker = moveSystem(systems, S.ObjectiveTracker, nil, "TOPRIGHT", "UIParent", "TOPRIGHT", -110, -TRACKER_TOP)
+    -- the setting counts from 400 in steps of 10; taller than the room left, the game pushes it over the minimap
+    local steps = math.floor((height - TRACKER_TOP - TRACKER_BOTTOM - 400) / 10)
+    for _, set in ipairs(tracker and tracker.settings or {}) do
+        if set.setting == Enum.EditModeObjectiveTrackerSetting.Height then set.value = math.max(0, math.min(60, steps)) end
+    end
+    -- the experience and reputation bars go to the top edge: the bottom one is Phoenix's data texts and bars
+    local bars = Enum.EditModeStatusTrackingBarSystemIndices
+    moveSystem(systems, S.StatusTrackingBar, bars.StatusTrackingBar1, "TOP", "UIParent", "TOP", 0, 0)
+    moveSystem(systems, S.StatusTrackingBar, bars.StatusTrackingBar2, "TOP", "UIParent", "TOP", 0, -17)
+    for i, s in ipairs(systems) do
+        -- Forever: from the bottom centre to the corner Retail has them in
+        if s.system == S.MicroMenu and s.anchorInfo.relativeTo == "UIParent" then
+            moveSystem(systems, S.MicroMenu, nil, "BOTTOMRIGHT", "UIParent", "BOTTOMRIGHT", -6, 4)
+            moveSystem(systems, S.Bags, nil, "BOTTOMRIGHT", "MicroMenuContainer", "TOPRIGHT", 0, 4)
+        elseif s.system == S.ChatFrame then
+            for _, own in ipairs(mine or {}) do if own.system == S.ChatFrame then systems[i] = CopyTable(own) end end
+        end
+    end
+    return systems
+end
+
+-- Makes the layout when it is not there yet and switches to it. Returns true (the caller must reload), or false and
+-- the reason to show: in combat, Blizzard's Edit Mode is open, or the account has its five layouts already.
+function EM:UsePhoenixLayout()
+    local why = busy()
+    if why then return false, why end
+    local info = C_EditMode.GetLayouts()
+    local before = info.activeLayout
+    local current = info.layouts[before - presetCount()]
+    local _, index = findLayout(info, PHOENIX_LAYOUT)
+    if index then
+        C_EditMode.SetActiveLayout(index)
+    else
+        local Account = Enum.EditModeLayoutType.Account
+        local at = 0
+        for i, l in ipairs(info.layouts) do if l.layoutType == Account then at = i end end
+        if at >= Constants.EditModeConsts.EditModeMaxLayoutsPerType then return false, ns.L.GEN_GAME_LAYOUT_FULL end
+        local layout = EditModePresetLayoutManager:GetCopyOfPresetLayouts()[1]
+        layout.layoutIndex = nil
+        layout.layoutName, layout.layoutType = PHOENIX_LAYOUT, Account
+        EM.PhoenixSystems(layout.systems, current and current.systems, UIParent:GetHeight())
+        table.insert(info.layouts, at + 1, layout) -- account layouts first, then the character's, as the game keeps them
+        C_EditMode.SaveLayouts(info)
+        C_EditMode.OnLayoutAdded(presetCount() + at + 1, true, false)
+    end
+    -- Phoenix's own frames keep their places, which are saved per game layout
+    local layouts = ns.DB.sv.global.layouts
+    if layouts[PHOENIX_LAYOUT] == nil and layouts[self:ActiveLayout()] then
+        layouts[PHOENIX_LAYOUT] = CopyTable(layouts[self:ActiveLayout()])
+    end
+    if before ~= index then
+        local g = ns.DB.sv.global
+        g.gameLayoutBefore = g.gameLayoutBefore or {}
+        g.gameLayoutBefore[ns.DB.charKey] = { index = before, name = current and current.layoutName }
+    end
+    return true
+end
+
+-- Back to the layout this character used before. Same returns.
+function EM:LeavePhoenixLayout()
+    local why = busy()
+    if why then return false, why end
+    local was = (ns.DB.sv.global.gameLayoutBefore or {})[ns.DB.charKey] or {}
+    local _, index = findLayout(C_EditMode.GetLayouts(), was.name)
+    if not index and not was.name and was.index and was.index <= presetCount() then index = was.index end
+    C_EditMode.SetActiveLayout(index or 1)
     return true
 end
 

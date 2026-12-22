@@ -379,7 +379,15 @@ step({ key = "finish", label = "INST_FINISH", icon = "check",
         body.arrange.onClick = function()
             I:Finish(true)
         end
-        return { { Sync = function() body.text:SetText(I.reload and L.INST_FINISH_RELOAD or L.INST_FINISH_BODY) end } }
+        local rows = {}
+        if not ns.EditMode:PhoenixLayoutActive() then
+            I.gameLayout = not ns.DB.sv.global.ui.setupDone -- on in a first setup only
+            rows[1] = toggleRow(body, -204, L.GEN_GAME_LAYOUT_USE, function() return I.gameLayout end,
+                function(v) I.gameLayout = v; inst:Refresh(); I:NameNext() end)
+            label(body, L.GEN_GAME_LAYOUT_USE_DESC, -204 - ROW - 6, "small", "text.muted")
+        end
+        rows[#rows + 1] = { Sync = function() body.text:SetText(I.reload and L.INST_FINISH_RELOAD or L.INST_FINISH_BODY) end }
+        return rows
     end,
     preview = function(pv)
         pv.list = W.Text(pv, "desc", "text.primary", "LEFT"); pv.list:SetPoint("TOPLEFT", 16, -50); pv.list:SetPoint("RIGHT", -16, 0)
@@ -534,8 +542,14 @@ end
 -- The close button: a first setup pauses (it comes back at this step); a later run keeps what was chosen.
 function I:Close()
     local ui = ns.DB.sv.global.ui
+    self.gameLayout = nil -- the game's layout changes only from the last step's own buttons
     if ui.setupDone then return self:Finish(false) end
     if inst then inst:Hide() end
+end
+
+function I:NameNext()
+    local last = self.index == #STEPS
+    inst.next:SetText(last and ((self.reload or self.gameLayout) and L.INST_DONE_RELOAD or L.INST_DONE) or L.INST_NEXT)
 end
 
 function I:Go(i)
@@ -551,7 +565,7 @@ function I:Go(i)
     inst.stepTitle:SetText(L[STEPS[i].label])
     inst.back:SetShown(i > 1)
     inst.skip:SetShown(i < #STEPS)
-    inst.next:SetText(i == #STEPS and (self.reload and L.INST_DONE_RELOAD or L.INST_DONE) or L.INST_NEXT)
+    self:NameNext()
     inst.progress:SetWidth(math.max(2, (WIN_W - 2) * i / #STEPS))
     W.Color(inst.progress, "accent.primary", 1)
     inst:Refresh(); inst:Preview(); paintRail()
@@ -560,6 +574,12 @@ end
 
 function I:Finish(arrange)
     local ui = ns.DB.sv.global.ui
+    if self.gameLayout then
+        if InCombatLockdown() then ns:Print(L.INST_COMBAT) return end -- keep the installer open
+        self.gameLayout = nil
+        local ok, why = ns.EditMode:UsePhoenixLayout()
+        if ok then self.reload = true else ns:Print(why) end
+    end
     self:Commit()
     ui.setupStarted, ui.stylePicked, ui.modulesPicked, ui.setupDone = true, ui.stylePicked or "skip", true, true
     if arrange and InCombatLockdown() then ns:Print(L.MOVERS_COMBAT) return end -- keep the installer open
