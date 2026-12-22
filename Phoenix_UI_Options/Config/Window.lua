@@ -537,7 +537,7 @@ function Config:BuildList()
     local c = self.frame.sidebar.scroll.child
     for _, g in ipairs(self:Groups()) do
         for _, key in ipairs(g.entries) do
-            if not self.navRows[key] then self.navRows[key] = navRow(c, key) end
+            if not self.navRows[key] and self:RowOf(key) == key then self.navRows[key] = navRow(c, key) end
         end
     end
 end
@@ -586,7 +586,7 @@ function Config:LayoutSidebar()
             for _, key in ipairs(g.entries) do
                 local row = self.navRows[key]
                 if row then
-                    row.active = key == self.current
+                    row.active = key == self:RowOf(self.current)
                     place(row, NAV_ROW, 0)
                     row:Paint()
                 end
@@ -714,6 +714,8 @@ local function buildArt(f)
         if not on then animate(false) return end
         f.surface:SetTexture(WIN.SURFACE)
         sb.art:SetTexture(WIN.RAIL)
+        f.surface:SetVertexColor(Theme:Color("art.wash"))
+        sb.art:SetVertexColor(Theme:Color("art.wash"))
         local r, g, b = Theme:Color("accent.primary")
         local gr, gg, gb = Theme:Color("accent.glow")
         sb.glow:SetTexture(WIN.CORNER)

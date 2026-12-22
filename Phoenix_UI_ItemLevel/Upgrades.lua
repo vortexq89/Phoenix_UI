@@ -65,7 +65,7 @@ function M:ShowUpgrades()
     if not win then
         win = W:Popup(L.ITEMLEVEL_UPGRADES, 420, 420, "itemlevel")
         win.text = W.Text(win, "body", "text.primary")
-        win.text:SetPoint("TOPLEFT", 16, -44); win.text:SetPoint("RIGHT", -16, 0)
+        win.text:SetPoint("TOPLEFT", 16, -44); win.text:SetPoint("TOPRIGHT", -16, -44)
         win.text:SetJustifyH("LEFT"); win.text:SetSpacing(3)
     end
     local rows, left = self:UpgradeRows()

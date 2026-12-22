@@ -19,8 +19,23 @@ Config.GROUPS = {
     { key = "qol", label = "RAIL_QOL", icon = "content",
       entries = { "Automation", "Quality", "AFK", "DamageMeter", "SpellHistory", "Sim" } },
     { key = "phoenix", label = "RAIL_PHOENIX", icon = "cat-phoenix",
-      entries = { "General", "colors", "fonts", "textures", "glows", "sounds", "plugins", "Bugs", "diagnostics", "about" } },
+      entries = { "General", "appearance", "colors", "fonts", "textures", "glows", "sounds", "plugins", "Bugs", "diagnostics", "about" } },
 }
+
+-- Pages reached through one sidebar row: its tabs lead to them (Renderer, makeFamily). The first one is the row.
+Config.FAMILIES = {
+    { label = "APPEARANCE", pages = { "appearance", "colors", "fonts", "textures", "glows", "sounds" } },
+}
+function Config:FamilyOf(key)
+    for _, f in ipairs(self.FAMILIES) do
+        for _, k in ipairs(f.pages) do if k == key then return f end end
+    end
+end
+-- The page whose sidebar row stands for this one (itself, for most).
+function Config:RowOf(key)
+    local f = self:FamilyOf(key)
+    return f and f.pages[1] or key
+end
 
 --[[ How deep each page is planned to go (plan v2 target rows, GAP_MATRIX.md). The module list and Home show
     the settings a page has now against this, so the depth still to build is visible, never hidden. ]]

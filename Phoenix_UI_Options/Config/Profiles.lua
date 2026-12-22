@@ -388,7 +388,7 @@ local function buildSchema()
         end },
         { type = "custom", label = "IMPORT_CHANGES", fullWidth = true, height = 150, build = function(row)
             detailText = W.Text(row, "desc", "text.secondary", "LEFT")
-            detailText:SetPoint("TOPLEFT", 16, -34); detailText:SetPoint("RIGHT", -16, 0)
+            detailText:SetPoint("TOPLEFT", 16, -34); detailText:SetPoint("TOPRIGHT", -16, -34)
             detailText:SetJustifyV("TOP"); detailText:SetSpacing(2)
             local holder = CreateFrame("Frame", nil, row); holder:SetSize(10, 10)
             return holder

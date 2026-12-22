@@ -120,6 +120,20 @@ ns.GlobalRows = {
     { type = "toggle", key = "blizzardFonts", label = "GEN_BLIZZARD_FONTS", desc = "GEN_BLIZZARD_FONTS_DESC",
       keywords = "replace blizzard game fonts names world" },
     }),
+    edges = owned({
+    { type = "header", label = "GEN_EDGES", icon = "palette", desc = "GEN_EDGES_DESC" },
+    { type = "select", key = "theme.borderStyle", label = "BORDER", desc = "GEN_BORDER_DESC", values = Opt.BORDER_GLOBAL,
+      keywords = "border edge glow outline shadow pixel inset ember global" },
+    { type = "range", key = "theme.borderSize", label = "BORDER_SIZE", min = 1, max = 6, step = 1 },
+    { type = "color", key = "theme.borderColor", label = "BORDER_COLOR", token = "border.black", alpha = true, reset = true,
+      classToken = true },
+    { type = "range", key = "theme.shadowAlpha", label = "GEN_SHADOW_ALPHA", min = 0, max = 1, step = 0.05, percent = true,
+      keywords = "shadow strength depth dark" },
+    { type = "header", label = "GEN_WINDOW_LOOK", icon = "layout" },
+    { type = "toggle", key = "theme.windowArt", label = "WINDOW_ART", desc = "WINDOW_ART_DESC",
+      keywords = "background art image design glass rounded embers forge window" },
+    { type = "toggle", key = "theme.emblemFX", label = "EMBLEM_FX", desc = "EMBLEM_FX_DESC", keywords = "logo glow embers animation" },
+    }),
     texture = owned({
     { type = "header", label = "BAR_TEXTURE", icon = "textures" },
     { type = "texture", key = "theme.barTexture", label = "BAR_TEXTURE", desc = "BAR_TEXTURE_DESC" },
@@ -187,9 +201,6 @@ local generalRows = {
     { type = "input", key = "mute", label = "GEN_MUTE", desc = "GEN_MUTE_DESC", wide = true,
       keywords = "mute sound file id silence annoying" },
     { type = "header", label = "ACCESSIBILITY", icon = "user" },
-    { type = "toggle", key = "theme.windowArt", label = "WINDOW_ART", desc = "WINDOW_ART_DESC",
-      keywords = "background art image design glass rounded embers forge window" },
-    { type = "toggle", key = "theme.emblemFX", label = "EMBLEM_FX", desc = "EMBLEM_FX_DESC", keywords = "logo glow embers animation" },
     { type = "toggle", key = "theme.reduceMotion", label = "REDUCE_MOTION", desc = "REDUCE_MOTION_DESC", keywords = "animation" },
     -- T2-15 clean restore: every game setting Phoenix changed back to its value from before Phoenix (EllesmereUI)
     { type = "header", label = "GEN_RESTORE", icon = "reset", desc = "GEN_RESTORE_DESC" },
@@ -203,12 +214,11 @@ local generalRows = {
           if ns.Config.RebuildPage then ns.Config:RebuildPage("General") end
       end },
 }
--- the old Presets page (specs/002 T005): three looks, undo and the setup tools, as the tab before Behaviour
-do
-    local at
-    for i, item in ipairs(generalRows) do if item.type == "tab" and item.label == "TAB_BEHAVIOUR" then at = i end end
-    local looks = { { type = "tab", label = "PRESETS_LOOKS" } }
-    for _, item in ipairs(ns.Config and ns.Config.PresetRows or {}) do looks[#looks + 1] = item end
-    for i, item in ipairs(looks) do table.insert(generalRows, at + i - 1, item) end
+-- the setup tools open Behaviour (Config/Presets.lua)
+for i, item in ipairs(generalRows) do
+    if item.type == "tab" and item.label == "TAB_BEHAVIOUR" then
+        for n, row in ipairs(ns.Config and ns.Config.SetupRows or {}) do table.insert(generalRows, i + n, row) end
+        break
+    end
 end
 ns:RegisterOptions("General", generalRows)

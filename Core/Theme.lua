@@ -34,9 +34,21 @@ T.base = {
     ["state.info"]    = c("4DA3FF", 1),
 }
 
--- The accent: Phoenix ember (default), the class colour, or one colour you pick.
+-- The accent: Phoenix ember (default), five more for the other themes (Config/Presets.lua), the class colour, or one
+-- colour you pick. surface leans the graphite of every panel toward the accent's temperature (a factor per channel,
+-- about as bright as before); wash does the same to the window's painted stone, which is warm by itself.
 T.presets = {
     { key = "phoenix", label = "THEME_PHOENIX", primary = "FF7D0A", secondary = "FFB547", glow = "FF5500" },
+    { key = "azure",   label = "THEME_AZURE",   primary = "5AAEFF", secondary = "A9D6FF", glow = "1F7BFF",
+      surface = { 0.80, 0.97, 1.34 }, wash = { 0.70, 0.84, 1 } },
+    { key = "violet",  label = "THEME_VIOLET",  primary = "B78CFF", secondary = "DCC8FF", glow = "7B3DFF",
+      surface = { 1.04, 0.88, 1.34 }, wash = { 0.84, 0.76, 1 } },
+    { key = "emerald", label = "THEME_EMERALD", primary = "46DB9A", secondary = "A6F2CF", glow = "0FA968",
+      surface = { 0.80, 1.10, 1.00 }, wash = { 0.70, 0.96, 0.86 } },
+    { key = "crimson", label = "THEME_CRIMSON", primary = "FF6B81", secondary = "FFB3BE", glow = "E0213F",
+      surface = { 1.28, 0.90, 0.94 }, wash = { 1, 0.80, 0.82 } },
+    { key = "silver",  label = "THEME_SILVER",  primary = "C8D2E4", secondary = "F0F4FC", glow = "8494B4",
+      surface = { 0.94, 1.00, 1.12 }, wash = { 0.78, 0.86, 0.98 } },
     { key = "class",   label = "THEME_CLASS" },
     { key = "custom",  label = "THEME_CUSTOM" },
 }
@@ -60,11 +72,12 @@ T.fontRoles = {
 
 local tokens = {}
 T.tokens = tokens
+local view = tokens -- what Color() reads: the tokens in use, or a set lent for one painting (T:With)
 T.settings = {
     preset = "phoenix", custom = { r = 1, g = 0.490, b = 0.039 }, fontScale = 1,
     uiFont = "", unitFont = "", expressway = true, barTexture = "Satin", reduceMotion = false, emblemFX = true, windowArt = true,
-    borderStyle = "solid", borderSize = 1, borderColor = false, shadowAlpha = 0.75, glowColor = false,
-    surfaceAlpha = 1, outline = "NONE", soundChannel = "Master", classColors = {},
+    borderStyle = "solid", borderSize = 1, borderColor = false, shadowAlpha = 0.75, outline = "NONE",
+    soundChannel = "Master", classColors = {},
     powerColors = {}, dispelColors = {},
 }
 
@@ -99,8 +112,30 @@ T.POWERS = ns:PowerList({ "MANA", "RAGE", "FOCUS", "ENERGY", "RUNIC_POWER", "LUN
     "PAIN", "COMBO_POINTS", "HOLY_POWER", "CHI", "SOUL_SHARDS", "ARCANE_CHARGES", "ESSENCE" })
 T.DISPELS = { "Magic", "Curse", "Disease", "Poison", "Bleed" }
 
+-- Every token a theme decides (surfaces, borders, text, accent), written into out.
+local WHITE_WASH = { 1, 1, 1, 1 }
+local function themed(self, out, key)
+    local lean, wash
+    for _, p in ipairs(self.presets) do if p.key == key then lean, wash = p.surface, p.wash end end
+    for k, v in pairs(self.base) do
+        if lean and k:find("^bg%.") and k ~= "bg.overlay" then
+            v = { math.min(1, v[1] * lean[1]), math.min(1, v[2] * lean[2]), math.min(1, v[3] * lean[3]), v[4] }
+        end
+        out[k] = v
+    end
+    out["art.wash"] = wash and { wash[1], wash[2], wash[3], 1 } or WHITE_WASH
+    local p = self:PresetColors(key)
+    local r, g, b = p.primary[1], p.primary[2], p.primary[3]
+    out["accent.primary"] = { r, g, b, 1 }
+    out["accent.secondary"] = { p.secondary[1], p.secondary[2], p.secondary[3], 1 }
+    out["accent.glow"] = { p.glow[1], p.glow[2], p.glow[3], 0.35 }
+    out["accent.soft"] = { r, g, b, 0.10 }
+    local tr, tg, tb = lighten(r, g, b, 0.15)
+    out["accent.text"] = { tr, tg, tb, 1 }
+    return out
+end
+
 function T:Rebuild()
-    for k, v in pairs(self.base) do tokens[k] = v end
     local pbc = rawget(_G, "PowerBarColor")
     for _, p in ipairs(T.POWERS) do
         local col = type(pbc) == "table" and pbc[p]
@@ -114,18 +149,37 @@ function T:Rebuild()
         local cc = C_ClassColor and C_ClassColor.GetClassColor(cf)
         tokens["class." .. cf] = cc and { cc.r, cc.g, cc.b, 1 } or { 1, 1, 1, 1 }
     end
-    local p = self:PresetColors(self.settings.preset)
-    local r, g, b = p.primary[1], p.primary[2], p.primary[3]
-    tokens["accent.primary"] = { r, g, b, 1 }
-    tokens["accent.secondary"] = { p.secondary[1], p.secondary[2], p.secondary[3], 1 }
-    tokens["accent.glow"] = { p.glow[1], p.glow[2], p.glow[3], 0.35 }
-    tokens["accent.soft"] = { r, g, b, 0.10 }
-    local tr, tg, tb = lighten(r, g, b, 0.15)
-    tokens["accent.text"] = { tr, tg, tb, 1 }
+    themed(self, tokens, self.settings.preset)
+end
+
+--[[ Token sets for painting something in another theme without putting that theme on: a theme card, or the settings
+    window while themes fade (Config/Fade.lua). A set is lent for one synchronous call, so the game's own frames, which
+    repaint whenever they like, never see it. ]]
+local FALLBACK = { __index = tokens } -- class, power and dispel colours are the same in every theme
+function T:TokensFor(key) return themed(self, setmetatable({}, FALLBACK), key) end
+function T:Snapshot()
+    local out = setmetatable({}, FALLBACK)
+    for k in pairs(self:TokensFor(self.settings.preset)) do out[k] = tokens[k] end
+    return out
+end
+function T:Blend(a, b, t)
+    local out = setmetatable({}, FALLBACK)
+    for k, x in pairs(a) do
+        local y = b[k]
+        local xa, ya = x[4] or 1, y[4] or 1
+        out[k] = { x[1] + (y[1] - x[1]) * t, x[2] + (y[2] - x[2]) * t, x[3] + (y[3] - x[3]) * t, xa + (ya - xa) * t }
+    end
+    return out
+end
+function T:With(set, fn, ...)
+    local old = view
+    view = set or tokens
+    ns.SafeCall(fn, ...)
+    view = old
 end
 
 function T:Color(token)
-    local v = tokens[token] or tokens["text.primary"]
+    local v = view[token] or view["text.primary"]
     return v[1], v[2], v[3], v[4]
 end
 
@@ -162,10 +216,23 @@ function T:Bar()
     return art or ns.Media:Bar(self.settings.barTexture)
 end
 
+-- Several theme settings at once repaint everything once: Hold(), the changes, Release().
+local held, dirty = false, false
+function T:Hold() held = true end
+function T:Release()
+    held = false
+    if dirty then dirty = false; self:Apply() end
+end
+
+local lastPreset
 function T:Apply(settings)
     if settings then self.settings = settings end
+    if held then dirty = true return end
+    local before = lastPreset and lastPreset ~= self.settings.preset and self:Snapshot() or nil
+    lastPreset = self.settings.preset
     self:Rebuild()
     ns.Events:Fire("PUI_THEME_CHANGED")
+    if before and self.OnNewColors then self.OnNewColors(before) end -- the settings window fades over (Config/Fade.lua)
 end
 
 T:Rebuild()

@@ -110,7 +110,7 @@ function ns.ShowWhatsNew()
     if not whatsNew then
         whatsNew = W:Popup(L.WHATS_NEW_TITLE:format(ns.version), 460, 250, "bell")
         local body = W.Text(whatsNew, "body", "text.primary")
-        body:SetPoint("TOPLEFT", 18, -46); body:SetPoint("RIGHT", -18, 0)
+        body:SetPoint("TOPLEFT", 18, -46); body:SetPoint("TOPRIGHT", -18, -46)
         body:SetJustifyH("LEFT"); body:SetSpacing(4)
         body:SetText(L.WHATS_NEW_BODY)
         whatsNew.body = body

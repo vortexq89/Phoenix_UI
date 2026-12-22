@@ -283,15 +283,25 @@ function I:Brand(tex, kind, width)
     tex:SetTexCoord(0, 1, 0, 1)
 end
 
-local function refreshAll()
-    for tex, s in pairs(tracked) do
-        if s.brand then
-            I:Brand(tex, s.brand, s.width)
-        elseif s.name then
-            I:Apply(tex, s.name, s.size)
-            paint(tex, s)
-        end
+local function refresh(tex)
+    local s = tracked[tex]
+    if s.brand then
+        I:Brand(tex, s.brand, s.width)
+    elseif s.name then
+        I:Apply(tex, s.name, s.size)
+        paint(tex, s)
     end
+end
+local function refreshAll() for tex in pairs(tracked) do refresh(tex) end end
+-- the glyphs visible on root, as Skin:Within gives its objects (their colour only: a fade changes nothing else)
+local function recolor(tex)
+    local s = tracked[tex]
+    if s.accent then accentEmblem(tex, s) elseif s.name then paint(tex, s) end
+end
+function I:Within(root)
+    local tree, out = ns.Skin.Tree(root), {}
+    for tex in pairs(tracked) do if tree(tex) then out[#out + 1] = { tex, recolor } end end
+    return out
 end
 ns.Events:Listen("PUI_THEME_CHANGED", I, refreshAll)
 

@@ -4,24 +4,29 @@ local W, Skin, Media, Theme = ns.Widgets, ns.Skin, ns.Media, ns.Theme
 local Config = ns.Config
 local U = ns.Util
 
---[[ Tools > Presets: three complete looks, applied in one click, with Undo for the session. A preset only
-    writes settings that already exist (the same values you could pick by hand); it never adds or renames
-    saved keys. "Follow the theme" puts every font and texture row that allows it back to Default, so the
-    whole interface takes the preset's General choices. The same cards open once on a first install. ]]
+--[[ Phoenix › Appearance: six complete themes, put on in one click, with Undo for the session. A theme only writes
+    settings that already exist (the same values you could pick by hand); it never adds or renames saved keys. It
+    also puts every font and texture row that allows it back to Default, so the whole interface follows the theme.
+    Resting the mouse on a card shows the theme on this window first (Config/Fade.lua). The setup offers the same cards. ]]
 local PRESETS = {
     { key = "ember", label = "PRESET_EMBER", desc = "PRESET_EMBER_DESC",
-      general = { preset = "phoenix", barTexture = "Satin", uiFont = "", unitFont = "" },
-      border = "shadow" },
+      general = { preset = "phoenix", barTexture = "Satin", uiFont = "", unitFont = "", borderStyle = "solid" } },
     { key = "clean", label = "PRESET_CLEAN", desc = "PRESET_CLEAN_DESC",
-      general = { preset = "phoenix", barTexture = "Flat", uiFont = "PhoenixFont", unitFont = "PhoenixFontSemiBold" },
-      border = "solid" },
+      general = { preset = "azure", barTexture = "Flat", uiFont = "PhoenixFont", unitFont = "PhoenixFontSemiBold",
+          borderStyle = "solid" } },
     { key = "vivid", label = "PRESET_VIVID", desc = "PRESET_VIVID_DESC",
-      general = { preset = "phoenix", barTexture = "Gloss", uiFont = "BarlowSemiCondSemiBold", unitFont = "BarlowCondBold" },
-      border = "glow" },
+      general = { preset = "violet", barTexture = "Gloss", uiFont = "BarlowSemiCondSemiBold", unitFont = "BarlowCondBold",
+          borderStyle = "glow" } },
+    { key = "grove", label = "PRESET_GROVE", desc = "PRESET_GROVE_DESC",
+      general = { preset = "emerald", barTexture = "Silk", uiFont = "", unitFont = "", borderStyle = "inset" } },
+    { key = "crimson", label = "PRESET_CRIMSON", desc = "PRESET_CRIMSON_DESC",
+      general = { preset = "crimson", barTexture = "Bevel", uiFont = "", unitFont = "BarlowCondBold", borderStyle = "ember" } },
+    { key = "moonlight", label = "PRESET_MOONLIGHT", desc = "PRESET_MOONLIGHT_DESC",
+      general = { preset = "silver", barTexture = "Glass", uiFont = "", unitFont = "PhoenixFontSemiBold", borderStyle = "pixel" } },
 }
 Config.PRESETS = PRESETS
 
--- Border style rows each preset sets (module, path); scoped paths list every unit.
+-- Border rows a theme sets to follow it (module, path); the style itself is General's theme.borderStyle.
 local BORDERS = {
     { "Auras", "border.style" }, { "NamePlates", "border.style" }, { "GroupFrames", "border.style" },
     { "CastBars", "bars.player.border.style" }, { "CastBars", "bars.target.border.style" },
@@ -64,98 +69,121 @@ function Config:ApplyPreset(key)
     if not p then return 0 end
     local changes = {}
     local general = ns.modules.General
+    Theme:Hold() -- everything repaints once, at the end
     for k, v in pairs(p.general) do set(changes, general, "theme." .. k, v) end
     for _, b in ipairs(BORDERS) do
         local m = ns.modules[b[1]]
-        if m and U.GetPath(m.defaults, b[2]) ~= nil then set(changes, m, b[2], p.border) end
+        if m and U.GetPath(m.defaults, b[2]) ~= nil then set(changes, m, b[2], "theme") end
     end
     for _, r in ipairs(followRows()) do set(changes, r[1], r[2], "") end
-    undo = changes
-    ns.Theme:Apply(general.db.theme)
+    if #changes > 0 then undo = changes end
+    Theme:Release()
     return #changes
+end
+
+-- The theme in use: the one whose colours, bars, fonts and borders are all as it sets them (nil: a look of your own).
+function Config:CurrentTheme()
+    for _, p in ipairs(PRESETS) do
+        local all = true
+        for k, v in pairs(p.general) do if Theme.settings[k] ~= v then all = false end end
+        if all then return p.key end
+    end
 end
 
 function Config:UndoPreset()
     if not undo then return 0 end
     local n = #undo
+    Theme:Hold()
     for i = n, 1, -1 do
         local c = undo[i]
         ns.DB:Set(c[1], c[2], c[3])
     end
     undo = nil
-    ns.Theme:Apply(ns.modules.General.db.theme)
+    Theme:Release()
     return n
 end
 
 function Config:CanUndoPreset() return undo ~= nil end
 
----------------------------------------------------------------- the look card
--- A preview of one look: accent strip, three bars in its texture and colours, a name in its unit font.
-local function lookCard(parent, p, width, onApply)
+---------------------------------------------------------------- the theme card
+-- One theme, drawn in its own colours, texture, fonts and border whatever the window wears. The whole card is the
+-- button; resting on it shows the theme on the window. small: no description (the setup's narrow column).
+local function lookCard(parent, p, width, onApply, small)
     local c = CreateFrame("Button", nil, parent)
-    c:SetSize(width, 150)
+    c:SetSize(width, small and 104 or 146)
+    c.theme = p
     c.accent = W.Texture(c, "ARTWORK", 2)
     c.accent:SetPoint("TOPLEFT", 1, -1); c.accent:SetPoint("TOPRIGHT", -1, -1)
     c.accent:SetHeight(2)
     c.title = c:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    c.title:SetPoint("TOPLEFT", 14, -14)
-    c.desc = W.Text(c, "small", "text.secondary", "LEFT")
-    c.desc:SetPoint("TOPLEFT", c.title, "BOTTOMLEFT", 0, -6)
-    c.desc:SetPoint("RIGHT", -14, 0)
-    c.desc:SetWordWrap(true)
-    c.desc:SetMaxLines(2) -- a third line ran into the sample bars (layout_lint); the full text is the card tooltip
+    c.title:SetPoint("TOPLEFT", 14, -13); c.title:SetPoint("TOPRIGHT", -34, -13)
+    c.title:SetJustifyH("LEFT"); c.title:SetWordWrap(false)
+    c.check = W.Icon(c, "check", 14, "accent.primary")
+    c.check:SetPoint("TOPRIGHT", -12, -13)
+    if not small then
+        c.desc = W.Text(c, "small", "text.secondary", "LEFT")
+        c.desc:SetPoint("TOPLEFT", 14, -36); c.desc:SetPoint("TOPRIGHT", -14, -36)
+        c.desc:SetWordWrap(true)
+        c.desc:SetMaxLines(2) -- the full text is the card's tooltip
+    end
     c.bars = {}
     for i, v in ipairs({ 0.86, 0.6, 0.34 }) do
         local b = CreateFrame("StatusBar", nil, c)
         b:SetMinMaxValues(0, 1); b:SetValue(v)
-        b:SetHeight(i == 1 and 16 or 10)
+        b:SetHeight(i == 1 and 16 or 8)
         b.bg = b:CreateTexture(nil, "BACKGROUND")
         b.bg:SetAllPoints()
         b.edge = CreateFrame("Frame", nil, b)
         b.edge:SetAllPoints()
         c.bars[i] = b
     end
-    c.bars[1]:SetPoint("BOTTOMLEFT", 14, 50); c.bars[1]:SetPoint("BOTTOMRIGHT", -14, 50)
-    c.bars[2]:SetPoint("TOPLEFT", c.bars[1], "BOTTOMLEFT", 0, -5); c.bars[2]:SetPoint("RIGHT", -14, 0)
-    c.bars[3]:SetPoint("TOPLEFT", c.bars[2], "BOTTOMLEFT", 0, -4); c.bars[3]:SetPoint("RIGHT", -14, 0)
+    c.bars[1]:SetPoint("BOTTOMLEFT", 14, 40); c.bars[1]:SetPoint("BOTTOMRIGHT", -14, 40)
+    c.bars[2]:SetPoint("BOTTOMLEFT", 14, 26); c.bars[2]:SetPoint("BOTTOMRIGHT", -14, 26)
+    c.bars[3]:SetPoint("BOTTOMLEFT", 14, 13); c.bars[3]:SetPoint("BOTTOMRIGHT", -14, 13)
     c.name = c.bars[1]:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     c.name:SetPoint("LEFT", 6, 0)
-    c.apply = W:Button(c, L.PRESET_APPLY, "primary", "check") -- sized to its label: "Use this look" was cut
-    c.apply:SetPoint("BOTTOMRIGHT", -12, 10)
-    c.apply.onClick = function() onApply(p) end
-    W.AttachTooltip(c, L[p.label], L[p.desc])
-    local function paint(self)
-        local colors = Theme:PresetColors(p.general.preset)
-        local pr, pg, pb = unpack(colors.primary)
-        local sr, sg, sb = unpack(colors.secondary)
-        Skin:Panel(self, "raised", { border = "border.subtle" })
+    local function draw(self)
+        local g = p.general
+        local pr, pg, pb = Theme:Color("accent.primary")
+        local lit = self.inUse or self.hover
+        Skin:Panel(self, self.hover and "hover" or "raised", { border = lit and "accent.primary" or "border.subtle" })
         self.accent:SetColorTexture(pr, pg, pb, 1)
-        local unitFont = p.general.unitFont ~= "" and Media:Font(p.general.unitFont) or Theme:Font("unit")
-        local uiFont = p.general.uiFont ~= "" and Media:Font(p.general.uiFont) or Theme:Font("body")
-        self.title:SetFont(uiFont, 15, "")
+        self.title:SetFont(g.uiFont ~= "" and Media:Font(g.uiFont) or Theme:Font("body"), 15, "")
         self.title:SetTextColor(Theme:Color("text.primary"))
         self.title:SetText(L[p.label])
-        self.desc:SetText(L[p.desc])
-        local tex = Media:Bar(p.general.barTexture)
-        local fills = { { pr, pg, pb }, { sr, sg, sb }, { Theme:Color("state.info") } }
+        if self.desc then self.desc:SetText(L[p.desc]) end
+        local tex = Media:Bar(g.barTexture)
+        local fills = { { pr, pg, pb }, { Theme:Color("accent.secondary") }, { Theme:Color("accent.glow") } }
         for i, b in ipairs(self.bars) do
             b:SetStatusBarTexture(tex)
             b:SetStatusBarColor(fills[i][1], fills[i][2], fills[i][3])
             b.bg:SetTexture(tex)
-            ns.Widgets.Color(b.bg, "bg.sunken", 0.85)
-            Skin:BorderSpec(b.edge, { style = p.border, size = 1, color = false }, "border.black")
+            W.Color(b.bg, "bg.sunken", 0.85)
+            Skin:BorderSpec(b.edge, { style = g.borderStyle, size = 1, color = false }, "border.black")
         end
-        self.name:SetFont(unitFont, 11, "OUTLINE")
+        self.name:SetFont(g.unitFont ~= "" and Media:Font(g.unitFont) or Theme:Font("unit"), 11, "OUTLINE")
         self.name:SetText(L.PREVIEW_UNIT_PLAYER)
     end
-    Skin:Register(c, paint)
+    function c:Paint()
+        self.inUse = Config:CurrentTheme() == p.key
+        self.check:SetShown(self.inUse)
+        Theme:With(Theme:TokensFor(p.general.preset), draw, self)
+    end
+    Skin:Register(c, c.Paint)
+    W.AttachTooltip(c, function(self) return self.inUse and L.THEME_IN_USE:format(L[p.label]) or L[p.label] end,
+        function(self) return L[p.desc] .. (self.inUse and "" or "\n" .. L.THEME_CARD_TIP) end)
+    c:HookScript("OnEnter", function(self) self.hover = true; self:Paint(); Config.Fade:Look(p.general.preset) end)
+    c:HookScript("OnLeave", function(self) self.hover = false; self:Paint(); Config.Fade:Look(nil) end)
+    c:SetScript("OnClick", function()
+        PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
+        onApply(p)
+    end)
     return c
 end
 
 Config.LookCard = lookCard
 
 ---------------------------------------------------------------- page
-
 local function refreshPage()
     local pg = Config.pages and Config.pages[Config.current]
     if pg and pg.Refresh then pg:Refresh() end
@@ -167,19 +195,20 @@ local function applied(p)
     refreshPage()
 end
 
+local COLUMNS, CARD_GAP, CARD_H = 3, 12, 146
 local function cardsRow(row)
     local holder = CreateFrame("Frame", nil, row)
-    holder:SetPoint("TOPLEFT", 16, -6)
-    holder:SetPoint("BOTTOMRIGHT", -16, 6)
+    holder:SetHeight(2 * CARD_H + CARD_GAP)
+    holder.natural = true
     holder.cards = {}
     local function layout()
         local w = holder:GetWidth()
         if not w or w <= 0 then return end
-        local cw = math.floor((w - 2 * 12) / 3)
+        local cw = math.floor((w - (COLUMNS - 1) * CARD_GAP) / COLUMNS)
         for i, c in ipairs(holder.cards) do
             c:SetWidth(cw)
             c:ClearAllPoints()
-            c:SetPoint("TOPLEFT", (i - 1) * (cw + 12), 0)
+            c:SetPoint("TOPLEFT", ((i - 1) % COLUMNS) * (cw + CARD_GAP), -math.floor((i - 1) / COLUMNS) * (CARD_H + CARD_GAP))
         end
     end
     for i, p in ipairs(PRESETS) do holder.cards[i] = lookCard(holder, p, 220, applied) end
@@ -189,74 +218,35 @@ local function cardsRow(row)
 end
 
 local schema = {
-    { type = "header", label = "PRESETS_LOOKS", icon = "presets", wide = true },
+    { type = "header", label = "APPEARANCE_THEMES", icon = "presets", wide = true },
     { type = "description", text = "PRESETS_INTRO" },
-    { type = "custom", label = "PRESETS_LOOKS", fullWidth = true, height = 166, build = cardsRow },
-    { type = "header", label = "PRESETS_UNDO_HEADER", icon = "reset" },
+    { type = "custom", label = "", fullWidth = true, build = cardsRow,
+      keywords = "theme look preset ember clean vivid grove crimson moonlight blue violet green red silver" },
     { type = "button", label = "PRESETS_UNDO", desc = "PRESETS_UNDO_DESC", button = "PRESETS_UNDO_BUTTON", icon = "reset",
+      disabled = function() return not Config:CanUndoPreset() end,
       func = function()
           local n = Config:UndoPreset()
           Config:SetStatus(n > 0 and L.PRESET_UNDONE:format(n) or L.PRESET_NOTHING, n > 0 and "state.success" or nil, "reset")
           refreshPage()
       end },
-    { type = "button", label = "PRESETS_PICKER", desc = "PRESETS_PICKER_DESC", button = "PRESETS_PICKER_BUTTON", icon = "preview",
-      func = function() Config:ShowStylePicker(true) end },
+}
+Config.ThemeRows = schema
+
+-- General › Behaviour: the setup again, and the module chooser (Options/General.lua adds these rows).
+Config.SetupRows = {
+    { type = "header", label = "SETUP_WIZARD", icon = "presets" },
     { type = "button", label = "SETUP_WIZARD", desc = "SETUP_WIZARD_DESC", button = "SETUP_WIZARD_BUTTON", icon = "presets",
-      keywords = "first install setup wizard start", func = function() Config:RunSetupWizard() end },
+      keywords = "first install setup wizard start welcome", func = function() Config:RunSetupWizard() end },
     { type = "button", label = "MODPICK_OPEN", desc = "MODPICK_OPEN_DESC", button = "MODPICK_OPEN_BUTTON", icon = "addon",
       keywords = "modules choose enable disable first install", func = function() Config:ShowModulePicker(true) end },
 }
 
--- The looks live under General › Looks now (specs/002 T005): Options/General.lua adds these rows as its last tab.
-Config.PresetRows = schema
-function Config:ShowLooks()
-    local pg = self:Show("General")
-    for i, t in ipairs(pg and pg.tabList or {}) do
-        if t.label == L.PRESETS_LOOKS and pg.SetTab then pg:SetTab(i) end
-    end
-    return pg
-end
-
----------------------------------------------------------------- first-install style picker
-local picker
-function Config:ShowStylePicker(force)
-    local ui = ns.DB.sv.global.ui
-    if not force and (ui.stylePicked or not ns.DB.fresh) then return end
-    if InCombatLockdown() then return end
-    ui.setupStarted = true
-    if not picker then
-        picker = W:Popup(L.STYLE_PICKER_TITLE, 760, 286, "presets")
-        picker.intro = W.Text(picker, "body", "text.secondary", "LEFT")
-        picker.intro:SetPoint("TOPLEFT", 18, -44)
-        picker.intro:SetPoint("RIGHT", -18, 0)
-        picker.intro:SetWordWrap(true)
-        picker.intro:SetText(L.STYLE_PICKER_INTRO)
-        picker.cards = {}
-        for i, p in ipairs(PRESETS) do
-            local c = lookCard(picker, p, 232, function(choice)
-                applied(choice)
-                ui.stylePicked = choice.key
-                picker:Hide()
-                Config:ShowModulePicker(Config.wizardForce)
-            end)
-            c:SetPoint("TOPLEFT", 18 + (i - 1) * 244, -80)
-            picker.cards[i] = c
-        end
-        picker.skip = W:Button(picker, L.STYLE_PICKER_SKIP, "secondary", nil, 140)
-        picker.skip:SetPoint("BOTTOMRIGHT", -18, 14)
-        picker.skip.onClick = function()
-            ui.stylePicked = "skip"; picker:Hide(); Config:ShowModulePicker(Config.wizardForce)
-        end
-        picker.close.onClick = picker.skip.onClick
-    end
-    picker:Show()
-    return picker
-end
+function Config:ShowLooks() return self:Show("appearance") end
 
 ---------------------------------------------------------------- first-install module picker
 --[[ The second step of a first install: every optional module with its icon, name and one-line description,
     switched on or off before anything is applied. Nothing changes until Apply; modules that only take effect
-    after a reload turn the button into "Apply and reload". Reopen it any time from Tools > Presets. ]]
+    after a reload turn the button into "Apply and reload". Reopen it any time from General > Behaviour. ]]
 local modPicker
 local COLS, ROW_H, COL_W = 2, 44, 362
 
@@ -275,7 +265,7 @@ local function modRow(parent, m, onToggle)
     r.icon:SetPoint("LEFT", 10, 0)
     r.label = W.Text(r, "body", "text.primary")
     r.label:SetPoint("TOPLEFT", 36, -5)
-    r.label:SetPoint("RIGHT", -56, 0)
+    r.label:SetPoint("TOPRIGHT", -56, -5)
     r.label:SetText(L[m.label] or m.label)
     r.desc = W.Text(r, "small", "text.muted")
     r.desc:SetPoint("TOPLEFT", r.label, "BOTTOMLEFT", 0, -2)
@@ -316,7 +306,7 @@ function Config:ShowModulePicker(force)
         modPicker = W:Popup(L.MODPICK_TITLE, COLS * (COL_W + 10) + 26, 130 + rows * ROW_H, "addon")
         modPicker.intro = W.Text(modPicker, "body", "text.secondary", "LEFT")
         modPicker.intro:SetPoint("TOPLEFT", 18, -44)
-        modPicker.intro:SetPoint("RIGHT", -18, 0)
+        modPicker.intro:SetPoint("TOPRIGHT", -18, -44)
         modPicker.intro:SetWordWrap(true)
         modPicker.intro:SetText(L.MODPICK_INTRO)
         modPicker.rows = {}
@@ -356,7 +346,7 @@ end
 ---------------------------------------------------------------- first-install last step: scale and layout
 --[[ Third and last step of the setup wizard (style -> modules -> this): pick the UI scale (pixel-perfect for
     this screen, or keep the game's), then finish or go straight to Layout mode to arrange the frames. Opens by
-    itself once after the module step (also after its reload); rerun the whole wizard from Presets. ]]
+    itself once after the module step (also after its reload); rerun the whole setup from General > Behaviour. ]]
 local finish
 function Config:ShowSetupFinish(force)
     local ui = ns.DB.sv.global.ui
@@ -368,7 +358,7 @@ function Config:ShowSetupFinish(force)
         finish = W:Popup(L.SETUP_FINISH_TITLE, 560, 230, "layout")
         finish.intro = W.Text(finish, "body", "text.secondary", "LEFT")
         finish.intro:SetPoint("TOPLEFT", 18, -44)
-        finish.intro:SetPoint("RIGHT", -18, 0)
+        finish.intro:SetPoint("TOPRIGHT", -18, -44)
         finish.intro:SetWordWrap(true)
         finish.intro:SetText(L.SETUP_FINISH_INTRO)
         finish.scaleLabel = W.Text(finish, "heading", "text.muted")
@@ -398,10 +388,4 @@ function Config:ShowSetupFinish(force)
     finish.scale:SetValue(gen and gen.db and gen:ScaleMode() or "game") -- (a custom scale lights neither chip)
     finish:Show()
     return finish
-end
-
--- The whole wizard again (Presets > Setup wizard): every step opens even when it was done before.
-function Config:RunSetupWizard()
-    Config.wizardForce = true
-    return Config:ShowStylePicker(true)
 end

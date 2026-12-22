@@ -669,7 +669,7 @@ function buildRow(card, page, m, item)
     -- A full-width control sits under its label. One with its own height (c.natural) keeps it and the row grows
     -- to fit it, instead of being squeezed into the row (the Textures specimen ran past its panel: layout_lint).
     local function placeFullWidth(c)
-        local topY = hasDesc and -48 or -32
+        local topY = item.label == "" and -10 or hasDesc and -48 or -32
         c:SetPoint("TOPLEFT", 16, topY)
         if c.natural then
             c:SetPoint("TOPRIGHT", -16, topY)
@@ -1917,6 +1917,27 @@ end
 local TAB_BAR_H = 40 -- EllesmereUI's tab bar under the page header (specs/001 T010)
 Config.TAB_BAR_H = TAB_BAR_H
 
+-- Pages that belong together (Config.FAMILIES): the tab strip leads from one to the next. Each stays a page of its own,
+-- built when it is first opened, so six pages of rows cost nothing until they are looked at.
+local function makeFamily(page, key)
+    local family = Config:FamilyOf(key)
+    if not family then return end
+    local items = {}
+    for i, k in ipairs(family.pages) do items[i] = { value = k, label = (Config:EntryInfo(k)) } end
+    local h = page.header
+    h.tabBar = W:Tabs(h, items)
+    h.tabBar:SetPoint("BOTTOMLEFT", PAD - 12, 1); h.tabBar:SetPoint("BOTTOMRIGHT", -PAD, 1)
+    h:SetHeight(headerHeight() + TAB_BAR_H)
+    page.headerH = headerHeight() + TAB_BAR_H
+    h.tabBar:SetValue(key)
+    h.tabBar.onChange = function(bar, v)
+        bar:SetValue(key) -- this page keeps its own tab lit: the other page shows its own strip
+        W.HidePopover()
+        Config:Show(v)
+    end
+    h.title:SetText(L[family.label])
+end
+
 local function makeRouter(page, key)
     -- sub-pages: tabs along the bottom of the page header, EllesmereUI style (specs/001 T010); the router keeps
     -- the tabs API (SetValue / onChange) that search, links and the smoke tests use
@@ -2075,6 +2096,7 @@ function Config.BuildSchemaPage(parent, m, schema)
     page.tab = 1
     countCards(page)
     makeRouter(page, key)
+    makeFamily(page, key)
 
     local function layoutCard(c, width)
         c:SetWidth(width)

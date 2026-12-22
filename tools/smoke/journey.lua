@@ -68,6 +68,16 @@ function J.Install(ctx)
     fm.GetWidth = function(f) local w = rawget(f, "__w"); if w then return w end local _, _, rw = scaled(f); return rw or 0 end
     fm.GetHeight = function(f) local h = rawget(f, "__h"); if h then return h end local _, _, _, rh = scaled(f); return rh or 0 end
     fm.IsVisible = visible
+    fm.GetParent = function(f) if f ~= env.UIParent then return Geo.parent[f] or env.UIParent end end
+    for _, name in ipairs({ "CreateTexture", "CreateFontString" }) do -- a texture or text is seen with its frame
+        local make = fm[name]
+        fm[name] = function(self, ...)
+            local r = make(self, ...)
+            Geo.parent[r] = self
+            return r
+        end
+    end
+    rawset(env, "GetTimePreciseSec", function() return clock end)
     fm.IsProtected = function(f) return isProtected(f) end
     local ui = env.CreateFrame("Frame", nil)
     ui.__w, ui.__h = W, H
@@ -457,6 +467,50 @@ function STAGES.gone()
     end)
 end
 
+-- The themes on the Appearance page: rested on, put on and undone, with the window seen through the whole fade.
+local function animate(seconds)
+    for _ = 1, seconds / 0.05 do
+        J.wait(0.05)
+        for f, s in pairs(J.scripts) do if s.OnUpdate and visible(f) then s.OnUpdate(f, 0.05) end end
+    end
+end
+local function tryThemes()
+    local C, T = ns.Config, ns.Theme
+    C:Toggle()
+    local page = C:Show("appearance")
+    animate(1)
+    local cards
+    for _, r in ipairs(page.rows) do if r.control and r.control.cards then cards = r.control.cards end end
+    assert(cards and #cards == 6, "no theme cards")
+    -- what the window wears, read from the colours its own painters ask for
+    local color, asked = T.Color, {}
+    T.Color = function(self, token) local r, g, b, a = color(self, token); if token == "accent.primary" then asked[r] = true end return r, g, b, a end
+    local function worn(seconds) asked = {}; animate(seconds); local n = 0; for _ in pairs(asked) do n = n + 1 end return n end
+    local home = T.tokens["accent.primary"][1]
+    assert(#ns.Skin:Within(C.frame) > 40, "the window's parts are not found: " .. #ns.Skin:Within(C.frame))
+    for _, c in ipairs(cards) do
+        local set = T:TokensFor(c.theme.general.preset)["accent.primary"][1]
+        J.scripts[c].OnEnter(c)
+        local steps = worn(1)
+        if set ~= home then
+            assert(steps > 5, c.theme.key .. " did not fade in: " .. steps .. " steps")
+            assert(C.Fade:Showing()["accent.primary"][1] == set, c.theme.key .. " is not shown while the mouse rests on it")
+        end
+        assert(T.tokens["accent.primary"][1] == home, "looking at " .. c.theme.key .. " put it on")
+        asked = {}
+        J.scripts[c].OnClick(c)
+        animate(1)
+        assert(C:CurrentTheme() == c.theme.key and T.tokens["accent.primary"][1] == set, c.theme.key .. " was not put on")
+        J.scripts[c].OnLeave(c)
+        animate(1)
+        assert(C.Fade:Showing() == nil, c.theme.key .. ": the window did not settle")
+        asked = {}; C:UndoPreset(); animate(1)
+        assert(T.tokens["accent.primary"][1] == home and C.Fade:Showing() == nil, c.theme.key .. " was not undone")
+    end
+    T.Color = color
+    C:Toggle()
+end
+
 -- A login where nothing is touched: tools/journey.py checks that it saves what it loaded.
 function STAGES.idle() J.wait(30) end
 -- The same with every page looked at: looking is not changing.
@@ -467,6 +521,7 @@ function STAGES.look()
         for _, g in ipairs(ns.Config:Groups()) do for _, key in ipairs(g.entries) do ns.Config:Show(key); J.wait(0.1) end end
         ns.Config:Toggle()
     end)
+    step("look at every theme", tryThemes)
 end
 
 function J.Run(stage, ctx)

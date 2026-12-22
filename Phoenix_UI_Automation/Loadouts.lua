@@ -96,7 +96,7 @@ function M:OfferLoadout(context, changes)
     if not win then
         win = W:Popup(L.LOADOUT_TITLE, 380, 150, "spec")
         win.text = W.Text(win, "body", "text.primary"); win.text:SetPoint("TOPLEFT", 18, -48)
-        win.text:SetPoint("RIGHT", -18, 0); win.text:SetWordWrap(true)
+        win.text:SetPoint("TOPRIGHT", -18, -48); win.text:SetWordWrap(true)
         win.apply = W:Button(win, L.LOADOUT_APPLY, "primary", "check", 120); win.apply:SetPoint("BOTTOMRIGHT", -16, 14)
         win.apply.onClick = function() M:ApplyLoadout(win.changes); win:Hide() end
     end

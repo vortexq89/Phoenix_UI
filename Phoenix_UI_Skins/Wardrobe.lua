@@ -69,7 +69,7 @@ function M:ShowSets()
         win.search:SetPoint("TOPLEFT", 16, -40)
         win.search.onTextChanged = paint
         win.text = W.Text(win, "body", "text.primary")
-        win.text:SetPoint("TOPLEFT", 16, -76); win.text:SetPoint("RIGHT", -16, 0)
+        win.text:SetPoint("TOPLEFT", 16, -76); win.text:SetPoint("TOPRIGHT", -16, -76)
         win.text:SetJustifyH("LEFT"); win.text:SetSpacing(3)
         win.count = W.Text(win, "small", "text.muted")
         win.count:SetPoint("BOTTOMLEFT", 16, 12)

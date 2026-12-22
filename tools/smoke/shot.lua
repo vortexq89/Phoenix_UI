@@ -11,9 +11,11 @@ local function nextSeq() seq = seq + 1; return seq end
 function S.Install(ctx)
     local fm, rm, Geo = ctx.frameMethods, ctx.regionMethods, ctx.Geo
     local newRegion = ctx.newRegion
+    local keep = {} -- a text nobody else holds is still on the screen (the registries are weak: it was missing here)
     local function region(kind)
         return function(self, _, layer, _, sub)
             local r = newRegion()
+            keep[#keep + 1] = r
             Geo.parent[r] = self
             rawset(r, "__kind", kind); rawset(r, "__layer", layer or "ARTWORK"); rawset(r, "__sub", tonumber(sub) or 0)
             rawset(r, "__seq", nextSeq())
@@ -403,12 +405,33 @@ function S.Run(ctx)
         settle()
         dump(name)
     end
+    -- The setup window, one scene per step (setup_look): PUI_SHOT_PAGES="setup", and with ALL
+    local function setup()
+        local window = f
+        C:Toggle()
+        f = C:ShowInstaller(1)
+        f:SetScale(1); f:ClearAllPoints(); f:SetPoint("CENTER", UI, "CENTER", 0, 0)
+        for i, st in ipairs(C.Installer.STEPS) do
+            C:ShowInstaller(i)
+            for _ = 1, 2 do
+                sizeTexts(); settle()
+                for _, fr in ipairs(frames) do
+                    local sc = scripts[fr] and scripts[fr].OnSizeChanged
+                    if sc and shown(fr) then pcall(sc, fr, rawget(fr, "__w"), rawget(fr, "__h")) end
+                end
+            end
+            dump("setup_" .. st.key)
+        end
+        f:Hide(); f = window
+    end
+    -- PUI_SHOT_THEME="moonlight": the pages in that theme
+    if os.getenv("PUI_SHOT_THEME") then C:ApplyPreset(os.getenv("PUI_SHOT_THEME")) end
     -- PUI_SHOT_PAGES="ALL": every page of the sidebar and every tab of each (page__tabN), for tools/smoke/layout_lint.py
     local want = os.getenv("PUI_SHOT_PAGES") or ""
     if want == "ALL" then
         local keys = {}
-        for key in pairs(C.navRows) do keys[#keys + 1] = key end
-        if not C.navRows.home then keys[#keys + 1] = "home" end
+        for _, g in ipairs(C:Groups()) do for _, key in ipairs(g.entries) do keys[#keys + 1] = key end end
+        if not C:GroupOf("home") then keys[#keys + 1] = "home" end
         table.sort(keys)
         for _, key in ipairs(keys) do
             local ok, err = pcall(function()
@@ -422,6 +445,7 @@ function S.Run(ctx)
             end)
             if not ok then print("  shot " .. key .. " failed: " .. tostring(err)) end
         end
+        setup()
         return
     end
     shoot("ActionBars", "actionbars")
@@ -429,6 +453,7 @@ function S.Run(ctx)
     shoot("home", "home")
     -- PUI_SHOT_PAGES="DamageMeter,Chat": extra pages, one scene each (named after the page key, lower case)
     -- "UnitFrames__tab2": that page on its second tab
+    if want:find("setup", 1, true) then setup(); want = want:gsub("setup", "") end
     for key in want:gmatch("[^,%s]+") do
         local base, tab = key:match("^(.-)__tab(%d+)$")
         if base then

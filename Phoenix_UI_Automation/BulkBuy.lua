@@ -64,7 +64,7 @@ function M:OpenBulkBuy(index)
         popup.buy = W:Button(popup, L.AUTO_BULK_BUY, "primary", "check", 120)
         popup.buy:SetPoint("BOTTOMRIGHT", -16, 14)
         popup.label = W.Text(popup, "body", "text.primary")
-        popup.label:SetPoint("TOPLEFT", 16, -42); popup.label:SetPoint("RIGHT", -16, 0)
+        popup.label:SetPoint("TOPLEFT", 16, -42); popup.label:SetPoint("TOPRIGHT", -16, -42)
         popup.buy.onClick = function()
             local n = tonumber(popup.input:GetValue())
             if n and n > 0 then M:BulkBuy(popup.index, math.min(n, 10000)) end

@@ -4,7 +4,8 @@ local W, Skin, Media = ns.Widgets, ns.Skin, ns.Media
 local Config = ns.Config
 local U = ns.Util
 
---[[ Appearance & Media: Fonts, Textures and Sounds.
+--[[ Phoenix › Appearance: Themes, Colours, Fonts, Textures, Glows and Sounds, one page each behind one sidebar row
+    (Config.FAMILIES).
 
     The Fonts and Textures pages mirror every font or texture setting in every module, grouped like the
     sidebar, so the whole interface can be dressed from one place. They do not have settings of their own:
@@ -150,11 +151,11 @@ local function specimenRow(kind, page)
         if kind == "font" then
             s.big = s:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
             s.big:SetPoint("TOPLEFT", 14, -12)
-            s.big:SetPoint("RIGHT", -14, 0)
+            s.big:SetPoint("TOPRIGHT", -14, -12)
             s.big:SetJustifyH("LEFT")
             s.small = s:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
             s.small:SetPoint("TOPLEFT", s.big, "BOTTOMLEFT", 0, -8)
-            s.small:SetPoint("RIGHT", -14, 0)
+            s.small:SetPoint("TOPRIGHT", s.big, "BOTTOMRIGHT", 0, -8)
             s.small:SetJustifyH("LEFT")
             s.small:SetWordWrap(true)
         else
@@ -261,6 +262,26 @@ end
 
 mirrorPage("font")
 mirrorPage("texture")
+
+---------------------------------------------------------------- themes
+-- The six themes (Presets.lua, loaded after this file), then what every border that follows the theme is drawn with.
+local themes = { key = "appearance", label = "APPEARANCE_THEMES", desc = "APPEARANCE_DESC", icon = "theme",
+    locked = true, db = {}, defaults = {} }
+local themeCache
+local function getThemes()
+    if themeCache then return themeCache end
+    themeCache = {}
+    for _, item in ipairs(Config.ThemeRows) do themeCache[#themeCache + 1] = item end
+    for _, item in ipairs(ns:FilterSchema(ns.GlobalRows and ns.GlobalRows.edges or {})) do themeCache[#themeCache + 1] = item end
+    return themeCache
+end
+Config:RegisterPage("appearance", function(parent)
+    local page = Config.BuildSchemaPage(parent, themes, getThemes())
+    ns.Events:Listen("PUI_SETTING_CHANGED", page, function()
+        if page:IsShown() then for _, row in ipairs(page.rows) do row:Refresh() end end
+    end)
+    return page
+end, { label = themes.label, icon = themes.icon, object = themes, schema = getThemes })
 
 ---------------------------------------------------------------- colors and glows (specs/002 T002, T004)
 -- Phoenix › Colors: the accent and the class, power and dispel colours (General's settings, module = "General").

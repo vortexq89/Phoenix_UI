@@ -2210,7 +2210,7 @@ try("settings window performance budget", function()
     local FRAME_BUDGET = 2400 -- frames one page may own; Unit Frames has about 2100 since every text lists all its options (design v4)
     local worst, worstKey = 0, nil
     local keys = {}
-    for key in pairs(C.navRows) do keys[#keys + 1] = key end
+    for _, g in ipairs(C:Groups()) do for _, key in ipairs(g.entries) do keys[#keys + 1] = key end end
     table.sort(keys)
     for _, key in ipairs(keys) do
         local page = C:Show(key)
@@ -2906,8 +2906,7 @@ try("presets", function()
     C:UndoPreset()
     assert(ns.Util.Equal(snapshot(), before), "Undo did not restore every setting")
     assert(not C:CanUndoPreset(), "Undo is still offered")
-    local gp = C:ShowLooks()
-    assert(gp and gp.tabList[gp.tab].label == ns.L.PRESETS_LOOKS, "General › Looks did not open (specs/002 T005)")
+    assert(C:ShowLooks() == C.pages.appearance and C.current == "appearance", "the Appearance page did not open")
     assert(not C.builders.presets, "the Presets page is still registered")
     local ui = ns.DB.sv.global.ui
     local fresh, picked = ns.DB.fresh, ui.stylePicked
@@ -2915,11 +2914,125 @@ try("presets", function()
     assert(C:ShowStylePicker() == nil, "the picker opened for an existing install")
     ns.DB.fresh = true
     local pk = C:ShowStylePicker()
-    assert(pk and pk:IsShown(), "the picker did not open on a fresh install")
-    pk.skip.onClick(pk.skip)
-    assert(ui.stylePicked == "skip" and C:ShowStylePicker() == nil, "Skip did not stick")
+    assert(pk and pk == C.Installer.window, "the setup did not open on a fresh install")
+    ui.stylePicked = "ember"
+    assert(C:ShowStylePicker() == nil, "the setup opened again after a look was picked")
     pk:Hide()
     ns.DB.fresh, ui.stylePicked = fresh, picked
+end)
+-- the six themes: each is whole, says when it is in use, and Undo brings back what was there; one repaint per theme
+try("themes", function()
+    local C, T, G = ns.Config, ns.Theme, ns.modules.General
+    local before = ns.Util.DeepCopy(G.db.theme)
+    local paints = 0
+    ns.Events:Listen("PUI_THEME_CHANGED", C.PRESETS, function() paints = paints + 1 end)
+    assert(#C.PRESETS == 6, "six themes")
+    local seen = {}
+    for _, p in ipairs(C.PRESETS) do
+        local known = false
+        for _, a in ipairs(T.presets) do if a.key == p.general.preset then known = true end end
+        assert(known, p.key .. " wears a colour that is not there: " .. p.general.preset)
+        for _, k in ipairs({ "preset", "barTexture" }) do
+            assert(not seen[k .. p.general[k]], p.key .. " shares its " .. k); seen[k .. p.general[k]] = true
+        end
+        paints = 0
+        C:ApplyPreset(p.key)
+        assert(C:CurrentTheme() == p.key, p.key .. " is not in use after it was put on: " .. tostring(C:CurrentTheme()))
+        assert(paints <= 1, p.key .. " painted everything " .. paints .. " times")
+        local r = T:Color("accent.primary")
+        assert(r == T:TokensFor(p.general.preset)["accent.primary"][1], "the colours in use are " .. p.key .. "'s")
+        C:UndoPreset()
+        assert(ns.Util.Equal(G.db.theme, before), "Undo of " .. p.key .. " left something")
+    end
+    ns.Events:OffAll(C.PRESETS)
+    C:ApplyPreset("clean"); ns.DB:Set(G, "theme.barTexture", "Gloss")
+    assert(C:CurrentTheme() == nil, "a changed theme is a look of your own")
+    ns.DB:Set(G, "theme.barTexture", "Flat"); C:UndoPreset()
+end)
+-- a token set is lent for one painting: nothing else ever sees it, also when the painter fails
+try("theme sets", function()
+    local T = ns.Theme
+    local r = T:Color("accent.primary")
+    local azure, now = T:TokensFor("azure"), T:Snapshot()
+    local inside
+    T:With(azure, function() inside = T:Color("accent.primary"); T:With(nil, function() assert(T:Color("accent.primary") == r) end) end)
+    assert(inside == azure["accent.primary"][1] and T:Color("accent.primary") == r, "a lent set leaked")
+    local call = ns.SafeCall
+    ns.SafeCall = function(fn, ...) return pcall(fn, ...) end
+    T:With(azure, function() error("x") end)
+    ns.SafeCall = call
+    assert(T:Color("accent.primary") == r, "a failed painting kept the set")
+    local half = T:Blend(now, azure, 0.5)
+    local mid = half["accent.primary"][1]
+    assert(math.abs(mid - (now["accent.primary"][1] + azure["accent.primary"][1]) / 2) < 1e-9, "half way")
+    assert(half["class.MAGE"] == T.tokens["class.MAGE"], "class colours do not fade")
+    for k in pairs(azure) do assert(now[k], "a token only one theme has: " .. k) end
+    -- black writing on an accent, and the accent on a panel, stay readable in every theme (4.5 : 1)
+    local function lum(c)
+        local function f(x) return x <= 0.03928 and x / 12.92 or ((x + 0.055) / 1.055) ^ 2.4 end
+        return 0.2126 * f(c[1]) + 0.7152 * f(c[2]) + 0.0722 * f(c[3])
+    end
+    local function ratio(a, b) a, b = lum(a) + 0.05, lum(b) + 0.05; return math.max(a, b) / math.min(a, b) end
+    for _, p in ipairs(ns.Config.PRESETS) do
+        local s = T:TokensFor(p.general.preset)
+        for _, bg in ipairs({ "bg.base", "bg.raised", "bg.sunken", "bg.hover" }) do
+            for _, fg in ipairs({ "text.primary", "text.secondary", "text.muted", "accent.text" }) do
+                assert(ratio(s[fg], s[bg]) >= 4.5, ("%s: %s on %s is %.1f"):format(p.key, fg, bg, ratio(s[fg], s[bg])))
+            end
+        end
+        assert(ratio(s["accent.primary"], { 0, 0, 0 }) >= 4.5, p.key .. ": black on its accent")
+    end
+end)
+-- resting on a card shows a theme and saves nothing; leaving brings the old one back; a change fades to its end
+try("theme fade", function()
+    local C, T, G, F = ns.Config, ns.Theme, ns.modules.General, ns.Config.Fade
+    local after = env.C_Timer.After
+    env.C_Timer.After = function(_, fn) fn() end
+    local saved = ns.Util.DeepCopy(G.db.theme)
+    F:Look("violet")
+    assert(F:Showing() and F:Showing()["accent.primary"][1] == T:TokensFor("violet")["accent.primary"][1], "the theme is not shown")
+    assert(ns.Util.Equal(G.db.theme, saved) and T:Color("accent.primary") == T.tokens["accent.primary"][1], "looking changed something")
+    F:Look(nil)
+    assert(F:Showing() == nil, "the window did not come back")
+    C:ApplyPreset("grove")
+    assert(F:Showing() == nil, "the fade did not end on the theme in use")
+    C:UndoPreset()
+    -- a card only passed on the way to another shows nothing
+    local queue = {}
+    env.C_Timer.After = function(_, fn) queue[#queue + 1] = fn end
+    F:Look("violet"); F:Look(nil); F:Look("silver"); F:Look(nil)
+    for _, fn in ipairs(queue) do fn() end
+    env.C_Timer.After = after
+    assert(F:Showing() == nil and ns.Util.Equal(G.db.theme, saved), "a crossed card left its theme")
+end)
+-- one sidebar row, six pages behind its tabs; the border settings every element can follow
+try("appearance family", function()
+    local C, G = ns.Config, ns.modules.General
+    local pages = C.FAMILIES[1].pages
+    assert(#pages == 6 and C:RowOf("fonts") == "appearance" and C:RowOf("General") == "General", "the family")
+    for i, key in ipairs(pages) do
+        C:Show(key)
+        local bar = C.pages[key].header.tabBar
+        assert(bar and #bar.tabs == 6, key .. " lacks the tab strip")
+        bar.onChange(bar, pages[i % 6 + 1])
+        assert(C.current == pages[i % 6 + 1], "the tab " .. pages[i % 6 + 1] .. " did not open")
+    end
+    local rows = {}
+    for _, r in ipairs(C:Show("appearance").rows) do if r.item.key then rows[r.item.key] = r.item end end
+    for _, k in ipairs({ "theme.borderStyle", "theme.borderSize", "theme.borderColor", "theme.shadowAlpha", "theme.windowArt" }) do
+        assert(rows[k] and rows[k].module == "General", k .. " is not on the Appearance page")
+    end
+    -- the colour reaches an element that follows, not one with its own
+    local Sk, real = ns.Skin, ns.Skin.SetBorderColor
+    local got
+    Sk.SetBorderColor = function(_, _, r) got = r end
+    local f = env.CreateFrame("Frame", nil, env.UIParent)
+    ns.DB:Set(G, "theme.borderColor", { r = 0.25, g = 0.5, b = 0.75, a = 1 })
+    Sk:BorderSpec(f, { style = "theme", size = 1, color = false }); assert(got == 0.25, "the border colour is not followed")
+    Sk:BorderSpec(f, { style = "solid", size = 1, color = false }); assert(got ~= 0.25, "a border of its own took the colour")
+    Sk:BorderSpec(f, { style = "theme", size = 1, color = { r = 0.9, g = 0, b = 0 } }); assert(got == 0.9, "its own colour was lost")
+    Sk.SetBorderColor = real
+    ns.DB:Set(G, "theme.borderColor", false)
 end)
 -- 2.0 -> 2.1: flat size keys move into the per-element style tables
 try("style keys move", function()
@@ -6272,7 +6385,7 @@ try("global pages", function()
     -- the Phoenix group in the map's order (specs/002 T006)
     local ph
     for _, g in ipairs(C.GROUPS) do if g.key == "phoenix" then ph = table.concat(g.entries, ",") end end
-    assert(ph == "General,colors,fonts,textures,glows,sounds,plugins,Bugs,diagnostics,about", "Phoenix order " .. tostring(ph))
+    assert(ph == "General,appearance,colors,fonts,textures,glows,sounds,plugins,Bugs,diagnostics,about", "Phoenix order " .. tostring(ph))
     -- Profiles: three page tabs (specs/002 T008)
     local pr = C:Show("profiles")
     assert(pr.tabList and #pr.tabList == 3 and pr.tabList[3].label == ns.L.PROFILES_TAB_SHARE, "Profiles tabs")
@@ -6532,8 +6645,8 @@ try("installer", function()
         assert(I.index == i and f.pages[i]:IsShown() and f.previews[i]:IsShown(), "step " .. i .. " did not show")
         assert(f.back:IsShown(), "Back missing on step " .. i)
         local rows = f.pages[i].rows
-        if I.STEPS[i].key == "accent" then rows[1].onChange(rows[1], "frost")
-            assert(gen.db.theme.preset == "frost", "accent not applied live") end
+        if I.STEPS[i].key == "accent" then rows[1].onChange(rows[1], "azure")
+            assert(gen.db.theme.preset == "azure", "accent not applied live") end
         if I.STEPS[i].key == "scale" then rows[1].onChange(rows[1], "pixel")
             assert(gen.db.scale.enabled, "scale not applied") end
         if I.STEPS[i].key == "bars" then rows[3].toggle.onChange(rows[3].toggle, not saved[3])
@@ -8648,7 +8761,7 @@ end)
 
 try("one theme migration (t213 #5)", function()
     local T = ns.Theme
-    assert(T.presets[1].key == "phoenix" and #T.presets == 3, "phoenix, class, custom")
+    assert(T.presets[1].key == "phoenix" and #T.presets == 8, "phoenix, five theme colours, class, custom")
     local sv = { profiles = { a = { modules = { General = { artKit = true, chromeStyle = "bevel", art = {},
         theme = { preset = "frost", borderStyle = "ember", glowColor = { r = 1 }, surfaceAlpha = 0.5, fontScale = 1.2 } } } },
         b = { modules = { General = { theme = { preset = "custom" } } } } } }

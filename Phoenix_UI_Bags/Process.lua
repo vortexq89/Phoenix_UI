@@ -105,9 +105,9 @@ end
 local function build()
     win = W:Popup(L.BAGS_PROCESS, 16 * 2 + COLS * CELL + (COLS - 1) * GAP, 120, "items")
     win.hint = W.Text(win, "small", "text.secondary")
-    win.hint:SetPoint("TOPLEFT", 16, -40); win.hint:SetPoint("RIGHT", -16, 0)
+    win.hint:SetPoint("TOPLEFT", 16, -40); win.hint:SetPoint("TOPRIGHT", -16, -40)
     win.empty = W.Text(win, "body", "text.secondary", "CENTER")
-    win.empty:SetPoint("TOPLEFT", 16, -70); win.empty:SetPoint("RIGHT", -16, 0)
+    win.empty:SetPoint("TOPLEFT", 16, -70); win.empty:SetPoint("TOPRIGHT", -16, -70)
     win.empty:SetText(L.BAGS_PROCESS_EMPTY)
     win.cells = {}
     win.close.onClick = function() ns.Combat:Run("bags.process.close", function() win:Hide() end) end

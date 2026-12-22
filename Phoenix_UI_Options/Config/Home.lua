@@ -114,7 +114,7 @@ local function buildSide(parent)
         quickAction(sd.actions, L.LAYOUT_MODE, "layout", function() Config.frame.header.layout.onClick() end),
         quickAction(sd.actions, L.TEST_FRAMES, "test", function() Config.frame.header.test.onClick() end),
         quickAction(sd.actions, L.PROFILES, "profiles", function() Config:Show("profiles") end),
-        quickAction(sd.actions, L.PRESETS, "presets", function() Config:ShowLooks() end),
+        quickAction(sd.actions, L.APPEARANCE, "theme", function() Config:ShowLooks() end),
         -- resource bars have their own section on the Unit Frames page; one click lands on it (specs/004 T011)
         quickAction(sd.actions, L.UF_RESOURCES, "speed", function()
             local page = Config:Show("UnitFrames")

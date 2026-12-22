@@ -48,7 +48,8 @@ pickers (no tag typing); Forever gating by feature; built-in error reports and i
 4. **Setup wizard that commits at Finish and resumes after a crash**, with screen-fitted layout sets (Classic centre,
    Healer, Low profile, Wide) and theme step with live preview. Phoenix has `Config/Installer.lua`: bring it to this.
    *Done 6 Dec (turn 53)*: commit at Finish with Cancel, resume at the step after a crash or reload, layout sets
-   Classic, Wide (spread fitted to the screen width), Healer (turn 57) and Low profile. Left: a theme crossfade.
+   Classic, Wide (spread fitted to the screen width), Healer (turn 57) and Low profile. *Theme step with live
+   crossfade done 23 Dec (turn 65).* All of item 4 is done.
 5. **Fresh-install quality**: the in-game diagnostics of 5 Dec showed default positions overlapping (cast bars,
    boss and arena frames, bars and cooldown viewers, buffs and minimap). Defaults must lay out cleanly at 1080p,
    1440p and ultrawide on both games; a smoke test runs the default layout through the overlap audit.
@@ -61,6 +62,7 @@ pickers (no tag typing); Forever gating by feature; built-in error reports and i
 ### T2: lead
 7. **Appearance hub**: every look setting in one page, six themes, live crossfade preview, plus Phoenix's
    accent-tinted art (EllesmereUI v10 Appearance, beaten with depth and the colour-following emblem).
+   *Done 23 Dec (turn 65).*
 8. **Spec overrides inside one profile** with automatic capture, and profile mirror groups with exclusions. *Mirror groups done 6 Dec (turn 56)* as modules shared by every profile. *Spec overrides done 22 Dec (turn 63).*
 9. **Presets gallery and sharing**: import strings, chat-link sharing between players (ElvUI distributor, MoveAny),
    a gallery on vq8s.com/phoenix.

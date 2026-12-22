@@ -31,6 +31,32 @@ end
 local function reapplyAll()
     for obj, fn in pairs(registry) do ns.SafeCall(fn, obj) end
 end
+-- What is painted on root and visible now, as { object, painter } pairs. tree(object) says whether an object is inside
+-- root; the answers for the frames on the way up are kept, so thousands of objects cost one short walk each.
+function Sk.Tree(root)
+    local known = { [root] = true }
+    local function inside(f, depth)
+        if f == nil or depth > 40 then return false end
+        local v = known[f]
+        if v == nil then
+            v = f.GetParent ~= nil and not (f.IsForbidden and f:IsForbidden()) and inside(f:GetParent(), depth + 1)
+            known[f] = v
+        end
+        return v
+    end
+    return function(obj)
+        if not inside(obj, 0) then return false end
+        local seen = obj:IsVisible()
+        return not ns.Secret.IsSecret(seen) and seen or false
+    end
+end
+function Sk:Within(root)
+    local tree, out = Sk.Tree(root), {}
+    for obj, fn in pairs(registry) do
+        if tree(obj) then out[#out + 1] = { obj, fn } end
+    end
+    return out
+end
 -- Re-measure every skinned object on the next frame (after a frame's own SetScale: borders are converted from
 -- screen pixels at that frame's effective scale, so a stale one is 0 or 2 pixels thick). Several calls in
 -- one frame run once.
@@ -434,7 +460,7 @@ end
 --[[ The style library: one spec drives every module's borders, shadows and backdrops (Core/Style.lua).
     border spec: { style, size = px, color = {r,g,b,a}|{token="class"}|false, shadow = "auto"|"none"|"soft"|"hard"|"glow",
       shadowSize = px (0 = sized from the border) }
-      theme   follow Appearance & General (theme.borderStyle, theme.borderSize)
+      theme   follow Appearance (theme.borderStyle, theme.borderSize, and theme.borderColor unless it has its own)
       none    nothing                       pixel   exactly one physical pixel, whatever the size
       solid   size px lines                 thick   double weight (min 2 px)
       inset   lines plus a faint inner highlight, for a pressed-in look
@@ -485,7 +511,9 @@ end
 
 function Sk:BorderSpec(frame, spec, token)
     local style, size = self:ResolveBorder(spec)
-    local r, g, b, a = self:SpecColor(spec.color, token or "border.black")
+    local color = spec.color
+    if spec.style == "theme" and type(color) ~= "table" then color = Theme.settings.borderColor end
+    local r, g, b, a = self:SpecColor(color, token or "border.black")
     local s = state[frame]
     hideLines(s, "inner")
     if style == "none" or style == "glow" then
@@ -493,7 +521,7 @@ function Sk:BorderSpec(frame, spec, token)
     else
         local thick = (style == "pixel" and 1) or (style == "thick" and math.max(2, size * 2)) or size
         self:Border(frame, nil, thick)
-        if style == "ember" and type(spec.color) ~= "table" then
+        if style == "ember" and type(color) ~= "table" then
             self:SetBorderColor(frame, "accent.primary")
         else
             self:SetBorderColor(frame, r, g, b, a)

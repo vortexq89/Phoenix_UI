@@ -194,9 +194,9 @@ def layout_text(it, s):
         width = (hi - lo) * s
     elif it.get('w'):
         width = it['w'] * sc * s
-    lines = wrap_lines(text, f, width) if (it.get('wrap') and width) else [text]
+    lines = wrap_lines(text, f, width) if (it.get('wrap') and width) else text.split('\n')
     if not it.get('wrap') and width:
-        lines = [ellipsize(lines[0], f, width)]
+        lines = [ellipsize(line, f, width) for line in lines]
     maxl = int(it.get('maxl') or 0)
     if maxl > 0 and len(lines) > maxl:  # SetMaxLines: the last kept line ends in an ellipsis, as in game
         lines = lines[:maxl - 1] + [ellipsize(lines[maxl - 1] + '\u2026', f, width)]

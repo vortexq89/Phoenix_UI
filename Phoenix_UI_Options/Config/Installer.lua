@@ -39,7 +39,7 @@ end
 ---------------------------------------------------------------- small builders
 local function label(parent, text, y, role, token)
     local fs = W.Text(parent, role or "body", token or "text.primary", "LEFT")
-    fs:SetPoint("TOPLEFT", 0, y); fs:SetPoint("RIGHT", 0, 0)
+    fs:SetPoint("TOPLEFT", 0, y); fs:SetWidth(CONTENT_W)
     fs:SetWordWrap(true)
     fs:SetText(text)
     return fs
@@ -47,7 +47,7 @@ end
 
 local function toggleRow(parent, y, text, getV, setV)
     local r = CreateFrame("Frame", nil, parent)
-    r:SetPoint("TOPLEFT", 0, y); r:SetPoint("RIGHT", 0, 0); r:SetHeight(ROW)
+    r:SetPoint("TOPLEFT", 0, y); r:SetPoint("TOPRIGHT", 0, y); r:SetHeight(ROW)
     r.label = W.Text(r, "body", "text.primary", "LEFT")
     r.label:SetPoint("LEFT", 0, 0); r.label:SetPoint("RIGHT", -48, 0)
     r.label:SetText(text)
@@ -72,14 +72,22 @@ end
 
 local function sliderRow(parent, y, text, min, max, step, getV, setV, percent)
     local r = CreateFrame("Frame", nil, parent)
-    r:SetPoint("TOPLEFT", 0, y); r:SetPoint("RIGHT", 0, 0); r:SetHeight(ROW + 14)
+    r:SetPoint("TOPLEFT", 0, y); r:SetPoint("TOPRIGHT", 0, y); r:SetHeight(ROW + 14)
     r.label = W.Text(r, "body", "text.primary", "LEFT")
     r.label:SetPoint("TOPLEFT", 0, 0)
     r.label:SetText(text)
     r.slider = W:Slider(r, min, max, step, percent)
-    r.slider:SetPoint("TOPLEFT", 0, -20); r.slider:SetPoint("RIGHT", 0, 0)
+    r.slider:SetPoint("TOPLEFT", 0, -20); r.slider:SetPoint("TOPRIGHT", 0, -20)
     r.slider.onChange = function(_, v) setV(v) end
     function r:Sync() self.slider:SetValue(getV() or min) end
+    return r
+end
+
+-- Puts a row under the one before it, wherever that ends: chips take a second line in some languages.
+local function under(r, prev, gap)
+    r:ClearAllPoints()
+    r:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -gap)
+    r:SetWidth(CONTENT_W)
     return r
 end
 
@@ -123,14 +131,14 @@ step({ key = "welcome", label = "INST_WELCOME", icon = "home",
 step({ key = "look", label = "INST_LOOK", icon = "presets",
     build = function(body)
         label(body, L.INST_LOOK_DESC, 0, "desc", "text.secondary")
-        for i, p in ipairs(Config.PRESETS or {}) do
-            local c = Config.LookCard(body, p, CONTENT_W, function(choice)
+        local w = (CONTENT_W - 10) / 2
+        for i, p in ipairs(Config.PRESETS) do
+            local c = Config.LookCard(body, p, w, function(choice)
                 Config:ApplyPreset(choice.key)
                 ns.DB.sv.global.ui.stylePicked = choice.key
                 inst:Preview(); inst:Refresh()
-            end)
-            c:SetHeight(118)
-            c:SetPoint("TOPLEFT", 0, -26 - (i - 1) * 126)
+            end, true)
+            c:SetPoint("TOPLEFT", ((i - 1) % 2) * (w + 10), -44 - math.floor((i - 1) / 2) * 114)
         end
         return {}
     end,
@@ -138,7 +146,7 @@ step({ key = "look", label = "INST_LOOK", icon = "presets",
         pv.bars = {}
         for i = 1, 3 do
             local b = swatchBar(pv, i == 1 and 22 or 12)
-            b:SetPoint("TOPLEFT", 16, -60 - (i - 1) * 30); b:SetPoint("RIGHT", -16, 0)
+            b:SetPoint("TOPLEFT", 16, -60 - (i - 1) * 30); b:SetPoint("TOPRIGHT", -16, -60 - (i - 1) * 30)
             pv.bars[i] = b
         end
         function pv:Paint()
@@ -156,33 +164,33 @@ step({ key = "look", label = "INST_LOOK", icon = "presets",
 step({ key = "scale", label = "INST_SCALE", icon = "resize",
     build = function(body)
         local g = mod("General")
-        label(body, L.INST_SCALE_DESC, 0, "desc", "text.secondary")
+        local intro = label(body, L.INST_SCALE_DESC, 0, "desc", "text.secondary")
         local rows = {}
         -- one choice for the scale (game's own, pixel perfect, or any value), and on a short screen the compact layout
-        rows[1] = chipsRow(body, -40, { { value = "pixel", label = L.SETUP_SCALE_PIXEL }, { value = "game", label = L.SETUP_SCALE_GAME },
-            { value = "custom", label = L.GEN_SCALE_MODE_CUSTOM } },
+        rows[1] = under(chipsRow(body, 0, { { value = "pixel", label = L.SETUP_SCALE_PIXEL },
+            { value = "game", label = L.SETUP_SCALE_GAME }, { value = "custom", label = L.GEN_SCALE_MODE_CUSTOM } },
             function() return g and g:ScaleMode() end,
-            function(v) if g then g:SetScaleMode(v); if inst then inst:Preview(); inst:Refresh() end end end)
-        rows[2] = sliderRow(body, -84, L.INST_SCALE_VALUE, 0.4, 1.15, 0.01,
+            function(v) if g then g:SetScaleMode(v); if inst then inst:Preview(); inst:Refresh() end end end), intro, 10)
+        rows[2] = under(sliderRow(body, 0, L.INST_SCALE_VALUE, 0.4, 1.15, 0.01,
             function() return get(g, "scale.value") end,
             function(v) set(g, "scale.auto", false); set(g, "scale.value", v); set(g, "scale.enabled", true) end,
-            true)
+            true), rows[1], 16)
         local fits = { { value = "standard", label = L.GEN_FIT_STANDARD }, { value = "compact", label = L.GEN_FIT_COMPACT } }
-        rows[3] = chipsRow(body, -144, fits,
+        rows[3] = under(chipsRow(body, 0, fits,
             function() return get(g, "fit") end,
-            function(v) if g then g:ApplyFit(v); if inst then inst:Preview() end end end)
-        rows[4] = label(body, g and g.IsShort() and L.GEN_FIT_SHORT or L.INST_FIT_OK, -184, "small", "text.muted")
+            function(v) if g then g:ApplyFit(v); if inst then inst:Preview() end end end), rows[2], 10)
+        rows[4] = under(label(body, g and g.IsShort() and L.GEN_FIT_SHORT or L.INST_FIT_OK, 0, "small", "text.muted"), rows[3], 10)
         -- the layout set (T1-4): classic, wide (suggested on an ultrawide screen) or low profile
-        rows[5] = label(body, L.GEN_LAYOUT_SET, -214, "body", "text.primary")
+        rows[5] = under(label(body, L.GEN_LAYOUT_SET, 0, "body", "text.primary"), rows[4], 16)
         local sets = { { value = "classic", label = L.GEN_SET_CLASSIC }, { value = "wide", label = L.GEN_SET_WIDE },
             { value = "healer", label = L.GEN_SET_HEALER }, { value = "low", label = L.GEN_SET_LOW } }
-        rows[6] = chipsRow(body, -238, sets,
+        rows[6] = under(chipsRow(body, 0, sets,
             function() return get(g, "layoutSet") end,
-            function(v) if g then g:ApplyLayoutSet(v); if inst then inst:Preview() end end end)
+            function(v) if g then g:ApplyLayoutSet(v); if inst then inst:Preview() end end end), rows[5], 8)
         local uw, uh = 0, 0
         if g then uw, uh = select(3, g.ScreenInfo()) end
-        rows[7] = label(body, uh > 0 and uw / uh >= 2.2 and L.INST_SET_WIDE_HINT or L.GEN_LAYOUT_SET_DESC, -278, "small",
-            "text.muted")
+        rows[7] = under(label(body, uh > 0 and uw / uh >= 2.2 and L.INST_SET_WIDE_HINT or L.GEN_LAYOUT_SET_DESC, 0, "small",
+            "text.muted"), rows[6], 10)
         return rows
     end,
     preview = function(pv)
@@ -219,8 +227,8 @@ step({ key = "accent", label = "INST_ACCENT", icon = "palette",
         end
         pv.toggle = W:Toggle(pv); pv.toggle:SetPoint("TOPLEFT", 16, -96); pv.toggle:SetValue(true)
         pv.btn = W:Button(pv, L.PRESET_APPLY, "primary", "check"); pv.btn:SetPoint("TOPLEFT", 16, -132)
-        pv.btn2 = W:Button(pv, L.RELOAD_NEEDED, "secondary", "reload", 140); pv.btn2:SetPoint("LEFT", pv.btn, "RIGHT", 8, 0)
-        pv.slider = W:Slider(pv, 0, 1, 0.01, true); pv.slider:SetPoint("TOPLEFT", 16, -176); pv.slider:SetPoint("RIGHT", -16, 0)
+        pv.btn2 = W:Button(pv, L.RELOAD_NEEDED, "secondary", "reload", 200); pv.btn2:SetPoint("TOPLEFT", pv.btn, "BOTTOMLEFT", 0, -8)
+        pv.slider = W:Slider(pv, 0, 1, 0.01, true); pv.slider:SetPoint("TOPLEFT", 16, -212); pv.slider:SetPoint("TOPRIGHT", -16, -212)
         pv.slider:SetValue(0.6)
         function pv:Paint() for _, s in ipairs(self.sw) do W.Color(s[1], s[2], 1) end end
     end })
@@ -282,7 +290,7 @@ step({ key = "frames", label = "INST_FRAMES", icon = "unitframes", module = "Uni
     preview = function(pv)
         pv.frames = {}
         for i, u in ipairs(UNITS) do
-            local b = swatchBar(pv, 30); b:SetPoint("TOPLEFT", 16, -56 - (i - 1) * 50); b:SetPoint("RIGHT", -16, 0)
+            local b = swatchBar(pv, 30); b:SetPoint("TOPLEFT", 16, -56 - (i - 1) * 50); b:SetPoint("TOPRIGHT", -16, -56 - (i - 1) * 50)
             b.port = W.Texture(b, "ARTWORK"); b.port:SetSize(30, 30); b.port:SetPoint("RIGHT", b, "LEFT", -2, 0)
             pv.frames[i] = { b, u }
         end
@@ -298,7 +306,8 @@ step({ key = "frames", label = "INST_FRAMES", icon = "unitframes", module = "Uni
                 b.bg:SetTexture(tex); ns.Widgets.Color(b.bg, "bg.sunken", 0.85)
                 b.text:SetText(i == 1 and (UnitName("player") or "") or L.INST_TARGET)
                 local port = get(uf, "units." .. u .. ".portrait") ~= "hide"
-                b:ClearAllPoints(); b:SetPoint("TOPLEFT", port and 50 or 16, -56 - (i - 1) * 50); b:SetPoint("RIGHT", -16, 0)
+                b:ClearAllPoints(); b:SetPoint("TOPLEFT", port and 50 or 16, -56 - (i - 1) * 50)
+                b:SetPoint("TOPRIGHT", -16, -56 - (i - 1) * 50)
                 b.port:SetShown(port); W.Color(b.port, "bg.hover", 1)
             end
         end
@@ -323,8 +332,9 @@ step({ key = "chat", label = "INST_CHAT", icon = "chat", module = "Chat",
             f.t = W.Text(f, "small", "text.primary", "CENTER"); f.t:SetPoint("CENTER"); f.t:SetText(t)
             pv.tabs[i] = f
         end
-        pv.lines = W.Text(pv, "desc", "text.primary", "LEFT"); pv.lines:SetPoint("TOPLEFT", 16, -80); pv.lines:SetPoint("RIGHT", -16, 0)
-        pv.lines:SetSpacing(4)
+        pv.lines = W.Text(pv, "desc", "text.primary", "LEFT")
+        pv.lines:SetPoint("TOPLEFT", 16, -80); pv.lines:SetPoint("TOPRIGHT", -16, -80)
+        pv.lines:SetSpacing(4); pv.lines:SetWordWrap(true)
         function pv:Paint()
             local ch = mod("Chat")
             local pill = get(ch, "pillTabs")
@@ -354,7 +364,7 @@ step({ key = "skins", label = "INST_SKINS", icon = "skins", module = "Skins",
         pv.rows = {}
         for i, e in ipairs(SKINS) do
             local f = CreateFrame("Frame", nil, pv); f:SetHeight(24)
-            f:SetPoint("TOPLEFT", 16, -50 - (i - 1) * 28); f:SetPoint("RIGHT", -16, 0)
+            f:SetPoint("TOPLEFT", 16, -50 - (i - 1) * 28); f:SetPoint("TOPRIGHT", -16, -50 - (i - 1) * 28)
             f.bar = W.Texture(f, "ARTWORK"); f.bar:SetPoint("TOPLEFT"); f.bar:SetPoint("BOTTOMLEFT"); f.bar:SetWidth(2)
             f.t = W.Text(f, "body", "text.primary", "LEFT"); f.t:SetPoint("LEFT", 10, 0); f.t:SetText(e[2])
             pv.rows[i] = { f, e[1] }
@@ -389,7 +399,7 @@ step({ key = "finish", label = "INST_FINISH", icon = "check",
         return rows
     end,
     preview = function(pv)
-        pv.list = W.Text(pv, "desc", "text.primary", "LEFT"); pv.list:SetPoint("TOPLEFT", 16, -50); pv.list:SetPoint("RIGHT", -16, 0)
+        pv.list = W.Text(pv, "desc", "text.primary", "LEFT"); pv.list:SetPoint("TOPLEFT", 16, -50); pv.list:SetPoint("TOPRIGHT", -16, -50)
         pv.list:SetSpacing(5)
         function pv:Paint()
             local out = {}
@@ -411,7 +421,7 @@ local function buildRail(f)
     f.rail.items = {}
     for i, s in ipairs(STEPS) do
         local b = CreateFrame("Button", nil, f.rail)
-        b:SetHeight(40); b:SetPoint("TOPLEFT", 0, -(i - 1) * 42); b:SetPoint("RIGHT", 0, 0)
+        b:SetHeight(40); b:SetPoint("TOPLEFT", 0, -(i - 1) * 42); b:SetPoint("TOPRIGHT", 0, -(i - 1) * 42)
         b.bar = W.Texture(b, "ARTWORK", 1); b.bar:SetPoint("TOPLEFT"); b.bar:SetPoint("BOTTOMLEFT"); b.bar:SetWidth(2)
         b.num = W.Text(b, "number", "text.muted", "CENTER"); b.num:SetPoint("LEFT", 12, 0); b.num:SetWidth(16)
         b.num:SetText(tostring(i))
@@ -427,7 +437,7 @@ end
 local function buildFooter(f)
     f.progress = W.Texture(f, "ARTWORK", 2)
     f.progress:SetPoint("BOTTOMLEFT", 1, FOOT_H); f.progress:SetHeight(2)
-    f.next = W:Button(f, L.INST_NEXT, "primary", "arrow-right", 130); f.next:SetPoint("BOTTOMRIGHT", -PAD, 14)
+    f.next = W:Button(f, L.INST_NEXT, "primary", "arrow-right", 180); f.next:SetPoint("BOTTOMRIGHT", -PAD, 14)
     f.back = W:Button(f, L.INST_BACK, "secondary", "arrow-left", 110); f.back:SetPoint("RIGHT", f.next, "LEFT", -8, 0)
     f.skip = W:Button(f, L.INST_SKIP, "secondary", nil, 110); f.skip:SetPoint("BOTTOMLEFT", RAIL_W + PAD, 14)
     f.next.onClick = function()
@@ -472,7 +482,7 @@ local function pageFor(i)
     local f, s = inst, STEPS[i]
     if f.pages[i] then return f.pages[i], f.previews[i] end
     local body = CreateFrame("Frame", nil, f)
-    body:SetPoint("TOPLEFT", RAIL_W + PAD, -92); body:SetWidth(CONTENT_W); body:SetPoint("BOTTOM", 0, FOOT_H + PAD)
+    body:SetPoint("TOPLEFT", RAIL_W + PAD, -92); body:SetWidth(CONTENT_W); body:SetPoint("BOTTOMLEFT", RAIL_W + PAD, FOOT_H + PAD)
     local m = s.module and mod(s.module)
     local y = 0
     if m then
@@ -595,7 +605,7 @@ end
 -- Opens the installer at a step (default: the first). Not in combat: half the steps move secure frames.
 function Config:ShowInstaller(index)
     if InCombatLockdown() then ns:Print(L.INST_COMBAT) return end
-    if not inst then inst = build(); I.visited = {} end
+    if not inst then inst = build(); I.window = inst; I.visited = {} end
     I.reload = I.reload or false
     local ui = ns.DB.sv.global.ui
     I:Begin()
@@ -607,11 +617,9 @@ function Config:ShowInstaller(index)
     return inst
 end
 
--- The installer replaces the old three-popup wizard: first install, Tools > Presets and /pui install.
+-- The installer replaces the old three-popup wizard: first install, General > Behaviour and /pui install.
 function Config:RunSetupWizard() return Config:ShowInstaller(1) end
-local oldPicker = Config.ShowStylePicker
-function Config:ShowStylePicker(force)
-    if force then return oldPicker(self, force) end
+function Config:ShowStylePicker()
     local ui = ns.DB.sv.global.ui
     if ui.stylePicked or not ns.DB.fresh then return end
     return Config:ShowInstaller(1)

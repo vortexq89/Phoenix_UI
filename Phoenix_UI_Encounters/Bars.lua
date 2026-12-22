@@ -159,7 +159,7 @@ function M:ShowSeenAbilities()
     if not seenWin then
         seenWin = W:Popup(L.ENC_RULES_SEEN, 420, 380, "encounters")
         seenWin.text = W.Text(seenWin, "body", "text.primary")
-        seenWin.text:SetPoint("TOPLEFT", 16, -44); seenWin.text:SetPoint("RIGHT", -16, 0)
+        seenWin.text:SetPoint("TOPLEFT", 16, -44); seenWin.text:SetPoint("TOPRIGHT", -16, -44)
         seenWin.text:SetJustifyH("LEFT"); seenWin.text:SetSpacing(3)
     end
     local ids, lines = {}, {}

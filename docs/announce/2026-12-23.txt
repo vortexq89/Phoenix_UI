@@ -1,0 +1,6 @@
+New: the Appearance page, with six complete themes: Ember, Clean, Vivid, Grove, Crimson and Moonlight
+Rest the mouse on a theme and the window fades into it. Click to use it, Undo to go back
+Colours, fonts, textures, glows and sounds are now tabs of the same page
+Set the border style, size, colour and shadow strength for the whole interface in one place
+The setup shows the same six themes
+Fixed: overlapping text and cut buttons in the setup

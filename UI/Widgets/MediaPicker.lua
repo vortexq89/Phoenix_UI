@@ -105,10 +105,10 @@ local function dress(c, kind, item)
         c.strip:SetVertexColor(Theme:Color("text.secondary"))
         c.strip:Show()
         c.name:SetPoint("BOTTOMLEFT", 9, 7)
-        c.name:SetPoint("RIGHT", -22, 0)
+        c.name:SetPoint("BOTTOMRIGHT", -22, 7)
     elseif kind == "font" then
         c.name:SetPoint("TOPLEFT", 10, -8)
-        c.name:SetPoint("RIGHT", -24, 0)
+        c.name:SetPoint("TOPRIGHT", -24, -8)
         if item.font then
             c.sample:SetFont(item.font, 16, "")
         else
@@ -118,7 +118,7 @@ local function dress(c, kind, item)
         c.sample:SetText(Media.needsCyrillic and SAMPLE_RU or SAMPLE)
         c.sample:ClearAllPoints()
         c.sample:SetPoint("BOTTOMLEFT", 10, 9)
-        c.sample:SetPoint("RIGHT", -10, 0)
+        c.sample:SetPoint("BOTTOMRIGHT", -10, 9)
         c.sample:SetJustifyH("LEFT")
         c.sample:Show()
     else
