@@ -50,6 +50,10 @@ local function auraButton(container, index)
     b.Over:SetFrameLevel(b.Cooldown:GetFrameLevel() + 2)
     b.Count = b.Over:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     b.index = index
+    Skin:Clip(b, b.Icon)
+    b.DispelShape = CreateFrame("Frame", nil, b) -- the coloured edge around the icon has the icon's corners too
+    b.DispelShape:SetAllPoints(b.Dispel)
+    Skin:Clip(b.DispelShape, b.Dispel, true)
     b:SetScript("OnEnter", function(self)
         if not (self.unit and self.auraInstanceID) or not M:Unit(container.key).auras.tooltips then return end
         GameTooltip_SetDefaultAnchor(GameTooltip, self)
@@ -146,6 +150,9 @@ function M:Build(parent, key, opts)
     f.PortraitHolder:SetFrameLevel(f:GetFrameLevel() + 2)
     f.Portrait = f.PortraitHolder:CreateTexture(nil, "ARTWORK")
     f.Portrait:SetAllPoints()
+    f.PortraitFade = f.PortraitHolder:CreateTexture(nil, "ARTWORK") -- its inner part, fading out over the health bar
+    f.PortraitFade:Hide()
+    f.TextArea = CreateFrame("Frame", nil, f) -- the health bar without that part: names and numbers keep to it
     f.Model = CreateFrame("PlayerModel", nil, f.PortraitHolder)
     f.Model:SetAllPoints()
     f.Model:Hide()
@@ -326,6 +333,8 @@ end
 local function styleAuraButton(b, a)
     Skin:IconZoom(b.Icon, a.zoom)
     Skin:BorderSpec(b, a.border, "border.black")
+    if b.DispelShape then Skin:SetCorners(b.DispelShape, a.border) end
+    Skin:Swipe(b.Cooldown, a.border)
     Skin:TextSpec(b.Count, a.count, "number", "text.primary")
     Skin:Place(b.Count, b.Over, a.count)
     b.Cooldown:SetDrawSwipe(a.swipe)
@@ -434,6 +443,17 @@ local function layoutStrip(f, u)
     f.compiledStrip = M.CompileTags(st.tag, M.db.percentDecimals)
 end
 
+-- Everything drawn inside the frame ends in the frame's own corners.
+local function shape(f, inside)
+    for _, bar in ipairs({ f.Health, f.HealPred, f.HealMine, f.Absorb, f.HealAbsorb }) do Skin:Clip(f, bar:GetStatusBarTexture()) end
+    for _, t in ipairs({ f.Health.bg, f.Shade, f.Highlight, f.Portrait, f.PortraitFade, f.BgTex }) do Skin:Clip(f, t) end
+    local power = inside and f or f.Power -- a power bar outside the frame is a shape of its own
+    for _, t in ipairs({ f.Power:GetStatusBarTexture(), f.Power.bg, f.CostPred:GetStatusBarTexture() }) do Skin:Clip(power, t) end
+    Skin:Clip(f.AltPower, f.AltPower:GetStatusBarTexture())
+    Skin:Clip(f.AltPower, f.AltPower.bg, true)
+    Skin:Clip(f.Strip, f.Strip.bg, true)
+end
+
 local function layoutHealth(self, f, u, g, key)
     place(f.Health, f, g.health)
     f.Health:SetStatusBarTexture(self:BarTexture(key))
@@ -442,9 +462,8 @@ local function layoutHealth(self, f, u, g, key)
     local bgMode = u.bar.bg
     f.Health.bg:SetShown(bgMode ~= "none")
     f.Health.bg:SetTexture(bgMode == "texture" and self:BarTexture(key) or WHITE)
-    local shade = u.bar.gradient or 0
-    f.Shade:SetShown(shade > 0)
-    if shade > 0 then f.Shade:SetGradient("VERTICAL", CreateColor(0, 0, 0, shade), CreateColor(1, 1, 1, shade * 0.35)) end
+    Skin:LiveEdge(f.Health, f.Shade, u.bar.gradient, { reverse = u.bar.reverse, vertical = u.bar.vertical })
+    if f.Health.puiSpark then Skin:Clip(f, f.Health.puiSpark) end
     local hr, hg, hb = 1, 1, 1
     if type(u.highlightColor) == "table" then hr, hg, hb = Skin:SpecColor(u.highlightColor, "text.primary") end
     f.Highlight:SetVertexColor(hr, hg, hb, u.highlightAlpha or 0.12)
@@ -526,12 +545,43 @@ local function layoutPower(self, f, u, g, key)
     Skin:BorderSpec(f.AltPower, u.border, "border.black")
 end
 
+--[[ "Blended": the picture is half as wide again as its square and ends in the bar, clear at its inner edge. It is two
+    textures side by side showing one picture (M.PortraitCoords), because a gradient always spans a whole texture. ]]
+local BLEND = 0.5
+function M.PortraitCoords(u, zoom)
+    local right, z = u.portraitPos == "right", zoom or 0
+    local span = 1 - 2 * z
+    local cut = z + span * (right and BLEND or 1) / (1 + BLEND)
+    local v = z + span * (1 - 1 / (1 + BLEND)) / 2 -- wider than tall: the top and bottom go, faces stay in proportion
+    if right then return { cut, 1 - z, v, 1 - v }, { z, cut, v, 1 - v } end
+    return { z, cut, v, 1 - v }, { cut, 1 - z, v, 1 - v }
+end
+function M.IsBlended(u) return u.portraitShape == "blend" and u.portrait == "game" and u.portraitPos ~= "overlay" end
+
+local function layoutBlend(f, u, g)
+    local on = g.portrait ~= nil and M.IsBlended(u)
+    local right, fade, area = u.portraitPos == "right", f.PortraitFade, f.TextArea
+    local wide = on and math.floor(g.portrait[3] * BLEND + 0.5) or 0
+    fade:SetShown(on)
+    fade:ClearAllPoints()
+    fade:SetPoint(right and "TOPRIGHT" or "TOPLEFT", f.PortraitHolder, right and "TOPLEFT" or "TOPRIGHT")
+    fade:SetSize(math.max(1, wide), g.portrait and g.portrait[4] or 1)
+    local clear, full = CreateColor(1, 1, 1, 0), CreateColor(1, 1, 1, 1)
+    fade:SetGradient("HORIZONTAL", right and clear or full, right and full or clear)
+    local inset = math.floor(wide * 0.6 + 0.5) -- text may start where the picture is nearly gone
+    area:ClearAllPoints()
+    area:SetPoint("TOPLEFT", f.Health, "TOPLEFT", right and 0 or inset, 0)
+    area:SetPoint("BOTTOMRIGHT", f.Health, "BOTTOMRIGHT", right and -inset or 0, 0)
+    f.textWidth = g.health[3] - inset
+end
+
 local function layoutPortrait(f, u, g)
     f.PortraitHolder:SetShown(g.portrait ~= nil)
+    layoutBlend(f, u, g)
     if not g.portrait then return end
     place(f.PortraitHolder, f, g.portrait)
     local overlay = u.portraitPos == "overlay"
-    f.PortraitHolder:SetFrameLevel(f:GetFrameLevel() + (overlay and 2 or 1))
+    f.PortraitHolder:SetFrameLevel(f:GetFrameLevel() + (overlay and 2 or M.IsBlended(u) and 3 or 1))
     f.PortraitHolder:SetAlpha(overlay and math.min(u.portraitAlpha, 0.6) or u.portraitAlpha)
     f.Model:SetShown(u.portrait == "model")
     f.Portrait:SetShown(u.portrait ~= "model")
@@ -561,8 +611,8 @@ local function layoutTexts(self, f, u, g)
         Skin:Place(fs, anchorTo, spec)
         fs:SetShown(spec.show ~= false)
     end
-    text(f.NameText, u.name, f.Health)
-    text(f.HealthText, u.health, f.Health)
+    text(f.NameText, u.name, f.TextArea)
+    text(f.HealthText, u.health, f.TextArea)
     text(f.PowerText, u.power, g.power and f.Power or f.Health)
     -- t146: the level ([level], anchored above the bar's top edge) sat on the attached class power segments;
     -- with class power attached above the frame, text placed above the top edge goes above the segments
@@ -572,8 +622,8 @@ local function layoutTexts(self, f, u, g)
     end
     text(f.InfoText, u.info, infoTo)
     -- the name never runs under the health text: it may use what the bar has left
-    local share = (u.tags.health ~= "" and u.health.show ~= false) and 0.62 or 0.95
-    f.NameText:SetWidth(math.max(20, g.health[3] * share))
+    local share = (u.tags.health ~= "" and u.health.show ~= false) and 0.6 or 0.95
+    f.NameText:SetWidth(math.max(20, (f.textWidth or g.health[3]) * share))
     local d = self.db.percentDecimals
     f.compiled = { name = M.CompileTags(u.tags.name, d), health = M.CompileTags(u.tags.health, d),
         power = M.CompileTags(u.tags.power, d), info = M.CompileTags(u.tags.info, d) }
@@ -592,10 +642,11 @@ local function layoutIndicators(f, u)
     Skin:Text(f.Resting, "small", "accent.primary")
     indicator(f.PvP, f, right and "TOPRIGHT" or "TOPLEFT", s + 4, 0, 0)
     indicator(f.Elite, f, right and "BOTTOMRIGHT" or "BOTTOMLEFT", s + 2, 0, 0)
-    indicator(f.Ready, f.Health, "CENTER", s + 6, 0, 0)
+    indicator(f.Ready, f.Health, "CENTER", s + 6, 0, f.headerChild and -8 or 0)
     indicator(f.Happiness, f, right and "LEFT" or "RIGHT", s + 4, right and -(s + 6) or (s + 6), 0)
     Skin:BorderSpec(f.ThreatGlow, { style = "glow", size = 2, color = false }, "state.danger")
-    Skin:BorderSpec(f.TargetMark, { style = "solid", size = 1, color = u.targetBorderColor or false, shadow = "none" }, "accent.primary")
+    Skin:BorderSpec(f.TargetMark, { style = "solid", size = 1, color = u.targetBorderColor or false, shadow = "none",
+        round = Skin:CornerOf(u.border) }, "accent.primary")
 end
 
 -- The side the arena icons sit on (RIGHT, or LEFT when mirrored) and the other side (the DR tray's).
@@ -641,6 +692,7 @@ local function layoutArena(self, f, u)
     add(f.Trinket, u.trinket)
     add(f.Racial, u.racial)
     for _, r in ipairs({ f.ClassIcon, f.Trinket, f.Racial }) do
+        Skin:Clip(r, r.Icon)
         Skin:IconZoom(r.Icon, zoom)
         Skin:BorderSpec(r, u.border, "border.black")
     end
@@ -655,6 +707,7 @@ local function layoutArena(self, f, u)
     else
         add(f.Spec, u.spec, small)
     end
+    Skin:Clip(f.Spec, f.Spec.Icon)
     Skin:IconZoom(f.Spec.Icon, zoom)
     Skin:BorderSpec(f.Spec, u.border, "border.black")
     -- the DR tray: the other side, past that side's auras
@@ -669,7 +722,8 @@ local function layoutArena(self, f, u)
     f.DR:SetSize(dr.size, dr.size)
     f.DR.side = drSide
     f.DR:SetShown(dr.show)
-    Skin:BorderSpec(f.FocusMark, { style = "solid", size = 1, color = false, shadow = "none" }, "state.info")
+    Skin:BorderSpec(f.FocusMark, { style = "solid", size = 1, color = false, shadow = "none", round = Skin:CornerOf(u.border) },
+        "state.info")
     f.Targets:ClearAllPoints()
     f.Targets:SetPoint("TOPRIGHT", f.Health, "TOPRIGHT", -2, -2)
 end
@@ -694,6 +748,7 @@ function M:Layout(f)
         f:SetSize(u.width, u.height)
         f:SetFrameStrata(u.strata)
     end
+    shape(f, u.powerBar.position == "inside")
     Skin:Backdrop(f, u.background, "bg.sunken")
     Skin:BorderSpec(f, u.border, "border.black")
     layoutBgTexture(f, u)

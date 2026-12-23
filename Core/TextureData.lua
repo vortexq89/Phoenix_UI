@@ -4,6 +4,7 @@ local _, ns = ...
 -- style groups the bar picker; key = the saved setting value, name = the LibSharedMedia name.
 ns.TextureData = {
     bars = {
+        { key = "Light", name = "Phoenix Light", file = "BarLight", style = "gradient" },
         { key = "Flat", name = "Phoenix Flat", file = "BarFlat", style = "flat" },
         { key = "Satin", name = "Phoenix Satin", file = "BarSatin", style = "gradient" },
         { key = "Ember", name = "Phoenix Ember", file = "BarEmber", style = "stripes" },

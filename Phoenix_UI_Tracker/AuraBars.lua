@@ -1,6 +1,6 @@
 -- © 2026 VortexQ8 / ABDULRAHMAN ALYOUSEF. Phoenix UI. All rights reserved.
 local _, ns = ...
-local L = ns.L
+local L, Skin = ns.L, ns.Skin
 local M = ns.modules.Tracker
 
 --[[ Aura bars: one timer bar per watched player aura (spell IDs in auraBars.list), shown while the aura is up.
@@ -91,11 +91,16 @@ local function style(f, p)
     local h = p.height
     f:SetSize(p.width, h)
     f.Icon:SetSize(h, h)
-    f.Icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     f.Bar:ClearAllPoints()
     f.Bar:SetPoint("TOPLEFT", f.Icon, "TOPRIGHT", 2, 0)
     f.Bar:SetPoint("BOTTOMRIGHT")
     M:StyleBar("bars", f.Bar, f.Bar.name)
+    local border = M:Viewer("bars").border
+    Skin:IconFrame(f, f.Icon, border, 0.08)
+    Skin:LiveEdge(f.Bar, nil, 0.5)
+    for _, t in ipairs({ f.Bar:GetStatusBarTexture(), f.Bar.puiTail, f.Bar.puiSpark }) do Skin:Clip(f.Bar, t) end
+    Skin:Backdrop(f.Bar, { alpha = 0.7, color = false, style = "solid" }, "bg.sunken")
+    Skin:BorderSpec(f.Bar, border, "border.black")
     local A = ns.Art
     local art = A and A.PaintSlot and A:PaintSlot(f.Bar.track, "DamageMeter.row.track", 0.5)
     f.Bar.track:SetShown(art and true or false)

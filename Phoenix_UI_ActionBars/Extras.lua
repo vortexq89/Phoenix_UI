@@ -13,6 +13,7 @@ local function skinExtraButton(button, icon)
     local db = M.db
     if db.extra.skin then
         Skin:IconZoom(icon, db.iconZoom)
+        Skin:Clip(button, icon)
         Skin:BorderSpec(button, db.border, "border.black")
         Skin:HideRegion(button.NormalTexture)
     end

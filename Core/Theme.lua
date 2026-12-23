@@ -27,6 +27,7 @@ T.base = {
     ["border.black"]  = { 0, 0, 0, 1 },              -- game-frame element borders
     ["text.primary"]  = w(1),
     ["text.secondary"] = w(0.53),                    -- dim text
+    ["text.disabled"] = w(0.3),                      -- the bar of a dead or offline unit: spent, never brighter than a live one
     ["text.muted"]    = w(0.5),                      -- hints, captions; 0.5 keeps 4.5:1 on every surface (0.48 measured 4.49:1)
     ["state.success"] = c("3DDC97", 1),
     ["state.warning"] = c("FFC24B", 1),
@@ -75,8 +76,9 @@ T.tokens = tokens
 local view = tokens -- what Color() reads: the tokens in use, or a set lent for one painting (T:With)
 T.settings = {
     preset = "phoenix", custom = { r = 1, g = 0.490, b = 0.039 }, fontScale = 1,
-    uiFont = "", unitFont = "", expressway = true, barTexture = "Satin", reduceMotion = false, emblemFX = true, windowArt = true,
-    borderStyle = "solid", borderSize = 1, borderColor = false, shadowAlpha = 0.75, outline = "NONE",
+    uiFont = "", unitFont = "", expressway = false, barTexture = "Light", reduceMotion = false, emblemFX = true, windowArt = true,
+    corners = 4, softColors = true, liveEdge = true, -- the look of every bar and frame
+    borderStyle = "phoenix", borderSize = 1, borderColor = false, shadowAlpha = 0.75, outline = "NONE",
     soundChannel = "Master", classColors = {},
     powerColors = {}, dispelColors = {},
 }
@@ -212,7 +214,7 @@ end
 
 function T:Bar()
     -- the phoenix-wings look: the greyscale v8.1 fill whenever the bar texture is the theme's default
-    local art = ns.Art and ns.Art.BarFill and (self.settings.barTexture or "Satin") == "Satin" and ns.Art.BarFill()
+    local art = ns.Art and ns.Art.BarFill and (self.settings.barTexture or "Light") == "Light" and ns.Art.BarFill()
     return art or ns.Media:Bar(self.settings.barTexture)
 end
 

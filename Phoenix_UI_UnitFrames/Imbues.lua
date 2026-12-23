@@ -10,6 +10,7 @@ local M = ns.modules.UnitFrames
 
 local SLOTS = { 16, 17 } -- main hand, off hand
 local bar
+local BORDER = ns.Style.Border({ shadow = "none" })
 
 -- { { slot, ms, charges }, … } from GetWeaponEnchantInfo's returns (main hand first).
 function M.ImbueList(hasMain, mainMs, mainCharges, _, hasOff, offMs, offCharges)
@@ -55,8 +56,7 @@ function M:UpdateImbues()
             b:ClearAllPoints()
             b:SetPoint("LEFT", bar, "LEFT", (i - 1) * (s.size + s.spacing), 0)
             b.icon:SetTexture(GetInventoryItemTexture("player", e.slot))
-            b.icon:SetTexCoord(s.zoom, 1 - s.zoom, s.zoom, 1 - s.zoom)
-            Skin:Border(b, "border.strong")
+            Skin:IconFrame(b, b.icon, BORDER, s.zoom, "border.black")
             Skin:TextSpec(b.count, s.text, "number", "text.primary")
             b.count:SetText(e.charges > 0 and e.charges or "")
             if e.ms > 0 then b.cd:SetCooldown(now, e.ms / 1000) else b.cd:Clear() end

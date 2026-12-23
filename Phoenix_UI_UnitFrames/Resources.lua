@@ -346,8 +346,15 @@ function M:LayoutResources(f)
                 b.healAbsorb:SetAlpha(0.7)
                 b.healAbsorb:SetShown(r.health.healAbsorb)
             end
-            Skin:BorderSpec(b, r.border, "border.black")
+            Skin:LiveEdge(b, nil, 0.4, { line = false })
+            local parts = { b:GetStatusBarTexture(), b.puiTail }
+            parts[#parts + 1] = b.puiSpark
+            parts[#parts + 1] = b.over
+            parts[#parts + 1] = b.absorb and b.absorb:GetStatusBarTexture()
+            parts[#parts + 1] = b.healAbsorb and b.healAbsorb:GetStatusBarTexture()
+            for _, t in ipairs(parts) do Skin:Clip(b, t) end
             Skin:Backdrop(b, r.background, "bg.sunken")
+            Skin:BorderSpec(b, r.border, "border.black")
             local spec = (row.key == "health" and r.health.text) or (row.key == "power" and r.power.text) or nil
             if spec then
                 Skin:TextSpec(b.text, spec, "number", "text.primary")
@@ -583,6 +590,7 @@ function M:StyleTotemButton(b)
     local t = self.db.totems
     b:SetSize(t.size, t.size)
     Skin:IconZoom(b.Icon, t.zoom)
+    Skin:Clip(b, b.Icon)
     Skin:BorderSpec(b, t.border, "border.black")
     local fs = b.Cooldown.GetCountdownFontString and b.Cooldown:GetCountdownFontString()
     if fs then

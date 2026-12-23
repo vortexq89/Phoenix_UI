@@ -43,7 +43,7 @@ ns:RegisterOptions("Chat", {
     { type = "toggle", key = "skinWindows", label = "CHAT_SKIN_WINDOWS", desc = "CHAT_SKIN_WINDOWS_DESC",
       keywords = "background border backdrop window style" },
     Opt.With(Opt.Background("background", nil, "bg.sunken"), { disabled = plainWindows }),
-    Opt.With(Opt.Border("border", nil, "border.default"), { disabled = plainWindows }),
+    Opt.With(Opt.Border("border", nil, "border.strong"), { disabled = plainWindows }),
     { type = "custom", label = "CHAT_SIZE", desc = "CHAT_SIZE_DESC", get = function() return true end,
       keywords = "width height size edit mode", build = sizeRow },
     { type = "toggle", key = "fade", label = "CHAT_FADE", desc = "CHAT_FADE_DESC", keywords = "fade lines disappear",

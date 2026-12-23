@@ -19,7 +19,9 @@ end
 
 -- style "theme" follows Appearance & General (theme.borderStyle / borderSize), so one change there restyles every
 -- module that kept the default; shadow "auto" lets the style decide (only "shadow" draws one).
-function Style.Border(extra) return with({ style = "theme", size = 1, color = false, shadow = "auto", shadowSize = 0 }, extra) end
+function Style.Border(extra)
+    return with({ style = "theme", size = 1, color = false, shadow = "auto", shadowSize = 0, round = -1 }, extra)
+end
 function Style.Background(extra) return with({ alpha = 0.6, color = false, style = "solid" }, extra) end
 function Style.Icons(size, extra) return with({ size = size or 32, spacing = 4, zoom = 0.08, growth = "RIGHT" }, extra) end
 
@@ -37,7 +39,7 @@ Opt.ANCHOR = {
 }
 -- The style library (ns.Skin:BorderSpec). Order is the picker's: follow Appearance first, then plain to loud.
 Opt.BORDER = {
-    { value = "theme", label = "BORDER_THEME" }, { value = "none", label = "BORDER_NONE" },
+    { value = "theme", label = "BORDER_THEME" }, { value = "phoenix", label = "BORDER_PHOENIX" }, { value = "none", label = "BORDER_NONE" },
     { value = "pixel", label = "BORDER_PIXEL" }, { value = "solid", label = "BORDER_SOLID" },
     { value = "thick", label = "BORDER_THICK" }, { value = "inset", label = "BORDER_INSET" },
     { value = "shadow", label = "BORDER_SHADOW" }, { value = "glow", label = "BORDER_GLOW" },
@@ -46,6 +48,13 @@ Opt.BORDER = {
 -- Appearance's own list: everything but "follow Appearance".
 Opt.BORDER_GLOBAL = {}
 for i = 2, #Opt.BORDER do Opt.BORDER_GLOBAL[#Opt.BORDER_GLOBAL + 1] = Opt.BORDER[i] end
+-- An element's own corners in UI units; -1 follows Appearance > Corners (theme.corners).
+Opt.CORNERS = {
+    { value = -1, label = "BORDER_THEME" }, { value = 0, label = "CORNERS_SQUARE" }, { value = 2, label = "CORNERS_CRISP" },
+    { value = 4, label = "CORNERS_SOFT" }, { value = 7, label = "CORNERS_ROUND" }, { value = 11, label = "CORNERS_FULL" },
+}
+Opt.CORNERS_GLOBAL = {}
+for i = 2, #Opt.CORNERS do Opt.CORNERS_GLOBAL[#Opt.CORNERS_GLOBAL + 1] = Opt.CORNERS[i] end
 Opt.SHADOW = {
     { value = "auto", label = "SHADOW_AUTO" }, { value = "none", label = "SHADOW_NONE" },
     { value = "soft", label = "SHADOW_SOFT" }, { value = "hard", label = "SHADOW_HARD" },
@@ -157,6 +166,7 @@ function Opt.Border(path, label, token, inline)
         keywords = "border edge glow outline shadow pixel inset ember",
         cog = {
             { type = "range", key = path .. ".size", label = "BORDER_SIZE", min = 1, max = 6, step = 1 },
+            { type = "select", key = path .. ".round", label = "CORNERS", values = Opt.CORNERS, keywords = "corner radius rounded" },
             { type = "color", key = path .. ".color", label = "BORDER_COLOR", token = token or "border.black", alpha = true,
               reset = true, classToken = true },
             { type = "style", kind = "shadow", key = path .. ".shadow", label = "SHADOW", values = Opt.SHADOW },

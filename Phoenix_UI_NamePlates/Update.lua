@@ -131,7 +131,7 @@ local function paintHealth(p, src)
         if not ok then bar:SetStatusBarColor(M:Color("hostile")) end
         emptyBg(bar)
     else
-        bar:SetStatusBarColor(r, g, b)
+        bar:SetStatusBarColor(ns.Util.BarColor(r, g, b))
         bar.bg:SetVertexColor(r * 0.25, g * 0.25, b * 0.25, 0.5)
     end
     p.color = r and { r, g, b } or nil

@@ -16,6 +16,10 @@ Pinstripe, Rain, Dots and Segments. They are designed to look clearly different 
 
 ## Button shapes (2.0 S7)
 
+`Round1` to `Round14` are 32×32 boxes with corners of that many pixels: the masks that cut bars, icons and portraits to shape
+(`Core/Corners.lua`). `RoundSwipe` is the same for a cooldown's sweep, `MapRing` the round minimap's frame. All come from
+`tools/media/gen_shapes.py`.
+
 `MaskRounded`, `MaskCircle` and `MaskHex` are 64×64 white textures with the shape in the alpha channel. Action
 buttons use them as a `MaskTexture` on the icon, the cooldown swipe (`SetSwipeTexture`), the highlight and the
 pushed/checked overlays, so every layer follows the chosen shape. `RingRounded`, `RingCircle` and `RingHex` are

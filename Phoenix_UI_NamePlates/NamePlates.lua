@@ -32,8 +32,8 @@ local function castSettings(o)
     b.enabled = o.cast ~= false
     b.gap = 2
     b.hold = 0.3
-    b.text = Style.Text(9, { anchor = "LEFT", outline = "OUTLINE", shadow = false })
-    b.time = Style.Text(9, { anchor = "RIGHT", outline = "OUTLINE", shadow = false })
+    b.text = Style.Text(9, { anchor = "LEFT" })
+    b.time = Style.Text(9, { anchor = "RIGHT" })
     b.target = Style.Text(8, { anchor = "BOTTOM", outline = "OUTLINE", shadow = false, y = -10, show = o.spellTarget or false })
     return b
 end
@@ -43,7 +43,7 @@ local function auraSettings(o)
         debuffs = o.debuffs or "mine", buffs = o.buffs or "off", cc = o.cc ~= false,
         size = o.size or 20, spacing = 2, max = o.max or 6, perRow = o.max or 6, gap = 4, buffSize = 18, buffMax = 3,
         zoom = 0.08, swipe = true, dispel = true, desat = false, tooltips = false,
-        border = Style.Border({ style = "pixel" }),
+        border = Style.Border({ shadow = "none" }),
         count = Style.Text(9, { anchor = "BOTTOMRIGHT", x = 2, y = -1, outline = "OUTLINE", shadow = false }),
         duration = Style.Text(9, { anchor = "CENTER", outline = "OUTLINE", shadow = false }),
     }
@@ -53,16 +53,16 @@ end
 local function style(o)
     return {
         width = o.w, height = o.h, nameOnly = o.nameOnly or false,
-        texture = "", reverse = false, smooth = true, gradient = 0.25,
+        texture = "", reverse = false, smooth = true, gradient = 0.45,
         color = o.color or "reaction", classColor = true, fixed = false, absorb = o.absorb ~= false,
         background = Style.Background({ alpha = 0.75 }),
-        border = Style.Border({ style = "pixel" }),
+        border = Style.Border({ shadow = "none" }),
         nameTag = o.nameTag or "[name]", healthTag = o.healthTag or "[health:percent]",
         levelTag = "[level][classification]", infoTag = o.infoTag or "",
-        nameLength = 0, nameColor = o.nameColor or "reaction",
-        name = Style.Text(o.nameSize or 10, { anchor = "TOP", y = 13, outline = "OUTLINE", shadow = false }),
-        health = Style.Text(9, { anchor = "RIGHT", outline = "OUTLINE", shadow = false, show = o.healthText ~= false }),
-        level = Style.Text(9, { anchor = "LEFT", outline = "OUTLINE", shadow = false, show = o.level or false }),
+        nameLength = 0, nameColor = o.nameColor or "white", -- (the bar already wears the reaction colour)
+        name = Style.Text(o.nameSize or 11, { anchor = "TOP", y = 13, outline = "OUTLINE", shadow = false }),
+        health = Style.Text(9, { anchor = "RIGHT", show = o.healthText ~= false }),
+        level = Style.Text(9, { anchor = "LEFT", show = o.level or false }),
         info = Style.Text(8, { anchor = "BOTTOM", y = -10, outline = "OUTLINE", shadow = false, color = { r = 0.8, g = 0.8, b = 0.8 } }),
         cast = castSettings(o),
         auras = auraSettings(o),

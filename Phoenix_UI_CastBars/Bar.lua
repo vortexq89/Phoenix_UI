@@ -83,6 +83,8 @@ function M:BuildBar(parent, key, opts)
     glow:Hide()
     f.Glow = glow
     f.preview = opts.preview
+    for _, t in ipairs({ f.Shade, f.Spark, f.Latency, f.State }) do Skin:Clip(b, t) end
+    Skin:Clip(icon, icon.tex)
     return f
 end
 
@@ -124,14 +126,12 @@ function M:LayoutBar(f, w, h)
     local artFill = b.texture == "" and ns.Art and ns.Art.BarFill and ns.Art.BarFill(true)
     bar:SetStatusBarTexture(b.texture ~= "" and Media:Bar(b.texture) or artFill or Theme:Bar())
     bar:SetReverseFill(b.reverse and true or false)
+    Skin:Clip(bar, bar:GetStatusBarTexture())
     Skin:Backdrop(bar, b.background, "bg.sunken")
     Skin:BorderSpec(bar, b.border, "border.black")
     local fill = bar:GetStatusBarTexture()
     -- shade and spark follow the fill texture's edges
-    f.Shade:ClearAllPoints()
-    f.Shade:SetAllPoints(fill)
-    f.Shade:SetGradient("VERTICAL", CreateColor(0, 0, 0, b.gradient or 0), CreateColor(0, 0, 0, 0))
-    f.Shade:SetShown((b.gradient or 0) > 0)
+    Skin:LiveEdge(bar, f.Shade, b.gradient, { reverse = b.reverse, line = false })
     f.Spark:ClearAllPoints()
     local edge = b.reverse and "LEFT" or "RIGHT"
     f.Spark:SetPoint("TOP", fill, "TOP" .. edge, 0, 0)
@@ -170,7 +170,7 @@ function M:LayoutBar(f, w, h)
     f.Kick.tick:SetVertexColor(self:Color("kick"))
     f.Kick.tick:SetHeight(g.bar[4])
     Skin:BorderSpec(f.Glow.important, { style = "glow", size = 2, color = false }, "state.warning")
-    Skin:BorderSpec(f.Glow.targeted, { style = "pixel", size = 1, color = false }, "state.danger")
+    Skin:BorderSpec(f.Glow.targeted, { style = "pixel", size = 1, color = false, round = Skin:CornerOf(b.border) }, "state.danger")
     for _, t in ipairs(f.Ticks) do t:Hide() end
     for _, t in ipairs(f.Stages) do t:Hide() end
     -- phoenix-wings look: the cast frame, and the ember / steel cap at 1.4x bar height (UI/ArtKit.lua)

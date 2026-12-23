@@ -157,6 +157,19 @@ function U.ClassColor(classFile)
     return 1, 1, 1
 end
 
+--[[ A colour as the fill of a bar with white text on it. The game's class and power colours are made for names on a dark
+    ground: as a wide surface, white, yellow and mint are so bright that the text on them is lost. General > Colours >
+    "Calm bar colours" (theme.softColors) takes a little of their strength and stops them at a brightness white text can
+    be read on; the hue stays. Secret colours pass through untouched. ]]
+local BRIGHTEST, CALM = 0.56, 0.12
+function U.BarColor(r, g, b)
+    if ns.Theme.settings.softColors == false or ns.Secret.IsSecret(r) or type(r) ~= "number" then return r, g, b end
+    local light = 0.299 * r + 0.587 * g + 0.114 * b
+    r, g, b = r + (light - r) * CALM, g + (light - g) * CALM, b + (light - b) * CALM
+    local k = light > BRIGHTEST and BRIGHTEST / light or 1
+    return r * k, g * k, b * k
+end
+
 -- A power type's colour (token like "MANA"): General's override when one is set, else the game's; nil when unknown.
 function U.PowerColor(token)
     if type(token) ~= "string" then return nil end

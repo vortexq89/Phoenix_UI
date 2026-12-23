@@ -28,7 +28,7 @@ local M = ns:NewModule("Skins", {
         ownGossip = false, gossipPlace = "blizzard", gossipPos = {}, gossipPortrait = true,
         ownQuest = false, questPlace = "blizzard", questPos = {},
         ownInspect = false,
-        backdrop = Style.Background({ alpha = 0.94 }), border = Style.Border({ shadow = "soft" }),
+        backdrop = Style.Background({ alpha = 0.94 }), border = Style.Border({ shadow = "soft", round = 0 }),
         titleStyle = "blizzard", closeStyle = "phoenix", tabs = true,
         moveWindows = false, movedWindows = {}, mailAlts = false, premadeSearches = {},
     },

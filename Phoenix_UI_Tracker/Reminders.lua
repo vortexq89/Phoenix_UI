@@ -516,7 +516,8 @@ end
 local function draw(list)
     ensureHolder()
     local r = M.db.reminders
-    local size, gap = r.size, 6
+    local size = r.size
+    local gap = r.labels ~= false and math.max(6, math.floor(size * 0.55)) or 6 -- (room for two short lines under each icon)
     holder:SetSize(math.max(1, #list * (size + gap) - gap), size)
     holder:ClearAllPoints()
     holder:SetPoint(r.point, UIParent, r.point, r.x, r.y)
@@ -547,6 +548,9 @@ local function draw(list)
             if r.style == "banner" then A:DressSlot(f.holder, "Reminders.icon") elseif A.Undress then A:Undress(f.holder) end
         end
         Skin:TextSpec(f.Label, { size = 10, outline = "OUTLINE" }, "small", "text.primary")
+        f.Label:SetWidth(size + gap - 4)
+        f.Label:SetWordWrap(true)
+        f.Label:SetMaxLines(2)
         f.Label:SetText(label or "")
         f.Label:SetShown(r.labels ~= false)
         f:Show()

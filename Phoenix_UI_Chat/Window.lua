@@ -81,7 +81,7 @@ local function styleEditBox(cf, restore)
     if on and db.skinEditBox then
         editBoxTextures(box, false)
         Skin:Backdrop(box, db.background, "bg.sunken")
-        Skin:BorderSpec(box, db.border, "border.default")
+        Skin:BorderSpec(box, db.border, "border.strong")
     elseif styledBox[box] then
         editBoxTextures(box, true)
         Skin:Backdrop(box, { alpha = 0 })
@@ -125,7 +125,7 @@ function M:StyleWindow(cf)
         end
         s.bg:SetFrameLevel(math.max(0, cf:GetFrameLevel() - 1))
         Skin:Backdrop(s.bg, db.background, "bg.sunken")
-        Skin:BorderSpec(s.bg, db.border, "border.default")
+        Skin:BorderSpec(s.bg, db.border, "border.strong")
         if ns.Art and ns.Art.DressChat then ns.Art:DressChat(s.bg) end -- phoenix-wings panel (UI/ArtKit.lua)
         s.bg:Show()
         windowTextures(cf, false)

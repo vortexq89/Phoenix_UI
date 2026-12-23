@@ -9,7 +9,7 @@ local Skin = ns.Skin
 local M = ns:NewModule("SpellHistory", {
     label = "SPELLHISTORY", desc = "SPELLHISTORY_DESC", category = "combat", order = 40,
     defaults = { count = 6, size = 32, spacing = 4, grow = "RIGHT", fade = 8, inCombatOnly = false,
-        border = ns.Style.Border({ style = "solid" }), zoom = 0.08, markFailed = false },
+        border = ns.Style.Border({ shadow = "none" }), zoom = 0.08, markFailed = false },
 })
 
 local IGNORE = { [6603] = true, [75] = true } -- spellIDs: Auto Attack (Forever: Attack), Auto Shot
@@ -20,6 +20,7 @@ local icons = {}
 -- One history icon, real or preview: crop, the border spec, and the failed-cast cross (hidden).
 function M:StyleIcon(f)
     Skin:IconZoom(f.tex, self.db.zoom)
+    Skin:Clip(f, f.tex)
     Skin:BorderSpec(f, self.db.border, "border.black")
     if not f.cross then
         f.cross = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")

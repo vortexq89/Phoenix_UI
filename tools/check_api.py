@@ -285,12 +285,21 @@ icon_tex = re.search(r"^## IconTexture:\s*Interface\\AddOns\\Phoenix_UI\\(\S+)",
 toc_icon = icon_tex and icon_tex.group(1).replace("\\", "/")
 if not toc_icon or not any(media_exists(toc_icon + ext) for ext in ("", ".tga", ".blp", ".png")):
     problems.append("Phoenix_UI.toc: IconTexture is missing or has the wrong case")
+# colour names: Theme:Color answers an unknown one with plain white, so a typo draws a hard white line (23 Dec 2026)
+theme = (ROOT / "Core" / "Theme.lua").read_text(encoding="utf-8")
+known = set(re.findall(r'\["([a-z]+\.[a-z]+)"\]', theme))
+SETTING_PATHS = {"border.style", "bg.show", "text.size"}  # settings that merely look like one
+for path, text in code.items():
+    for m in re.finditer(r'"((?:bg|border|text|accent|state)\.[a-z]+)"', text):
+        if m[1] not in known and m[1] not in SETTING_PATHS:
+            problems.append(f"{path}: no theme colour named {m[1]} (Core/Theme.lua)")
 all_text = "\n".join(code.values()) + "\n" + toc_text
 for f in sorted((ROOT / "Media").rglob("*")):
     if f.suffix.lower() not in (".tga", ".ttf", ".blp", ".png"):
         continue
     stem = f.stem
-    used = stem in literals or f.name in literals or stem in ICON_TIERS or (toc_icon and toc_icon.endswith(stem))
+    # Round1 .. Round14: the mask is picked by its corner size (Core/Corners.lua, ns.ShapeData.mask)
+    used = (re.fullmatch(r"Round\d+", stem) and "Round" in literals) or stem in literals or f.name in literals or stem in ICON_TIERS or (toc_icon and toc_icon.endswith(stem))
     if not used:
         problems.append(f"{f.relative_to(ROOT)}: never referenced (dead media)")
 media_lua = code[ROOT / "Core" / "Media.lua"]

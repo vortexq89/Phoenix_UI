@@ -24,13 +24,13 @@ M.fonts = {
     core("CondensedBold", "Phoenix Condensed Bold", "Roboto_Condensed-Bold.ttf", "Roboto Condensed", "Bold"),
 }
 for _, m in ipairs(M.fonts) do m.category, m.cyrillic = "core", true end
--- Phoenix Font (OFL, tools/media/phoenix_font/build.py: a Modified Version of Barlow Semi Condensed): the default
--- face of every text role. Latin only; Russian clients draw it in PT Sans Narrow (DESIGN_SYSTEM_V3 §3a/§3b).
+-- Phoenix Font (OFL, tools/media/phoenix_font/build.py: a Modified Version of Sofia Sans Semi Condensed): the face of
+-- every text role, in Latin, Greek and Cyrillic.
 for _, w in ipairs({ { "PhoenixFont", "Phoenix Font", "PhoenixFont-Regular.ttf", "Regular" },
     { "PhoenixFontSemiBold", "Phoenix Font SemiBold", "PhoenixFont-SemiBold.ttf", "SemiBold" },
     { "PhoenixFontBold", "Phoenix Font Bold", "PhoenixFont-Bold.ttf", "Bold" } }) do
     local f = core(w[1], w[2], w[3], "Phoenix Font", w[4])
-    f.category, f.cyrillic, f.phoenix = "core", false, true
+    f.category, f.cyrillic, f.phoenix = "core", true, true
     M.fonts[#M.fonts + 1] = f
 end
 for _, m in ipairs(ns.FontData) do M.fonts[#M.fonts + 1] = m end
@@ -66,6 +66,9 @@ M.textures = {
     -- minimap rectangle masks: the percent of the map's height that stays visible
     MINIMAP_RECT50 = T .. "MinimapRect50", MINIMAP_RECT60 = T .. "MinimapRect60", MINIMAP_RECT70 = T .. "MinimapRect70",
     MINIMAP_RECT80 = T .. "MinimapRect80", MINIMAP_RECT90 = T .. "MinimapRect90",
+    ROUND = T .. "Round",            -- .. 1 to 14: a rounded box per corner size (Core/Corners.lua)
+    ROUND_SWIPE = T .. "RoundSwipe", -- a cooldown's sweep with those corners
+    MAP_RING = T .. "MapRing",       -- the round minimap's frame
     SHAPES = T .. "Shapes", -- corners, corner strokes and discs, one picture per size (tools/media/gen_shapes.py)
     SOFT_GLOW = T .. "SoftGlow", -- a soft pool of light (tools/media/gen_window_art.py)
 }
@@ -112,8 +115,8 @@ end
 --[[ Expressway by reference (DESIGN_SYSTEM_V3 §3a). Its licence forbids redistribution, so Phoenix never ships or
     copies it: when another installed addon already provides it (LibSharedMedia "Expressway", or EllesmereUI's / ElvUI's
     media folder), the Phoenix Font keys draw with that file instead. M.external = { regular, bold, source } or nil.
-    General > Text "Prefer Expressway when installed" (theme.expressway) turns this off. ]]
-local function prefers() return not (ns.Theme and ns.Theme.settings and ns.Theme.settings.expressway == false) end
+    Only when the player asks for it: General > Text "Use Expressway when installed" (theme.expressway). ]]
+local function prefers() return ns.Theme and ns.Theme.settings and ns.Theme.settings.expressway == true end
 local EXTERNAL = {
     { addon = "EllesmereUI", regular = "Interface\\AddOns\\EllesmereUI\\media\\fonts\\Expressway.TTF",
       bold = "Interface\\AddOns\\EllesmereUI\\media\\fonts\\Expressway Bold.ttf" },
@@ -155,10 +158,9 @@ function M:ResolveExternal()
     self.external = found
     return (old and old.regular) ~= (found and found.regular)
 end
--- What the Phoenix Font keys draw with now: "expressway", source | "phoenix" | "cyrillic" | "game".
+-- What the Phoenix Font keys draw with now: "expressway", source | "phoenix" | "game".
 function M:DefaultFontSource()
     if self.needsFallbackFont then return "game" end
-    if self.needsCyrillic then return "cyrillic" end
     if prefers() and self.external then return "expressway", self.external.source end
     return "phoenix"
 end

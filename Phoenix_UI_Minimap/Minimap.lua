@@ -152,9 +152,26 @@ local function band()
 end
 M.Holder = function() return holder end
 
+-- The ring around a round map: Phoenix's own dark line and soft shade, unless the ember ring art or "None" is picked.
+local function paintRing(h, on)
+    local t = h.ring
+    if not on then if t then t:Hide() end return end
+    if not t then
+        t = h:CreateTexture(nil, "OVERLAY")
+        t:SetTexture(ns.Media.textures.MAP_RING)
+        h.ring = t
+    end
+    local out = (Minimap:GetWidth() or 140) * (256 / 224 - 1) / 2 -- the art's map is 224 of its 256 pixels wide
+    t:ClearAllPoints()
+    t:SetPoint("TOPLEFT", -out, out)
+    t:SetPoint("BOTTOMRIGHT", out, -out)
+    t:Show()
+end
+
 local function styleBorder()
     local h = band()
     local A = ns.Art
+    paintRing(h, M:Shape() == "ROUND" and not (A and A.GameArt and A.GameArt()) and Skin:ResolveBorder(M.db.border) ~= "none")
     if M:Shape() == "ROUND" then
         Skin:BorderSpec(h, { style = "none", shadow = "none" })
         -- phoenix-wings look: the ember ring around a round map (UI/ArtKit.lua)
@@ -455,7 +472,7 @@ local function buildBin()
     glyph:SetSize(BIN_SIZE, BIN_SIZE)
     glyph:SetPoint("TOPRIGHT", band(), "TOPRIGHT", -4, -4)
     glyph:SetFrameLevel(Minimap:GetFrameLevel() + 8)
-    Skin:Register(glyph, function(self) Skin:Panel(self, "raised", { border = "border.default" }) end)
+    Skin:Register(glyph, function(self) Skin:Panel(self, "raised", { border = "border.strong" }) end)
     glyph:Hide()
     local t = W:IconButton(glyph, "bin", BIN_SIZE, L.MINIMAP_BIN, L.MINIMAP_BIN_TIP)
     t:SetAllPoints()
@@ -464,7 +481,7 @@ local function buildBin()
     f:SetPoint("TOPRIGHT", t, "BOTTOMRIGHT", 0, -4)
     f:SetClampedToScreen(true)
     f:Hide()
-    Skin:Register(f, function(self) Skin:Panel(self, "raised", { border = "border.default", shadow = true }) end)
+    Skin:Register(f, function(self) Skin:Panel(self, "raised", { border = "border.strong", shadow = true }) end)
     tinsert(UISpecialFrames, "PhoenixUIMinimapBin") -- Escape closes it
     t.onClick = function() f:SetShown(not f:IsShown()) end
     local function state(open) t.active = open; ns.Icons:SetState(t.icon, open and "active" or nil) end

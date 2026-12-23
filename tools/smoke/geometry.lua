@@ -73,6 +73,15 @@ G.EffectiveScale = eff
 local solved
 local rect
 function G.Rect(f, depth)
+    -- the fill of a status bar (the camera's stand-in, tools/smoke/shot.lua): as much of the bar as its value
+    local bar = rawget(f, "__fillOf")
+    if bar then
+        local l, b, w, h = G.Rect(bar, (depth or 0) + 1)
+        local lo, hi, v = rawget(bar, "__min") or 0, rawget(bar, "__max") or 1, rawget(bar, "__sbval") or 0
+        if not l or hi <= lo then return nil end
+        local fw = w * math.max(0, math.min(1, (v - lo) / (hi - lo)))
+        return rawget(bar, "__rev") and l + w - fw or l, b, fw, h
+    end
     if not solved or f == nil then return rect(f, depth) end
     local r = solved[f]
     if r == nil then

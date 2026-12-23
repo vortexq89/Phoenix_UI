@@ -130,7 +130,7 @@ local function hookItems(tray)
             edge:SetFrameLevel(item:GetFrameLevel() + 4)
             edge:SetAlpha(0)
             immuneEdge[item] = edge
-            ns.Skin:BorderSpec(edge, { style = "solid", size = 2, color = false, shadow = "none" }, "state.danger")
+            ns.Skin:BorderSpec(edge, { style = "solid", size = 2, color = false, shadow = "none", round = -1 }, "state.danger")
             hooksecurefunc(item, "UpdateState", function(self, state) ns.SafeCall(M.OnDRItemState, self, state) end)
             if item.ImmunityIndicator then item.ImmunityIndicator:SetAlpha(0) end
         end

@@ -58,7 +58,7 @@ local function buildWindow()
     win.bar.bg = W.Texture(win.bar, "BACKGROUND", 0)
     win.bar.bg:SetAllPoints()
     -- the picture: a theme card, repainted for each look
-    win.sample = { title = "", general = { preset = "phoenix", barTexture = "", uiFont = "", unitFont = "", borderStyle = "solid" } }
+    win.sample = { title = "", general = { preset = "phoenix", barTexture = "", uiFont = "", unitFont = "", borderStyle = "phoenix" } }
     win.card = Config.LookCard(win, win.sample, WIDTH - 2 * PAD, nil, true)
     win.card:SetPoint("BOTTOMLEFT", PAD, 58)
     win.buttons = {}

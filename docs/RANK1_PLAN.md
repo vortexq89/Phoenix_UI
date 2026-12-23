@@ -62,7 +62,7 @@ pickers (no tag typing); Forever gating by feature; built-in error reports and i
 ### T2: lead
 7. **Appearance hub**: every look setting in one page, six themes, live crossfade preview, plus Phoenix's
    accent-tinted art (EllesmereUI v10 Appearance, beaten with depth and the colour-following emblem).
-   *Done 23 Dec (turn 65).* The whole window redrawn with pixel-exact shapes and one control kit 23 Dec (turn 68).
+   *Done 23 Dec (turn 65).* The whole window redrawn with pixel-exact shapes and one control kit 23 Dec (turn 68). The whole game screen in one design of its own 23 Dec (turn 69, `docs/SCREEN_DESIGN.md`).
 8. **Spec overrides inside one profile** with automatic capture, and profile mirror groups with exclusions. *Mirror groups done 6 Dec (turn 56)* as modules shared by every profile. *Spec overrides done 22 Dec (turn 63).*
 9. **Presets gallery and sharing**: import strings, chat-link sharing between players (ElvUI distributor, MoveAny),
    a gallery on vq8s.com/phoenix. *Looks and profiles as chat links done 23 Dec (turn 66).* Left: the gallery.

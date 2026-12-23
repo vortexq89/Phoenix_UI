@@ -1,0 +1,8 @@
+The whole game screen is redrawn: unit frames, raid frames, nameplates, cast bars, buffs, bags, chat and the damage meter are one design now
+Ember edge: every bar burns brightest at its moving end, with a fine line of light
+Round corners everywhere, from square to very round with one choice
+Portraits melt into the health bar instead of standing in a box
+A new, lighter Phoenix font with numbers that never jump, in Russian and Greek too
+Bags: clear quality colours, and all free slots in one slot
+Fixed: frames on top of each other on a new install, white boxes around the chat, white bars for dead players
+Close the game fully and start it again to load the new font and art

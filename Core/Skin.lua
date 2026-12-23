@@ -139,10 +139,18 @@ function Sk.Snap(region, n) local px_, one = whole(region, n); return px_ * one 
 
 -- A radius in whole pixels, never more than the art holds or half the frame's height.
 local function radiusOf(frame, radius)
-    local half, one = whole(frame, math.max(1, frame:GetHeight() / 2))
+    local h = frame:GetHeight()
+    -- a height the game keeps to itself (aura buttons in restricted combat) or not known yet: the radius as asked
+    if radius ~= Sk.PILL and (ns.Secret.IsSecret(h) or not h or h <= 0) then
+        local n, one = whole(frame, radius)
+        return math.min(n, MAX_R), one
+    end
+    local half, one = whole(frame, math.max(1, h / 2))
     if radius == Sk.PILL then return math.min(half, MAX_R), one end
     return math.min(whole(frame, radius), MAX_R), one
 end
+
+Sk.Radius = radiusOf -- (frame, radius) -> whole pixels, the size of one pixel
 
 -- Rounds the borders (and Panel fills) made for frame from now on; 0 or nil goes back to square corners.
 function Sk:SetRound(frame, radius)
@@ -327,6 +335,7 @@ refit = function()
         end
     end
     for tex in pairs(discs) do fitDisc(tex) end
+    if Sk.RefitCorners then Sk.RefitCorners() end
 end
 
 -- hides a border made by Sk:Border, arcs included
@@ -574,6 +583,7 @@ end
 --[[ The style library: one spec drives every module's borders, shadows and backdrops (Core/Style.lua).
     border spec: { style, size = px, color = {r,g,b,a}|{token="class"}|false, shadow = "auto"|"none"|"soft"|"hard"|"glow",
       shadowSize = px (0 = sized from the border) }
+      phoenix a dark hairline and a soft shadow under it: the recommended look
       theme   follow Appearance (theme.borderStyle, theme.borderSize, and theme.borderColor unless it has its own)
       none    nothing                       pixel   exactly one physical pixel, whatever the size
       solid   size px lines                 thick   double weight (min 2 px)
@@ -612,15 +622,34 @@ function Sk:ResolveBorder(spec)
     local style, size = spec.style or "solid", spec.size or 1
     if style == "theme" then
         local t = Theme.settings
-        style, size = t.borderStyle or "solid", t.borderSize or size
-        if style == "theme" then style = "solid" end
+        style, size = t.borderStyle or "phoenix", t.borderSize or size
+        if style == "theme" then style = "phoenix" end
     end
     return style, size
 end
 
 local function shadowOf(style, shadow)
     if shadow and shadow ~= "auto" then return shadow end
-    return style == "shadow" and "soft" or "none"
+    return (style == "shadow" and "soft") or (style == "phoenix" and "rest") or "none"
+end
+
+-- The shadow (or outer glow) under a bordered frame.
+local function castShadow(self, frame, spec, style, size)
+    local kind = shadowOf(style, spec.shadow)
+    local depth = Theme.settings.shadowAlpha or 0.75
+    local fixed = type(spec.shadowSize) == "number" and spec.shadowSize > 0 and spec.shadowSize or nil
+    if kind == "rest" then -- the frame lies on the world: close and faint
+        self:Shadow(frame, fixed or 5, nil, depth * 0.6)
+    elseif kind == "soft" then
+        self:Shadow(frame, fixed or 6 + size * 3, nil, depth)
+    elseif kind == "hard" then
+        nineSlice(frame, "shadow", Media:Glow("Tight"), fixed or 3 + size * 2, 0, 0, 0, math.min(1, depth + 0.2))
+    elseif kind == "glow" then
+        local gr, gg, gb = Theme:Color("accent.glow")
+        nineSlice(frame, "shadow", Media:Glow("Wide"), fixed or 8 + size * 3, gr, gg, gb, 0.7)
+    else
+        self:HideShadow(frame)
+    end
 end
 
 function Sk:BorderSpec(frame, spec, token)
@@ -628,12 +657,14 @@ function Sk:BorderSpec(frame, spec, token)
     local color = spec.color
     if spec.style == "theme" and type(color) ~= "table" then color = Theme.settings.borderColor end
     local r, g, b, a = self:SpecColor(color, token or "border.black")
+    local lines = style ~= "none" and style ~= "glow"
+    local thick = (style == "pixel" and 1) or (style == "thick" and math.max(2, size * 2)) or size
+    self:SetCorners(frame, spec, lines and math.floor(thick + 0.5) or 0)
     local s = state[frame]
     hideLines(s, "inner")
-    if style == "none" or style == "glow" then
-        hideLines(s, "border")
+    if not lines then
+        if s and s.border then hideBorder(s.border) end
     else
-        local thick = (style == "pixel" and 1) or (style == "thick" and math.max(2, size * 2)) or size
         self:Border(frame, nil, thick)
         if style == "ember" and type(color) ~= "table" then
             self:SetBorderColor(frame, "accent.primary")
@@ -650,19 +681,7 @@ function Sk:BorderSpec(frame, spec, token)
     else
         self:HideGlow(frame)
     end
-    local kind = shadowOf(style, spec.shadow)
-    local depth = Theme.settings.shadowAlpha or 0.75
-    local fixed = type(spec.shadowSize) == "number" and spec.shadowSize > 0 and spec.shadowSize or nil
-    if kind == "soft" then
-        self:Shadow(frame, fixed or 6 + size * 3, nil, depth)
-    elseif kind == "hard" then
-        nineSlice(frame, "shadow", Media:Glow("Tight"), fixed or 3 + size * 2, 0, 0, 0, math.min(1, depth + 0.2))
-    elseif kind == "glow" then
-        local gr, gg, gb = Theme:Color("accent.glow")
-        nineSlice(frame, "shadow", Media:Glow("Wide"), fixed or 8 + size * 3, gr, gg, gb, 0.7)
-    else
-        self:HideShadow(frame)
-    end
+    castShadow(self, frame, spec, style, size)
 end
 
 -- spec: { alpha = 0..1, color = {r,g,b}|false, style = "solid"|"gradient"|"glass" }; drawn under everything on frame.
@@ -672,6 +691,7 @@ function Sk:Backdrop(frame, spec, token)
         s.backdrop = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
         s.backdrop:SetTexture(WHITE)
         s.backdrop:SetAllPoints()
+        self:Clip(frame, s.backdrop, true)
     end
     local r, g, b = self:SpecColor(spec.color, token or "bg.sunken")
     local alpha = spec.alpha or 0.6
@@ -688,6 +708,7 @@ function Sk:Backdrop(frame, spec, token)
         if not s.glass then
             s.glass = frame:CreateTexture(nil, "BACKGROUND", nil, -7)
             s.glass:SetTexture(Media.textures.FADE_V)
+            self:Clip(frame, s.glass, true)
         end
         s.glass:ClearAllPoints()
         s.glass:SetPoint("TOPLEFT"); s.glass:SetPoint("TOPRIGHT")
@@ -708,11 +729,11 @@ end
 
 -- A bright 2 px line on a status bar's fill edge (anchored to the fill texture, so no maths on a value that can be
 -- secret). `reverse` puts it on the left edge (a reverse-filled bar). Returns the spark texture.
-function Sk:FillSpark(bar, on, reverse)
+function Sk:FillSpark(bar, on, reverse, alpha)
     local t = bar.puiSpark
     if not on then if t then t:Hide() end; return t end
     if not t then
-        t = bar:CreateTexture(nil, "OVERLAY", nil, 3)
+        t = bar:CreateTexture(nil, "ARTWORK", nil, 7) -- (under the texts, which are OVERLAY)
         t:SetTexture(Media.textures.WHITE)
         t:SetBlendMode("ADD")
         bar.puiSpark = t
@@ -722,9 +743,33 @@ function Sk:FillSpark(bar, on, reverse)
     t:SetPoint("TOP", fill, "TOP" .. edge, 0, 0)
     t:SetPoint("BOTTOM", fill, "BOTTOM" .. edge, 0, 0)
     t:SetWidth(2)
-    t:SetVertexColor(1, 1, 1, 0.9)
+    t:SetVertexColor(1, 1, 1, alpha or 0.9)
     t:Show()
     return t
+end
+
+--[[ The Phoenix signature: a bar burns brightest at its live edge. Its colour starts deep and runs to full strength at the
+    end that moves, where a fine line of light sits. shade: a white texture of the bar's own (nil: made here); it hangs on the
+    fill, so it follows values Phoenix is not allowed to read. strength 0..1 is the element's "Bar shading".
+    General > "Ember edge" (theme.liveEdge) off: an even bar, shaded softly from top to bottom.
+    o: { reverse, vertical (bottom to top; reverse: top to bottom), line = false for a bar with an edge of its own } ]]
+function Sk:LiveEdge(bar, shade, strength, o)
+    local fill, lit = bar:GetStatusBarTexture(), Theme.settings.liveEdge ~= false
+    strength, o = strength or 0, o or {}
+    if not shade then -- (a bar without a shade of its own)
+        shade = bar.puiTail or bar:CreateTexture(nil, "ARTWORK", nil, 2)
+        shade:SetTexture(WHITE)
+        bar.puiTail = shade
+    end
+    shade:ClearAllPoints()
+    shade:SetAllPoints(fill)
+    shade:SetShown(strength > 0)
+    local deep, clear = CreateColor(0, 0, 0, strength), CreateColor(0, 0, 0, 0)
+    if not lit then deep = CreateColor(0, 0, 0, strength * 0.5) end
+    local first, last = deep, clear -- left and right, or bottom and top
+    if lit and o.reverse then first, last = clear, deep end
+    shade:SetGradient((o.vertical or not lit) and "VERTICAL" or "HORIZONTAL", first, last)
+    if o.line ~= false then self:FillSpark(bar, lit and strength > 0 and not o.vertical, o.reverse, 0.34) end
 end
 
 -- Zoom plus a border for an icon owned by someone else (Blizzard aura buttons): the border lives on a
@@ -740,7 +785,9 @@ function Sk:IconFrame(owner, icon, spec, zoom, token)
         iconFrames[icon] = h
     end
     h:Show()
+    self:Clip(h, icon)
     self:BorderSpec(h, spec, token or "border.black")
+    self:ArtChanged(icon)
     return h
 end
 

@@ -45,6 +45,12 @@ local LEGACY = { player = true, target = true, focus = true, pet = true, boss = 
 -- small frames: no castbar anchor, no class power
 local SMALL = { targettarget = true, focustarget = true, pet = true, arenapet = true }
 
+-- The info text (level): above the frame's top edge, or low: on the power bar, opposite its number.
+local function infoText(o, size)
+    if o.infoLow then return Style.Text(size - 1, { anchor = "BOTTOMLEFT", y = -13 }) end
+    return Style.Text(size, { anchor = "TOPLEFT", outline = "OUTLINE", shadow = false, y = 10, show = o.infoTag ~= nil })
+end
+
 local function unit(o)
     local ns_ = o.text or 12
     return {
@@ -53,7 +59,7 @@ local function unit(o)
         strata = "LOW", scale = 1, spacing = o.spacing or 34, growth = "DOWN",
         -- look (texture / border / background are the 2.0 keys, still read by Blizzard mode)
         texture = "", bgTexture = "",
-        border = Style.Border({ style = "pixel", color = false }),
+        border = Style.Border(),
         background = Style.Background({ alpha = 0.8 }),
         highlight = true, targetBorderColor = false, highlightColor = false, highlightAlpha = 0.12,
         -- when the frame shows (a secure state driver on its holder; all on = always)
@@ -63,7 +69,7 @@ local function unit(o)
         oocFade = false, oocAlpha = 0.35, oocKeep = true,
         tooltip = "always",
         bar = {
-            color = o.color or "class", fixed = false, dark = false, gradient = 0.2, smooth = true,
+            color = o.color or "class", fixed = false, dark = false, gradient = 0.45, smooth = true,
             reverse = false, vertical = false, bg = "dark", bgAlpha = 0.8, bgColor = false, share = 1, alpha = 1,
         },
         absorb = { show = true, style = "striped", alpha = 0.6, position = "attached", healAbsorb = true, prediction = true,
@@ -76,17 +82,17 @@ local function unit(o)
         tags = { name = o.nameTag or "[name]", health = o.healthTag or "[health:percent]",
                  power = o.powerTag or "", info = o.infoTag or "" },
         nameLength = o.nameLength or 18, nameColor = o.nameColor or "white", hideFull = false,
-        name = Style.Text(ns_, { anchor = "LEFT", outline = "OUTLINE", shadow = false }),
-        health = Style.Text(ns_ - 1, { anchor = "RIGHT", outline = "OUTLINE", shadow = false }),
-        power = Style.Text(ns_ - 3, { anchor = "RIGHT", outline = "OUTLINE", shadow = false }),
-        info = Style.Text(ns_ - 2, { anchor = "TOPLEFT", outline = "OUTLINE", shadow = false, y = 10, show = o.infoTag ~= nil }),
+        name = Style.Text(ns_, { anchor = "LEFT" }),
+        health = Style.Text(ns_ - 1, { anchor = "RIGHT" }),
+        power = Style.Text(ns_ - 3, { anchor = "RIGHT" }),
+        info = infoText(o, ns_ - 2),
         portrait = o.portrait or "hide",                -- game (2D) | model (3D) | class | hide
-        portraitPos = o.portraitPos or "left", portraitShape = "square", portraitZoom = 0.08, portraitAlpha = 1,
+        portraitPos = o.portraitPos or "left", portraitShape = "blend", portraitZoom = 0.08, portraitAlpha = 1,
         portraitSize = 1, portraitRing = false, portraitArt = false,
-        portraitBorder = Style.Border({ style = "pixel" }),
+        portraitBorder = Style.Border({ style = "none" }),
         -- a strip of text under the frame (its own tag string)
         strip = { show = false, height = 14, tag = "[level] [class]", gap = 1,
-                  text = Style.Text(ns_ - 2, { anchor = "CENTER", outline = "OUTLINE", shadow = false }) },
+                  text = Style.Text(ns_ - 2, { anchor = "CENTER" }) },
         icons = {
             leader = o.leader ~= false, marker = true, pvp = false, markerSize = 16, markerAnchor = "TOP",
             role = o.role or false, combat = o.combat or false, resting = o.resting or false,
@@ -98,7 +104,7 @@ local function unit(o)
             spacing = 2, growth = "RIGHT", gap = 3, buffFilter = "all", debuffFilter = "all",
             debuffSize = 0, buffX = 0, buffY = 0, debuffX = 0, debuffY = 0, -- 0: debuffs as big as buffs, no nudge
             dispel = true, desat = true, zoom = 0.08, swipe = true, tooltips = true,
-            border = Style.Border({ style = "pixel" }),
+            border = Style.Border({ shadow = "none" }),
             duration = Style.Text(9, { outline = "OUTLINE", shadow = false, anchor = "CENTER" }),
             count = Style.Text(10, { outline = "OUTLINE", shadow = false, anchor = "BOTTOMRIGHT", x = 1, y = 1 }),
         },
@@ -121,7 +127,7 @@ local function arenaExtras(u)
     u.iconZoom = 0.08
     u.racial = true
     u.dr = { show = true, size = 24, spacing = 2, gap = 4, zoom = 0.08, immune = true, mineOnly = false,
-             border = Style.Border({ style = "pixel" }),
+             border = Style.Border({ shadow = "none" }),
              text = Style.Text(10, { anchor = "CENTER", outline = "OUTLINE", shadow = false }) }
     u.widgets = { healer = true, focus = true, targets = true }
     -- sArena parity (specs/029): the arena dampening line, and in / out of range icons (retail; Forever has no arenas)
@@ -140,22 +146,22 @@ end
 local DEFAULTS = {
     mode = "phoenix",
     units = {
-        player = unit({ point = "BOTTOM", w = 236, h = 46, x = -290, y = 190, portrait = "game", text = 13, combat = true,
+        player = unit({ point = "BOTTOM", w = 236, h = 48, x = -290, y = 192, ph = 11, portrait = "game", text = 14, combat = true,
                         resting = true, cost = true,
-                        role = true, infoTag = "[level]", healthTag = "[health:current-percent]", powerTag = "[power:current]" }),
-        target = unit({ point = "BOTTOM", w = 236, h = 46, x = 290, y = 190, portrait = "game", portraitPos = "right", text = 13,
+                        role = true, infoTag = "", infoLow = true, healthTag = "[health:current-percent]", powerTag = "[power:current]" }),
+        target = unit({ point = "BOTTOM", w = 236, h = 48, x = 290, y = 192, ph = 11, portrait = "game", portraitPos = "right", text = 14,
                         range = true,
-                        elite = true, threat = true, cast = "below", buffs = "above", debuffs = "below",
-                        infoTag = "[level] [classification]",
+                        elite = true, threat = true, cast = "below", buffs = "above", debuffs = "above",
+                        infoTag = "[level][classification]", infoLow = true,
                         healthTag = "[health:current-percent]", powerTag = "[power:percent]" }),
-        targettarget = unit({ point = "BOTTOM", w = 120, h = 24, x = 474, y = 201, text = 11, power = "off", range = true, leader = false,
+        targettarget = unit({ point = "BOTTOM", w = 120, h = 24, x = 474, y = 204, text = 11, power = "off", range = true, leader = false,
                               healthTag = "", nameLength = 12 }),
-        focus = unit({ point = "BOTTOM", w = 180, h = 36, x = -338, y = 262, text = 12, range = true, portrait = "game",
-                       cast = "below", debuffs = "below",
+        focus = unit({ point = "BOTTOM", w = 180, h = 36, x = -338, y = 272, text = 12, range = true, portrait = "game",
+                       cast = "below", debuffs = "above",
                        auraSize = 18, auraMax = 6 }),
-        focustarget = unit({ point = "BOTTOM", w = 110, h = 24, x = -188, y = 268, text = 11, power = "off", range = true, leader = false,
+        focustarget = unit({ point = "BOTTOM", w = 104, h = 24, x = -483, y = 278, text = 11, power = "off", range = true, leader = false,
                              healthTag = "", nameLength = 12 }),
-        pet = unit({ point = "BOTTOM", w = 120, h = 24, x = -350, y = 140, text = 11, portrait = "game", power = "always",
+        pet = unit({ point = "BOTTOM", w = 120, h = 24, x = -348, y = 140, text = 11, portrait = "game", power = "always",
                      ph = 4, range = true,
                      leader = false,
                      healthTag = "", nameLength = 12, color = "reaction" }),
@@ -177,23 +183,23 @@ local DEFAULTS = {
         resource and the spec bar stacked in one movable block; missing ones collapse. ]]
     resources = {
         enabled = false, point = "CENTER", x = 0, y = -170, width = 220, spacing = 2, strata = "MEDIUM", scale = 1,
-        texture = "", border = Style.Border({ style = "pixel" }), background = Style.Background({ alpha = 0.8 }),
+        texture = "", border = Style.Border({ shadow = "none" }), background = Style.Background({ alpha = 0.8 }),
         order = "default", smooth = true,
         spark = true, gradient = false, visibility = "always", hideMounted = false, hiddenAlpha = 0, -- review 31
         health = { show = true, height = 12, tag = "[health:percent]", color = "class", fixed = { r = 0.2, g = 0.8, b = 0.3 },
                    absorb = true, healAbsorb = true,
-                   text = Style.Text(10, { anchor = "CENTER", outline = "OUTLINE", shadow = false }) },
+                   text = Style.Text(10, { anchor = "CENTER" }) },
         power = { show = true, height = 8, tag = "[power:current]", mana = true, color = "type",
                   fixed = { r = 0.3, g = 0.5, b = 1 }, ticks = "", tickColor = { r = 1, g = 1, b = 1, a = 0.8 },
                   threshold = 0, thresholdColor = { r = 1, g = 0.82, b = 0.2 },
-                  text = Style.Text(9, { anchor = "CENTER", outline = "OUTLINE", shadow = false }) },
+                  text = Style.Text(9, { anchor = "CENTER" }) },
         class = { show = true, height = 8 },
         spec = { show = true, height = 6 },
         collapse = true, combatOnly = false, oocAlpha = 1, previewClass = "",
     },
     -- the player's totems as buttons: right click destroys one (a secure button)
     totems = { style = "blizzard", size = 28, spacing = 4, growth = "RIGHT", point = "BOTTOM", x = 0, y = 202, zoom = 0.08,
-               border = Style.Border({ style = "pixel" }),
+               border = Style.Border({ shadow = "none" }),
                duration = Style.Text(10, { anchor = "BOTTOM", outline = "OUTLINE", shadow = false, y = -2 }) },
     -- weapon imbues (poisons, oils, stones, shaman weapon spells): the weapon's icon with the time left
     imbues = { show = true, size = 28, spacing = 4, zoom = 0.08, point = "CENTER", x = 120, y = -214,
@@ -208,9 +214,9 @@ local DEFAULTS = {
     -- class resource (player only): combo points, holy power, chi, soul shards, arcane charges, essence, runes …
     classPower = {
         show = "attached", height = 6, spacing = 2, color = "power", emptyAlpha = 0.25, runesSorted = true,
-        stagger = true, hideFull = false, shape = "bar", border = Style.Border({ style = "pixel" }),
+        stagger = true, hideFull = false, shape = "bar", border = Style.Border({ shadow = "none" }),
         orientation = "HORIZONTAL", separators = false, threshold = 0, fade = false,
-        text = Style.Text(10, { anchor = "CENTER", outline = "OUTLINE", shadow = false, show = false }),
+        text = Style.Text(10, { anchor = "CENTER", show = false }),
     },
     -- Blizzard mode (Blizzard.lua): the 2.0 skin of Blizzard's own frames
     texture = true, classColor = true, powerColor = true, fonts = true,

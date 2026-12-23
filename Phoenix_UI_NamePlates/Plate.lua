@@ -184,13 +184,14 @@ local function layoutBar(p, s, kind)
     h:SetStatusBarTexture(texture)
     h:SetReverseFill(s.reverse and true or false)
     h.bg:SetTexture(texture)
+    for _, t in ipairs({ h:GetStatusBarTexture(), h.bg, p.Shade, p.Execute, p.Hover, p.FocusMark, p.Absorb:GetStatusBarTexture() }) do
+        Skin:Clip(h, t)
+    end
     Skin:Backdrop(h, s.background, "bg.sunken")
     Skin:BorderSpec(h, s.border, "border.black")
     local fill = h:GetStatusBarTexture()
-    p.Shade:ClearAllPoints()
-    p.Shade:SetAllPoints(fill)
-    p.Shade:SetGradient("VERTICAL", CreateColor(0, 0, 0, s.gradient or 0), CreateColor(0, 0, 0, 0))
-    p.Shade:SetShown((s.gradient or 0) > 0)
+    Skin:LiveEdge(h, p.Shade, s.gradient, { reverse = s.reverse })
+    if h.puiSpark then Skin:Clip(h, h.puiSpark) end
     p.Execute:ClearAllPoints()
     p.Execute:SetAllPoints(fill)
     p.Execute:SetVertexColor(M:Color("execute"))

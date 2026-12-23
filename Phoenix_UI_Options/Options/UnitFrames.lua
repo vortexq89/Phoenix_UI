@@ -43,7 +43,8 @@ local LEGACY_PORTRAIT = { { value = "game", label = "UF_PORTRAIT_GAME" }, { valu
     { value = "hide", label = "UF_PORTRAIT_HIDE" } }
 local PORTRAIT_POS = { { value = "left", label = "ANCHOR_LEFT" }, { value = "right", label = "ANCHOR_RIGHT" },
     { value = "overlay", label = "UF_PORTRAIT_OVERLAY" } }
-local SHAPE = { { value = "square", label = "AB_SHAPE_SQUARE" }, { value = "circle", label = "AB_SHAPE_CIRCLE" } }
+local SHAPE = { { value = "blend", label = "UF_PORTRAIT_BLEND" },
+    { value = "square", label = "AB_SHAPE_SQUARE" }, { value = "circle", label = "AB_SHAPE_CIRCLE" } }
 local HEALTH_COLOR = { { value = "class", label = "UF_COLOR_CLASS" }, { value = "reaction", label = "UF_COLOR_REACTION" },
     { value = "health", label = "UF_COLOR_HEALTH" }, { value = "fixed", label = "UF_COLOR_FIXED" },
     { value = "theme", label = "UF_COLOR_THEME" } }

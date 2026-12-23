@@ -3,6 +3,12 @@
 ## 2.0.0-beta2 (in progress, 30–31 Oct 2026)
 
 ### Fixed
+- **Frames no longer lie on top of each other on a new install** (23 Dec): the focus cast bar over your own frame, the target's debuffs over the action bars and the damage meter, and levels over buffs. Checked with every frame shown, from the smallest screens up.
+- **White boxes** (23 Dec): chat windows, bag slots and two small lists had a hard white border, and dead or offline players a white bar. Both were colours that did not exist.
+- **Damage meter title** (23 Dec): it stayed orange when you picked another theme.
+- **Bag window** (23 Dec): it opens clear of the damage meter and of bars 4 and 5.
+- **Reminder labels** (23 Dec): "Weapon oil or stone" and its neighbours ran into each other. Each label keeps under its own icon now.
+- **Raid status icons** (23 Dec): ready checks, summons and phases sit under the player's name instead of covering it.
 - **No more pixelated corners and icons** (23 Dec): rounded corners, switches, slider knobs and small icons were squeezed out of larger pictures, and the game drops pixels when it does that. Each one is now drawn for its exact size on your screen, at any resolution and UI scale.
 - **Slider knobs** (23 Dec): the track was painted over the knob.
 - **Layout mode's toolbar** (23 Dec): Redo and "Show hidden frames" sat on top of each other. The boxes over your frames are now see-through glass, so you can see what you are moving.
@@ -28,6 +34,13 @@
 - **Phoenix no longer damages the game's own interface** (6 Dec, owner): the world map and quest log are no longer covered by a backdrop; talent borders keep their colours; the calendar, premade group finder and currency tab are no longer overlapped by Phoenix additions; the objective tracker, Blizzard's fonts, the tooltip fonts, the micro menu and the minimap stay as the game draws them unless you turn Phoenix's restyle on; Blizzard nameplates no longer show through under Phoenix's; totems show in combat; the player cast bar can no longer disappear; turning a Phoenix unit frame or action bar off gives Blizzard's back; settings Phoenix changes (damage meter, boss timeline, cooldown text) are restored exactly.
 
 ### New
+- **The whole game screen, redrawn** (23 Dec): unit frames, raid frames, nameplates, cast bars, action bars, buffs, damage meter, timers, bags, chat and tooltips are one design now: the same soft corners, the same fine edge and shadow, the same light. Appearance > Themes sets all of it at once.
+- **Ember edge** (23 Dec): every bar runs from a deep tone to full colour at its moving end, with a fine line of light there. A switch under Appearance > Colours turns it off.
+- **Round corners everywhere** (23 Dec): from square to very round for the whole screen with one choice, and each element can have its own. The six themes now differ in shape too.
+- **Portraits that melt into the bar** (23 Dec): the picture runs into the health bar and fades instead of standing in a box. "Square" and "Circle" are still there.
+- **A new Phoenix font** (23 Dec): lighter, clearer, with real weights and numbers that never jump. It covers Russian and Greek too. Phoenix no longer borrows Expressway from other addons unless you ask for it.
+- **Calm bar colours** (23 Dec): white, yellow and light green classes no longer drown the text on their bars. One switch brings the game's full colours back.
+- **Bags** (23 Dec): quality colours stand out, and all free slots are one slot with their number, so the window is half as tall.
 - **A redrawn settings window** (23 Dec): switches, checkboxes, sliders, buttons, lists, tabs, chips, cards and the sidebar are one family now, with clean round shapes, bolder icons, plain titles instead of capitals, and smooth graphite behind them in place of the grainy stone and sparks. The setup, the small dialogs and Layout mode wear it too, in all six themes.
 - **Share your look in chat** (23 Dec): Profiles > Share puts a link into your chat box, for your look, your whole profile or chosen modules. Another player with Phoenix clicks it, sees a picture of it and how much it would change, and uses it with one button. Nothing is sent before somebody clicks, only what you shared can be fetched, and Stop sharing ends it.
 - **A look on its own** (23 Dec): colours, fonts, textures and borders without anything being moved. Putting one on can be undone like a theme.

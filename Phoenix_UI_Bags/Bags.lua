@@ -20,10 +20,10 @@ local M = ns:NewModule("Bags", {
         -- window: "categories" or "combined" (the Phoenix window, default) or "blizzard" (Blizzard's windows, restyled)
         view = "categories", columns = 12, slotSize = 36, spacing = 3, scale = 1, reagents = true,
         categories = "new,equipment,consumables,reagents,quest,junk,other", hiddenCats = "", catSort = "quality",
-        emptySlots = true, search = true, sortButton = true, footer = true, currencies = true, freeCount = true,
+        emptySlots = false, search = true, sortButton = true, footer = true, currencies = true, freeCount = true,
         bagBar = false,                                    -- S17: the equipped bags beside the title
         backdrop = Style.Background({ alpha = 0.92 }), border = Style.Border(), title = Style.Text(13),
-        slotBorder = Style.Border({ style = "solid" }),
+        slotBorder = Style.Border({ shadow = "none" }),
         count = Style.Text(12, { outline = "OUTLINE", anchor = "BOTTOMRIGHT", x = -2, y = 2 }),
         junk = true, junkDim = false, newGlow = "phoenix", bind = true, cooldowns = true,
         bankSkin = true, bankWindow = true, openAuction = false, openTrade = false, process = true,
@@ -175,9 +175,12 @@ local function styleButton(button, location, own)
         local spec = {}
         for k, v in pairs(db.slotBorder) do spec[k] = v end
         local color = db.quality and type(quality) == "number" and quality >= QUALITY_MIN and ITEM_QUALITY_COLORS[quality]
-        if color then spec.color = { r = color.r, g = color.g, b = color.b } end
+        if color then
+            spec.color = { r = color.r, g = color.g, b = color.b }
+            spec.size = math.max(2, spec.size or 1) -- (one line of colour is lost beside a busy icon)
+        end
         if button.icon then
-            Skin:IconFrame(button, button.icon, spec, 0.08, "border.black")
+            Skin:Clip(Skin:IconFrame(button, button.icon, spec, 0.08, "border.black"), d.bg, true)
             -- an empty slot's icon is Blizzard's emptyBackgroundAtlas (bags-item-slot64, the wing art); the
             -- skinned slot is the flat sunken square instead (t146 screenshot)
             button.icon:SetAlpha(exists and 1 or 0)

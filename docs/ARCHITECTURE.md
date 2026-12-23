@@ -680,6 +680,12 @@ Shipped font set: 89 files in 36 families, listed with their licences in `Media/
   thick) and discs (2-48 px) at their exact sizes on `Media/Textures/Shapes` (`Core/ShapeData.lua`). `Skin:RoundFill`,
   `Skin:Border` (after `Skin:SetRound`), `Skin:Disc` and `Skin:PixelSize` are the only ways to draw them; the smoke test
   "round shapes are drawn pixel for pixel" holds them to it at three resolutions and five scales.
+* **Corners of the game screen** (docs/SCREEN_DESIGN.md): bars, icons and portraits are square pictures the game draws, so
+  `Core/Corners.lua` cuts them with a mask: `Media/Textures/Round<r>`, a box with r px corners, sliced by the game
+  (`SetTextureSliceMargins`) on a mask scaled to one unit per screen pixel, so the corners keep their pixels at any width.
+  `Skin:Clip(frame, tex, outer)` names a texture once; `Skin:BorderSpec` sets the radius (the border's `round`, else
+  `theme.corners`), rounds the outline and fits the masks (fills one border inside, backdrops at the edge). A masked picture
+  that is still loading stays blank, so `Skin:ArtChanged(icon)` takes the mask off until the game has it.
 * **API:** `Icons:Create(parent, name, size, token, layer)`, `Apply`, `Tint(tex, token, alpha)`,
   `SetState(tex, "hover"|"active"|"danger"|"disabled")`, `Markup(name, size, token)` for FontStrings,
   `Brand(tex, "emblem"|"logo", width)` and `Has`. `W.Icon` and `W.Color` route through it, so icons repaint

@@ -9,6 +9,8 @@ Approximations: no font hinting or WoW's text renderer, and string widths come f
 import json, math, os, sys
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 
+import hud_art
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 WHITE = ('WHITE', 'Interface\\Buttons\\WHITE8X8', 'Interface\\Buttons\\WHITE8x8', 'Interface\\BUTTONS\\WHITE8X8')
 
@@ -125,41 +127,79 @@ def texels(it, src):
     return tc[0] * src.width, tc[2] * src.height, tc[1] * src.width, tc[3] * src.height
 
 
+def mask_alpha(it, X, Y, Wd, Ht, s):
+    """What the item's masks let through, at each of its pixels: the mask art is sliced, so its corners keep their size."""
+    out = None
+    for m in it.get('masks') or []:
+        src = texture(m['tex'])
+        if src is None:
+            continue
+        x, y, w, h = m['rect']
+        l, t = int(math.floor(x * s + 0.5)), int(math.floor(y * s + 0.5))
+        mw, mh = max(1, int(math.floor((x + w) * s + 0.5)) - l), max(1, int(math.floor((y + h) * s + 0.5)) - t)
+        n = int(round(float(m.get('slice') or 0)))
+        art = src.getchannel('A')
+        if n > 0:
+            box = Image.new('L', (mw, mh), 255)
+            n2 = min(n, mw // 2, mh // 2)
+            S = src.width
+            for (sx, sy, dx, dy) in ((0, 0, 0, 0), (S - n, 0, mw - n2, 0), (0, S - n, 0, mh - n2), (S - n, S - n, mw - n2, mh - n2)):
+                corner = art.crop((sx, sy, sx + n, sy + n))
+                box.paste(corner if n2 == n else corner.resize((max(1, n2), max(1, n2)), Image.BILINEAR), (dx, dy))
+        else:
+            box = sample(src, (0, 0, src.width, src.height), mw, mh).getchannel('A')
+        layer = Image.new('L', (Wd, Ht), 0)
+        layer.paste(box, (l - X, t - Y))
+        out = layer if out is None else ImageChops.multiply(out, layer)
+    return out
+
+
 def draw_tex(canvas, it, s):
     x, y, w, h = it['rect']
     X, Y = int(math.floor(x * s + 0.5)), int(math.floor(y * s + 0.5))
     Wd, Ht = int(math.floor((x + w) * s + 0.5)) - X, int(math.floor((y + h) * s + 0.5)) - Y
     Wd, Ht = max(1, Wd), max(1, Ht)
+    cut = mask_alpha(it, X, Y, Wd, Ht, s) if it.get('masks') else None
+
+    def put(img, *more):
+        if cut is not None:
+            img.putalpha(ImageChops.multiply(img.getchannel('A'), cut))
+        paste(canvas, img, X, Y, it.get('clip'), s, *more)
     alpha = it.get('alpha', 1)
     tex = it.get('tex')
     if it.get('grad'):
         img = gradient(Wd, Ht, it['grad'], alpha)
-        src = None if tex in WHITE or not tex else texture(tex)
+        src = None if tex in WHITE or not tex else (texture(tex) or hud_art.stand_in(str(tex)))
         if src is not None:
-            mask = sample(src, texels(it, src), Wd, Ht).getchannel('A')
-            img.putalpha(ImageChops.multiply(img.getchannel('A'), mask))
-        paste(canvas, img, X, Y, it.get('clip'), s)
+            img = ImageChops.multiply(img, sample(src, texels(it, src), Wd, Ht))
+        put(img)
         return
     col = rgba(it.get('vc'), alpha)
     if not tex or tex in WHITE:
         img = Image.new('RGBA', (Wd, Ht), col)
     else:
         src = texture(tex)
+        if src is None and 'raidtargetingicon' in str(tex).lower():
+            src = hud_art.marks()
         if src is None:
-            # game art (spell icons, Blizzard atlases) is not on disk here: a neutral tile in its place
+            # game art is not on disk here: a painted tile for an icon, a neutral one for the rest
+            src = hud_art.stand_in(str(tex))
+            if src is None and ('\\icons\\' in str(tex).lower() or str(tex).isdigit()):
+                src = hud_art.icon(str(tex))
+        if src is None:
             img = Image.new('RGBA', (Wd, Ht), (0, 0, 0, 0))
             dd = ImageDraw.Draw(img)
             dd.rectangle((0, 0, Wd - 1, Ht - 1), fill=(46, 44, 52, int(230 * alpha)), outline=(78, 74, 86, int(255 * alpha)))
             if Wd > 12 and Ht > 12:
                 dd.rectangle((Wd // 4, Ht // 4, Wd * 3 // 4, Ht * 3 // 4), fill=(66, 60, 72, int(255 * alpha)))
-            paste(canvas, img, X, Y, it.get('clip'), s)
+            put(img)
             return
         part = sample(src, texels(it, src), Wd, Ht)
         r, g, b, a = part.split()
         r = r.point(lambda v: v * col[0] // 255); g = g.point(lambda v: v * col[1] // 255)
         b = b.point(lambda v: v * col[2] // 255); a = a.point(lambda v: v * col[3] // 255)
         img = Image.merge('RGBA', (r, g, b, a))
-    paste(canvas, img, X, Y, it.get('clip'), s, it.get('blend') == 'ADD')
+    put(img, it.get('blend') == 'ADD')
 
 
 def wrap_lines(text, f, width):
@@ -253,6 +293,8 @@ def draw_text(canvas, it, s):
     mask = Image.new('L', (lw_ * K, lh_ * K), 0)
     edge = Image.new('L', mask.size, 0) if 'OUTLINE' in (fnt[2] or '') else None
     d, e = ImageDraw.Draw(mask), edge and ImageDraw.Draw(edge)
+    codes = colour_runs(it['text'], col[:3]) if len(lines) == 1 and '|c' in it['text'] else None
+    paint = Image.new('RGB', (lw_, lh_), col[:3])
     for i, line in enumerate(lines):
         lw = big.getlength(line) / K
         x = 2 + (0 if jh == 'LEFT' else ((width - lw) if jh == 'RIGHT' else (width - lw) / 2))
@@ -260,16 +302,40 @@ def draw_text(canvas, it, s):
         if e:
             e.text((x * K, y * K), line, font=big, fill=255, stroke_width=K * max(1, int(s)), stroke_fill=255)
         d.text((x * K, y * K), line, font=big, fill=255)
+        done = ''
+        for part, rgb in codes or []:
+            x0 = x + big.getlength(done) / K
+            done += part
+            paint.paste(rgb, (int(x0), 0, max(int(x0) + 1, int(x + big.getlength(done) / K) + 1), lh_))
     mask = mask.resize((lw_, lh_), Image.BOX)
-    layer = Image.new('RGBA', (lw_, lh_), col[:3] + (0,))
+    at = int(round(left)) - 2, int(round(top)) - 2
+    shadow = it.get('shadow')  # x, y (UI units), alpha: the same letters in black, under the text
+    if shadow and shadow[2] > 0:
+        dark = Image.new('RGBA', (lw_, lh_), (0, 0, 0, 0))
+        dark.putalpha(mask.point(lambda v: int(v * shadow[2] * col[3] / 255)))
+        paste(canvas, dark, at[0] + max(1, int(round(shadow[0] * s))), at[1] + max(1, int(round(-shadow[1] * s))), it.get('clip'), s)
+    layer = paint.convert('RGBA')
+    layer.putalpha(mask.point(lambda v: v * col[3] // 255))
     if edge:
         dark = Image.new('RGBA', layer.size, (0, 0, 0, 0))
         dark.putalpha(edge.resize(layer.size, Image.BOX).point(lambda v: v * col[3] // 255))
-        layer.putalpha(mask.point(lambda v: v * col[3] // 255))
         layer = Image.alpha_composite(dark, layer)
-    else:
-        layer.putalpha(mask.point(lambda v: v * col[3] // 255))
-    paste(canvas, layer, int(round(left)) - 2, int(round(top)) - 2, it.get('clip'), s)
+    paste(canvas, layer, at[0], at[1], it.get('clip'), s)
+
+
+def colour_runs(text, base):
+    """A line's pieces with the colour each is written in (|cffRRGGBB ... |r)."""
+    import re
+    out, stack = [], [base]
+    for part in re.split(r'(\|c[0-9a-fA-F]{8}|\|r)', re.sub(r'\|T[^|]*\|t|\|A[^|]*\|a', '', text)):
+        if part.startswith('|c') and len(part) == 10:
+            stack.append(tuple(int(part[i:i + 2], 16) for i in (4, 6, 8)))
+        elif part == '|r':
+            if len(stack) > 1:
+                stack.pop()
+        elif part:
+            out.append((part, stack[-1]))
+    return out
 
 
 def main():
@@ -278,7 +344,10 @@ def main():
     s = float(sys.argv[3]) if len(sys.argv) > 3 else d.get('px', 1.0)
     wx, wy, ww, wh = d['window']
     sw, sh = d['screen']
-    canvas = Image.new('RGBA', (int(sw * s), int(sh * s)), (10, 10, 12, 255))
+    if d['window'][2] >= sw - 1:  # the whole game screen (PUI_SHOT_HUD), over a landscape: dusk, dungeon or snow
+        canvas = hud_art.backdrop(int(sw * s), int(sh * s), os.environ.get('PUI_SHOT_SCENE', 'dusk'))
+    else:
+        canvas = Image.new('RGBA', (int(sw * s), int(sh * s)), (10, 10, 12, 255))
     items = sorted(d['items'], key=lambda i: (i['lvl'], i['layer'], i['sub'], i['seq']))
     for it in items:
         if it['kind'] == 'tex':

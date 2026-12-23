@@ -149,9 +149,9 @@ local function buildSide(parent)
         else h[3]:Set(L.HOME_HEALTH_NO_BUGS, "state.success") end
         if InCombatLockdown() then h[4]:Set(L.STATUS_COMBAT, "state.warning")
         else h[4]:Set(L.HOME_HEALTH_COMBAT_OK, "state.success") end
-        -- which font the UI uses: Expressway found on this PC, Phoenix Font, or the Cyrillic / game fallback
+        -- which font the UI uses: Expressway when the player asked for it, Phoenix Font, or the game font
         local src, from = Media:DefaultFontSource()
-        local name = (src == "expressway" and L.FONT_SRC_EXPRESSWAY:format(from or "?")) or (src == "cyrillic" and L.FONT_SRC_CYRILLIC)
+        local name = (src == "expressway" and L.FONT_SRC_EXPRESSWAY:format(from or "?"))
             or (src == "game" and L.FONT_SRC_GAME) or L.FONT_SRC_PHOENIX
         h[5]:Set(L.HOME_HEALTH_FONT:format(name), "accent.primary")
     end
@@ -557,7 +557,7 @@ local function build(parent)
         self.stats[3]:Set(L["THEME_" .. Theme.settings.preset:upper()], L.THEME)
         local src = Media:DefaultFontSource()
         self.stats[4]:Set(src == "expressway" and "Expressway" or (src == "phoenix" and "Phoenix Font")
-            or (src == "cyrillic" and "PT Sans Narrow") or L.FONT_SRC_GAME, L.HOME_FONT_STAT)
+            or L.FONT_SRC_GAME, L.HOME_FONT_STAT)
         for _, c in ipairs(self.cards) do c:Paint() end
         if self.week then
             ns.Weekly:Request()

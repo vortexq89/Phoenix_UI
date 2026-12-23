@@ -40,6 +40,27 @@ function S.Install(ctx)
     fm.SetJustifyH = function(self, j) rawset(self, "__jh", j) end
     -- status bars: texture, colour and fill
     fm.SetStatusBarTexture = function(self, t) rawset(self, "__sbtex", type(t) == "string" and t or "WHITE") end
+    -- the fill is a texture of its own (sparks hang on it, masks are put on it): one per bar, sized by the camera
+    fm.GetStatusBarTexture = function(self)
+        local t = rawget(self, "__sbfill")
+        if not t then
+            t = fm.CreateTexture(self, nil, "ARTWORK", nil, -1)
+            rawset(t, "__kind", "fill"); rawset(t, "__fillOf", self)
+            rawset(self, "__sbfill", t)
+        end
+        return t
+    end
+    -- masks: the rounded boxes of Core/Corners.lua
+    rm.AddMaskTexture = function(self, m) local l = rawget(self, "__masks") or {}; l[m] = true; rawset(self, "__masks", l) end
+    rm.RemoveMaskTexture = function(self, m) local l = rawget(self, "__masks"); if l then l[m] = nil end end
+    fm.CreateMaskTexture = function(self)
+        local t = fm.CreateTexture(self, nil, "ARTWORK")
+        rawset(t, "__kind", "mask")
+        return t
+    end
+    rm.SetShadowColor = function(self, _, _, _, a) rawset(self, "__sha", a or 1) end
+    rm.SetShadowOffset = function(self, x, y) rawset(self, "__shx", x or 0); rawset(self, "__shy", y or 0) end
+    rm.SetTextureSliceMargins = function(self, n) rawset(self, "__slice", n) end
     fm.SetStatusBarColor = function(self, r, g, b, a) rawset(self, "__sbcol", { r or 1, g or 1, b or 1, a or 1 }) end
     fm.SetMinMaxValues = function(self, lo, hi) rawset(self, "__min", tonumber(lo) or 0); rawset(self, "__max", tonumber(hi) or 1) end
     fm.GetMinMaxValues = function(self) return rawget(self, "__min") or 0, rawget(self, "__max") or 1 end
@@ -52,7 +73,8 @@ function S.Install(ctx)
     rm.SetVertexColor = function(self, r, g, b, a) rawset(self, "__vc", { r or 1, g or 1, b or 1, a or 1 }); rawset(self, "__grad", nil) end
     rm.GetVertexColor = function(self) local c = rawget(self, "__vc") or { 1, 1, 1, 1 }; return c[1], c[2], c[3], c[4] end
     rm.SetColorTexture = function(self, r, g, b, a)
-        rawset(self, "__tex", "WHITE"); rawset(self, "__vc", { r or 1, g or 1, b or 1, a or 1 }); rawset(self, "__grad", nil)
+        rawset(self, "__tex", "WHITE"); rawset(self, "__ct", { r or 1, g or 1, b or 1, a or 1 }); rawset(self, "__grad", nil)
+        rawset(self, "__vc", { 1, 1, 1, 1 })
     end
     rm.SetGradient = function(self, o, c1, c2)
         local function rgba(c) if type(c) == "table" and c.r then return { c.r, c.g, c.b, c.a or 1 } end return { 1, 1, 1, 1 } end
@@ -191,6 +213,10 @@ function S.Run(ctx)
         env.PixelUtil.ConvertPixelsToUIForRegion = function(n, o) return n * 768 / gh / scale(o) end
         ns.Events:Fire("UI_SCALE_CHANGED")
     end
+    rawset(env, "SetRaidTargetIconTexture", function(tex, i)
+        local r, c = math.floor((i - 1) / 4), (i - 1) % 4
+        tex:SetTexCoord(c / 4, (c + 1) / 4, r / 4, (r + 1) / 4)
+    end)
     Geo.root, Geo.rootW, Geo.rootH = UI, W0, H0
     rawset(UI, "__w", W0); rawset(UI, "__h", H0)
     -- PUI_SHOT_LOCALE=deDE: the settings in that language (its strings over enUS, as the client does)
@@ -322,9 +348,27 @@ function S.Run(ctx)
             for _, p in ipairs(ancestors(o)) do a = a * (rawget(p, "__alpha") or 1) end
             return a
         end
+        -- a colour texture's own colour times its vertex colour, as the game multiplies them
+        local function tint(r)
+            local vc, ct = rawget(r, "__vc"), rawget(r, "__ct")
+            if not ct or rawget(r, "__tex") ~= "WHITE" then return vc end
+            vc = vc or { 1, 1, 1, 1 }
+            return { ct[1] * vc[1], ct[2] * vc[2], ct[3] * vc[3], ct[4] * vc[4] }
+        end
+        local function masksOf(r)
+            local list
+            for m in pairs(rawget(r, "__masks") or {}) do
+                local l, b, w, h = Geo.Rect(m)
+                if l and rawget(m, "__tex") and w > 0 and h > 0 then
+                    list = list or {}
+                    list[#list + 1] = { rect = { l, H0 - b - h, w, h }, tex = rawget(m, "__tex"), slice = rawget(m, "__slice") or 0 }
+                end
+            end
+            return list
+        end
         for r in pairs(regions) do
             local kind = rawget(r, "__kind")
-            if kind and shown(r) then
+            if kind and kind ~= "mask" and kind ~= "fill" and shown(r) then
                 local parent = Geo.parent[r]
                 local item = { kind = kind, lvl = level(parent), layer = LAYER[rawget(r, "__layer")] or 2,
                     sub = rawget(r, "__sub") or 0, seq = rawget(r, "__seq") or 0, alpha = alpha(r), clip = clipOf(r) }
@@ -332,7 +376,7 @@ function S.Run(ctx)
                     local l, b, w, h = Geo.Rect(r)
                     if l and w and h and w > 0 and h > 0 then
                         item.rect = { l, H0 - b - h, w, h }
-                        item.tex = rawget(r, "__tex"); item.tc = rawget(r, "__tc"); item.vc = rawget(r, "__vc"); item.grad = rawget(r, "__grad"); item.blend = rawget(r, "__blend")
+                        item.tex = rawget(r, "__tex"); item.tc = rawget(r, "__tc"); item.vc = tint(r); item.masks = masksOf(r); item.grad = rawget(r, "__grad"); item.blend = rawget(r, "__blend")
                         if item.tex or item.vc or item.grad then items[#items + 1] = item end
                     end
                 else
@@ -345,6 +389,8 @@ function S.Run(ctx)
                         item.font = rawget(r, "__font"); item.col = rawget(r, "__tcol"); item.jh = rawget(r, "__jh"); item.jv = rawget(r, "__jv")
                         item.wrap = rawget(r, "__wrap"); item.scale = Geo.EffectiveScale(r)
                         item.maxl = rawget(r, "__maxl")
+                        local sx, sy = rawget(r, "__shx") or 0, rawget(r, "__shy") or 0
+                        if sx ~= 0 or sy ~= 0 then item.shadow = { sx, sy, rawget(r, "__sha") or 1 } end
                         -- text on a preview sample: a real frame at the player's own sizes, not the window's text
                         for _, p in ipairs(ancestors(r)) do if rawget(p, "isSample") then item.sample = true; break end end
                         items[#items + 1] = item
@@ -362,7 +408,8 @@ function S.Run(ctx)
                     local fw = w * p
                     local x = rawget(fr, "__rev") and (l + w - fw) or l
                     items[#items + 1] = { kind = "tex", lvl = level(fr), layer = 2, sub = -1, seq = 0, alpha = alpha(fr), clip = clipOf(fr),
-                        rect = { x, H0 - b - h, fw, h }, tex = rawget(fr, "__sbtex") or "WHITE", vc = rawget(fr, "__sbcol") or { 0.4, 0.8, 0.4, 1 } }
+                        rect = { x, H0 - b - h, fw, h }, tex = rawget(fr, "__sbtex") or "WHITE", vc = tint(rawget(fr, "__sbfill") or fr) or rawget(fr, "__sbcol") or { 0.4, 0.8, 0.4, 1 },
+                        masks = rawget(fr, "__sbfill") and masksOf(rawget(fr, "__sbfill")) }
                 end
             end
         end
@@ -475,6 +522,14 @@ function S.Run(ctx)
         local bar = ns.modules.Movers and ns.modules.Movers:BuildToolbar()
         if bar then bar:Show(); if bar.Update then bar:Update() end; scene("layout", bar); bar:Hide() end
         f = window
+    end
+    -- PUI_SHOT_HUD=1: the game screen itself, every part in its test state (needs PUI_SHOT_GAME)
+    if os.getenv("PUI_SHOT_HUD") then
+        if os.getenv("PUI_SHOT_THEME") then C:ApplyPreset(os.getenv("PUI_SHOT_THEME")) end
+        ctx.World.Scenes({ ns = ns, env = env, ctx = ctx, UI = UI, frames = frames,
+            scripts = scripts, Geo = Geo, settle = function() for _ = 1, 2 do sizeTexts(); settle() end end,
+            dump = function(name) f = UI; dump(name) end, window = f })
+        return
     end
     -- PUI_SHOT_THEME="moonlight": the pages in that theme
     if os.getenv("PUI_SHOT_THEME") then C:ApplyPreset(os.getenv("PUI_SHOT_THEME")) end

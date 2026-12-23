@@ -1,0 +1,46 @@
+# The game screen: one design (23 Dec 2026, turn 69)
+
+The settings window was redrawn in turn 68; this is the same step for what a player looks at all evening. It was judged on
+pictures of the whole screen, drawn offline the way the game draws (`PUI_SHOT_HUD=1`, tools/smoke/world.lua).
+
+## What looked weak, worst first
+
+1. **Frames on top of each other on a new install**: the focus cast bar and auras lay over the player frame, the target's
+   debuffs over the action bars and the damage meter, the levels over buffs and the class resource.
+2. **No common shape**: hard square boxes everywhere, five different borders, beside a rounded settings window.
+3. **Class and power colours at full strength**: white text on white (priest), yellow (rogue) and mint (monk) bars.
+4. **Black outlines around every letter, in a face whose lightest weight was already bold**: no hierarchy, smeared numbers.
+   With ElvUI or EllesmereUI installed, Phoenix even drew in their Expressway.
+5. **Two colour names that never existed** (`border.default`, `text.disabled`), answered with white: a white box around the
+   chat, white rings around bag slots, and white bars for dead and offline players.
+6. **Portraits in boxes**, round pictures with black corners in a square.
+7. **Small things**: bags spent half their window on empty slots, reminder labels ran into each other, status icons covered
+   raid names, a round minimap had no frame.
+
+## The design
+
+**Signature: every bar burns brightest at its live edge.** A fill runs from a deep tone at its start to full colour at the end
+that moves, and a fine line of light sits there. It is the one bold thing; everything around it is quiet. The accent colour on
+the game screen means "live or yours": your cast, your row in the meter, your target.
+
+| Part | Rule | Where |
+|---|---|---|
+| Corners | One radius for the whole screen (4 UI units), cut out of fills, icons and portraits with sliced masks whose corners are drawn pixel for pixel. Meter rows 3 at most, minimap round | `Skin:Clip`, `Skin:SetCorners`, `theme.corners`, a border's `round` |
+| Edge | Border style "Phoenix": a dark hairline and a close, faint shadow. Everything follows Appearance; small icons carry no shadow | `Style.Border()` |
+| Light | `Skin:LiveEdge(bar, shade, strength)`; bar texture "Light" adds light from above | `theme.liveEdge`, `BarLight` |
+| Colour | `U.BarColor(r, g, b)`: 12 % calmer, never brighter than white text can be read on. Names in text keep the game's colours | `theme.softColors` |
+| Type | Phoenix Font 2: Sofia Sans Semi Condensed, regular 540, semibold 670, bold 790, tabular figures, box centred on the capitals; Latin, Greek and Cyrillic | tools/media/phoenix_font/build.py |
+| Text | On a bar: soft shadow, no outline. On the open world or on an icon: thin outline | `Style.Text(size)` |
+| Portrait | "Blended": the unmasked picture runs half its width into the bar and fades; names and numbers keep clear of it | `M.PortraitCoords`, `f.TextArea` |
+| Layout | Nothing overlaps on 1366x768 UI units and up, with every sample frame shown. Level on the power bar, status icons under the name | smoke test "default layout" |
+
+Everything is a setting: Square corners, a flat bar, the game's own colours and boxed portraits are one click away, and the six
+themes differ in shape as well as colour.
+
+## Rules for new parts of the screen
+
+- Name every texture that reaches a frame's edge once with `Skin:Clip` when it is built; `Skin:BorderSpec` does the rest.
+- After giving a clipped icon a new picture call `Skin:ArtChanged(icon)`: a masked picture still loading stays blank.
+- A mark laid over a frame (target line, focus line) passes `round = Skin:CornerOf(border)`.
+- A colour name must exist in Core/Theme.lua (`tools/check_api.py` fails on an unknown one).
+- Look at it in a `PUI_SHOT_HUD` picture, over the dusk, dungeon and snow landscapes, before it ships.

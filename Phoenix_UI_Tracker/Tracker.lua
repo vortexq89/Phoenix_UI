@@ -34,7 +34,7 @@ end
 local function viewer(timer, size, y, extra)
     return with({
         style = true, square = true, zoom = 0.08, hideDebuffBorder = false,
-        border = Style.Border({ style = "solid" }),
+        border = Style.Border({ shadow = "none" }),
         timer = Style.Text(timer, { outline = "OUTLINE", shadow = false }),
         count = Style.Text(12, { outline = "OUTLINE", shadow = false, anchor = "BOTTOMRIGHT", x = -1, y = 1 }),
         keybind = Style.Text(10, { outline = "OUTLINE", shadow = false, anchor = "TOPRIGHT", x = -1, y = -1 }),
@@ -81,7 +81,7 @@ local M = ns:NewModule("Tracker", {
             pet = true, healthstone = true, readyMana = true, manaPercent = 90, sound = "",
             size = 36, point = "TOP", x = 0, y = -180,
             custom = "", groupBuffs = false, style = "icons",
-            classBuff = true, click = true, dismiss = true, labels = true, glow = "pixel", -- review 30
+            classBuff = true, click = true, dismiss = true, labels = true, glow = "button", -- review 30
         },
         mobility = { enabled = false, size = 40, point = "CENTER", x = 0, y = -140 },
         auraBars = {

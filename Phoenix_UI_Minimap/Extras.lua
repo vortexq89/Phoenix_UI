@@ -173,7 +173,7 @@ local function updateVault()
             GameTooltip:Show()
         end)
         vault:HookScript("OnLeave", function() GameTooltip:Hide() end)
-        Skin:Register(vault, function(self) Skin:Panel(self, "raised", { border = "border.default" }) end)
+        Skin:Register(vault, function(self) Skin:Panel(self, "raised", { border = "border.strong" }) end)
     end
     vault:ClearAllPoints()
     vault:SetPoint("BOTTOMRIGHT", band, "BOTTOMRIGHT", -4, 4)

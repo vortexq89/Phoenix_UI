@@ -6,14 +6,14 @@ folders named).
 ## Fonts
 
 - **Phoenix Font** (Regular, SemiBold, Bold) - the default UI font. A modified version of
-  **Barlow Semi Condensed** by Jeremy Tribby (Copyright 2017 The Barlow Project Authors), re-proportioned
-  for UI text by `tools/media/phoenix_font/build.py` and renamed as the SIL Open Font License 1.1 requires.
-  Licence: `Media/Fonts/Licenses/OFL-PhoenixFont.txt`.
-- **PT Sans Narrow** by ParaType (SIL OFL 1.1) - used for Cyrillic text on Russian clients.
+  **Sofia Sans Semi Condensed** by Lettersoup (Copyright 2019 The Sofia Sans Project Authors): three weights chosen for
+  the game's text rendering, tabular figures by default, 7 % larger and centred on the capitals, built by
+  `tools/media/phoenix_font/build.py`. Licence: `Media/Fonts/Licenses/OFL-PhoenixFont.txt`.
+- **PT Sans Narrow** by ParaType (SIL OFL 1.1) - used on Russian clients in place of fonts without Cyrillic.
 - The other bundled families and their licences are listed in `Media/Fonts/FONTS.md`.
 - **Expressway** (Typodermic Fonts) is **not** part of Phoenix UI. When another addon already installed on the
-  player's PC provides it (ElvUI, EllesmereUI or a LibSharedMedia pack), Phoenix UI uses that copy at run time
-  (Settings > General > "Use Expressway when installed"). Nothing of Expressway is copied, traced or shipped.
+  player's PC provides it (ElvUI, EllesmereUI or a LibSharedMedia pack), Phoenix UI can use that copy at run time
+  (Settings > Appearance > Fonts > "Use Expressway when installed", off by default). Nothing of Expressway is copied, traced or shipped.
 
 ## Icons and media
 

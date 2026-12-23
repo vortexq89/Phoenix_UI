@@ -88,12 +88,18 @@ function M:StyleBar(f, emphasized, group)
     f.bar:SetPoint("BOTTOMRIGHT")
     f.bar:SetStatusBarTexture(self:BarTexture(group))
     f.bar:SetStatusBarColor(self:BarColor(emphasized, group))
+    Skin:Clip(f.bar, f.bar:GetStatusBarTexture())
+    Skin:Clip(f.iconHolder, f.icon)
     Skin:Backdrop(f.bar, db.background, "bg.sunken")
+    Skin:SetCorners(f.bar, db.border, 1)
+    Skin:SetRound(f.edge, Skin:CornerOf(db.border))
     Skin:BorderSpec(f.edge, db.border, "border.black")
     Skin:BorderSpec(f.iconHolder, db.border, "border.black")
     Skin:TextSpec(f.name, db.name, "unit", "text.primary")
     Skin:TextSpec(f.time, db.time, "number", "text.primary")
+    Skin:LiveEdge(f.bar, nil, 0.5, { line = false })
     Skin:FillSpark(f.bar, self.db.timeline.spark, false)
+    for _, t in ipairs({ f.bar.puiTail, f.bar.puiSpark }) do Skin:Clip(f.bar, t) end
 end
 
 -- Bar value for `left` of `total`: "drain" empties as the ability comes (the default), "fill" fills up.

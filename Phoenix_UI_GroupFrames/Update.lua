@@ -1,4 +1,5 @@
 local _, ns = ...
+local Skin = ns.Skin
 local L, Media = ns.L, ns.Media
 local M = ns.modules.GroupFrames
 local UF = ns.modules.UnitFrames
@@ -47,6 +48,8 @@ function M:BuildGroupParts(b)
     hl.grad = hl:CreateTexture(nil, "OVERLAY", nil, 5)
     hl.grad:SetTexture(Media.textures.FADE_V)
     hl.grad:SetAllPoints(b.Health)
+    for _, side in ipairs(SIDES) do Skin:Clip(b, hl.lines[side], true) end
+    Skin:Clip(b, hl.fill); Skin:Clip(b, hl.grad)
     hl:Hide()
     b.DispelHL = hl
     b.Phase = b.TextLayer:CreateTexture(nil, "OVERLAY", nil, 3)
@@ -94,7 +97,7 @@ function M:LayoutParts(b, p)
     -- phase icon in the middle
     local s = p.icons.size + 4
     b.Phase:ClearAllPoints()
-    b.Phase:SetPoint("CENTER", b.Health, "CENTER", 0, 0)
+    b.Phase:SetPoint("CENTER", b.Health, "CENTER", 0, -8) -- under the name, never on it
     ns.Icons:Apply(b.Phase, "maps", s)
     -- HoTs / buffs: the four corners or a row from the bottom right
     local bu = ga.buffs

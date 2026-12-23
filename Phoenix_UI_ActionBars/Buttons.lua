@@ -88,6 +88,7 @@ function M:Dress(frame, icon, cooldown, extra)
     p.slot:SetVertexColor(r, g, b, db.emptyAlpha)
     p.slot:Show()
     if shape.mask then
+        Skin:SetCorners(frame, { round = 0 }) -- a shape of its own: no corner mask as well
         if not p.mask then
             p.mask = frame:CreateMaskTexture(nil, "ARTWORK")
             p.mask:SetAllPoints(icon)
@@ -111,9 +112,12 @@ function M:Dress(frame, icon, cooldown, extra)
     else
         if p.mask then unmask(p) end
         if p.ring then p.ring:Hide() end
+        Skin:Clip(frame, icon)
+        Skin:Clip(frame, p.slot, true)
+        for _, region in ipairs(extra or {}) do Skin:Clip(frame, region) end
         Skin:BorderSpec(frame, db.border, "border.black")
         if cooldown then
-            cooldown:SetSwipeTexture(WHITE)
+            Skin:Swipe(cooldown, db.border)
             cooldown:SetUseCircularEdge(false)
         end
     end

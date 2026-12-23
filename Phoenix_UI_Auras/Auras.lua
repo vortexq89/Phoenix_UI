@@ -42,7 +42,7 @@ local DEFAULTS = {
                 countdown = true, numbers = false },
     -- look (style / iconZoom / border / duration / count are the 2.0 keys, Blizzard mode reads them too)
     style = true, iconZoom = 0.08, shape = "square",
-    border = Style.Border({ style = "pixel" }),
+    border = Style.Border({ shadow = "none" }),
     typeBorder = true, buffTypes = false, swipe = true, reverseSwipe = false, desaturate = false,
     duration = Style.Text(11, { outline = "OUTLINE", shadow = false, anchor = "BOTTOM", y = -13 }),
     durationFormat = "short", precise = 5, colorByTime = true,

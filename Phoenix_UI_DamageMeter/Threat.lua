@@ -111,7 +111,7 @@ function M:UpdateThreat()
                 r:SetHeight(ROW_H)
                 r:SetValue(e.pct)
                 local c = e.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[e.class]
-                if c then r:SetStatusBarColor(c.r, c.g, c.b) else r:SetStatusBarColor(Theme:Color("accent.primary")) end
+                if c then r:SetStatusBarColor(ns.Util.BarColor(c.r, c.g, c.b)) else r:SetStatusBarColor(Theme:Color("accent.primary")) end
                 r.bg:SetColorTexture(0, 0, 0, 0.35)
                 r.name:SetText(e.tank and L.DM_THREAT_TANK:format(e.name or "?") or (e.name or "?"))
                 r.value:SetFormattedText("%d%%", e.pct)

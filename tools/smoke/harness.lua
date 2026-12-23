@@ -424,11 +424,13 @@ local function fire(event, ...)
         end
     end
 end
+local World = Shot and os.getenv("PUI_SHOT_HUD") and dofile(ROOT .. "/tools/smoke/world.lua")
+if World then World.regionMethods = regionMethods; World.Before(env, frameMethods, CreateFrame, newMagic) end
 fire("ADDON_LOADED", NAME)
 fire("PLAYER_LOGIN")
 fire("PLAYER_ENTERING_WORLD", true, false)
 if Shot then
-    Shot.Run({ frameMethods = frameMethods, regionMethods = regionMethods, ns = ns, Geo = Geo, frames = frames, regions = regions, scripts = scripts, env = env, slashes = slashes, out = SHOT })
+    Shot.Run({ World = World, frameMethods = frameMethods, regionMethods = regionMethods, ns = ns, Geo = Geo, frames = frames, regions = regions, scripts = scripts, env = env, slashes = slashes, out = SHOT })
     for _, e in ipairs(errors) do print("  error: " .. e) end
     os.exit(0)
 end
@@ -2113,7 +2115,7 @@ try("footer fit", function()
     local was = ns.Theme.settings.fontScale
     ns.Theme.settings.fontScale = 1.3
     local sl = ns.Widgets:Slider(ns.Config.frame, 0, 1, 0.05, true)
-    assert(sl.box:GetWidth() == 52, "slider box at font x1.3: " .. tostring(sl.box:GetWidth()))
+    assert(sl.box:GetWidth() == 60, "slider box at font x1.3: " .. tostring(sl.box:GetWidth()))
     ns.Theme.settings.fontScale = was
 end)
 
@@ -9071,7 +9073,7 @@ try("slider, checkbox and fields", function()
     local sl = W:Slider(env.UIParent, 0, 10, 1)
     local top, fill, track = sl.knob:GetFrameLevel(), sl.fillFrame:GetFrameLevel(), sl.trackFrame:GetFrameLevel()
     frameMethods.SetFrameLevel, frameMethods.GetFrameLevel = setL, getL
-    assert(sl.glow and sl.thumb:GetWidth() == W.EUI.slider.knob and sl.box:GetWidth() == 40, "14 px knob, halo, 40 px box")
+    assert(sl.glow and sl.thumb:GetWidth() == W.EUI.slider.knob and sl.box:GetWidth() == 46, "14 px knob, halo, 46 px box")
     assert(top > fill and fill > track, "the knob is drawn under its track")
     rawset(sl.bar, "SetScript", function(_, k, fn) assert(k ~= "OnUpdate" or fn == nil, "slider drag must not use OnUpdate") end)
     local down = sl.bar:GetScript("OnMouseDown"); if down then down(sl.bar) end
@@ -11833,6 +11835,68 @@ end)
 
 -- Phoenix Font is the default; Expressway is used by reference when another addon provides it (§3a); ruRU falls
 -- back to PT Sans Narrow
+-- One corner for the whole screen (Core/Corners.lua): the mask fits the radius, goes with it, and waits for slow pictures
+try("corners", function()
+    local Skin, T = ns.Skin, ns.Theme
+    local keep = T.settings.corners
+    local f = env.CreateFrame("Frame"); f:SetSize(120, 40)
+    local function picture()
+        local t = f:CreateTexture()
+        local on = {}
+        rawset(t, "AddMaskTexture", function(_, m) on[m] = true end)
+        rawset(t, "RemoveMaskTexture", function(_, m) on[m] = nil end)
+        rawset(t, "on", on)
+        return t
+    end
+    local art = {}
+    rawset(f, "CreateMaskTexture", function(self)
+        local m = env.CreateFrame("Frame", nil, self)
+        rawset(m, "SetTexture", function(_, p) art[m] = p end)
+        return m
+    end)
+    local function worn(t) local m = next(t.on); return m and art[m] end
+    local fill, back = picture(), picture()
+    Skin:Clip(f, fill); Skin:Clip(f, back, true)
+    assert(not worn(fill), "a frame that was never given corners has a mask")
+    T.settings.corners = 4
+    Skin:BorderSpec(f, ns.Style.Border(), "border.black")
+    local n = Skin.Radius(f, 4)
+    assert(worn(back) and worn(back):find("Round" .. n .. "$"), "the backdrop is not cut at the frame's edge: " .. tostring(worn(back)))
+    assert(worn(fill) and worn(fill):find("Round" .. (n - 1) .. "$"), "the fill is not cut inside the outline: " .. tostring(worn(fill)))
+    assert(Skin:GetRound(f) == 4, "the outline is not round")
+    Skin:BorderSpec(f, ns.Style.Border({ round = 0 }), "border.black")
+    assert(not worn(fill) and not worn(back) and Skin:GetRound(f) == 0, "an element's own square corners were ignored")
+    Skin:BorderSpec(f, ns.Style.Border({ round = 9 }), "border.black")
+    assert(worn(fill), "an element's own round corners were ignored")
+    -- a frame whose height is unknown (or secret) keeps the radius it asked for
+    local bare = env.CreateFrame("Frame")
+    rawset(bare, "GetHeight", function() return 0 end)
+    assert(Skin.Radius(bare, 4) == n, "an unmeasured frame lost its corners: " .. tostring(Skin.Radius(bare, 4)))
+    -- a picture still loading goes without its mask, and gets it back
+    rawset(fill, "IsObjectLoaded", function() return false end)
+    Skin:ArtChanged(fill)
+    assert(not worn(fill), "a loading picture kept its mask (it would stay blank)")
+    rawset(fill, "IsObjectLoaded", nil)
+    T.settings.corners = keep
+end)
+
+-- Class colours as bar fills: white text stays readable, the hue stays, and the switch gives the game's own colours back
+try("calm bar colours", function()
+    local U, T = ns.Util, ns.Theme
+    local keep = T.settings.softColors
+    T.settings.softColors = true
+    for _, c in ipairs({ { 1, 1, 1 }, { 1, .96, .41 }, { 0, 1, .6 }, { .67, .83, .45 }, { .25, .78, .92 }, { .77, .12, .23 }, { 0, .44, .87 } }) do
+        local r, g, b = U.BarColor(c[1], c[2], c[3])
+        local light = 0.299 * r + 0.587 * g + 0.114 * b
+        assert(light <= 0.561, "too bright for white text: " .. light)
+        assert((c[1] >= c[2]) == (r >= g) and (c[2] >= c[3]) == (g >= b), "the hue changed")
+    end
+    T.settings.softColors = false
+    local r, g, b = U.BarColor(1, 0.96, 0.41)
+    assert(r == 1 and g == 0.96 and b == 0.41, "the switch does not give the game's colours back")
+    T.settings.softColors = keep
+end)
+
 try("phoenix font and expressway", function()
     local M, T = ns.Media, ns.Theme
     local own = M:Font("PhoenixFont")
@@ -11852,15 +11916,15 @@ try("phoenix font and expressway", function()
     rawset(probe, "GetFont", function() return set end)
     M:ResolveExternal()
     assert(M.external and M.external.source == "LibSharedMedia", "Expressway from LibSharedMedia was not picked up")
+    assert(M:Font("PhoenixFont") == own and M:DefaultFontSource() == "phoenix", "Phoenix draws in its own font until asked otherwise")
+    T.settings.expressway = true
     assert(M:Font("PhoenixFont") == path and M:Font("PhoenixFontBold") == path, "Phoenix Font keys do not prefer Expressway")
     assert(M:DefaultFontSource() == "expressway", "font source")
     T.settings.expressway = false
     assert(M:Font("PhoenixFont") == own, "the Expressway switch does not turn it off")
-    T.settings.expressway = true
     M.needsCyrillic = true
-    assert(M:Font("PhoenixFontBold"):find("PTSansNarrow%-Bold") and M:Font("PhoenixFont"):find("PTSansNarrow%-Regular"),
-        "ruRU does not fall back to PT Sans Narrow")
-    assert(M:DefaultFontSource() == "cyrillic", "cyrillic source")
+    assert(M:Font("PhoenixFont") == own and M:DefaultFontSource() == "phoenix", "Phoenix Font covers Cyrillic: ruRU keeps it")
+    assert(M:Font("BarlowCondBold"):find("PTSansNarrow%-Bold"), "a font without Cyrillic falls back on ruRU")
     M.needsCyrillic = false
     local mt = (lsm.MediaTable or lsm.media or {}).font
     if mt then mt.Expressway = nil end

@@ -408,7 +408,7 @@ function M:UpdateHealth(f, src)
             -- dark mode: a dim bar over a coloured background
             bar:SetStatusBarColor(0.14, 0.14, 0.16)
         else
-            bar:SetStatusBarColor(r, g, b)
+            bar:SetStatusBarColor(ns.Util.BarColor(r, g, b))
         end
     end
     local bg = bar.bg
@@ -473,7 +473,7 @@ function M:UpdatePower(f, src)
     else
         r, g, b = M.PowerColor(token, kind)
     end
-    f.Power:SetStatusBarColor(r, g, b)
+    f.Power:SetStatusBarColor(ns.Util.BarColor(r, g, b))
     M.PowerGradient(f.Power, pb.gradient, r, g, b)
     f.Power.bg:SetVertexColor(r * 0.25, g * 0.25, b * 0.25, 0.9)
     self:UpdateCost(f, src, kind)
@@ -600,16 +600,23 @@ function M:UpdatePortrait(f, src)
         if atlas then tex:SetAtlas(atlas) end
         return
     end
-    tex:SetTexCoord(z, 1 - z, z, 1 - z)
-    if f.sample then
-        if f.sample.class then
-            local atlas = GetClassAtlas(f.sample.class)
-            if atlas then tex:SetAtlas(atlas) end
-        else
-            SetPortraitTexture(tex, "player")
-        end
+    -- (a sample has no face of its own: your own portrait stands in where it is blended, else the class icon)
+    if f.sample and f.sample.class and not M.IsBlended(u) then
+        tex:SetTexCoord(z, 1 - z, z, 1 - z)
+        local atlas = GetClassAtlas(f.sample.class)
+        if atlas then tex:SetAtlas(atlas) end
+        return
+    end
+    local unit = f.sample and "player" or unitOf(f)
+    if M.IsBlended(u) then -- (without the game's round cut-out)
+        local main, fade = M.PortraitCoords(u, z)
+        tex:SetTexCoord(unpack(main))
+        SetPortraitTexture(tex, unit, true)
+        f.PortraitFade:SetTexCoord(unpack(fade))
+        SetPortraitTexture(f.PortraitFade, unit, true)
     else
-        SetPortraitTexture(tex, unitOf(f))
+        tex:SetTexCoord(z, 1 - z, z, 1 - z)
+        SetPortraitTexture(tex, unit, u.portraitShape == "square")
     end
 end
 
@@ -784,6 +791,7 @@ function M.ResetDispelCurve() dispelCurve = nil end
 local function showAura(b, unit, aura, kind, a)
     b.unit, b.auraInstanceID = unit, aura.auraInstanceID
     b.Icon:SetTexture(aura.icon)
+    Skin:ArtChanged(b.Icon)
     local id = aura.auraInstanceID
     pcall(function()
         b.Count:SetText(C_UnitAuras.GetAuraApplicationDisplayCount(unit, id, 2, 99))
@@ -893,6 +901,8 @@ local function pip(cp, i)
         p.bg = p:CreateTexture(nil, "BACKGROUND")
         p.bg:SetAllPoints()
         p.bg:SetTexture(ns.Media.textures.WHITE)
+        Skin:Clip(p, p:GetStatusBarTexture())
+        Skin:Clip(p, p.bg, true)
         cp.pips[i] = p
     end
     return p
@@ -1213,9 +1223,12 @@ local function classIcon(f, u, src)
         if ok and d then ci.Cooldown:SetCooldownFromDurationObject(d) else ci.Cooldown:Clear() end
     end
     if u.auraGlow then
-        Skin:BorderSpec(ci.Glow, { style = "solid", size = 2, color = false, shadow = "none" }, M.COLOR_TOKENS[kind] or "state.danger")
+        Skin:BorderSpec(ci.Glow, { style = "solid", size = 2, color = false, shadow = "none", round = -1 },
+            M.COLOR_TOKENS[kind] or "state.danger")
         local c = M.db.colors[kind]
-        if type(c) == "table" then Skin:BorderSpec(ci.Glow, { style = "solid", size = 2, color = c, shadow = "none" }, "state.danger") end
+        if type(c) == "table" then
+            Skin:BorderSpec(ci.Glow, { style = "solid", size = 2, color = c, shadow = "none", round = -1 }, "state.danger")
+        end
     end
 end
 
@@ -1318,7 +1331,7 @@ function M.StyleDRItem(item, dr)
         cd:SetHideCountdownNumbers(dr.text.show == false)
     end
     local immune = item.isPhoenixSample and item.Immune
-    if immune then Skin:BorderSpec(immune, { style = "solid", size = 2, color = false, shadow = "none" }, "state.danger") end
+    if immune then Skin:BorderSpec(immune, { style = "solid", size = 2, color = false, shadow = "none", round = -1 }, "state.danger") end
 end
 
 -- Our border frame on a tray item (a child frame: nothing is written into the game's own item).

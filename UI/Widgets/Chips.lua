@@ -230,7 +230,7 @@ function W:OrderChips(parent, spec)
         c:RegisterForDrag("LeftButton")
         c:RegisterForClicks("RightButtonUp")
         c.key = key
-        Skin:Register(c, function(self) Skin:Panel(self, "sunken", { border = "border.default", round = R }) end)
+        Skin:Register(c, function(self) Skin:Panel(self, "sunken", { border = "border.strong", round = R }) end)
         c:SetScript("OnEnter", function(self) W.ShowTooltip(self, spec.label(key), spec.tip and spec.tip(key)) end)
         c:SetScript("OnLeave", W.HideTooltip)
         c:SetScript("OnDragStart", function(self) holder:BeginDrag(self) end)

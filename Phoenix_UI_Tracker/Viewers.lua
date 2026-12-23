@@ -46,7 +46,8 @@ end
 function M:StyleIcon(key, icon, holder, timer, count, keybind)
     local v = self:Viewer(key)
     Skin:IconZoom(icon, v.square and v.zoom or 0)
-    Skin:BorderSpec(holder, v.square and v.border or { style = "none" }, "border.black")
+    Skin:Clip(holder, icon)
+    Skin:BorderSpec(holder, v.square and v.border or { style = "none", round = 0 }, "border.black")
     -- v8.1 Cooldowns.icon frame (cdm_icon, 40 px around a 32 px icon) on square icons; the icon itself is untouched
     local A = ns.Art
     if A and A.DressSlot and holder then

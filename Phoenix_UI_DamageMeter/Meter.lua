@@ -166,7 +166,8 @@ end
 ---------------------------------------------------------------- frames
 local function chip(parent, token)
     local b = CreateFrame("Button", nil, parent)
-    b.text = W.Text(b, "small", token or "text.primary", "LEFT")
+    b.token = token or "text.primary"
+    b.text = W.Text(b, "small", b.token, "LEFT")
     b.text:SetPoint("LEFT", 6, 0)
     b.bg = b:CreateTexture(nil, "BACKGROUND")
     b.bg:SetAllPoints()
@@ -191,6 +192,8 @@ local function makeRow(win, i)
     r.alt:SetHeight(3)
     r.sheen = r:CreateTexture(nil, "ARTWORK", nil, 3)
     r.sheen:SetPoint("TOPLEFT"); r.sheen:SetPoint("TOPRIGHT")
+    r.tail = r:CreateTexture(nil, "ARTWORK", nil, 2)
+    r.tail:SetTexture("Interface\\Buttons\\WHITE8X8")
     r.icon = r:CreateTexture(nil, "OVERLAY")
     r.icon:SetPoint("LEFT", 2, 0)
     r.iconFrame = CreateFrame("Frame", nil, r) -- the icon border (Rows: icon border)
@@ -207,6 +210,7 @@ local function makeRow(win, i)
     r.mine = CreateFrame("Frame", nil, r)
     r.mine:SetAllPoints()
     if ns.Art and ns.Art.DressSlot then ns.Art:DressSlot(r.mine, "DamageMeter.row.self", { out = 1, scale = 0.5 }) end
+    for _, t in ipairs({ r.track, r.alt, r.sheen, r.tail, r.icon, r.valueFade }) do Skin:Clip(r, t, true) end
     r.slot = i
     if not win.preview then
         r:EnableMouse(true)
@@ -344,7 +348,11 @@ local function build(i, parent)
         end
         if self.artBG then self.artBG:SetShown(bgOn and true or false) end
         M.PaintHeader(self)
-        for _, c in ipairs({ self.mode, self.segment, self.reset, self.more }) do W.Color(c.bg, "bg.raised", 0.18) end
+        for _, c in ipairs({ self.mode, self.segment, self.reset, self.more }) do
+            W.Color(c.bg, "bg.raised", 0.18)
+            Skin:Text(c.text, "small", c.token) -- the theme's own colour and font, also after a live change
+        end
+        Skin:Text(self.clock, "number", "text.secondary")
         M.styleGen = (M.styleGen or 0) + 1
     end)
     if not win.preview then
@@ -377,8 +385,14 @@ function M:StyleRow(r, y, width)
     r:SetPoint("TOPLEFT", 0, -y)
     r:SetSize(width, h)
     r:SetStatusBarTexture(self:BarTexture())
+    Skin:Clip(r, r:GetStatusBarTexture(), true)
+    local radius = math.min(3, Skin:CornerOf(self.db.border)) -- a row is thin: a fine corner, whatever the window's
+    Skin:SetCorners(r, { round = radius })
+    Skin:SetRound(r.mine, radius)
     local tr, tg, tb = Theme:Color("bg.sunken")
     M.PaintTrack(r.track, tr, tg, tb, db.trackAlpha)
+    Skin:LiveEdge(r, r.tail, 0.45, {})
+    if r.puiSpark then Skin:Clip(r, r.puiSpark, true) end
     r.sheen:SetHeight(math.max(1, math.floor(h / 2)))
     r.sheen:SetColorTexture(1, 1, 1, db.sheen and 0.06 or 0)
     r.icon:SetSize(h - 2, h - 2)
@@ -449,7 +463,7 @@ local function barColor(class)
     if db.barColor == "class" and class then
         local c = RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
         if c and M.ArtBar() then return ns.Art:MeterTint(c.r, c.g, c.b) end
-        if c then return c.r, c.g, c.b end
+        if c then return ns.Util.BarColor(ns.Util.ClassColor(class)) end
     elseif db.barColor == "custom" then
         local c = db.customColor
         return c.r, c.g, c.b

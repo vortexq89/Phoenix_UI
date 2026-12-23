@@ -120,8 +120,10 @@ function M:Sections(slots)
             end
         end
         if #free > 0 then
-            if not db.emptySlots then free = { free[1] } end
-            out[#out + 1] = { key = "free", label = CAT_LABEL.free, slots = free }
+            local count = #free
+            -- one slot stands for all of them and carries their number
+            if not db.emptySlots then free = { free[1] }; free[1].stands = count end
+            out[#out + 1] = { key = "free", label = CAT_LABEL.free, slots = free, count = count }
         end
     else
         local main, reagent = {}, {}
@@ -178,7 +180,7 @@ local function updateButton(b, rec)
     b:SetItemButtonTexture(texture)
     b:SetItemButtonQuality(info and info.quality, info and info.hyperlink, false, info and info.isBound)
     if b.Count then
-        local n = info and info.stackCount or 0
+        local n = rec.stands or info and info.stackCount or 0
         b.Count:SetText(n > 1 and n or "")
         b.Count:SetShown(n > 1)
     end
@@ -265,7 +267,7 @@ function M:Layout(force)
         local fs = header(i)
         if sec.label then
             Skin:Text(fs, "small", "text.muted", 11)
-            fs:SetText(("%s  %d"):format(sec.label, #sec.slots))
+            fs:SetText(("%s  %d"):format(sec.label, sec.count or #sec.slots))
             fs:ClearAllPoints()
             fs:SetPoint("TOPLEFT", 0, -y)
             fs:Show()
@@ -334,7 +336,7 @@ local function build()
     win:SetToplevel(true)
     win:SetClampedToScreen(true)
     win:EnableMouse(true)
-    win:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -60, 110)
+    win:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -84, 160) -- clear of the damage meter and of bars 4 and 5
     win:Hide()
     win.title = win:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     win.title:SetPoint("TOPLEFT", PAD, -PAD - 2)
@@ -432,7 +434,7 @@ function M:UpdateBagBar()
         if ns.Icons:Owns(b.icon) then ns.Icons:Release(b.icon) end
         b.icon:SetTexture(tex or "Interface\\PaperDoll\\UI-PaperDoll-Slot-Bag")
         b.icon:SetAlpha(tex and 1 or 0.6)
-        Skin:BorderSpec(b, self.db.slotBorder, "border.default")
+        Skin:BorderSpec(b, self.db.slotBorder, "border.strong")
     end
     win.bagBar:Show()
 end

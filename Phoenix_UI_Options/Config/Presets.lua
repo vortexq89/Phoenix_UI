@@ -10,19 +10,19 @@ local U = ns.Util
     Resting the mouse on a card shows the theme on this window first (Config/Fade.lua). The setup offers the same cards. ]]
 local PRESETS = {
     { key = "ember", label = "PRESET_EMBER", desc = "PRESET_EMBER_DESC",
-      general = { preset = "phoenix", barTexture = "Satin", uiFont = "", unitFont = "", borderStyle = "solid" } },
+      general = { preset = "phoenix", barTexture = "Light", uiFont = "", unitFont = "", borderStyle = "phoenix", corners = 4 } },
     { key = "clean", label = "PRESET_CLEAN", desc = "PRESET_CLEAN_DESC",
-      general = { preset = "azure", barTexture = "Flat", uiFont = "PhoenixFont", unitFont = "PhoenixFontSemiBold",
-          borderStyle = "solid" } },
+      general = { preset = "azure", barTexture = "Flat", uiFont = "", unitFont = "", borderStyle = "phoenix", corners = 2 } },
     { key = "vivid", label = "PRESET_VIVID", desc = "PRESET_VIVID_DESC",
-      general = { preset = "violet", barTexture = "Gloss", uiFont = "BarlowSemiCondSemiBold", unitFont = "BarlowCondBold",
-          borderStyle = "glow" } },
+      general = { preset = "violet", barTexture = "Smooth", uiFont = "", unitFont = "PhoenixFontBold",
+          borderStyle = "glow", corners = 7 } },
     { key = "grove", label = "PRESET_GROVE", desc = "PRESET_GROVE_DESC",
-      general = { preset = "emerald", barTexture = "Silk", uiFont = "", unitFont = "", borderStyle = "inset" } },
+      general = { preset = "emerald", barTexture = "Soft", uiFont = "", unitFont = "", borderStyle = "phoenix", corners = 11 } },
     { key = "crimson", label = "PRESET_CRIMSON", desc = "PRESET_CRIMSON_DESC",
-      general = { preset = "crimson", barTexture = "Bevel", uiFont = "", unitFont = "BarlowCondBold", borderStyle = "ember" } },
+      general = { preset = "crimson", barTexture = "Gradient", uiFont = "", unitFont = "BarlowCondBold",
+          borderStyle = "ember", corners = 0 } },
     { key = "moonlight", label = "PRESET_MOONLIGHT", desc = "PRESET_MOONLIGHT_DESC",
-      general = { preset = "silver", barTexture = "Glass", uiFont = "", unitFont = "PhoenixFontSemiBold", borderStyle = "pixel" } },
+      general = { preset = "silver", barTexture = "Glass", uiFont = "", unitFont = "", borderStyle = "pixel", corners = 0 } },
 }
 Config.PRESETS = PRESETS
 
@@ -147,6 +147,7 @@ local function lookCard(parent, p, width, onApply, small)
         b.bg:SetAllPoints()
         b.edge = CreateFrame("Frame", nil, b)
         b.edge:SetAllPoints()
+        Skin:Clip(b.edge, b.bg, true)
         c.bars[i] = b
     end
     c.bars[1]:SetPoint("BOTTOMLEFT", 14, 40); c.bars[1]:SetPoint("BOTTOMRIGHT", -14, 40)
@@ -169,10 +170,12 @@ local function lookCard(parent, p, width, onApply, small)
         local fills = { { pr, pg, pb }, { Theme:Color("accent.secondary") }, { Theme:Color("accent.glow") } }
         for i, b in ipairs(self.bars) do
             b:SetStatusBarTexture(tex)
+            Skin:Clip(b.edge, b:GetStatusBarTexture())
             b:SetStatusBarColor(fills[i][1], fills[i][2], fills[i][3])
             b.bg:SetTexture(tex)
             W.Color(b.bg, "bg.sunken", 0.85)
-            Skin:BorderSpec(b.edge, { style = g.borderStyle, size = 1, color = false }, "border.black")
+            Skin:BorderSpec(b.edge, { style = g.borderStyle, size = 1, color = false,
+                round = math.min(g.corners or 4, b:GetHeight() / 2) }, "border.black")
         end
         self.name:SetFont(g.unitFont ~= "" and Media:Font(g.unitFont) or Theme:Font("unit"), 11, "OUTLINE")
         self.name:SetText(L.PREVIEW_UNIT_PLAYER)

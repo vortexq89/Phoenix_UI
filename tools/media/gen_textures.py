@@ -91,6 +91,8 @@ def fbm(x, y): return (vnoise(x, y, 32) * 0.5 + vnoise(x, y, 16) * 0.3 + vnoise(
 
 BAR_SET = [
     # (file, LSM name suffix, style label key, formula)
+    # the default (23 Dec 2026): light from above, no pattern, so the colour and the text on it stay clear
+    ("BarLight", "Light", "gradient", lambda x, y: 1.0 - 0.22 * smooth(ty(y))),
     ("BarFlat", "Flat", "flat", None),
     ("BarSatin", "Satin", "gradient", None),
     ("BarEmber", "Ember", "stripes", None),

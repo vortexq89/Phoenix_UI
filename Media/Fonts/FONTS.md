@@ -20,17 +20,16 @@ Roboto. Korean and Chinese clients use the game font throughout, since none of t
 ## Default font: Phoenix Font
 
 **Phoenix Font** (Regular, SemiBold, Bold; `PhoenixFont-*.ttf`) is the default for every UI text role. It is an
-SIL OFL 1.1 derivative of Barlow Semi Condensed (Bold, ExtraBold and Black masters), re-proportioned for UI
-text (taller x-height, wider capitals and figures, open tracking) by `tools/media/phoenix_font/build.py`, and
-renamed as the OFL requires; the licence is `Licenses/OFL-PhoenixFont.txt`. It has no Cyrillic: on Russian clients
-text set in it uses PT Sans Narrow (Regular, or Bold for the heavier weights).
+SIL OFL 1.1 derivative of Sofia Sans Semi Condensed (weights 540, 670 and 790 of the variable master) with tabular
+figures by default, 7 % larger on the em and a line box centred on the capitals, built by
+`tools/media/phoenix_font/build.py`; the licence is `Licenses/OFL-PhoenixFont.txt`. It covers Latin, Greek and Cyrillic.
 
-When another addon on the PC already provides **Expressway** (ElvUI, EllesmereUI or a LibSharedMedia pack),
-Phoenix UI prefers it at run time (General > "Use Expressway when installed"); Expressway itself is never shipped.
+When another addon on the PC already provides **Expressway** (ElvUI, EllesmereUI or a LibSharedMedia pack), Phoenix UI
+can use it at run time (Appearance > Fonts > "Use Expressway when installed", off by default); Expressway itself is never shipped.
 
 | Family | Weights | Group | Cyrillic | Shipped | Licence | Size |
 |---|---|---|---|---|---|---|
-| Phoenix Font | Regular, SemiBold, Bold | core | no | modified (OFL) | SIL OFL 1.1 — Licenses/OFL-PhoenixFont.txt | 259 KB |
+| Phoenix Font | Regular, SemiBold, Bold | core | yes | modified (OFL) | SIL OFL 1.1 — Licenses/OFL-PhoenixFont.txt | 259 KB |
 | Roboto | Regular, Medium, Bold | core | yes | as published | Apache 2.0 — Licenses/LICENSE-Roboto.txt | 429 KB |
 | Roboto Condensed | Regular, Medium, SemiBold, Bold | core | yes | as published | Apache 2.0 — Licenses/LICENSE-Roboto.txt | 571 KB |
 | Inter | Regular, Medium, SemiBold, Bold | sans | yes | subset | SIL OFL 1.1 — Licenses/OFL-Inter.txt | 484 KB |

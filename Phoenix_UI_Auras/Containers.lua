@@ -109,7 +109,10 @@ function M:Style(b)
         local crop = (1 - 2 * z) * 0.15
         b.Icon:SetTexCoord(z, 1 - z, z + crop, 1 - z - crop)
     end
+    Skin:Clip(b.Edge, b.Icon)
+    for _, side in ipairs(SIDES) do Skin:Clip(b.Edge, b.TypeLines[side], true) end
     Skin:BorderSpec(b.Edge, db.border, "border.black")
+    Skin:Swipe(b.Cooldown, db.border)
     local size = math.max(1, (db.border.size or 1))
     for _, side in ipairs({ "top", "bottom" }) do b.TypeLines[side]:SetHeight(size) end
     for _, side in ipairs({ "left", "right" }) do b.TypeLines[side]:SetWidth(size) end

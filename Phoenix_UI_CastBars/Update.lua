@@ -283,6 +283,7 @@ function M:ShowCast(f, keepHold)
     end
     f.Name:SetText(M.CutName(text, b.nameLength))
     f.Icon.tex:SetTexture(icon)
+    ns.Skin:ArtChanged(f.Icon.tex)
     f.showShield = b.shield and b.icon ~= "off"
     f.kickOn = b.kick and f.key ~= "player" and M:KickSpell() ~= nil
     f.importantOn, f.isImportant = b.importantFill and f.key ~= "player", nil

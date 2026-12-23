@@ -62,7 +62,7 @@ local DEFAULTS = {
     paging = { forms = true, sky = true, possess = true, shift = 0, ctrl = 0, alt = 0, arrows = false },
     -- buttons (every bar)
     style = true, shape = "square", iconZoom = 0.08,
-    border = Style.Border({ style = "shadow" }),
+    border = Style.Border(),
     desatCooldown = false, cooldownAlpha = 1, emptyAlpha = 0.4, equippedBorder = true, qualityBorder = false,
     -- feedback
     rangeTint = true, rangeColor = false,
