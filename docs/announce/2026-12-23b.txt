@@ -1,0 +1,6 @@
+New: share your look in chat. Profiles > Share puts a link into your chat box
+Another player with Phoenix clicks it, sees a picture of it, and uses it with one button
+A look is colours, fonts, textures and borders. Nothing gets moved, and it can be undone
+You can share a whole profile or chosen modules the same way
+Only what you shared can be fetched from you, and Stop sharing ends it
+Fixed: the Merge or Replace choice on the import page was outside the window

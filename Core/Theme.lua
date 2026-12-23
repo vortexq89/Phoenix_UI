@@ -84,7 +84,7 @@ T.settings = {
 local function lighten(r, g, b, f) return r + (1 - r) * f, g + (1 - g) * f, b + (1 - b) * f end
 
 -- Accent family for a preset key: { primary = {r,g,b}, secondary = {...}, glow = {...} }.
-function T:PresetColors(key)
+function T:PresetColors(key, custom)
     local preset
     for _, p in ipairs(self.presets) do if p.key == key then preset = p end end
     preset = preset or self.presets[1]
@@ -96,7 +96,7 @@ function T:PresetColors(key)
         local _, classFile = UnitClass("player")
         r, g, b = ns.Util.ClassColor(classFile)
     else
-        local cu = self.settings.custom
+        local cu = custom or self.settings.custom
         r, g, b = cu.r, cu.g, cu.b
     end
     return { primary = { r, g, b }, secondary = { lighten(r, g, b, 0.45) }, glow = { r * 0.8, g * 0.8, b * 0.8 } }
@@ -114,7 +114,7 @@ T.DISPELS = { "Magic", "Curse", "Disease", "Poison", "Bleed" }
 
 -- Every token a theme decides (surfaces, borders, text, accent), written into out.
 local WHITE_WASH = { 1, 1, 1, 1 }
-local function themed(self, out, key)
+local function themed(self, out, key, custom)
     local lean, wash
     for _, p in ipairs(self.presets) do if p.key == key then lean, wash = p.surface, p.wash end end
     for k, v in pairs(self.base) do
@@ -124,7 +124,7 @@ local function themed(self, out, key)
         out[k] = v
     end
     out["art.wash"] = wash and { wash[1], wash[2], wash[3], 1 } or WHITE_WASH
-    local p = self:PresetColors(key)
+    local p = self:PresetColors(key, custom)
     local r, g, b = p.primary[1], p.primary[2], p.primary[3]
     out["accent.primary"] = { r, g, b, 1 }
     out["accent.secondary"] = { p.secondary[1], p.secondary[2], p.secondary[3], 1 }
@@ -156,7 +156,7 @@ end
     window while themes fade (Config/Fade.lua). A set is lent for one synchronous call, so the game's own frames, which
     repaint whenever they like, never see it. ]]
 local FALLBACK = { __index = tokens } -- class, power and dispel colours are the same in every theme
-function T:TokensFor(key) return themed(self, setmetatable({}, FALLBACK), key) end
+function T:TokensFor(key, custom) return themed(self, setmetatable({}, FALLBACK), key, custom) end
 function T:Snapshot()
     local out = setmetatable({}, FALLBACK)
     for k in pairs(self:TokensFor(self.settings.preset)) do out[k] = tokens[k] end

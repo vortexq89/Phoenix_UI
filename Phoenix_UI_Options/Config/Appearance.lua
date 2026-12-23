@@ -376,4 +376,4 @@ Config:RegisterPage("sounds", function(parent)
 end, { label = sounds.label, icon = sounds.icon, object = sounds, schema = getSounds })
 
 -- exposed for the smoke test
-Config.MirrorCollect, Config.MirrorApplyAll = collect, applyAll
+Config.MirrorCollect, Config.MirrorApplyAll, Config.IsGlow = collect, applyAll, isGlow

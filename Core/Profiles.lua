@@ -5,7 +5,8 @@ local _, ns = ...
     of the settings, so a damaged paste is refused instead of half-applied; "!PUI1!" strings still import.
     Every string has a short code (PX-XXXX-XXXX, a fingerprint of the settings) that names it on the Phoenix
     website's Profiles page and lets two people check they hold the same design.
-    No addon-comms sharing (comms are blocked during Midnight lockdown). ]]
+    A look (P:Export with meta.look) holds only colours, fonts, textures and borders (Config/Look.lua). Chat links and
+    the transfer between players: ShareLink.lua and Share.lua. ]]
 local P = {}
 ns.Profiles = P
 local PREFIX, PREFIX1 = "!PUI2!", "!PUI1!"
@@ -66,9 +67,10 @@ function P.ShortCode(profile)
 end
 
 -- keys: optional set { [moduleKey] = true } to share only those modules (payload.partial marks such a string).
--- meta: optional { title, author }. Returns the string and its short code.
+-- meta: optional { title, author, look = a profile table that holds only a look }. Returns the string and its code.
 function P:Export(keys, meta)
-    local profile = ns.DB:SnapshotProfile()
+    meta = type(meta) == "table" and meta or {}
+    local profile = meta.look or ns.DB:SnapshotProfile()
     if keys then
         local only = { modules = {} }
         for key in pairs(keys) do
@@ -79,9 +81,9 @@ function P:Export(keys, meta)
     local mods = {}
     for key in pairs(type(profile.modules) == "table" and profile.modules or {}) do mods[#mods + 1] = key end
     table.sort(mods)
-    meta = type(meta) == "table" and meta or {}
     local payload = {
-        v = P.VERSION, schema = ns.DB.sv.schema, addon = ns.version, partial = keys and true or nil,
+        v = P.VERSION, schema = ns.DB.sv.schema, addon = ns.version, partial = (keys or meta.look) and true or nil,
+        look = meta.look and true or nil,
         name = ns.DB:GetProfileName(), profile = profile,
         title = meta.title ~= "" and meta.title or nil, author = meta.author ~= "" and meta.author or nil,
         flavor = ns.flavor, created = time and time() or nil, modules = mods, sum = P.Checksum(profile),

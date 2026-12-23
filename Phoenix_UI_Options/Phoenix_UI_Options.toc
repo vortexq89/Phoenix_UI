@@ -43,6 +43,8 @@ Config\Appearance.lua
 Config\Social.lua
 Config\Diagnostics.lua
 Config\Presets.lua
+Config\Look.lua
+Config\ShareWindow.lua
 Config\SpellList.lua
 Config\Installer.lua
 Config\About.lua

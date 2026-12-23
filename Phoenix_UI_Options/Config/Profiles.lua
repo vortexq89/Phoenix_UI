@@ -64,6 +64,7 @@ end
 local deleteTarget
 local exportBox, importBox, importStatus, importName, pending, exportChips, exportTitle, exportInfo
 local applyChips, modeChips, detailText
+local shareWhat = "look" -- what the Share tab makes: "look" | "all" | "modules"
 
 local function moduleChips()
     local out = {}
@@ -93,6 +94,7 @@ local I = {}
 
 -- The chips of the modules in the string ("Label  n") and the first changed settings of the picked ones.
 local function refreshImport()
+    Config.RefreshPage() -- the rows about a string show once there is one
     if not pending then
         if applyChips then applyChips:SetItems({}) end
         if detailText then detailText:SetText("") end
@@ -126,6 +128,42 @@ local function clearImport()
     importBox:SetValue("")
     importName:SetValue("")
     importStatus:SetText("")
+end
+
+-- A share string of what the tab is set to, with its code and title (nil and a reason: nothing is picked).
+local function makeShare()
+    local meta = { title = ns.ShareLink.CleanTitle(exportTitle and exportTitle:GetText()), author = UnitName("player") }
+    if meta.title == "" then meta.title = DB:GetProfileName() end
+    local keys
+    if shareWhat == "look" then
+        meta.look = Config:GetLook()
+    elseif shareWhat == "modules" then
+        keys = exportChips and exportChips:GetValue()
+        if not keys or not next(keys) then return nil, "SHARE_PICK_FIRST" end
+    end
+    local text, code = Profiles:Export(keys, meta)
+    return text, code, meta.title
+end
+
+local function nothingPending() return pending == nil end
+
+local importRow -- the row Config.Import.Open jumps to
+-- Somebody's profile from the share window, laid out to pick parts of it.
+Config.Import = {}
+function Config.Import.Open(payload)
+    local pg = Config:Show("profiles")
+    clearImport()
+    pending = payload
+    importStatus:SetText(previewText(payload))
+    if type(payload.title or payload.name) == "string" then importName:SetValue(payload.title or payload.name) end
+    refreshImport()
+    pg:Focus(importRow)
+end
+
+local function sharedNow()
+    local out = {}
+    for i, o in ipairs(ns.ShareLink:Offers()) do out[i] = o.title end
+    return #out > 0 and table.concat(out, "  \194\183  ") or L.SHARE_NOTHING
 end
 
 local function buildSchema()
@@ -305,9 +343,17 @@ local function buildSchema()
 
     local rest = {
         { type = "tab", label = "PROFILES_TAB_SHARE" },
-        { type = "header", label = "EXPORT", icon = "export" },
-        { type = "custom", label = "EXPORT_MODULES", desc = "EXPORT_MODULES_DESC", fullWidth = true, height = 210,
-          keywords = "share partial", build = function(row)
+        { type = "header", label = "PROFILES_TAB_SHARE", icon = "export", desc = "SHARE_DESC" },
+        { type = "custom", label = "SHARE_WHAT", desc = "SHARE_WHAT_DESC", keywords = "look theme profile modules partial",
+          build = function(row)
+            local c = W:Segmented(row, { { value = "look", label = L.SHARE_LOOK }, { value = "all", label = L.SHARE_ALL },
+                { value = "modules", label = L.SHARE_MODULES } })
+            c:SetValue(shareWhat)
+            c.onChange = function(_, v) shareWhat = v; Config.RefreshPage() end
+            return c
+        end },
+        { type = "custom", label = "EXPORT_MODULES", fullWidth = true, height = 210,
+          keywords = "share partial", hidden = function() return shareWhat ~= "modules" end, build = function(row)
             exportChips = W:Chips(row, moduleChips(), true)
             return exportChips
         end },
@@ -315,12 +361,42 @@ local function buildSchema()
             exportTitle = W:Input(row, W.CONTROL_WIDTH, L.EXPORT_TITLE)
             return exportTitle
         end },
-        { type = "custom", label = "EXPORT_STRING", desc = "EXPORT_DESC", build = function(row)
-            local b = W:Button(row, L.GENERATE, "primary", "export", 140)
+        { type = "custom", label = "SHARE_CHAT", desc = "SHARE_CHAT_DESC", keywords = "chat link whisper guild party send friend",
+          build = function(row)
+            local b = W:Button(row, L.SHARE_CHAT_BUTTON, "primary", "link", 170)
             b.onClick = function()
-                local keys = exportChips and next(exportChips:GetValue()) and exportChips:GetValue() or nil
-                local title = exportTitle and strtrim(exportTitle:GetText() or "") or ""
-                local text, code = Profiles:Export(keys, { title = title, author = UnitName("player") })
+                local text, code, title = makeShare()
+                if not text then return Config:SetStatus(L[code], "state.danger") end
+                ns.ShareLink:ToChat(ns.ShareLink:Offer(text, code, title))
+                Config:SetStatus(L.SHARE_CHAT_READY, "state.success", "link")
+                Config.RefreshPage()
+            end
+            return b
+        end },
+        { type = "custom", label = "SHARE_NOW", desc = "SHARE_NOW_DESC", height = 44, get = sharedNow, build = function(row)
+            local f = CreateFrame("Frame", nil, row)
+            f:SetSize(420, 28)
+            f.stop = W:Button(f, L.SHARE_STOP, "secondary", "close", 150)
+            f.stop:SetPoint("RIGHT")
+            f.stop.onClick = function()
+                local list = ns.ShareLink:Offers()
+                for i = #list, 1, -1 do ns.ShareLink:Withdraw(list[i].code) end
+                Config.RefreshPage()
+            end
+            f.text = W.Text(f, "small", "text.secondary", "RIGHT")
+            f.text:SetPoint("LEFT"); f.text:SetPoint("RIGHT", f.stop, "LEFT", -12, 0)
+            f.text:SetWordWrap(false)
+            function f:SetValue(v)
+                self.text:SetText(v)
+                self.stop:SetEnabledState(#ns.ShareLink:Offers() > 0)
+            end
+            return f
+        end },
+        { type = "custom", label = "EXPORT_STRING", desc = "EXPORT_DESC", build = function(row)
+            local b = W:Button(row, L.GENERATE, "secondary", "export", 140)
+            b.onClick = function()
+                local text, code = makeShare()
+                if not text then return Config:SetStatus(L[code], "state.danger") end
                 exportBox:SetValue(text)
                 if exportInfo then exportInfo:SetText(L.EXPORT_INFO:format(code, #text)) end
                 exportBox.edit:SetFocus()
@@ -342,14 +418,19 @@ local function buildSchema()
             importBox.edit:HookScript("OnTextChanged", function(_, user)
                 if not user then return end
                 local payload, err = Profiles:Decode(importBox:GetValue())
+                if payload and payload.look then -- a look goes over yours as a whole: the window of shared links shows it
+                    importBox:SetValue("")
+                    return Config:ShowShare({ step = "ready", payload = payload, code = payload.code,
+                        author = ns.ShareLink.CleanTitle(payload.author or "?") })
+                end
                 pending = payload
                 if not payload then
                     importStatus:SetText(importBox:GetValue() == "" and "" or ns.Theme:Wrap(L[err], "state.danger"))
                 else
                     importStatus:SetText(previewText(payload))
-                    refreshImport()
                     if importName:GetText() == "" and type(payload.name) == "string" then importName:SetValue(payload.name) end
                 end
+                refreshImport()
             end)
             return importBox
         end },
@@ -381,25 +462,27 @@ local function buildSchema()
             Skin:Register(importStatus, function(fs) Skin:Text(fs, "desc", "text.secondary") end)
             return holder
         end },
-        { type = "custom", label = "IMPORT_PICK", desc = "IMPORT_PICK_DESC", fullWidth = true, height = 96, build = function(row)
+        { type = "custom", label = "IMPORT_PICK", hidden = nothingPending, desc = "IMPORT_PICK_DESC", fullWidth = true, height = 96,
+          build = function(row)
             applyChips = W:Chips(row, {}, true)
             applyChips.onChange = function() if pending then I.details(applyChips:GetValue()) end end
             return applyChips
         end },
-        { type = "custom", label = "IMPORT_CHANGES", fullWidth = true, height = 150, build = function(row)
+        { type = "custom", label = "IMPORT_CHANGES", hidden = nothingPending, fullWidth = true, height = 150, build = function(row)
             detailText = W.Text(row, "desc", "text.secondary", "LEFT")
             detailText:SetPoint("TOPLEFT", 16, -34); detailText:SetPoint("TOPRIGHT", -16, -34)
             detailText:SetJustifyV("TOP"); detailText:SetSpacing(2)
             local holder = CreateFrame("Frame", nil, row); holder:SetSize(10, 10)
             return holder
         end },
-        { type = "custom", label = "IMPORT_MODE", desc = "IMPORT_MODE_DESC", build = function(row)
-            modeChips = W:Chips(row, { { value = "merge", label = L.IMPORT_MODE_MERGE },
+        { type = "custom", label = "IMPORT_MODE", hidden = nothingPending, desc = "IMPORT_MODE_DESC", build = function(row)
+            modeChips = W:Segmented(row, { { value = "merge", label = L.IMPORT_MODE_MERGE },
                 { value = "replace", label = L.IMPORT_MODE_REPLACE } })
             modeChips:SetValue("merge")
             return modeChips
         end },
-        { type = "custom", label = "IMPORT_MERGE", desc = "IMPORT_MERGE_DESC", keywords = "partial combine", build = function(row)
+        { type = "custom", label = "IMPORT_MERGE", hidden = nothingPending, desc = "IMPORT_MERGE_DESC", keywords = "partial combine",
+          build = function(row)
             local b = W:Button(row, L.IMPORT_MERGE_BUTTON, "primary", "check", 140)
             b.onClick = function()
                 if not pending then
@@ -415,7 +498,10 @@ local function buildSchema()
             return b
         end },
     }
-    for _, item in ipairs(rest) do schema[#schema + 1] = item end
+    for _, item in ipairs(rest) do
+        schema[#schema + 1] = item
+        if item.label == "IMPORT_PICK" then importRow = item end
+    end
     return schema
 end
 

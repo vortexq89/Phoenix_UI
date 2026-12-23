@@ -405,14 +405,13 @@ function S.Run(ctx)
         settle()
         dump(name)
     end
-    -- The setup window, one scene per step (setup_look): PUI_SHOT_PAGES="setup", and with ALL
+    -- The windows beside the settings: one scene per setup step (setup_look), and shared links: PUI_SHOT_PAGES="setup", and with ALL
     local function setup()
         local window = f
         C:Toggle()
         f = C:ShowInstaller(1)
         f:SetScale(1); f:ClearAllPoints(); f:SetPoint("CENTER", UI, "CENTER", 0, 0)
-        for i, st in ipairs(C.Installer.STEPS) do
-            C:ShowInstaller(i)
+        local function scene(name)
             for _ = 1, 2 do
                 sizeTexts(); settle()
                 for _, fr in ipairs(frames) do
@@ -420,7 +419,20 @@ function S.Run(ctx)
                     if sc and shown(fr) then pcall(sc, fr, rawget(fr, "__w"), rawget(fr, "__h")) end
                 end
             end
-            dump("setup_" .. st.key)
+            dump(name)
+        end
+        for i, st in ipairs(C.Installer.STEPS) do C:ShowInstaller(i); scene("setup_" .. st.key) end
+        f:Hide()
+        -- the window a chat link opens, in each of its states
+        local look = { look = true, schema = ns.C.SCHEMA, title = "Moonlit raid", profile = { modules = { General = {
+            theme = { preset = "silver", barTexture = "Glass", borderStyle = "pixel" } } } } }
+        local whole = { schema = ns.C.SCHEMA, title = "Healer, everything", profile = { modules = { General = {}, Chat = {}, Bags = {} } } }
+        for _, st in ipairs({ { step = "asking" }, { step = "loading", got = 5, pieces = 12 }, { step = "failed", reason = "SHARE_ERR_SILENT" },
+            { step = "ready", payload = look, name = "look" }, { step = "ready", payload = whole, name = "profile" } }) do
+            st.author, st.code = "Thalindra-Silvermoon", "PX-7K2M-Q9XA"
+            f = C:ShowShare(st)
+            sizeTexts(); C:ShowShare(st)
+            scene("setup_share_" .. (st.name or st.step))
         end
         f:Hide(); f = window
     end

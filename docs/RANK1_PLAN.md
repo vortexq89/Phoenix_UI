@@ -65,7 +65,7 @@ pickers (no tag typing); Forever gating by feature; built-in error reports and i
    *Done 23 Dec (turn 65).*
 8. **Spec overrides inside one profile** with automatic capture, and profile mirror groups with exclusions. *Mirror groups done 6 Dec (turn 56)* as modules shared by every profile. *Spec overrides done 22 Dec (turn 63).*
 9. **Presets gallery and sharing**: import strings, chat-link sharing between players (ElvUI distributor, MoveAny),
-   a gallery on vq8s.com/phoenix.
+   a gallery on vq8s.com/phoenix. *Looks and profiles as chat links done 23 Dec (turn 66).* Left: the gallery.
 10. **Raid frames designer**: aura and filter designer on the 12.1 containers, simulated test group with hover-to-
     settings, pinned frames, layouts that switch by content (Danders, Cell).
 11. **Nameplate designer**: drag widgets on a live plate (Platynator), interrupt-aware cast bars and important-cast

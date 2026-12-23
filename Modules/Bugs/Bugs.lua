@@ -205,7 +205,6 @@ function M:OnEnable()
     EventRegistry:RegisterCallback("SetItemRef", onLink, self)
     if Errors:TakeShareNotice() then ns:Print(L.BUGS_SHARE_NOTICE) end
     claimDisplay()
-    self:SetupShare() -- Share.lua: send bugs in game
     self:Refresh()
 end
 

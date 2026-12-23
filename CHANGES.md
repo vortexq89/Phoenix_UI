@@ -3,6 +3,8 @@
 ## 2.0.0-beta2 (in progress, 30–31 Oct 2026)
 
 ### Fixed
+- **Import: Merge or Replace** (23 Dec): the choice stood outside the window, so it could not be changed.
+- **Sending bug reports to a player** (23 Dec): long lists lost parts on the way, because the game takes only about one message a second.
 - **The setup's texts and buttons** (23 Dec): the scale step no longer writes over its own buttons, every explanation has the room it needs, and no button is cut short in the longer languages.
 - **Two looks that lied** (23 Dec): "Clean" promised cool blue and "Vivid" violet, but both stayed orange. They now wear their colours.
 - **General and Combat Text pages** (22 Dec): their title and description are back, and their Reset button is in the corner instead of over the sidebar.
@@ -18,6 +20,8 @@
 - **Phoenix no longer damages the game's own interface** (6 Dec, owner): the world map and quest log are no longer covered by a backdrop; talent borders keep their colours; the calendar, premade group finder and currency tab are no longer overlapped by Phoenix additions; the objective tracker, Blizzard's fonts, the tooltip fonts, the micro menu and the minimap stay as the game draws them unless you turn Phoenix's restyle on; Blizzard nameplates no longer show through under Phoenix's; totems show in combat; the player cast bar can no longer disappear; turning a Phoenix unit frame or action bar off gives Blizzard's back; settings Phoenix changes (damage meter, boss timeline, cooldown text) are restored exactly.
 
 ### New
+- **Share your look in chat** (23 Dec): Profiles > Share puts a link into your chat box, for your look, your whole profile or chosen modules. Another player with Phoenix clicks it, sees a picture of it and how much it would change, and uses it with one button. Nothing is sent before somebody clicks, only what you shared can be fetched, and Stop sharing ends it.
+- **A look on its own** (23 Dec): colours, fonts, textures and borders without anything being moved. Putting one on can be undone like a theme.
 - **Appearance, one page for the whole look** (23 Dec): six complete themes (Ember, Clean, Vivid, Grove, Crimson, Moonlight), each with its own colours, bar texture, fonts and borders. Rest the mouse on one and the window fades into it, click to use it, and Undo brings your old look back. Colours, Fonts, Textures, Glows and Sounds are tabs of the same page now.
 - **Borders and shadows everywhere at once** (23 Dec): the border style, size and colour and the shadow strength of everything that follows Appearance, under Appearance > Themes.
 - **Themes in the setup** (23 Dec): the setup's theme step shows the same six themes and fades the same way.

@@ -81,6 +81,17 @@ function Config:ApplyPreset(key)
     return #changes
 end
 
+--[[ Somebody's look (Config/Look.lua) over yours, undone like a theme. values: { { m, path, value }, ... }.
+    Returns how many settings changed. ]]
+function Config:ApplyLookValues(values)
+    local changes = {}
+    Theme:Hold()
+    for _, v in ipairs(values) do set(changes, v[1], v[2], v[3]) end
+    if #changes > 0 then undo = changes end
+    Theme:Release()
+    return #changes
+end
+
 -- The theme in use: the one whose colours, bars, fonts and borders are all as it sets them (nil: a look of your own).
 function Config:CurrentTheme()
     for _, p in ipairs(PRESETS) do
@@ -108,6 +119,7 @@ function Config:CanUndoPreset() return undo ~= nil end
 ---------------------------------------------------------------- the theme card
 -- One theme, drawn in its own colours, texture, fonts and border whatever the window wears. The whole card is the
 -- button; resting on it shows the theme on the window. small: no description (the setup's narrow column).
+-- A theme without a key (somebody's look, Config/ShareWindow.lua: title, custom) is only a picture.
 local function lookCard(parent, p, width, onApply, small)
     local c = CreateFrame("Button", nil, parent)
     c:SetSize(width, small and 104 or 146)
@@ -150,7 +162,7 @@ local function lookCard(parent, p, width, onApply, small)
         self.accent:SetColorTexture(pr, pg, pb, 1)
         self.title:SetFont(g.uiFont ~= "" and Media:Font(g.uiFont) or Theme:Font("body"), 15, "")
         self.title:SetTextColor(Theme:Color("text.primary"))
-        self.title:SetText(L[p.label])
+        self.title:SetText(p.title or L[p.label])
         if self.desc then self.desc:SetText(L[p.desc]) end
         local tex = Media:Bar(g.barTexture)
         local fills = { { pr, pg, pb }, { Theme:Color("accent.secondary") }, { Theme:Color("accent.glow") } }
@@ -165,11 +177,12 @@ local function lookCard(parent, p, width, onApply, small)
         self.name:SetText(L.PREVIEW_UNIT_PLAYER)
     end
     function c:Paint()
-        self.inUse = Config:CurrentTheme() == p.key
+        self.inUse = p.key ~= nil and Config:CurrentTheme() == p.key
         self.check:SetShown(self.inUse)
-        Theme:With(Theme:TokensFor(p.general.preset), draw, self)
+        Theme:With(Theme:TokensFor(p.general.preset, p.custom), draw, self)
     end
     Skin:Register(c, c.Paint)
+    if not p.key then c:EnableMouse(false) return c end
     W.AttachTooltip(c, function(self) return self.inUse and L.THEME_IN_USE:format(L[p.label]) or L[p.label] end,
         function(self) return L[p.desc] .. (self.inUse and "" or "\n" .. L.THEME_CARD_TIP) end)
     c:HookScript("OnEnter", function(self) self.hover = true; self:Paint(); Config.Fade:Look(p.general.preset) end)
@@ -188,6 +201,8 @@ local function refreshPage()
     local pg = Config.pages and Config.pages[Config.current]
     if pg and pg.Refresh then pg:Refresh() end
 end
+
+Config.RefreshPage = refreshPage
 
 local function applied(p)
     local n = Config:ApplyPreset(p.key)

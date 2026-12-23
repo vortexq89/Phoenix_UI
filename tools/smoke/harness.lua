@@ -1105,8 +1105,6 @@ try("Bugs: BugSack parity, send, export (specs/006)", function()
         { kind = "warning", message = "w", stack = "", locals = "l", source = "Bar", count = 1 } }
     local back = B.DecodeReports(B.EncodeReports(list))
     assert(#back == 2 and back[1].message == list[1].message and back[1].count == 3 and back[2].locals == "l", "reports do not round-trip")
-    local chunks = B.Chunks(string.rep("z", 1000))
-    assert(#chunks == 5 and #chunks[1] <= 220, "chunks too big for an addon message")
     local before = #ns.Errors:GetReports()
     assert(B:TakeReceived("Friend", B.EncodeReports(list)) == 2, "received reports not taken")
     assert(#ns.Errors:GetReports() >= before + 1, "received reports not in the sack")
@@ -3033,6 +3031,207 @@ try("appearance family", function()
     Sk:BorderSpec(f, { style = "theme", size = 1, color = { r = 0.9, g = 0, b = 0 } }); assert(got == 0.9, "its own colour was lost")
     Sk.SetBorderColor = real
     ns.DB:Set(G, "theme.borderColor", false)
+end)
+-- Two players in one client: what "Me" whispers arrives as from Me, what goes to Me as from Friend. The game takes ten
+-- messages, then one a second (time runs only through the returned tick).
+local function twoPlayers(run)
+    local SL, saved = ns.ShareLink, {}
+    for _, k in ipairs({ "C_ChatInfo", "Ambiguate", "UnitName", "GetTime", "Enum" }) do saved[k] = rawget(env, k) end
+    local after, now, timers, room = env.C_Timer.After, 1000, {}, 10
+    local net = { closed = false, offline = false, sent = 0, longest = 0, drop = nil }
+    local R = { Success = 0, AddonMessageThrottle = 3, ChannelThrottle = 8, GeneralError = 9, AddOnMessageLockdown = 11, TargetOffline = 12 }
+    rawset(env, "Enum", setmetatable({ SendAddonMessageResult = R }, { __index = saved.Enum }))
+    rawset(env, "Ambiguate", function(n) return (n:gsub("%-Home$", "")) end)
+    rawset(env, "UnitName", function() return "Me" end)
+    rawset(env, "GetTime", function() return now end)
+    local inbox = {}
+    rawset(env, "C_ChatInfo", { InChatMessagingLockdown = function() return net.closed end, RegisterAddonMessagePrefix = function() end,
+        SendAddonMessage = function(prefix, text, kind, target)
+            assert(kind == "WHISPER" and #text <= 255, "a message the game refuses: " .. #text)
+            if net.closed then return R.AddOnMessageLockdown elseif net.offline then return R.TargetOffline end
+            if room <= 0 then return R.AddonMessageThrottle end
+            room, net.sent = room - 1, net.sent + 1
+            if not (net.drop and net.drop(text)) then
+                inbox[#inbox + 1] = { prefix, text, target == "Friend" and "Me-Home" or "Friend-Home" }
+            end
+            return R.Success
+        end })
+    -- strings that carry their table: CBOR by number, padded to a real profile's size
+    local tables = {}
+    local real, coder = ns.Util.DeepCopy(env.C_EncodingUtil), env.C_EncodingUtil -- (files hold on to the table)
+    for k, fn in pairs({
+        SerializeCBOR = function(t) tables[#tables + 1] = ns.Util.DeepCopy(t); return #tables .. ";" .. ("x"):rep(net.size or 3000) end,
+        DeserializeCBOR = function(t) return ns.Util.DeepCopy(tables[tonumber(t:match("^(%d+);"))]) end,
+        CompressString = function(t) return t end, DecompressString = function(t) return t end,
+        EncodeBase64 = function(t) return t end, DecodeBase64 = function(t) return t end }) do coder[k] = fn end
+    env.C_Timer.After = function(s, fn) timers[#timers + 1] = { now + s, fn } end
+    function net.deliver() while inbox[1] do local m = table.remove(inbox, 1); fire("CHAT_MSG_ADDON", m[1], m[2], "WHISPER", m[3]) end end
+    function net.tick(seconds)
+        for _ = 1, seconds do
+            now, room = now + 1, math.min(10, room + 1)
+            net.deliver()
+            local due = timers; timers = {}
+            for _, t in ipairs(due) do if t[1] <= now then t[2]() else timers[#timers + 1] = t end end
+            net.deliver()
+        end
+    end
+    local shown = {}
+    local show = ns.Config.ShowShare
+    ns.Config.ShowShare = function(self, st) shown[#shown + 1] = st.step; net.state = st; return show(self, st) end
+    net.shown = shown
+    local ok, err = xpcall(function() run(net, SL) end, debug.traceback)
+    SL:Close()
+    for i = #SL:Offers(), 1, -1 do SL:Withdraw(SL:Offers()[i].code) end
+    ns.Config.ShowShare = show
+    for k, fn in pairs(real) do coder[k] = fn end
+    env.C_Timer.After = after
+    for k, v in pairs(saved) do rawset(env, k, v) end
+    if not saved.C_ChatInfo then rawset(env, "C_ChatInfo", nil) end
+    if not ok then error(err, 0) end
+end
+try("share a look in chat", function()
+    twoPlayers(function(net, SL)
+        local C, G, P = ns.Config, ns.modules.General, ns.Profiles
+        local before = ns.Util.DeepCopy(G.db.theme)
+        -- Friend's look: Moonlight, a coloured border, and a size that is no look
+        local cast = ns.modules.CastBars
+        local width = cast.db.bars.player.width
+        C:ApplyPreset("moonlight"); ns.DB:Set(G, "theme.borderColor", { r = 0.1, g = 0.2, b = 0.3, a = 1 })
+        ns.DB:Set(cast, "bars.player.width", width + 40)
+        local look = C:GetLook()
+        assert(look.modules.General.theme.preset == "silver" and look.modules.General.theme.fontScale == nil, "the look")
+        assert(ns.Util.GetPath(look, "modules.CastBars.bars.player.width") == nil, "a size is not a look")
+        local text, code = P:Export(nil, { title = "My [cool] |cffff0000look", look = look })
+        local line = SL:Offer(text, code, "My [cool] |cffff0000look")
+        assert(line == "[Phoenix UI: My cool cffff0000look " .. code .. "]", "chat text: " .. line)
+        ns.DB:Set(G, "theme.borderColor", false); C:UndoPreset()
+        assert(ns.Util.Equal(G.db.theme, before), "test setup")
+        -- the line in chat becomes a link to who posted it; other chat is left alone
+        local _, out = SL.Filter(nil, "CHAT_MSG_GUILD", "look " .. line .. "!", "Friend-Home")
+        assert(out:find("|Haddon:Phoenix_UI:share:" .. code .. ":Friend|h[Phoenix UI: My cool", 1, true), "link: " .. tostring(out))
+        assert(SL.Filter(nil, "CHAT_MSG_GUILD", "hello [Phoenix UI: x]", "Friend") == false, "plain chat changed")
+        local _, mine = SL.Filter(nil, "CHAT_MSG_WHISPER_INFORM", line, "Friend-Home")
+        assert(mine:find(code .. ":Me|h", 1, true), "a whisper you sent is yours")
+        -- ask, load past the game's limit, show, use, undo
+        SL:Open(code, "Friend")
+        assert(net.state.step == "asking")
+        net.tick(12)
+        assert(net.state.step == "ready", "not loaded: " .. net.state.step .. " " .. tostring(net.state.reason))
+        assert(net.sent > 10 and net.shown[3] == "loading", "the limit was not reached, nothing was tested: " .. net.sent .. " " .. table.concat(net.shown, " "))
+        local values, differ = C:LookValues(net.state.payload)
+        assert(differ > 2, "nothing would change")
+        assert(C:ApplyLookValues(values) == differ, "said " .. differ .. " changes")
+        assert(G.db.theme.preset == "silver" and G.db.theme.borderColor.b == 0.3, "the look is not on")
+        assert(cast.db.bars.player.width == width + 40, "a look changed a size")
+        assert(ns.Util.Equal(C:GetLook(), look), "both players do not have the same look")
+        C:UndoPreset()
+        assert(ns.Util.Equal(G.db.theme, before), "undo")
+        ns.DB:Set(cast, "bars.player.width", width)
+        -- every setting of a look can travel: its default, and for a colour any colour
+        local all = { modules = {} }
+        local paths = C:LookPaths()
+        assert(#paths > 150, "only " .. #paths .. " look settings")
+        for _, p in ipairs(paths) do
+            local v = p[3]
+            if p[4] and p[4].type == "color" then v = { r = 0.1, g = 0.2, b = 0.3, a = 1 } end
+            all.modules[p[1].key] = all.modules[p[1].key] or {}
+            if v ~= nil then ns.Util.SetPath(all.modules[p[1].key], p[2], ns.Util.DeepCopy(v)) end
+        end
+        for _, v in ipairs((C:LookValues({ profile = all, schema = ns.C.SCHEMA }))) do
+            assert(ns.Util.Equal(v[3], ns.Util.GetPath(all.modules[v[1].key], v[2])), "does not travel: " .. v[1].key .. " " .. v[2])
+        end
+        -- values that do not fit are left out, not applied
+        local bad = ns.Util.DeepCopy(net.state.payload)
+        bad.profile.modules.General.theme = { preset = 5, borderSize = 900, borderStyle = "nope", borderColor = { r = "x" }, classColors = { 1 },
+            shadowAlpha = 0 / 0, barTexture = {} }
+        C:ApplyLookValues((C:LookValues(bad)))
+        local d = G.defaults.theme
+        for _, k in ipairs({ "preset", "borderSize", "borderStyle", "borderColor", "classColors", "shadowAlpha", "barTexture" }) do
+            assert(ns.Util.Equal(G.db.theme[k], d[k]), "took a bad " .. k)
+        end
+        C:UndoPreset()
+    end)
+end)
+try("share: refusals", function()
+    twoPlayers(function(net, SL)
+        local C, S = ns.Config, ns.Share
+        local text, code = ns.Profiles:Export(nil, { title = "Mine" })
+        local function fails(why, seconds)
+            SL:Open(code, "Friend"); net.tick(seconds or 1)
+            assert(net.state.step == "failed" and net.state.reason == why, why .. ": " .. net.state.step .. " " .. tostring(net.state.reason))
+        end
+        fails("SHARE_ERR_GONE")          -- never offered: nobody can fetch what was not shared
+        SL:Offer(text, code, "Mine")
+        net.closed = true; fails("SHARE_ERR_CLOSED"); net.closed = false
+        net.offline = true; fails("SHARE_ERR_OFFLINE"); net.offline = false
+        net.drop = function() return true end; fails("SHARE_ERR_SILENT", 30); net.drop = nil
+        net.drop = function(t) return t:find("^P#.-:2:") end; net.tick(10); fails("SHARE_ERR_SILENT", 45); net.drop = nil
+        -- pieces nobody asked for, and nonsense, change nothing
+        net.shown[1] = nil
+        fire("CHAT_MSG_ADDON", "PUIShare", "P#" .. code .. ":1:1:evil", "WHISPER", "Stranger-Home")
+        fire("CHAT_MSG_ADDON", "PUIShare", "P#x:0:0:", "WHISPER", "Friend-Home")
+        fire("CHAT_MSG_ADDON", "PUIShare", "garbage", "WHISPER", "Friend-Home")
+        SL:Open(code, "Friend")
+        fire("CHAT_MSG_ADDON", "PUIShare", "P#" .. code .. ":1:1:evil", "WHISPER", "Stranger-Home")
+        assert(net.state.step == "asking", "a stranger answered")
+        -- the right player with the wrong settings: the code is a fingerprint
+        fire("CHAT_MSG_ADDON", "PUIShare", "P#" .. code .. ":1:1:evil", "WHISPER", "Friend-Home")
+        assert(net.state.step == "failed" and net.state.reason:find("IMPORT_ERR"), "damaged settings were shown")
+        -- your own link needs nobody; a withdrawn one is gone
+        local n = net.sent
+        SL:Open(code, "Me"); assert(net.state.step == "ready" and net.sent == n, "own link")
+        SL:Close(); SL:Withdraw(code); net.tick(12); fails("SHARE_ERR_GONE", 3)
+        for i = 1, 12 do SL:Offer("t" .. i, ("PX-AAAA-AA%02d"):format(i), "n" .. i) end
+        assert(#SL:Offers() == 8 and SL:Offers()[1].title == "n12", "the last eight")
+        assert(SL.CleanTitle(("\195\188"):rep(50)) == ("\195\188"):rep(40), "a title cut inside a letter")
+        assert(#S.Pieces(("z"):rep(1000)) == 5, "pieces")
+        C:Show("profiles")
+    end)
+end)
+try("share window", function()
+    twoPlayers(function(net, SL)
+        local C = ns.Config
+        local text, code = ns.Profiles:Export({ General = true, Chat = true }, { title = "Parts" })
+        SL:Offer(text, code, "Parts")
+        SL:Open(code, "Me")
+        local page = C:Show("profiles")
+        C.Import.Open(net.state.payload)
+        assert(C.current == "profiles" and page.tab, "the import rows did not open")
+        local pick
+        for _, r in ipairs(page.rows) do if r.item.label == "IMPORT_PICK" then pick = r end end
+        assert(pick and not pick.hiddenState, "the modules to pick are hidden")
+        -- the tab: a look, everything, or lit modules; the link lands in the chat box
+        local sent
+        local util = env.ChatFrameUtil
+        rawset(env, "ChatFrameUtil", { GetActiveWindow = function() end, OpenChat = function(t) sent = t end })
+        local rows = {}
+        for _, r in ipairs(page.rows) do rows[r.item.label or ""] = r end
+        rows.SHARE_CHAT.control.onClick()
+        assert(sent and sent:find("^%[Phoenix UI: .- PX%-%w+%-%w+%]$"), "no link in chat: " .. tostring(sent))
+        assert(ns.Profiles:Decode(SL:Offers()[1].text).look, "My look is the first choice")
+        rows.SHARE_WHAT.control.onChange(nil, "modules")
+        sent = nil; rows.SHARE_CHAT.control.onClick(); assert(sent == nil, "no modules picked, yet a link")
+        rows.SHARE_WHAT.control.onChange(nil, "all")
+        rows.SHARE_CHAT.control.onClick(); assert(sent and not ns.Profiles:Decode(SL:Offers()[1].text).look, "everything")
+        rows.SHARE_NOW.control.stop.onClick(); assert(#SL:Offers() == 0, "sharing did not stop")
+        rows.SHARE_WHAT.control.onChange(nil, "look")
+        rawset(env, "ChatFrameUtil", util)
+    end)
+end)
+try("bugs sent to a player", function()
+    twoPlayers(function(net)
+        local B, asked = ns.modules.Bugs, nil
+        local ask, take, got = B.Ask, B.TakeReceived, nil
+        B.Ask = function(_, _, _, ok) asked = ok end
+        B.TakeReceived = function(_, who, data) got = { who, B.DecodeReports(data) } end
+        local list = {}
+        for i = 1, 20 do list[i] = { kind = "error", message = "x" .. i .. "\n" .. ("s"):rep(400), stack = "a\nb", source = "Foo", count = i } end
+        assert(B:SendBugs("Friend-Home", list), "not offered")
+        net.tick(1); assert(asked, "the other player was not asked"); assert(got == nil, "sent before it was accepted")
+        asked(); net.tick(60)
+        B.Ask, B.TakeReceived = ask, take
+        assert(got and got[1] == "Me" and #got[2] == 20 and got[2][20].count == 20, "reports lost on the way")
+    end)
 end)
 -- 2.0 -> 2.1: flat size keys move into the per-element style tables
 try("style keys move", function()
