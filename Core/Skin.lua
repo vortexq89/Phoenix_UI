@@ -821,7 +821,7 @@ end
 function Sk:HideIconFrame(icon)
     local h = icon and iconFrames[icon]
     if h then h:Hide() end
-    if icon then self:Restore(icon) end
+    if icon then self:Unclip(icon); self:Restore(icon) end
 end
 
 ---------------------------------------------------------------- status bars

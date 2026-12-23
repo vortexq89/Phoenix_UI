@@ -8940,7 +8940,8 @@ try("switch and look table", function()
     local E = ns.Widgets.EUI
     assert(E and E.toggle.w == 38 and E.toggle.h == 20 and E.window.sidebar == 295 and E.row.h == 50, "look table")
     local tg = ns.Widgets:Toggle(env.UIParent)
-    assert(tg:GetWidth() == 38 and tg.knob:GetWidth() == tg:GetHeight() - 2 * E.toggle.pad, "38x20, a knob 3 px inside it")
+    local function near(a, b) return math.abs(a - b) < 0.5 end -- (sizes stand on whole screen pixels)
+    assert(near(tg:GetWidth(), 38) and near(tg.knob:GetWidth(), tg:GetHeight() - 2 * E.toggle.pad), "38x20, a knob 3 px inside it")
     tg:SetValue(true)
     assert(tg.progress == 1 and tg:GetValue() == true, "on")
     tg:SetValue(false)
@@ -8954,7 +8955,7 @@ try("slider, checkbox and fields", function()
     local sl = W:Slider(env.UIParent, 0, 10, 1)
     local top, fill, track = sl.knob:GetFrameLevel(), sl.fillFrame:GetFrameLevel(), sl.trackFrame:GetFrameLevel()
     frameMethods.SetFrameLevel, frameMethods.GetFrameLevel = setL, getL
-    assert(sl.glow and sl.thumb:GetWidth() == W.EUI.slider.knob and sl.box:GetWidth() == 46, "14 px knob, halo, 46 px box")
+    assert(sl.glow and math.abs(sl.thumb:GetWidth() - W.EUI.slider.knob) < 0.5 and sl.box:GetWidth() == 46, "14 px knob, halo, 46 px box")
     assert(top > fill and fill > track, "the knob is drawn under its track")
     rawset(sl.bar, "SetScript", function(_, k, fn) assert(k ~= "OnUpdate" or fn == nil, "slider drag must not use OnUpdate") end)
     local down = sl.bar:GetScript("OnMouseDown"); if down then down(sl.bar) end
@@ -11461,15 +11462,16 @@ try("bag bar skinned with the micro menu", function()
     b.icon = b:CreateTexture()
     local masks = 1
     b.CircleMask = {}
-    b.icon.RemoveMaskTexture = function() masks = masks - 1 end
-    b.icon.AddMaskTexture = function() masks = masks + 1 end
+    local ours = 0
+    b.icon.RemoveMaskTexture = function(_, m) if m == b.CircleMask then masks = masks - 1 else ours = ours - 1 end end
+    b.icon.AddMaskTexture = function(_, m) if m == b.CircleMask then masks = masks + 1 else ours = ours + 1 end end
     local n = b:CreateTexture(); local al = 1
     n.SetAlpha = function(_, v) al = v end; n.GetAlpha = function() return al end
     b.GetNormalTexture = function() return n end
     Sk.SkinBagButton(b, true); Sk.SkinBagButton(b, true)
     assert(al == 0 and masks == 0, "bag ring art or circle mask left on (t146)")
     Sk.SkinBagButton(b, false)
-    assert(al == 1 and masks == 1, "bag bar not restored with the skin off")
+    assert(al == 1 and masks == 1 and ours == 0, "bag bar not restored with the skin off")
 end)
 try("game menu hides the three-slice art", function()
     local b = CreateFrame("Button")
