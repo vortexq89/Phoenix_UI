@@ -63,11 +63,14 @@ function W:Slider(parent, min, max, step, isPercent)
         local w = self.bar:GetWidth()
         local p = (self.max > self.min) and (self.value - self.min) / (self.max - self.min) or 0
         local x = math.max(0, math.min(w, w * p))
-        self.fillFrame:SetWidth(math.max(E.track, x))
         self.knob:ClearAllPoints()
-        -- the knob stays inside the track's ends, and on whole pixels
+        -- the knob stays inside the track's ends, and on whole pixels; the fill ends under its near edge, so a disabled
+        -- (see-through) knob does not show it
         local half = self.knob:GetWidth() / 2
-        self.knob:SetPoint("CENTER", self.bar, "LEFT", Skin.Snap(self.bar, math.max(half, math.min(w - half, x))), 0)
+        local at = Skin.Snap(self.bar, math.max(half, math.min(w - half, x)))
+        self.knob:SetPoint("CENTER", self.bar, "LEFT", at, 0)
+        self.fillFrame:SetWidth(math.max(E.track, at - half + 2))
+        self.fillFrame:SetShown(at - half >= E.track)
         local hot = self.dragging or self.hover
         local r, g, b = Theme:Color("accent.primary")
         self.glow:SetVertexColor(r, g, b, hot and 0.30 or 0)
