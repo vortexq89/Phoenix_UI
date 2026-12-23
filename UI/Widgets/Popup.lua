@@ -37,3 +37,22 @@ function W:Popup(title, width, height, icon)
     f:Hide()
     return f
 end
+
+--[[ The game takes ReloadUI only straight from a click, and changing its Edit Mode layout uses that click up (blocked
+    in the report of 23 Dec, Retail). Whoever changes the layout asks here for a click of its own. ]]
+local ask
+function W:AskReload()
+    if not ask then
+        ask = W:Popup(ns.L.RELOAD_NEEDED, 380, 130, "reload")
+        ask.text = W.Text(ask, "body", "text.secondary")
+        ask.text:SetPoint("TOPLEFT", 16, -44); ask.text:SetWidth(348)
+        ask.text:SetWordWrap(true)
+        ask.text:SetText(ns.L.RELOAD_ASK)
+        ask.go = W:Button(ask, ns.L.RELOAD_UI, "primary", "reload", 170)
+        ask.go:SetPoint("BOTTOMRIGHT", -16, 14)
+        ask.go.onClick = function() ReloadUI() end
+    end
+    ask:Show()
+    ask:Raise()
+    return ask
+end

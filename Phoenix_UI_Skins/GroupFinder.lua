@@ -16,7 +16,6 @@ local function lists()
     if lfg then
         out[#out + 1] = M.FramePath(lfg, { "SearchPanel", "ScrollBox" })
         out[#out + 1] = M.FramePath(lfg, { "ApplicationViewer", "ScrollBox" })
-        out[#out + 1] = M.FramePath(lfg, { "CategorySelection", "ScrollBox" })
     end
     local lfd = _G.LFDQueueFrame
     if lfd then out[#out + 1] = M.FramePath(lfd, { "Specific", "ScrollBox" }) end

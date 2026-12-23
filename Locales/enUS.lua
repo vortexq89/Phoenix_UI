@@ -3485,6 +3485,7 @@ ns.RegisterLocale("enUS", {
     CALW_EDIT = "Edit",
     CALW_SAVE = "Save event",
     RELOAD_NEEDED = "Reload needed",
+    RELOAD_ASK = "The new layout is ready. Reload the interface to use it.",
     RELOAD_NEEDED_TIP = "This switch hands whole Blizzard frames over, which the game only allows at load. Click to reload the interface now.",
     AUTO_FISHING = "Fishing",
     AUTO_FISHING_ON = "Fishing helper",

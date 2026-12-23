@@ -371,8 +371,11 @@ local function syncOverlay(o)
     w, h = math.max(OVERLAY_MIN_W, w), math.max(OVERLAY_MIN_H, h)
     o:SetSize(w, h)
     -- the name always fits inside its box: smaller type on small boxes, elided when still too long;
-    -- the coordinates line only where there is room for two lines
-    local roomy = h >= 34
+    -- the coordinates line only where there is room for all of it
+    local s = saved(o.entry)
+    o.state:SetWidth(0)
+    o.state:SetText(s and s.point and ("%s  %d, %d"):format(s.point, s.x, s.y) or L.MOVERS_DEFAULT_POS)
+    local roomy = h >= 34 and (tonumber(o.state:GetUnboundedStringWidth()) or 0) <= w - 8
     o.role = (w < 120 or h < 26) and "small" or "body"
     Skin:Text(o.label, o.role, selected == o.entry and "text.primary" or "text.secondary")
     o.label:SetText(M.IsHidden(o.entry) and L.MOVERS_HIDDEN_BOX:format(M:LabelOf(o.entry)) or M:LabelOf(o.entry))
@@ -389,9 +392,7 @@ local function syncOverlay(o)
     paintOverlay(o)
     o.state:SetWidth(w - 8)
     o:SetFrameLevel(60 + math.max(0, 20 - math.floor(w * h / 20000))) -- smaller boxes on top, so each stays clickable
-    local s = saved(o.entry)
     o.state:SetShown(M.db.coords and roomy)
-    o.state:SetText(s and s.point and ("%s  %d, %d"):format(s.point, s.x, s.y) or L.MOVERS_DEFAULT_POS)
     -- a registered frame may draw extra guides inside its box (combat text areas draw their scroll path)
     local st = o.entry.store
     if st and st.decorate then ns.SafeCall(st.decorate, o, w, h) end

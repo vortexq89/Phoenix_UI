@@ -344,13 +344,18 @@ local function buildSchema()
     local rest = {
         { type = "tab", label = "PROFILES_TAB_SHARE" },
         { type = "header", label = "PROFILES_TAB_SHARE", icon = "export", desc = "SHARE_DESC" },
-        { type = "custom", label = "SHARE_WHAT", desc = "SHARE_WHAT_DESC", keywords = "look theme profile modules partial",
+        { type = "custom", label = "SHARE_WHAT", desc = "SHARE_WHAT_DESC", fullWidth = true, keywords = "look theme profile modules partial",
           build = function(row)
-            local c = W:Segmented(row, { { value = "look", label = L.SHARE_LOOK }, { value = "all", label = L.SHARE_ALL },
+            local f = CreateFrame("Frame", nil, row) -- under its text: the three words are too wide beside it in a small window
+            f:SetHeight(28)
+            f.natural = true
+            local c = W:Segmented(f, { { value = "look", label = L.SHARE_LOOK }, { value = "all", label = L.SHARE_ALL },
                 { value = "modules", label = L.SHARE_MODULES } })
+            c:SetPoint("LEFT")
             c:SetValue(shareWhat)
             c.onChange = function(_, v) shareWhat = v; Config.RefreshPage() end
-            return c
+            f.pick = c
+            return f
         end },
         { type = "custom", label = "EXPORT_MODULES", fullWidth = true, height = 210,
           keywords = "share partial", hidden = function() return shareWhat ~= "modules" end, build = function(row)
@@ -373,9 +378,10 @@ local function buildSchema()
             end
             return b
         end },
-        { type = "custom", label = "SHARE_NOW", desc = "SHARE_NOW_DESC", height = 44, get = sharedNow, build = function(row)
+        { type = "custom", label = "SHARE_NOW", desc = "SHARE_NOW_DESC", fullWidth = true, get = sharedNow, build = function(row)
             local f = CreateFrame("Frame", nil, row)
-            f:SetSize(420, 28)
+            f:SetHeight(28)
+            f.natural = true
             f.stop = W:Button(f, L.SHARE_STOP, "secondary", "close", 150)
             f.stop:SetPoint("RIGHT")
             f.stop.onClick = function()
@@ -383,7 +389,7 @@ local function buildSchema()
                 for i = #list, 1, -1 do ns.ShareLink:Withdraw(list[i].code) end
                 Config.RefreshPage()
             end
-            f.text = W.Text(f, "small", "text.secondary", "RIGHT")
+            f.text = W.Text(f, "desc", "text.primary")
             f.text:SetPoint("LEFT"); f.text:SetPoint("RIGHT", f.stop, "LEFT", -12, 0)
             f.text:SetWordWrap(false)
             function f:SetValue(v)

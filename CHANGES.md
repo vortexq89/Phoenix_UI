@@ -3,6 +3,10 @@
 ## 2.0.0-beta2 (in progress, 30–31 Oct 2026)
 
 ### Fixed
+- **Finish in the setup** (23 Dec): the game blocked the reload after the new game layout was made. Phoenix now asks for one more click, here and in General > Display.
+- **Cut-off names in the settings** (23 Dec): a setting whose name or choices do not fit in half a line now gets the whole line, so nothing ends in "…". The Fonts, Textures and Glows pages have a section per module with short names.
+- **Bars 4 and 5 and the second meter** (23 Dec): they stand a little higher, clear of the game's bags.
+- **Layout mode** (23 Dec): small boxes show only their name instead of a name and a cut-off position.
 - **Import: Merge or Replace** (23 Dec): the choice stood outside the window, so it could not be changed.
 - **Sending bug reports to a player** (23 Dec): long lists lost parts on the way, because the game takes only about one message a second.
 - **The setup's texts and buttons** (23 Dec): the scale step no longer writes over its own buttons, every explanation has the room it needs, and no button is cut short in the longer languages.

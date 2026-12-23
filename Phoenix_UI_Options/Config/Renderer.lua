@@ -43,7 +43,8 @@ local COMPACT = { toggle = true, range = true, select = true, font = true, textu
 -- controls that stretch to the cell's width in paired layout
 local STRETCH = { range = true, select = true, font = true, texture = true, sound = true, style = true, input = true, key = true }
 
-local function text(key) return key and (L[key] or key) or "" end
+-- a locale key, or a text as it stands (a key's name, a font)
+local function text(key) return key and (ns.LocaleHas(key) and L[key] or key) or "" end
 local rowTip -- defined after the reset helpers
 local needWidth -- defined before the page builder
 
@@ -1169,6 +1170,7 @@ local function buildScope(page, m, item)
     end, nil, 170)
     bar.copy.placeholder = L.COPY_SETTINGS_FROM -- "Copy settings from…": the dropdown names itself
     bar.copy:SetValue(nil)
+    bar.copy:SetWidth(math.max(170, (tonumber(bar.copy.label:GetUnboundedStringWidth()) or 0) + 42))
     bar.copyLabel = W.Text(bar, "small", "text.secondary", "RIGHT")
     bar.copyLabel:SetText(L.COPY_SETTINGS_FROM:upper())
 
@@ -1719,12 +1721,43 @@ local function hiddenIn(c, row) return row.hiddenState or c.collapsed end
 -- Rows of one card, laid out: paired rows two per line when the card is wide enough. Returns the height.
 -- Whether `row` shares its line with `nextRow`, and whether it takes a half line (paired, or a plain row left over
 -- in a dense section).
-local function pairWith(row, nextRow, pair, dense)
+-- The widest choice of a dropdown, measured once per row: a value cut short in its box reads as another one.
+local ruler
+local function choiceWidth(row)
+    if row.choiceW then return row.choiceW end
+    ruler = ruler or W.Text(row, "body", "text.primary")
+    ruler:Hide()
+    local w = 0
+    for _, v in ipairs(row.control:GetItems() or {}) do
+        ruler:SetText(text(v.label))
+        w = math.max(w, tonumber(ruler:GetUnboundedStringWidth()) or 0)
+    end
+    row.choiceW = w
+    return w
+end
+
+-- Whether a row's words fit in half a line; one that does not takes the whole line instead of being cut.
+local function fitsHalf(row, cellW)
+    local c, item = row.control, row.item
+    if not c then return true end
+    local ctrl = c:GetWidth() or 0
+    if STRETCH[item.type] then ctrl = math.min(row.controlW, math.max(112, math.floor(cellW * 0.42))) end
+    if item.type == "select" and c.GetItems then
+        local need = choiceWidth(row) + 38
+        row.controlW = math.max(row.controlW, need) -- on a line of its own the box is as wide as its choices need
+        if need > ctrl then return false end
+    end
+    local label = tonumber(row.label:GetUnboundedStringWidth()) or 0
+    return (row.icon and 38 or 16) + label + ctrl + #sideIcons(row) * 24 + 32 <= cellW
+end
+
+local function pairWith(row, nextRow, pair, dense, cellW)
     local kind = row.compact and (row.item.type == "toggle" and "toggle" or "control")
     if not (pair and kind) then return false, false end
     local nextKind = nextRow and nextRow.compact and (nextRow.item.type == "toggle" and "toggle" or "control")
     local together = (dense and nextKind ~= nil) or kind == nextKind
-    return together, together or dense
+    local fits = fitsHalf(row, cellW)
+    return together and fits and fitsHalf(nextRow, cellW), (together or dense) and fits
 end
 
 local function layoutRows(c, width)
@@ -1747,7 +1780,7 @@ local function layoutRows(c, width)
     while i <= #visible do
         local row, nextRow = visible[i], visible[i + 1]
         local dense = Config.Dense()
-        local together, half = pairWith(row, nextRow, pair, dense)
+        local together, half = pairWith(row, nextRow, pair, dense, cellW)
         local rows = together and { row, nextRow } or { row }
         local h = 0
         for j, r in ipairs(rows) do

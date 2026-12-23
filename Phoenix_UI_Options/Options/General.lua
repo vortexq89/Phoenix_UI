@@ -147,11 +147,11 @@ local LAYOUT_SETS = {
     { value = "low", label = "GEN_SET_LOW" },
 }
 
--- the game's own Edit Mode layout: Phoenix's, or back to the one before; both need the reload (Core/EditMode.lua)
+-- the game's own Edit Mode layout: Phoenix's, or back to the one before; both need a reload (Core/EditMode.lua)
 local function switchGameLayout(use)
     local ok, why
     if use then ok, why = ns.EditMode:UsePhoenixLayout() else ok, why = ns.EditMode:LeavePhoenixLayout() end
-    if ok then ReloadUI() else ns:Print(why) end
+    if ok then ns.Widgets:AskReload() else ns:Print(why) end
 end
 local LAYOUT_WORDS = "edit mode layout quest tracker objective cooldown manager micro menu bags experience minimap overlap position"
 

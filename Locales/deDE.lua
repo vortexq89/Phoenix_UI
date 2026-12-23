@@ -3459,6 +3459,7 @@ local T = {
     CALW_EDIT = "Bearbeiten",
     CALW_SAVE = "Termin speichern",
     RELOAD_NEEDED = "Neu laden nötig",
+    RELOAD_ASK = "Das neue Layout ist bereit. Lade die Oberfläche neu, um es zu verwenden.",
     RELOAD_NEEDED_TIP = "Dieser Schalter übergibt ganze Blizzard-Rahmen, was das Spiel nur beim Laden erlaubt. Klicke, um die Oberfläche jetzt neu zu laden.",
     AUTO_FISHING = "Angeln",
     AUTO_FISHING_ON = "Angelhilfe",

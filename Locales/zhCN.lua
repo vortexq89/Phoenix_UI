@@ -3459,6 +3459,7 @@ local T = {
     CALW_EDIT = "编辑",
     CALW_SAVE = "保存活动",
     RELOAD_NEEDED = "需要重载",
+    RELOAD_ASK = "新布局已就绪。重新加载界面即可使用。",
     RELOAD_NEEDED_TIP = "此开关会接管或交还整个暴雪框体，游戏只允许在载入时这样做。点击立即重载界面。",
     AUTO_FISHING = "钓鱼",
     AUTO_FISHING_ON = "钓鱼助手",

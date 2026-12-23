@@ -3459,6 +3459,7 @@ local T = {
     CALW_EDIT = "Editar",
     CALW_SAVE = "Guardar evento",
     RELOAD_NEEDED = "Recarga necesaria",
+    RELOAD_ASK = "El nuevo diseño está listo. Recarga la interfaz para usarlo.",
     RELOAD_NEEDED_TIP = "Este interruptor cede marcos enteros de Blizzard, algo que el juego solo permite al cargar. Pulsa para recargar la interfaz ahora.",
     AUTO_FISHING = "Pesca",
     AUTO_FISHING_ON = "Ayuda de pesca",

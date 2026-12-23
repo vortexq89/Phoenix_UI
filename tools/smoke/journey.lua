@@ -99,7 +99,11 @@ function J.Install(ctx)
     local function deep(t) if type(t) ~= "table" then return t end local o = {} for k, v in pairs(t) do o[k] = deep(v) end return o end
     J.copy = deep
     rawset(env, "CopyTable", deep)
-    rawset(env, "ReloadUI", function() J.reloaded = (J.reloaded or 0) + 1 end)
+    -- the game reloads only straight from a click, and changing its layout uses the click up (report of 23 Dec)
+    rawset(env, "ReloadUI", function()
+        assert(not J.clickUsed, "[ADDON_ACTION_BLOCKED] ReloadUI in the click that changed the game's layout")
+        J.reloaded = (J.reloaded or 0) + 1
+    end)
     -- Edit Mode: three presets, then what the player saved (kept in the settings file, as the server keeps it)
     rawset(env, "Enum", setmetatable({ EditModePresetLayoutsMeta = { NumValues = 3 }, EditModeLayoutType = { Preset = 0, Account = 1, Character = 2 },
         EditModeSystem = { ChatFrame = 8, ObjectiveTracker = 12, MicroMenu = 13, Bags = 14, StatusTrackingBar = 15 },
@@ -118,7 +122,8 @@ function J.Install(ctx)
     end })
     J.server = { activeLayout = 4, layouts = { { layoutName = "Mine", layoutType = 1, systems = systems() } } }
     rawset(env, "C_EditMode", { GetLayouts = function() return deep(J.server) end,
-        SaveLayouts = function(i) J.server.layouts = deep(i.layouts) end, SetActiveLayout = function(i) J.server.activeLayout = i end,
+        SaveLayouts = function(i) J.clickUsed = true; J.server.layouts = deep(i.layouts) end,
+        SetActiveLayout = function(i) J.clickUsed = true; J.server.activeLayout = i end,
         OnLayoutAdded = function(i, on) if on then J.server.activeLayout = i end end })
     if os.getenv("PUI_SERVER") then
         local f = loadfile(os.getenv("PUI_SERVER"))
@@ -276,7 +281,10 @@ function STAGES.install()
         for i = 1, #I.STEPS do assert(I.index == i, "setup stuck on step " .. I.index); if i < #I.STEPS then I:Go(i + 1); J.wait(0.5) end end
         assert(I.gameLayout, "the game layout is not offered")
         I:Finish(false)
-        assert(J.reloaded == 1, "Finish did not reload once")
+        assert(not J.reloaded, "Finish reloaded with a click that is used up")
+        J.clickUsed = false
+        ns.Widgets:AskReload().go.onClick()
+        assert(J.reloaded == 1, "the reload button did nothing")
         assert(#J.server.layouts == 2 and J.server.layouts[J.server.activeLayout - 3].layoutName == "Phoenix UI", "no Phoenix game layout")
         assert(ns.DB.sv.global.ui.setupDone, "the setup would come back")
     end)

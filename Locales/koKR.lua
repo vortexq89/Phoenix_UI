@@ -3459,6 +3459,7 @@ local T = {
     CALW_EDIT = "편집",
     CALW_SAVE = "일정 저장",
     RELOAD_NEEDED = "다시 불러오기 필요",
+    RELOAD_ASK = "새 배치가 준비되었습니다. 인터페이스를 다시 불러오면 적용됩니다.",
     RELOAD_NEEDED_TIP = "이 설정은 블리자드 프레임 전체를 넘겨받거나 돌려주며, 게임은 불러올 때만 이를 허용합니다. 클릭하면 지금 인터페이스를 다시 불러옵니다.",
     AUTO_FISHING = "낚시",
     AUTO_FISHING_ON = "낚시 도우미",

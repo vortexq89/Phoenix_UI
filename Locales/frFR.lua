@@ -3459,6 +3459,7 @@ local T = {
     CALW_EDIT = "Modifier",
     CALW_SAVE = "Enregistrer l'évènement",
     RELOAD_NEEDED = "Rechargement requis",
+    RELOAD_ASK = "La nouvelle disposition est prête. Rechargez l'interface pour l'utiliser.",
     RELOAD_NEEDED_TIP = "Ce réglage reprend ou rend des cadres Blizzard entiers, ce que le jeu n'autorise qu'au chargement. Cliquez pour recharger l'interface maintenant.",
     AUTO_FISHING = "Pêche",
     AUTO_FISHING_ON = "Aide à la pêche",

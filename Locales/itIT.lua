@@ -3459,6 +3459,7 @@ local T = {
     CALW_EDIT = "Modifica",
     CALW_SAVE = "Salva evento",
     RELOAD_NEEDED = "Ricarica necessaria",
+    RELOAD_ASK = "Il nuovo layout è pronto. Ricarica l'interfaccia per usarlo.",
     RELOAD_NEEDED_TIP = "Questa opzione passa interi riquadri Blizzard, cosa che il gioco permette solo al caricamento. Clicca per ricaricare l'interfaccia ora.",
     AUTO_FISHING = "Pesca",
     AUTO_FISHING_ON = "Aiuto per la pesca",

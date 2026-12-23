@@ -3459,6 +3459,7 @@ local T = {
     CALW_EDIT = "編輯",
     CALW_SAVE = "儲存活動",
     RELOAD_NEEDED = "需要重新載入",
+    RELOAD_ASK = "新佈局已就緒。重新載入介面即可使用。",
     RELOAD_NEEDED_TIP = "此開關會接管或交還整個暴雪框架，遊戲只允許在載入時這樣做。點擊立即重新載入介面。",
     AUTO_FISHING = "釣魚",
     AUTO_FISHING_ON = "釣魚助手",

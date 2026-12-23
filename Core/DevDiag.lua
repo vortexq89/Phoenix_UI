@@ -22,7 +22,8 @@ local SEV = { "critical", "high", "medium", "low" }
 local MAX_TEXT, MAX_ISSUES = 6000, 400
 local BLIZZARD = { "PlayerFrame", "TargetFrame", "FocusFrame", "MinimapCluster", "ObjectiveTrackerFrame", "BuffFrame",
     "DebuffFrame", "ChatFrame1", "MainMenuBar", "MainActionBar", "MicroMenuContainer", "BagsBar",
-    "StatusTrackingBarManager", "EncounterBar", "PartyFrame", "CompactRaidFrameContainer", "ZoneAbilityFrame",
+    "MainStatusTrackingBarContainer",
+    "SecondaryStatusTrackingBarContainer", "EncounterBar", "PartyFrame", "CompactRaidFrameContainer", "ZoneAbilityFrame",
     "ExtraActionBarFrame", "PlayerCastingBarFrame" }
 
 local sessionStart = time()

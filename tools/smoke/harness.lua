@@ -3209,12 +3209,12 @@ try("share window", function()
         rows.SHARE_CHAT.control.onClick()
         assert(sent and sent:find("^%[Phoenix UI: .- PX%-%w+%-%w+%]$"), "no link in chat: " .. tostring(sent))
         assert(ns.Profiles:Decode(SL:Offers()[1].text).look, "My look is the first choice")
-        rows.SHARE_WHAT.control.onChange(nil, "modules")
+        rows.SHARE_WHAT.control.pick.onChange(nil, "modules")
         sent = nil; rows.SHARE_CHAT.control.onClick(); assert(sent == nil, "no modules picked, yet a link")
-        rows.SHARE_WHAT.control.onChange(nil, "all")
+        rows.SHARE_WHAT.control.pick.onChange(nil, "all")
         rows.SHARE_CHAT.control.onClick(); assert(sent and not ns.Profiles:Decode(SL:Offers()[1].text).look, "everything")
         rows.SHARE_NOW.control.stop.onClick(); assert(#SL:Offers() == 0, "sharing did not stop")
-        rows.SHARE_WHAT.control.onChange(nil, "look")
+        rows.SHARE_WHAT.control.pick.onChange(nil, "look")
         rawset(env, "ChatFrameUtil", util)
     end)
 end)
@@ -3373,7 +3373,7 @@ try("layout: no overlap", function()
                                 if dw <= 0 then
                                     fail(key, r, "description has no width (measured as one line)")
                                     rawset(r.desc, "__w", math.max(60, rowW - indent - ctrl - 32)) -- what the anchors give it
-                                elseif indent + dw > rowW - ctrl - 16 + 1 then fail(key, r, "description runs under the control") end
+                                elseif indent + dw > rowW - ctrl - 16 + 1 then fail(key, r, ("description runs under the control: row %d, text %d, control %d"):format(rowW, dw, ctrl)) end
                                 local need = 9 + LINE_H + 4 + textLines(r.desc) * LINE_H + 10
                                 if dw <= 0 then rawset(r.desc, "__w", nil) end
                                 if rowH + 1 < need then fail(key, r, ("needs %d px, row is %d"):format(need, rowH)) end
@@ -3449,7 +3449,7 @@ local function defaultLayout(W, H, all)
     end
     fixed("cdm.essential", "BOTTOM", 0, 310, 518, 50)
     fixed("blizzard.minimap", "TOPRIGHT", 0, 0, 256, 256) -- MinimapCluster (Blizzard_Minimap, both games)
-    fixed("blizzard.micro", "BOTTOMRIGHT", -6, 6, 232, 80) -- micro menu and bags: Retail's default; on Forever where the Phoenix game layout puts them
+    fixed("blizzard.micro", "BOTTOMRIGHT", -6, 6, 232, 90) -- micro menu and bags: Retail's default (bags end at 96, report of 23 Dec); on Forever where the Phoenix game layout puts them
     fixed("cdm.utility", "BOTTOM", 0, 240, 222, 30)
     fixed("cdm.buffs", "BOTTOM", 0, 370, 175, 40)
     local DMod = ns:GetModule("DamageMeter")
@@ -6865,7 +6865,11 @@ try("installer", function()
     assert(I.gameLayout, "finish does not offer the game layout")
     f.next.onClick()
     EM.UsePhoenixLayout = use; rawset(env, "ReloadUI", reload); I.reload = false
-    assert(made == 1 and reloads == 1 and not I.gameLayout, "finish did not make the game layout once, with one reload")
+    assert(made == 1 and reloads == 0 and not I.gameLayout, "finish did not make the game layout once, or reloaded with a click the game no longer takes")
+    rawset(env, "ReloadUI", function() reloads = reloads + 1 end)
+    local ask = ns.Widgets:AskReload(); ask.go.onClick(); ask:Hide()
+    rawset(env, "ReloadUI", reload)
+    assert(reloads == 1, "the reload button did nothing")
     assert(ui.setupDone and not f:IsShown(), "finish did not close the installer")
     slashes.pui("install")
     assert(f:IsShown() and I.index == 1, "/pui install reopens the installer")

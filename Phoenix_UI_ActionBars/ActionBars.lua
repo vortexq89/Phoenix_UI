@@ -46,8 +46,8 @@ local DEFAULTS = {
         bar3 = bar("BOTTOM", 0, 122),
         -- the right side bars: 32 px buttons from above Blizzard's micro menu and bags (232x80 bottom right), so they
         -- end under the minimap cluster (256 tall) even on a 768-tall screen (T1-5)
-        bar4 = bar("BOTTOMRIGHT", -6, 92, vertical({ width = 32, height = 32 })),
-        bar5 = bar("BOTTOMRIGHT", -42, 92, vertical({ width = 32, height = 32 })),
+        bar4 = bar("BOTTOMRIGHT", -6, 98, vertical({ width = 32, height = 32 })),
+        bar5 = bar("BOTTOMRIGHT", -42, 98, vertical({ width = 32, height = 32 })),
         -- off by default; when switched on they open on the left edge and right of bar 5, clear of everything.
         -- follow: not looked at yet, so the first login takes over the game's own switch for that bar (Bars.lua)
         bar6 = bar("LEFT", 6, 0, vertical({ enabled = false, follow = true, wrap = "RIGHT" })),

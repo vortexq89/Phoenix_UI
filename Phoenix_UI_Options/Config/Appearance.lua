@@ -62,12 +62,14 @@ local function paths(e)
     return out
 end
 
-local function mirrorRow(kind, e)
+local function ownLabel(e) return L[(e.parent and e.parent.label) or e.item.label] or "" end
+
+-- alone: no other row of its module has this name, so the section it sits in need not be said
+local function mirrorRow(kind, e, alone)
     local m, item = e.m, e.item
-    local own = L[(e.parent and e.parent.label) or item.label] or ""
+    local own = ownLabel(e)
     local section = e.section and (L[e.section] or e.section)
-    local label = L[m.label] .. "  \226\128\186  "
-        .. ((section and section ~= own) and (section .. "  \194\183  ") or "") .. own
+    local label = (not alone and section and section ~= own) and (section .. "  \194\183  " .. own) or own
     local desc
     if e.units then
         desc = L.MIRROR_EVERY_UNIT:format(table.concat(e.unitLabels, ", "))
@@ -87,6 +89,22 @@ local function mirrorRow(kind, e)
     }
 end
 
+-- The rows of a kind, a section per module.
+local function mirrorRows(schema, kind)
+    local list, names, last = collect(kind), {}, nil
+    for _, e in ipairs(list) do
+        local id = e.m.key .. "\1" .. ownLabel(e)
+        names[id] = (names[id] or 0) + 1
+    end
+    for _, e in ipairs(list) do
+        if e.m ~= last then
+            schema[#schema + 1] = { type = "header", label = e.m.label, icon = e.m.icon }
+            last = e.m
+        end
+        schema[#schema + 1] = mirrorRow(kind, e, names[e.m.key .. "\1" .. ownLabel(e)] == 1)
+    end
+end
+
 local function applyAll(kind, value)
     local n = 0
     for _, e in ipairs(collect(kind)) do
@@ -102,14 +120,15 @@ end
 local function applyRow(kind, page)
     return function(row)
         local holder = CreateFrame("Frame", nil, row)
-        holder:SetSize(W.CONTROL_WIDTH + 252, 28)
+        holder:SetHeight(28)
         local media = kind == "font" and "font" or "statusbar"
         local pick = W:MediaPicker(holder, media, function() return Media:List(media) end)
         pick:SetPoint("LEFT")
-        local go = W:Button(holder, L.MIRROR_APPLY, "primary", "check", 116)
+        local go = W:Button(holder, L.MIRROR_APPLY, "primary", "check") -- (both sized to their words)
         go:SetPoint("LEFT", pick, "RIGHT", 8, 0)
-        local theme = W:Button(holder, L.MIRROR_FOLLOW_THEME, "secondary", "theme", 120)
+        local theme = W:Button(holder, L.MIRROR_FOLLOW_THEME, "secondary", "theme")
         theme:SetPoint("LEFT", go, "RIGHT", 6, 0)
+        holder:SetWidth(pick:GetWidth() + go:GetWidth() + theme:GetWidth() + 14)
         W.AttachTooltip(theme, L.MIRROR_FOLLOW_THEME, L.MIRROR_FOLLOW_THEME_DESC)
         go:SetEnabledState(false)
         pick.onChange = function(_, v)
@@ -227,14 +246,7 @@ local function mirrorSchema(kind)
     if ns.GlobalRows and ns.GlobalRows[kind] then
         for i, item in ipairs(ns:FilterSchema(ns.GlobalRows[kind])) do table.insert(schema, i, item) end
     end
-    local lastGroup
-    for _, e in ipairs(collect(kind)) do
-        if e.group ~= lastGroup then
-            schema[#schema + 1] = { type = "header", label = e.group.label, icon = e.group.icon }
-            lastGroup = e.group
-        end
-        schema[#schema + 1] = mirrorRow(kind, e)
-    end
+    mirrorRows(schema, kind)
     return schema, page
 end
 
@@ -311,14 +323,7 @@ local glowCache
 local function getGlows()
     if glowCache then return glowCache end
     glowCache = { { type = "description", text = "APPEARANCE_GLOWS_INTRO" } }
-    local lastGroup
-    for _, e in ipairs(collect(isGlow)) do
-        if e.group ~= lastGroup then
-            glowCache[#glowCache + 1] = { type = "header", label = e.group.label, icon = e.group.icon }
-            lastGroup = e.group
-        end
-        glowCache[#glowCache + 1] = mirrorRow(isGlow, e)
-    end
+    mirrorRows(glowCache, isGlow)
     return glowCache
 end
 Config:RegisterPage("glows", function(parent)

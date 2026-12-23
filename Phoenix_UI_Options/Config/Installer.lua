@@ -583,11 +583,12 @@ end
 
 function I:Finish(arrange)
     local ui = ns.DB.sv.global.ui
+    local clickUsed = false
     if self.gameLayout then
         if InCombatLockdown() then ns:Print(L.INST_COMBAT) return end -- keep the installer open
         self.gameLayout = nil
         local ok, why = ns.EditMode:UsePhoenixLayout()
-        if ok then self.reload = true else ns:Print(why) end
+        if ok then self.reload, clickUsed = true, true else ns:Print(why) end
     end
     self:Commit()
     ui.setupStarted, ui.stylePicked, ui.modulesPicked, ui.setupDone = true, ui.stylePicked or "skip", true, true
@@ -596,7 +597,7 @@ function I:Finish(arrange)
     if self.reload then
         -- a module switch needs the reload first: Layout mode opens by itself once the UI is back (Movers.lua)
         if arrange then ui.arrangeOnLoad = true end
-        ReloadUI()
+        if clickUsed then W:AskReload() else ReloadUI() end
         return
     end
     if arrange then Config:OpenLayout() end
