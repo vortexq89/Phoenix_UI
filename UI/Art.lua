@@ -82,7 +82,7 @@ A.DEFAULTS = {
     ["background.tint"] = { r = 1, g = 1, b = 1 }, ["background.alpha"] = 1, ["background.aspect"] = 2,
     ["logo.enabled"] = true, ["logo.image"] = ROOT .. "PhoenixUILogo", ["logo.alpha"] = 1,
     ["panel.alpha.card"] = 0.86, ["panel.alpha.rail"] = 0.86, ["panel.alpha.header"] = 0.80,
-    ["panel.alpha.preview"] = 0.76, ["panel.alpha.section"] = 0.58, ["panel.alpha.footer"] = 0.90, ["panel.alpha.meter"] = 0.80,
+    ["panel.alpha.preview"] = 0.76, ["panel.alpha.section"] = 0.82, ["panel.alpha.footer"] = 0.90, ["panel.alpha.meter"] = 0.80,
     ["texture.meterBG"] = ROOT .. "PhoenixMeterBG", ["meter.barTintScale"] = 0.46,
     ["icon.status.enabled"] = "status_enabled", ["icon.status.disabled"] = "status_disabled",
     ["icon.status.warning"] = "status_warning", ["icon.status.error"] = "status_error", ["icon.status.info"] = "status_info",

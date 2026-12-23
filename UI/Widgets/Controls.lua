@@ -6,7 +6,9 @@ local W, Skin = ns.Widgets, ns.Skin
     independent switch (value is then a set: { [value] = true }). ]]
 function W:Segmented(parent, items, multi, segWidth)
     local s = CreateFrame("Frame", nil, parent)
-    s:SetHeight(26)
+    s:SetHeight(28)
+    s.fill = W.Texture(s, "BACKGROUND", 0)
+    W.Field(s, s.fill, W.EUI.radius.control + 1)
     s.multi, s.buttons = multi, {}
     s.value = multi and {} or nil
 
@@ -14,35 +16,26 @@ function W:Segmented(parent, items, multi, segWidth)
         for _, b in ipairs(self.buttons) do
             local on
             if self.multi then on = self.value[b.value] else on = self.value == b.value end
-            -- EllesmereUI segments (specs/001 T007): the chosen one is a flat accent at 0.75 with white text; the
-            -- others are button-grey with soft white text
-            local E = W.EUI.button
-            b.label:SetShadowOffset(0, 0)
-            Skin:Text(b.label, "small", "text.primary")
-            if on then
-                local r, g, bl = ns.Theme:Color("accent.primary")
-                b.fill:SetVertexColor(r, g, bl, b.hover and 0.9 or 0.75)
-                b.label:SetTextColor(1, 1, 1, 1)
-            else
-                local fr, fg, fb = W.RGB(E.bg)
-                b.fill:SetVertexColor(fr, fg, fb, b.hover and E.bgHoverA or E.bgA)
-                b.label:SetTextColor(1, 1, 1, b.hover and E.textHoverA or E.textA)
-            end
-            if b.icon then ns.Icons:Tint(b.icon, on and "text.primary" or "text.secondary") end
+            Skin:Text(b.label, "body", "text.primary", 14)
+            W.PaintPick(b, b.fill, on and "on" or nil, b.hover, true)
+            b.label:SetTextColor(1, 1, 1, on and 1 or (b.hover and 0.92 or 0.66))
+            if b.icon then ns.Icons:Tint(b.icon, on and "accent.primary" or "text.secondary") end
         end
     end
     s.Paint = paint
 
     function s:SetItems(list)
         for _, b in ipairs(self.buttons) do b:Hide() end
-        local x = 0
+        local x = 2
         for i, item in ipairs(list) do
             local b = self.buttons[i]
             if not b then
                 b = CreateFrame("Button", nil, self)
-                b:SetHeight(26)
-                b.fill = W.Texture(b, "BACKGROUND")
-                b.fill:SetAllPoints()
+                b:SetHeight(24)
+                b.fill = W.Texture(b, "BACKGROUND", 1)
+                Skin:SetRound(b, W.EUI.radius.control - 1)
+                Skin:RoundFill(b, b.fill)
+                Skin:Border(b)
                 b.label = W.Text(b, "small", "text.secondary", "CENTER")
                 b:SetScript("OnEnter", function(btn) btn.hover = true; paint(self) end)
                 b:SetScript("OnLeave", function(btn) btn.hover = false; paint(self) end)
@@ -60,7 +53,7 @@ function W:Segmented(parent, items, multi, segWidth)
                 self.buttons[i] = b
             end
             b.value = item.value
-            b.label:SetText((item.label or tostring(item.value)):upper())
+            b.label:SetText(item.label or tostring(item.value))
             if item.icon then
                 b.icon = b.icon or W.Icon(b, item.icon, 12)
                 ns.Icons:Apply(b.icon, item.icon, 12)
@@ -74,10 +67,10 @@ function W:Segmented(parent, items, multi, segWidth)
             b:SetWidth(w)
             b:ClearAllPoints()
             b:SetPoint("LEFT", x, 0)
-            x = x + w + 1
+            x = x + w + 2
             b:Show()
         end
-        self:SetWidth(math.max(1, x - 1))
+        self:SetWidth(math.max(1, x))
         paint(self)
     end
 
@@ -88,8 +81,7 @@ function W:Segmented(parent, items, multi, segWidth)
     function s:GetValue() return self.value end
     s.SetEnabledState = W.SetEnabledState
     Skin:Register(s, function(self)
-        Skin:Border(self)
-        Skin:SetBorderColor(self, 1, 1, 1, W.EUI.button.borderA)
+        self:PaintField(false)
         paint(self)
     end)
     s:SetItems(items or {})
@@ -100,9 +92,9 @@ end
 --[[ Tab strip for sub-pages (GUI polish plan §1). Each tab is measured with its real font; when the strip runs out
     of room it first tightens its padding, then moves the tabs that do not fit into a "More" menu at the end, so tabs
     never run over each other, the page header or the buttons. The open tab is always on the strip (it takes the
-    last visible place when it would be in the menu). Open tab: white on a soft accent pill with a 2 px accent
-    underline; the others white 0.62 (0.86 hovered). items: { {value=, label=, icon=}, ... } ]]
-local TAB_H, TAB_PAD, TAB_PAD_TIGHT, TAB_GAP = 30, 12, 7, 2
+    last visible place when it would be in the menu). Open tab: white over a 2 px accent underline; the others
+    white 0.62 (0.90 hovered). items: { {value=, label=, icon=}, ... } ]]
+local TAB_H, TAB_PAD, TAB_PAD_TIGHT, TAB_GAP = 32, 14, 8, 2
 W.TAB_PAD, W.TAB_PAD_TIGHT = TAB_PAD, TAB_PAD_TIGHT
 function W:Tabs(parent, items)
     local t = CreateFrame("Frame", nil, parent)
@@ -114,18 +106,9 @@ function W:Tabs(parent, items)
     t.line = W.Texture(t, "BORDER")
     t.line:SetPoint("BOTTOMLEFT"); t.line:SetPoint("BOTTOMRIGHT")
     t.line:SetHeight(1)
-    -- design v4: the tabs sit in a recessed tray; the open one is a raised key in it
-    t.tray = CreateFrame("Frame", nil, t)
-    t.tray:SetPoint("TOPLEFT"); t.tray:SetPoint("BOTTOMLEFT")
-    t.tray:SetFrameLevel(t:GetFrameLevel())
-    t.tray.fill = W.Texture(t.tray, "BACKGROUND", 0)
-    t.tray.fill:SetAllPoints()
-    Skin:SetRound(t.tray, 8)
-    Skin:RoundFill(t.tray, t.tray.fill, 8)
-    W.Depth(t.tray, "inset", 1)
 
     local function paint(self)
-        self.line:SetVertexColor(1, 1, 1, 0.05)
+        self.line:SetVertexColor(1, 1, 1, 0)
         self.bg:SetVertexColor(0, 0, 0, 0)
         local N = W.EUI.nav
         local ar, ag, ab = ns.Theme:Color("accent.primary")
@@ -133,19 +116,14 @@ function W:Tabs(parent, items)
         if self.more then all[#all + 1] = self.more end
         for _, b in ipairs(all) do
             local on = b.value ~= nil and b.value == self.value
-            -- design v4: the open tab is a raised key with an accent underline; the others are text in the tray
-            if on then
-                local fr, fg, fb = ns.Theme:Color("bg.raised")
-                b.fill:SetVertexColor(fr * 1.6, fg * 1.45, fb * 1.3, 1)
-            else
-                b.fill:SetVertexColor(1, 1, 1, b.hover and 0.04 or 0)
-            end
-            if on then W.Depth(b, "raised", 1.2, "BACKGROUND", 2); b.depthShade:Show()
-            elseif b.depthShade then b.depthShade:Hide() end
+            -- the open tab: white over an accent underline, with a little of its light rising from the line
+            b.fill:SetShown(on)
+            b.fill:SetGradient("VERTICAL", CreateColor(ar, ag, ab, 0.16), CreateColor(ar, ag, ab, 0))
             b.bar:SetShown(on)
-            if on then b.bar:SetVertexColor(ar, ag, ab, 1) end
+            b.bar:SetVertexColor(ar, ag, ab, 1)
             local a = on and N.selectedA or (b.hover and N.hoverA or 0.62)
             if b.icon then W.Color(b.icon, "text.primary", a) end
+            if b.chev then W.Color(b.chev, "text.primary", a) end
             Skin:Text(b.label, "body", "text.primary", 15)
             b.label:SetTextColor(1, 1, 1, a)
         end
@@ -166,10 +144,9 @@ function W:Tabs(parent, items)
         b.value = item and item.value
         b.fill = W.Texture(b, "BACKGROUND", 1)
         b.fill:SetAllPoints()
-        Skin:SetRound(b, 6)
-        Skin:RoundFill(b, b.fill, 6)
         b.bar = W.Texture(b, "ARTWORK", 2)
-        b.bar:SetPoint("BOTTOMLEFT", 6, 0); b.bar:SetPoint("BOTTOMRIGHT", -6, 0); b.bar:SetHeight(2)
+        b.bar:SetPoint("BOTTOMLEFT"); b.bar:SetPoint("BOTTOMRIGHT")
+        b.bar:SetHeight(PixelUtil.ConvertPixelsToUIForRegion(2, b))
         if item and item.icon then b.icon = W.Icon(b, item.icon, 14) end
         b.label = W.Text(b, "body", "text.secondary", "LEFT")
         b.label:SetWordWrap(false)
@@ -251,9 +228,6 @@ function W:Tabs(parent, items)
         if self.overflow then x = place(self.more, x, pad) else self.more:Hide() end
         self.pad = pad
         self.bg:SetWidth(x)
-        self.tray:SetWidth(x + 2)
-        local tr = ns.Theme:Color("bg.sunken")
-        self.tray.fill:SetVertexColor(tr, tr * 0.95, tr * 0.9, 0.9)
         paint(self)
     end
 
@@ -305,19 +279,14 @@ local function getPopover()
     pop:SetFrameLevel(20)
     pop:SetClampedToScreen(true)
     pop:EnableMouse(true)
-    pop.accent = W.Texture(pop, "ARTWORK", 2)
-    pop.accent:SetPoint("TOPLEFT"); pop.accent:SetPoint("TOPRIGHT")
-    pop.accent:SetHeight(2)
     pop.title = W.Text(pop, "heading", "text.secondary")
     pop.title:SetPoint("TOPLEFT", 16, -14)
     pop.close = W:IconButton(pop, "close", 22)
     pop.close:SetPoint("TOPRIGHT", -6, -6)
     pop.close.onClick = function() pop:Hide() end
     Skin:Register(pop, function(self)
-        Skin:Panel(self, "raised", { border = "border.strong", shadow = 14 })
-        self.accent:SetVertexColor(1, 1, 1, 1)
-        Skin:Gradient(self.accent, "HORIZONTAL", "accent.primary", "accent.secondary")
-        Skin:Text(self.title, "heading", "text.secondary")
+        Skin:Panel(self, "raised", { border = "border.strong", round = W.EUI.radius.card, shadow = 16 })
+        Skin:Text(self.title, "heading", "text.primary", W.TITLE_SIZE)
     end)
     pop:SetScript("OnEvent", function(self)
         if self:IsMouseOver() or (self.owner and self.owner:IsMouseOver()) then return end
@@ -355,7 +324,7 @@ function W:Popover(owner, title, content, width, height)
     content:SetPoint("TOPRIGHT", 0, -36)
     content:SetHeight(height)
     content:Show()
-    p.title:SetText((title or ""):upper())
+    p.title:SetText(title or "")
     p:SetSize(width or 380, height + 46)
     p:ClearAllPoints()
     -- pinned to the screen where the owner stood: a quick bar sizing the part it was opened from (a cast bar's

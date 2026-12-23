@@ -809,7 +809,7 @@ function buildRow(card, page, m, item)
     function row:ShowMixed(on)
         if on and not self.mixed then
             self.mixed = W.Text(self, "small", "state.warning")
-            self.mixed:SetText(L.MIXED_VALUES:upper())
+            self.mixed:SetText(L.MIXED_VALUES)
             self.mixed:SetPoint("LEFT", self.label, "RIGHT", 8, 0)
         end
         if self.mixed then self.mixed:SetShown(on and true or false) end
@@ -935,7 +935,7 @@ local function buildPageHeader(page, m, schema)
     -- a faint accent wash from the module tile, so the header reads as the page's banner
     h.glow = W.Texture(h, "BACKGROUND", 1)
     h.glow:SetPoint("TOPLEFT"); h.glow:SetPoint("BOTTOMLEFT"); h.glow:SetWidth(520)
-    h.iconBg = W.Texture(h, "ARTWORK", 0, Media.textures.ROUNDED)
+    h.iconBg = W.Texture(h, "ARTWORK", 0)
     h.iconBg:SetSize(52, 52)
     h.iconBg:SetPoint("TOPLEFT", PAD, -14)
     h.icon = W.Icon(h, m.icon, 26, "accent.primary")
@@ -1090,7 +1090,7 @@ local function buildPageHeader(page, m, schema)
         Skin:Text(self.desc, "desc", "text.secondary")
         if self.toggleLabel then Skin:Text(self.toggleLabel, "small", "text.secondary") end
         Skin:Text(self.count, "small", "text.muted")
-        W.Color(self.line, "border.subtle", 0.7)
+        W.Color(self.line, "border.subtle") -- at its own alpha: a fixed 0.7 drew a hard white line
     end)
     function h:Crumb()
         local g = Config.GroupOf and Config:GroupOf(m.key)
@@ -1113,7 +1113,7 @@ local function buildPageHeader(page, m, schema)
         self:Changed()
         if not self.toggle then return end
         self.toggle:SetValue(m.db.enabled)
-        self.toggleLabel:SetText((m.db.enabled and L.ENABLED or L.DISABLED):upper())
+        self.toggleLabel:SetText(m.db.enabled and L.ENABLED or L.DISABLED)
     end
     return h
 end
@@ -1137,7 +1137,7 @@ local function buildScope(page, m, item)
     bar:SetHeight(64)
     bar.title = W.Text(bar, "heading", "text.muted")
     bar.title:SetPoint("TOPLEFT", 0, -2)
-    bar.title:SetText(text(item.label or "EDITING"):upper())
+    bar.title:SetText(text(item.label or "EDITING"))
     bar.hint = W.Text(bar, "small", "text.muted")
     bar.hint:SetPoint("LEFT", bar.title, "RIGHT", 10, 0)
     bar.hint:SetText(L.CHIPS_SHIFT_HINT)
@@ -1161,7 +1161,7 @@ local function buildScope(page, m, item)
 
     bar.all = W:Toggle(bar)
     bar.allLabel = W.Text(bar, "small", "text.secondary", "RIGHT")
-    bar.allLabel:SetText(L.APPLY_ALL:upper())
+    bar.allLabel:SetText(L.APPLY_ALL)
     W.AttachTooltip(bar.all, L.APPLY_ALL, L.APPLY_ALL_DESC)
     bar.copy = W:Dropdown(bar, function()
         local out = {}
@@ -1172,7 +1172,7 @@ local function buildScope(page, m, item)
     bar.copy:SetValue(nil)
     bar.copy:SetWidth(math.max(170, (tonumber(bar.copy.label:GetUnboundedStringWidth()) or 0) + 42))
     bar.copyLabel = W.Text(bar, "small", "text.secondary", "RIGHT")
-    bar.copyLabel:SetText(L.COPY_SETTINGS_FROM:upper())
+    bar.copyLabel:SetText(L.COPY_SETTINGS_FROM)
 
     scope.all = all
     function page:Targets()
@@ -1584,11 +1584,7 @@ local function buildPreview(page, m, item)
     card.tag:Hide() -- the toolbar's picked chip already says which element the preview shows
     card.wash = W.Texture(card, "BACKGROUND", -8)
     card.wash:SetAllPoints()
-    -- design v4: a stage. A floor in perspective along the bottom, a pool of light under the sample, and the
-    -- sample's own shadow on the floor
-    card.floor = W.Texture(card, "BACKGROUND", -6, Media.textures.STAGE_FLOOR)
-    card.floor:SetPoint("BOTTOMLEFT", 0, 1); card.floor:SetPoint("BOTTOMRIGHT", 0, 1)
-    card.floor:SetHeight(64)
+    -- a stage: a pool of light under the sample and the sample's own shadow in it
     card.pool = W.Texture(card, "BACKGROUND", -5, Media.textures.SOFT_GLOW)
     card.pool:SetBlendMode("ADD")
     card.dropShadow = W.Texture(card, "BACKGROUND", -4, Media.textures.SOFT_GLOW)
@@ -1601,7 +1597,6 @@ local function buildPreview(page, m, item)
         self.wash:SetColorTexture(0, 0, 0, 0)
         self.rule:SetColorTexture(1, 1, 1, 0.07)
         local r, g, b = ns.Theme:Color("accent.primary")
-        self.floor:SetVertexColor(r, g, b, 0.22)
         self.pool:SetVertexColor(r, g, b, 0.22)
         self.dropShadow:SetVertexColor(0, 0, 0, 0.7)
         self.rule:SetHeight(PixelUtil.ConvertPixelsToUIForRegion(1, self))
@@ -1615,7 +1610,7 @@ local function buildPreview(page, m, item)
         fs:SetTextColor(1, 1, 1, 0.45)
     end)
     function card:Tag()
-        self.tag:SetText(page.scope and page.scope:Label():upper() or "")
+        self.tag:SetText(page.scope and page.scope:Label() or "")
     end
     --[[ EllesmereUI's live preview (owner, 8 Nov): a fixed band across the whole content width between the editing
         toolbar and the settings, never scrolling away. No card, no title: a faint dark wash with a hairline under
@@ -1667,7 +1662,7 @@ local function buildPreview(page, m, item)
             self.dropShadow:SetPoint("CENTER", self, "BOTTOM", -(self.pane.contentShift or 0) * scale, 22)
             self.dropShadow:SetSize(reachW * 0.95, 18)
         end
-        self.floor:SetShown(open); self.pool:SetShown(open); self.dropShadow:SetShown(open)
+        self.pool:SetShown(open); self.dropShadow:SetShown(open)
         local hint = false -- design v4: the hint lives in the parts' tooltips
         self.hint:SetShown(hint)
         if hint then
@@ -1691,22 +1686,14 @@ function Config.BuildModulePage(parent, key)
     return Config.BuildSchemaPage(parent, m, ns.options[key])
 end
 
--- the hairline above a row and the zebra shade: every other line a shade lighter, so a long card reads across
-local function lineLook(r, _, n)
+-- a hairline over every line but the first: it guides the eye across a long card without boxes or bands behind the rows
+local function lineLook(r, first)
     if not r.sep then
         r.sep = W:Separator(r)
         r.sep:SetPoint("TOPLEFT", 16, 0); r.sep:SetPoint("TOPRIGHT", -16, 0)
     end
-    r.sep:SetShown(false) -- EllesmereUI rows have no hairlines, only the bands (t228)
-    -- EllesmereUI row bands (specs/001 T012): lines alternate black 0.1 / 0.2 under the controls
-    if not r.band then r.band = W.Texture(r, "BACKGROUND", 1) end
-    -- inside a glass section (Window art) the bands stop short of its rounded edges
-    local inset = ns.Art and ns.Art.WindowArt() and 8 or 0
-    r.band:ClearAllPoints(); r.band:SetPoint("TOPLEFT", inset, 0); r.band:SetPoint("BOTTOMRIGHT", -inset, 0)
-    local R = W.EUI.row
-    r.bandA = n % 2 == 1 and R.evenA or R.oddA
-    r.band:SetVertexColor(0, 0, 0, r.bandA)
-    r.zebra = n % 2 == 1
+    r.sep:SetVertexColor(1, 1, 1, W.EUI.row.sepA)
+    r.sep:SetShown(not first)
 end
 
 local function placeGate(c, row)
@@ -1777,7 +1764,7 @@ local function layoutRows(c, width)
             visible[#visible + 1] = row
         end
     end
-    local i, first, n = 1, true, 0
+    local i, first = 1, true
     while i <= #visible do
         local row, nextRow = visible[i], visible[i + 1]
         local dense = Config.Dense()
@@ -1794,13 +1781,12 @@ local function layoutRows(c, width)
             r:Arrange((together and not dense) and "cell" or "line", w)
             r:Measure()
             r:SetPoint("TOPLEFT", c, "TOPLEFT", (j - 1) * (cellW + R.dualGap), -cy)
-            lineLook(r, first, n)
+            lineLook(r, first)
             h = math.max(h, r:GetHeight())
         end
         if not row.item.height then h = math.max(h, R.h) end
         for _, r in ipairs(rows) do r:SetHeight(h) end
         first = false
-        n = n + 1
         cy = cy + h
         i = i + #rows
     end
@@ -1849,8 +1835,9 @@ local function chip(card, i)
     if c then return c end
     c = CreateFrame("Frame", nil, card)
     c:SetHeight(18)
-    c.bg = W.Texture(c, "BACKGROUND", 0, Media.textures.PILL)
-    c.bg:SetAllPoints()
+    c.bg = W.Texture(c, "BACKGROUND", 0)
+    Skin:PixelSize(c, nil, 18)
+    Skin:RoundFill(c, c.bg, Skin.PILL)
     c.text = W.Text(c, "small", "text.secondary", "CENTER")
     c.text:SetPoint("CENTER")
     Skin:Register(c, function(self) W.Color(self.bg, "bg.sunken"); Skin:Text(self.text, "small", "text.secondary", 11) end)
@@ -1863,7 +1850,7 @@ local function decorateCard(page, m, card)
     card.count = W:Badge(card, tostring(0), "text.muted")
     card.count:SetPoint("LEFT", card.header, "RIGHT", 8, 0)
     card.chev = W.Icon(card, "chevron-down", 12, "text.muted")
-    card.chev:SetPoint("TOPRIGHT", -4, -20) -- on the title line (t228)
+    card.chev:SetPoint("TOPRIGHT", -18, -20) -- on the title line, in line with the controls under it
     card.fold = CreateFrame("Button", nil, card)
     card.fold:SetPoint("TOPLEFT", 0, 0); card.fold:SetPoint("TOPRIGHT", -36, 0); card.fold:SetHeight(CARD_HEAD - 2)
     card.fold:SetFrameLevel(card:GetFrameLevel() + 1)
@@ -2248,8 +2235,7 @@ function Config.BuildSchemaPage(parent, m, schema)
             self.scroll:SetPoint("TOPLEFT", 0, -top)
             self.scroll:SetPoint("BOTTOMRIGHT", -10, 0)
         end
-        local y = 0 -- the first section's own 40 px title band is the top space (t228)
-        if self.pinned and not self.docked and not self.bandHidden then y = 12 end -- a little air under the preview band
+        local y = 14 -- a little air under the header or the preview band, so the first card shows its whole edge
         local onPage = 0
         for _, c in ipairs(self.cards) do
             if self:OnTab(c) then onPage = onPage + 1 end

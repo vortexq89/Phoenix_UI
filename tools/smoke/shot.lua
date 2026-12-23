@@ -67,6 +67,8 @@ function S.Install(ctx)
     end
     rm.GetTexCoord = function(self) local t = rawget(self, "__tc") or { 0, 1, 0, 1 }; return t[1], t[2], t[3], t[4] end
     rm.SetDrawLayer = function(self, l, sub) rawset(self, "__layer", l); rawset(self, "__sub", tonumber(sub) or 0) end
+    rm.GetDrawLayer = function(self) return rawget(self, "__layer") or "ARTWORK", rawget(self, "__sub") or 0 end
+    rm.GetParent = function(self) return Geo.parent[self] end
     rm.SetAlpha = fm.SetAlpha
     rm.GetAlpha = fm.GetAlpha
     rm.SetFont = function(self, path, size, flags) rawset(self, "__font", { path, size, flags }); return true end
@@ -174,6 +176,21 @@ function S.Run(ctx)
     local env, out = ctx.env, ctx.out
     local UI = env.UIParent
     local W0, H0 = 1600, 960
+    -- PUI_SHOT_GAME=2560x1440@0.65: that screen at that UI scale, the window at the scale it really takes there and every
+    -- "one screen pixel" a real one, so shot_render.py draws what the player sees, pixel for pixel
+    local gw, gh, gs = (os.getenv("PUI_SHOT_GAME") or ""):match("^(%d+)x(%d+)@([%d.]+)$")
+    local px = 1
+    if gw then
+        gw, gh, gs = tonumber(gw), tonumber(gh), tonumber(gs)
+        W0, H0, px = 768 / gh * gw / gs, 768 / gs, gh * gs / 768
+        local function scale(o) return gs * Geo.EffectiveScale(o) end
+        ctx.frameMethods.GetEffectiveScale, ctx.regionMethods.GetEffectiveScale = scale, scale
+        rawset(UI, "GetEffectiveScale", scale)
+        rawset(env, "GetPhysicalScreenSize", function() return gw, gh end)
+        env.PixelUtil.GetPixelToUIUnitFactor = function() return 768 / gh end
+        env.PixelUtil.ConvertPixelsToUIForRegion = function(n, o) return n * 768 / gh / scale(o) end
+        ns.Events:Fire("UI_SCALE_CHANGED")
+    end
     Geo.root, Geo.rootW, Geo.rootH = UI, W0, H0
     rawset(UI, "__w", W0); rawset(UI, "__h", H0)
     -- PUI_SHOT_LOCALE=deDE: the settings in that language (its strings over enUS, as the client does)
@@ -197,7 +214,7 @@ function S.Run(ctx)
     ctx.slashes.pui("")
     local C = ns.Config
     local f = C:Build()
-    f:SetScale(1)
+    if not gw then f:SetScale(1) end
     f:ClearAllPoints()
     f:SetPoint("CENTER", UI, "CENTER", 0, 0)
     local LAYER = { BACKGROUND = 0, BORDER = 1, ARTWORK = 2, OVERLAY = 3, HIGHLIGHT = 4 }
@@ -364,7 +381,7 @@ function S.Run(ctx)
         end
         local l, b, w, h = Geo.Rect(f)
         local fh = assert(io.open(out .. "/" .. name .. ".json", "w"))
-        fh:write(json({ window = { l, H0 - b - h, w, h }, screen = { W0, H0 }, items = items }))
+        fh:write(json({ px = px, window = { l, H0 - b - h, w, h }, screen = { W0, H0 }, items = items }))
         fh:close()
         print(("  shot %s: %d items, window %dx%d"):format(name, #items, w, h))
     end
@@ -436,6 +453,29 @@ function S.Run(ctx)
         end
         f:Hide(); f = window
     end
+    -- the small windows over the game: an open list, the reload question and Layout mode's toolbar (with ALL, or "over")
+    local function over()
+        local window = f
+        local function scene(name, frame)
+            f = frame
+            for _ = 1, 2 do sizeTexts(); settle() end
+            dump("over_" .. name)
+        end
+        local box = env.CreateFrame("Frame", nil, UI)
+        box:SetSize(300, 60); box:SetPoint("CENTER", UI, "CENTER", 0, 100)
+        local dd = ns.Widgets:Dropdown(box, { { value = 1, label = "Phoenix frames" }, { value = 2, label = "Blizzard frames" },
+            { value = 3, label = "None" } })
+        dd:SetPoint("CENTER"); dd:SetValue(1)
+        local cb = ns.Widgets:Checkbox(box); cb:SetPoint("LEFT", 8, 0); cb:SetValue(true)
+        sizeTexts(); settle()
+        scripts[dd].OnClick(dd)
+        for _, fr in ipairs(frames) do if rawget(fr, "owner") == dd and fr ~= dd then scene("list", fr) end end
+        scene("box", box); box:Hide()
+        local ask = ns.Widgets:AskReload(); scene("reload", ask); ask:Hide()
+        local bar = ns.modules.Movers and ns.modules.Movers:BuildToolbar()
+        if bar then bar:Show(); if bar.Update then bar:Update() end; scene("layout", bar); bar:Hide() end
+        f = window
+    end
     -- PUI_SHOT_THEME="moonlight": the pages in that theme
     if os.getenv("PUI_SHOT_THEME") then C:ApplyPreset(os.getenv("PUI_SHOT_THEME")) end
     -- PUI_SHOT_PAGES="ALL": every page of the sidebar and every tab of each (page__tabN), for tools/smoke/layout_lint.py
@@ -458,6 +498,7 @@ function S.Run(ctx)
             if not ok then print("  shot " .. key .. " failed: " .. tostring(err)) end
         end
         setup()
+        over()
         return
     end
     shoot("ActionBars", "actionbars")
@@ -465,6 +506,7 @@ function S.Run(ctx)
     shoot("home", "home")
     -- PUI_SHOT_PAGES="DamageMeter,Chat": extra pages, one scene each (named after the page key, lower case)
     -- "UnitFrames__tab2": that page on its second tab
+    if want:find("over", 1, true) then over(); want = want:gsub("over", "") end
     if want:find("setup", 1, true) then setup(); want = want:gsub("setup", "") end
     for key in want:gmatch("[^,%s]+") do
         local base, tab = key:match("^(.-)__tab(%d+)$")

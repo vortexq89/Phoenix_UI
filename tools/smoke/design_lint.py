@@ -52,7 +52,7 @@ def colour(it):
     return rgb, a
 
 
-SOLID = ("WHITE8X8", "\\WHITE", "RoundCorner", "RoundArc", "RoundFill")
+SOLID = ("WHITE8X8", "\\WHITE", "\\Shapes")
 
 
 def order(it):
@@ -61,7 +61,7 @@ def order(it):
 
 def backdrop(texs, it):
     """The colour behind a text: every solid, flat-coloured texture under its centre and drawn before it, laid over
-    the window surface in drawing order. Pictures and gradients are skipped (their colour is not known here)."""
+    the window surface in drawing order. Pictures are skipped (their colour is not known here)."""
     xs, ys = it.get("xs") or [], it.get("ys") or []
     if not xs or not ys:
         return SURFACE
@@ -79,6 +79,10 @@ def backdrop(texs, it):
         if clip and not (clip[0] <= cx <= clip[2] and clip[1] <= cy <= clip[3]):
             continue
         vc = t.get("vc") or [1, 1, 1, 1]
+        if t.get("grad"):  # its colour where the text stands: the first one is at the left or the bottom
+            way, c1, c2 = t["grad"]
+            p = (cx - x) / w if way == "HORIZONTAL" else 1 - (cy - y) / h
+            vc = [a + (b - a) * p for a, b in zip(c1, c2)]
         if not all(isinstance(v, (int, float)) for v in vc[:4]) or len(vc) < 4:
             continue
         if min(vc[:3]) > 0.98:
@@ -91,6 +95,7 @@ def backdrop(texs, it):
 
 def lint(scene):
     d = json.load(open(scene, encoding="utf-8"))
+    px = float(d.get("px", 1) or 1)  # a PUI_SHOT_GAME scene: screen pixels in one UI unit
     out = []
     texs = sorted((t for t in d["items"] if t.get("kind") == "tex" and t.get("rect") and any(k in (t.get("tex") or "")
                    for k in SOLID)), key=order)
@@ -101,7 +106,7 @@ def lint(scene):
         alpha = (it.get("alpha", 1) or 0) * ca
         if (it.get("alpha", 1) or 0) < 0.05:
             continue
-        size = float((it.get("font") or [None, 12])[1] or 12) * float(it.get("scale", 1) or 1)
+        size = float((it.get("font") or [None, 12])[1] or 12) * float(it.get("scale", 1) or 1) * px
         name = it["text"].replace("\n", " ")[:40]
         # text on a preview sample is a real frame at the player's chosen size (a 9 px nameplate name is the
         # player's call, measured in game); the window's own text must reach MIN_PX
@@ -111,6 +116,9 @@ def lint(scene):
         # exempts from the contrast minimum; its size still counts
         if (it.get("alpha", 1) or 0) <= DISABLED_ALPHA:
             continue
+        clip, ys = it.get("clip"), it.get("ys") or []
+        if clip and ys and not clip[1] <= sum(y[1] for y in ys) / len(ys) <= clip[3]:
+            continue  # scrolled out of its list: nobody reads it there, and nothing is drawn behind it
         bg = backdrop(texs, it)
         ratio = contrast(over(col, alpha, bg), bg)
         need = 3.0 if size >= LARGE_PX else 4.5

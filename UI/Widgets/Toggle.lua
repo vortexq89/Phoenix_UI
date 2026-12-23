@@ -1,45 +1,48 @@
 local _, ns = ...
 local W = ns.Widgets
 
---[[ Switch in the EllesmereUI look (specs/001-settings-window FR-001): a flat 40x20 track with a square knob 2 px
-    inside it. Off: grey track, half-white knob. On: accent track, white knob. The knob slides and the colours blend
-    over 0.075 s on ns.Anim (no OnUpdate of its own); reduced motion jumps straight to the end. ]]
+--[[ Switch: a pill track with a round knob, both drawn at their exact size in screen pixels (Skin:PixelSize, Skin:Disc).
+    Off: a quiet track with a hairline and a grey knob. On: the accent with a white knob. The knob slides and the colours
+    blend on ns.Anim (no OnUpdate of its own); reduced motion jumps straight to the end. ]]
 local function mix(a, b, p) return a + (b - a) * p end
 
 function W:Toggle(parent)
-    local E = W.EUI.toggle
+    local E, Skin = W.EUI.toggle, ns.Skin
     local t = CreateFrame("Button", nil, parent)
     t:SetSize(E.w, E.h)
     t.track = W.Texture(t, "ARTWORK", 0)
-    t.track:SetAllPoints()
-    ns.Skin:RoundFill(t, t.track, E.h / 2) -- a pill track and a round knob (design v2)
-    ns.Skin:SetRound(t, E.h / 2)
-    ns.Skin:Border(t) -- design v4: a hairline ring, so the off switch reads on any background
-    W.Depth(t, "inset", 0.9, "ARTWORK", 1) -- the track is a groove
-    t.knob = W.Texture(t, "OVERLAY", 2, ns.Media.textures.DOME) -- and the knob a lit dome
-    local knob = E.h - E.pad * 2
-    t.knob:SetSize(knob, knob)
-    t.shade = W.Texture(t, "OVERLAY", 1, ns.Media.textures.CIRCLE) -- a soft shadow under the knob
-    t.shade:SetSize(knob + 3, knob + 3)
+    t.shade = W.Texture(t, "OVERLAY", 1, ns.Media.textures.SOFT_GLOW) -- the knob's soft shadow on the track
+    t.knob = W.Texture(t, "OVERLAY", 2)
     t.value = false
     t.progress = 0
 
-    local function apply(self, p)
-        self.progress = p
-        local x = mix(E.pad, self:GetWidth() - E.pad - knob, p)
-        self.knob:ClearAllPoints()
-        self.knob:SetPoint("LEFT", self, "LEFT", x, 0)
+    local function measure(self)
+        Skin:PixelSize(self, E.w, E.h)
+        Skin:SetRound(self, Skin.PILL)
+        Skin:RoundFill(self, self.track, Skin.PILL)
+        Skin:Border(self)
+        self.pad = Skin.Snap(self, E.pad)
+        Skin:Disc(self.knob, self:GetHeight() - 2 * self.pad)
+        local d = self.knob:GetWidth()
+        self.shade:SetSize(d * 1.7, d * 1.7)
         self.shade:ClearAllPoints()
         self.shade:SetPoint("CENTER", self.knob, "CENTER", 0, -1)
-        self.shade:SetVertexColor(0, 0, 0, 0.45)
+        self.shade:SetVertexColor(0, 0, 0, 0.55)
+    end
+
+    local function apply(self, p)
+        self.progress = p
         local r, g, b = ns.Theme:Color("accent.primary")
-        local off = E.offRGB
-        local lift = self.hover and 0.1 or 0
-        self.track:SetVertexColor(mix(off, r, p), mix(off, g, p), mix(off, b, p), math.min(1, mix(E.offA, E.onA, p) + lift))
-        local kv = mix(0.62, 1, p) -- grey dome off, white dome on
-        local ka = mix(E.knobOffA, E.knobOnA, p)
-        self.knob:SetVertexColor(kv, kv, kv * 0.97, self.hover and 1 or math.max(0.85, ka))
-        ns.Skin:SetBorderColor(self, mix(1, r, p), mix(1, g, p), mix(1, b, p), mix(0.12, 0.5, p))
+        self.knob:ClearAllPoints()
+        self.knob:SetPoint("LEFT", self, "LEFT", mix(self.pad, self:GetWidth() - self.pad - self.knob:GetWidth(), p), 0)
+        local lift = self.hover and 0.06 or 0
+        self.track:SetVertexColor(mix(1, r, p), mix(1, g, p), mix(1, b, p), mix(E.offA + lift, self.hover and 1 or 0.94, p))
+        -- white on the accent; dark where the accent itself is nearly white (the silver theme, a priest's class colour)
+        local off = self.hover and 0.85 or E.knobOff
+        local kr, kg, kb = 1, 1, 1
+        if 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.7 then kr, kg, kb = ns.Theme:Color("bg.raised") end
+        self.knob:SetVertexColor(mix(off, kr, p), mix(off, kg, p), mix(off, kb, p), 1)
+        Skin:SetBorderColor(self, mix(1, r, p), mix(1, g, p), mix(1, b, p), mix(E.offBorderA + lift, 1, p))
     end
 
     local function paint(self, animate)
@@ -51,7 +54,7 @@ function W:Toggle(parent)
         end
     end
     t.Paint = paint
-    ns.Skin:Register(t, function(self) paint(self, false) end)
+    Skin:Register(t, function(self) measure(self); paint(self, false) end)
 
     t:SetScript("OnEnter", function(self) self.hover = true; apply(self, self.progress) end)
     t:SetScript("OnLeave", function(self) self.hover = false; apply(self, self.progress) end)
@@ -69,29 +72,30 @@ function W:Toggle(parent)
     return t
 end
 
---[[ Checkbox in the EllesmereUI look (specs/001 FR-002): an 18 px warm box with a faint white border; checked
-    shows a solid accent square 2 px inside and an accent border at 0.15. Same API as the switch. ]]
+--[[ Checkbox: a rounded well; checked, it fills with the accent and shows a check mark. Same API as the switch. ]]
 function W:Checkbox(parent)
-    local E = W.EUI.checkbox
+    local E, Skin = W.EUI.checkbox, ns.Skin
     local c = CreateFrame("Button", nil, parent)
-    c:SetSize(18, 18)
+    c:SetSize(E.size, E.size)
     c.box = W.Texture(c, "BACKGROUND", 0)
-    c.box:SetAllPoints()
-    c.mark = W.Texture(c, "ARTWORK", 0)
-    c.mark:SetPoint("TOPLEFT", 2, -2); c.mark:SetPoint("BOTTOMRIGHT", -2, 2)
-    ns.Skin:SetRound(c, W.EUI.radius.box)
-    ns.Skin:RoundFill(c, c.box)
-    ns.Skin:Border(c)
+    c.mark = W.Icon(c, "check", 12, "bg.base", "OVERLAY")
+    c.mark:SetPoint("CENTER")
+    Skin:SetRound(c, W.EUI.radius.box)
+    Skin:RoundFill(c, c.box)
+    Skin:Border(c)
     c.value = false
     local function paint(self)
         local r, g, b = ns.Theme:Color("accent.primary")
-        local a = (self.value or self.hover) and 1 or 0.8
-        local fr, fg, fb = W.RGB(E.box)
-        self.box:SetVertexColor(fr, fg, fb, a)
-        self.mark:SetVertexColor(r, g, b, 1)
+        if self.value then
+            self.box:SetVertexColor(r, g, b, self.hover and 1 or 0.94)
+            Skin:SetBorderColor(self, r, g, b, 1)
+        else
+            local fr, fg, fb = W.RGB(E.box)
+            self.box:SetVertexColor(fr, fg, fb, 0.9)
+            Skin:SetBorderColor(self, 1, 1, 1, self.hover and E.borderHoverA or E.borderA)
+        end
+        ns.Icons:Tint(self.mark, "bg.base")
         self.mark:SetShown(self.value)
-        if self.value then ns.Skin:SetBorderColor(self, r, g, b, E.checkedBorderA)
-        else ns.Skin:SetBorderColor(self, 1, 1, 1, E.borderA * a) end
     end
     c.Paint = paint
     ns.Skin:Register(c, paint)

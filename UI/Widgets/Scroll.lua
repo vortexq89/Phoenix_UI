@@ -26,6 +26,7 @@ function W:Scroll(parent)
     s.grip:SetWidth(GUTTER)
     s.thumb = W.Texture(s.grip, "ARTWORK", 2)
     Skin:RoundFill(s.grip, s.thumb, BAR_W / 2, (GUTTER - BAR_W) / 2, 0)
+    -- (radius and inset are whole pixels on both sides, so the bar keeps its round ends at any scale)
 
     local function range() return math.max(0, s:GetVerticalScrollRange() or 0) end
     local function paint()

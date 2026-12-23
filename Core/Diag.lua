@@ -18,20 +18,21 @@ local function media()
     local icons = "Interface\\AddOns\\" .. ns.ADDON .. "\\Media\\Icons\\"
     local list = {}
     local function add(kind, path, w, h) list[#list + 1] = { kind = kind, path = path, w = w, h = h } end
-    for _, t in ipairs(ns.IconData.tiers) do add("icons", icons .. t.file, t.width, t.height) end
+    local seen = {}
+    for _, t in ipairs(ns.IconData.tiers) do
+        if not seen[t.file] then seen[t.file] = true; add("icons", icons .. t.file, t.width, t.height) end
+    end
     for _, n in ipairs({ 64, 128, 256 }) do add("brand", T .. "Emblem" .. n, n, n) end
     add("brand", T .. "Logo512", 512, 128)
     add("brand", T .. "Logo1024", 1024, 256)
     for _, b in ipairs(ns.TextureData.bars) do add("bar", T .. b.file, 256, 32) end
     for _, g in ipairs(ns.TextureData.glows) do add("glow", T .. g.file, 64, 64) end
     for _, b in ipairs(ns.TextureData.borders) do add("border", T .. b.file, 128, 16) end
-    add("shape", T .. "Circle", 32, 32); add("shape", T .. "Rounded", 32, 32)
-    add("shape", T .. "Pill", 64, 32); add("shape", T .. "FadeV", 8, 64)
-    add("shape", T .. "RoundCorner", 64, 64)
-    for _, r in ipairs({ 4, 6, 10 }) do add("shape", T .. "RoundArc" .. r, 64, 64) end
+    add("shape", T .. "FadeV", 8, 64)
+    add("shape", ns.Media.textures.SHAPES, ns.ShapeData.width, ns.ShapeData.height)
     local win = ns.Media.window
     add("window", win.SURFACE, 1600, 1200); add("window", win.RAIL, 512, 1200); add("window", win.HEADER_GLOW, 1024, 64)
-    add("window", win.CORNER, 512, 512); add("window", win.EMBERS, 1024, 512)
+    add("window", win.CORNER, 512, 512)
     return list
 end
 

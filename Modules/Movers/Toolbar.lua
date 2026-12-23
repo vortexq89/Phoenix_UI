@@ -69,13 +69,13 @@ function M:BuildToolbar()
     t:SetScript("OnDragStart", t.StartMoving)
     t:SetScript("OnDragStop", t.StopMovingOrSizing)
     t.accent = W.Texture(t, "ARTWORK", 2)
-    t.accent:SetPoint("TOPLEFT"); t.accent:SetPoint("TOPRIGHT"); t.accent:SetHeight(2)
+    t.accent:SetPoint("TOPLEFT", 12, 0); t.accent:SetPoint("TOPRIGHT", -12, 0); t.accent:SetHeight(2) -- between the round corners
 
     t.icon = W.Icon(t, "movers", 16, "accent.primary")
     t.icon:SetPoint("TOPLEFT", 16, -16)
     t.title = W.Text(t, "heading", "text.secondary")
     t.title:SetPoint("LEFT", t.icon, "RIGHT", 8, 0)
-    t.title:SetText(L.MOVERS:upper())
+    t.title:SetText(L.MOVERS)
     t.prev = W:IconButton(t, "chevron-left", 24, L.MOVERS_PREV_FRAME)
     t.prev:SetPoint("LEFT", t.title, "RIGHT", 14, 0)
     t.prev.onClick = function() cycle(-1) end
@@ -107,7 +107,7 @@ function M:BuildToolbar()
     t.grid.onClick = function() M:ShowGrid(not M.db.grid) end
     -- off: boxes only for frames on screen; on: also hidden ones (empty party frames, Blizzard message frames)
     t.hidden = W:IconButton(t, "preview", 28, L.MOVERS_SHOW_HIDDEN, L.MOVERS_SHOW_HIDDEN_DESC)
-    t.hidden:SetPoint("RIGHT", t.grid, "LEFT", -4, 0)
+    t.hidden:SetPoint("RIGHT", t.undo, "LEFT", -12, 0) -- (it sat on Redo: both hung on the grid button)
     t.hidden.onClick = function()
         M.db.showHidden = not M.db.showHidden
         M:SetUnlocked(true)
@@ -151,10 +151,10 @@ function M:BuildToolbar()
     t.settings.onClick = function() M.OpenSettings(M:GetSelected()) end
 
     Skin:Register(t, function(self)
-        Skin:Panel(self, "raised", { border = "border.strong", shadow = 14, sheen = 30 })
+        Skin:Panel(self, "raised", { border = "border.strong", round = W.EUI.radius.card, shadow = 18 })
         self.accent:SetVertexColor(1, 1, 1, 1)
         Skin:Gradient(self.accent, "HORIZONTAL", "accent.primary", "accent.secondary")
-        Skin:Text(self.title, "heading", "text.secondary")
+        Skin:Text(self.title, "heading", "text.primary", W.TITLE_SIZE)
         Skin:Text(self.name, "body", "accent.primary")
         Skin:Text(self.pos, "number", "text.muted")
     end)

@@ -354,7 +354,9 @@ local function paintOverlay(o)
     local sel = selected == o.entry
     -- the frame the selected one is attached to, and the ones attached to it, light up with it
     local kin = selected and not sel and M.AreLinked(o.entry.key, selected.key)
-    Skin:Panel(o, "raised", { border = (sel or kin) and "accent.primary" or "border.strong" })
+    -- glass rather than a slab: the box is easy to find and grab, and what it covers still shows through
+    Skin:Panel(o, "base", { border = (sel or kin) and "accent.primary" or "border.strong", round = W.EUI.radius.box,
+        fillA = o.big and 0.35 or 0.66 })
     o.linkIcon:SetShown(M.LinkTarget(o.entry.key) ~= nil)
     -- big boxes (combat text areas, banners) are mostly empty space: a faint fill keeps the frames under them
     -- readable (they covered half the screen, specs/003 T010)
@@ -701,7 +703,7 @@ local function overlayFor(e)
     o:RegisterForDrag("LeftButton")
     o:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     o.fill = W.Texture(o, "BACKGROUND", 1)
-    o.fill:SetPoint("TOPLEFT", 1, -1); o.fill:SetPoint("BOTTOMRIGHT", -1, 1)
+    Skin:RoundFill(o, o.fill, W.EUI.radius.box)
     o.label = W.Text(o, "body", "text.primary", "CENTER")
     o.label:SetPoint("CENTER", 0, 6)
     o.label:SetText(M:LabelOf(e))

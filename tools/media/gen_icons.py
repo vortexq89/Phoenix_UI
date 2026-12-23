@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
-"""Rasterizes the Phoenix icon set (Phosphor duotone, MIT) and the Phoenix emblem/logo.
+"""Rasterizes the Phoenix icon set (Phosphor, MIT) and, with --brand, the first Phoenix emblem and logo.
 
 Outputs (run from the repo root: python3 tools/media/gen_icons.py):
-  Media/Icons/Icons24.tga, Icons48.tga, Icons64.tga  atlas tiers (white glyphs, uncompressed 32-bit TGA,
-                                                     power-of-two, no edge over 1024 px)
-  Media/Icons/LICENSE                                Phosphor licence
-  Media/Textures/Emblem64/128/256.tga, Logo512/1024.tga   coloured brand art
-  Core/IconData.lua                                  generated manifest (names, tiers, cell geometry)
-  docs/screenshots/assets/*.png                      PNG copies used by the HTML mockups
-WoW does not mipmap addon TGAs, so each tier is pre-filtered and ns.Icons picks the smallest tier that is at
-least as large as the on-screen size in physical pixels (never more than ~2x downsampling)."""
+  Media/Icons/IconsSmall.tga, IconsMedium.tga, IconsLarge.tga   the glyphs, white, one block per size
+  Media/Icons/LICENSE                                           Phosphor licence
+  Core/IconData.lua                                             generated manifest (names, sizes, blocks)
+The game samples a texture once per screen pixel and does not mipmap addon TGAs, so a glyph drawn smaller than its
+picture loses pixels. Every size from 9 to 20 px therefore has its own picture, and larger ones step up; ns.Icons draws
+a glyph at exactly one of these sizes. Up to 20 px the bold line set is used (its strokes are at least one whole pixel
+wide there); above that the duotone set."""
 import io
 import pathlib
 import re
@@ -27,13 +26,16 @@ SRC = ROOT / "tools" / "media" / "phosphor"
 ICON_OUT = ROOT / "Media" / "Icons"
 TEX_OUT = ROOT / "Media" / "Textures"
 DOC_OUT = ROOT / "docs" / "screenshots" / "assets"
-COLS = 16  # 16 x 64 px = 1024: the widest tier stays within the 1024 px edge every client loads
+COLS = 16  # glyphs per row of a block
 MAX_EDGE = 1024
 DUOTONE_ALPHA = 0.3  # Phosphor ships 0.2; slightly stronger so the fill reads at 16 px on dark panels
 # Micro-control glyphs keep only the line layer: Phosphor's duotone fill for these is a solid box that reads as a
 # checkbox behind a close "x" or a check mark.
 LINE_ONLY = {"close", "check", "add", "chevron-right", "chevron-down", "chevron-left", "resize"}
-TIERS = [(24, 1), (48, 2), (64, 2)]  # (cell px, gutter px per side)
+SHEETS = [("IconsSmall", 1024, (20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9)),  # glyph sizes in screen pixels
+          ("IconsMedium", 1024, (32, 28, 24, 22)), ("IconsLarge", 1024, (62, 44))]
+GUTTER = 1
+BOLD_UP_TO = 20
 DOC_COLS, DOC_CELL, DOC_GUTTER = 10, 96, 3  # docs/screenshots/assets/icons96.png (mockups only, not shipped)
 
 
@@ -42,6 +44,10 @@ def pow2(n):
     while p < n:
         p *= 2
     return p
+
+
+def bold_svg(name):
+    return (SRC / f"{name}-bold.svg").read_text(encoding="utf-8").replace('fill="currentColor"', 'fill="#ffffff"')
 
 
 def white_svg(name, line_only=False):
@@ -68,29 +74,42 @@ def save_tga(im, path):
     im.save(path, compression=None)
 
 
-def sheet_for(cols, cell, gutter):
+def block(cols, glyph_px, gutter, bold):
+    cell = glyph_px + 2 * gutter
     rows = (len(ICONS) + cols - 1) // cols
-    w, h = pow2(cols * cell), pow2(rows * cell)
-    sheet = Image.new("RGBA", (w, h), (255, 255, 255, 0))
+    sheet = Image.new("RGBA", (cols * cell, rows * cell), (255, 255, 255, 0))
     for i, (name, glyph) in enumerate(ICONS):
-        col, row = i % cols, i // cols
-        glyph_im = render(white_svg(glyph, name in LINE_ONLY), cell - 2 * gutter)
-        sheet.alpha_composite(glyph_im, (col * cell + gutter, row * cell + gutter))
+        svg = bold_svg(glyph) if bold else white_svg(glyph, name in LINE_ONLY)
+        sheet.paste(render(svg, glyph_px), (i % cols * cell + gutter, i // cols * cell + gutter))
     return sheet
 
 
 def atlases():
+    """Packs the blocks of a sheet side by side in shelves; the sheet's height is the power of two that holds them."""
     tiers = []
     for old in ICON_OUT.glob("Icons*.tga"):
         old.unlink()
-    for cell, gutter in TIERS:
-        sheet = sheet_for(COLS, cell, gutter)
-        name = f"Icons{cell}"
-        save_tga(sheet, ICON_OUT / f"{name}.tga")
-        tiers.append({"file": name, "cell": cell, "gutter": gutter, "width": sheet.size[0], "height": sheet.size[1]})
+    for file, width, sizes in SHEETS:
+        x = y = shelf = 0
+        placed = []
+        for px in sizes:
+            art = block(COLS, px, GUTTER, px <= BOLD_UP_TO)
+            if x + art.width > width:
+                x, y, shelf = 0, y + shelf, 0
+            placed.append((art, x, y))
+            tiers.append({"file": file, "px": px, "cell": px + 2 * GUTTER, "gutter": GUTTER, "x": x, "y": y, "width": width})
+            x, shelf = x + art.width, max(shelf, art.height)
+        height = pow2(y + shelf)
+        sheet = Image.new("RGBA", (width, height), (255, 255, 255, 0))
+        for art, ax, ay in placed:
+            sheet.paste(art, (ax, ay))
+        save_tga(sheet, ICON_OUT / f"{file}.tga")
+        for tier in tiers:
+            if tier["file"] == file:
+                tier["height"] = height
     DOC_OUT.mkdir(parents=True, exist_ok=True)
-    sheet_for(DOC_COLS, DOC_CELL, DOC_GUTTER).save(DOC_OUT / "icons96.png")
-    return tiers
+    block(DOC_COLS, DOC_CELL - 2 * DOC_GUTTER, DOC_GUTTER, False).save(DOC_OUT / "icons96.png")
+    return sorted(tiers, key=lambda tier: tier["px"])
 
 
 def write_manifest(tiers):
@@ -98,14 +117,16 @@ def write_manifest(tiers):
         "local _, ns = ...",
         "",
         "-- GENERATED by tools/media/gen_icons.py from tools/media/icon_map.py. Do not edit by hand.",
-        "-- Glyphs: Phosphor Icons (duotone), MIT licence, see Media/Icons/LICENSE.",
+        "-- Glyphs: Phosphor Icons (bold up to 20 px, duotone above), MIT licence, see Media/Icons/LICENSE.",
+        "-- tiers: one block of glyphs per size in screen pixels (px); x, y is the block's corner on its sheet.",
         "ns.IconData = {",
         f"    cols = {COLS},",
         "    tiers = {",
     ]
     for t in tiers:
-        lines.append(f'        {{ file = "{t["file"]}", cell = {t["cell"]}, gutter = {t["gutter"]}, '
-                     f'width = {t["width"]}, height = {t["height"]} }},')
+        lines.append("        { " + ", ".join(
+            f'{k} = "{t[k]}"' if k == "file" else f"{k} = {t[k]}"
+            for k in ("file", "px", "cell", "gutter", "x", "y", "width", "height")) + " },")
     lines += ["    },", "    index = {"]
     for i, (name, _) in enumerate(ICONS, start=1):
         lines.append(f'        ["{name}"] = {i},')
@@ -199,7 +220,8 @@ if __name__ == "__main__":
     shutil.copy(SRC / "LICENSE", ICON_OUT / "LICENSE")
     tiers = atlases()
     write_manifest(tiers)
-    brand()
+    if "--brand" in sys.argv:  # the first emblem; the shipped one comes from gen_brand.py
+        brand()
     total = sum(p.stat().st_size for p in list(ICON_OUT.glob("*.tga")) + list(TEX_OUT.glob("Emblem*.tga"))
                 + list(TEX_OUT.glob("Logo*.tga")))
-    print(f"{len(ICONS)} icons, tiers {[t['file'] for t in tiers]}, {total / 1024:.0f} KiB of TGA")
+    print(f"{len(ICONS)} icons, sizes {[t['px'] for t in tiers]}, {total / 1024:.0f} KiB of TGA")

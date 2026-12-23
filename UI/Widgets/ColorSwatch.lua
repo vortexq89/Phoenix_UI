@@ -9,9 +9,10 @@ function W:ColorSwatch(parent, hasAlpha, token)
     c:SetSize(44, 24)
     c.hasAlpha = hasAlpha
     c.checker = W.Texture(c, "BACKGROUND", 1)
-    c.checker:SetPoint("TOPLEFT", 1, -1); c.checker:SetPoint("BOTTOMRIGHT", -1, 1)
     c.swatch = W.Texture(c, "ARTWORK")
-    c.swatch:SetPoint("TOPLEFT", 1, -1); c.swatch:SetPoint("BOTTOMRIGHT", -1, 1)
+    Skin:SetRound(c, W.EUI.radius.box)
+    Skin:RoundFill(c, c.checker)
+    Skin:RoundFill(c, c.swatch, nil, 3, 3)
     Skin:Border(c)
     c.value = { r = 1, g = 1, b = 1 }
     c.token = token
@@ -28,8 +29,8 @@ function W:ColorSwatch(parent, hasAlpha, token)
         if self.onPaint then self.onPaint(self) end
     end
 
-    -- EllesmereUI swatch (specs/001 T007): the colour fills the box inside a 1 px white border (0.3, 0.45 hovered)
-    local E = W.EUI.button
+    -- the colour sits in a field, a little inside its hairline, so a dark colour still reads as a swatch
+    local E = W.EUI.field
     Skin:Register(c, function(self)
         W.Color(self.checker, "bg.sunken")
         Skin:SetBorderColor(self, 1, 1, 1, E.borderA)

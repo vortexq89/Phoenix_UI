@@ -3,6 +3,10 @@
 ## 2.0.0-beta2 (in progress, 30–31 Oct 2026)
 
 ### Fixed
+- **No more pixelated corners and icons** (23 Dec): rounded corners, switches, slider knobs and small icons were squeezed out of larger pictures, and the game drops pixels when it does that. Each one is now drawn for its exact size on your screen, at any resolution and UI scale.
+- **Slider knobs** (23 Dec): the track was painted over the knob.
+- **Layout mode's toolbar** (23 Dec): Redo and "Show hidden frames" sat on top of each other. The boxes over your frames are now see-through glass, so you can see what you are moving.
+- **Hard white lines** (23 Dec): the ones under page titles and between the setup's rows are soft hairlines now.
 - **Finish in the setup** (23 Dec): the game blocked the reload after the new game layout was made. Phoenix now asks for one more click, here and in General > Display.
 - **Cut-off names in the settings** (23 Dec): a setting whose name or choices do not fit in half a line now gets the whole line, so nothing ends in "…". The Fonts, Textures and Glows pages have a section per module with short names.
 - **Bars 4 and 5 and the second meter** (23 Dec): they stand a little higher, clear of the game's bags.
@@ -24,6 +28,7 @@
 - **Phoenix no longer damages the game's own interface** (6 Dec, owner): the world map and quest log are no longer covered by a backdrop; talent borders keep their colours; the calendar, premade group finder and currency tab are no longer overlapped by Phoenix additions; the objective tracker, Blizzard's fonts, the tooltip fonts, the micro menu and the minimap stay as the game draws them unless you turn Phoenix's restyle on; Blizzard nameplates no longer show through under Phoenix's; totems show in combat; the player cast bar can no longer disappear; turning a Phoenix unit frame or action bar off gives Blizzard's back; settings Phoenix changes (damage meter, boss timeline, cooldown text) are restored exactly.
 
 ### New
+- **A redrawn settings window** (23 Dec): switches, checkboxes, sliders, buttons, lists, tabs, chips, cards and the sidebar are one family now, with clean round shapes, bolder icons, plain titles instead of capitals, and smooth graphite behind them in place of the grainy stone and sparks. The setup, the small dialogs and Layout mode wear it too, in all six themes.
 - **Share your look in chat** (23 Dec): Profiles > Share puts a link into your chat box, for your look, your whole profile or chosen modules. Another player with Phoenix clicks it, sees a picture of it and how much it would change, and uses it with one button. Nothing is sent before somebody clicks, only what you shared can be fetched, and Stop sharing ends it.
 - **A look on its own** (23 Dec): colours, fonts, textures and borders without anything being moved. Putting one on can be undone like a theme.
 - **Appearance, one page for the whole look** (23 Dec): six complete themes (Ember, Clean, Vivid, Grove, Crimson, Moonlight), each with its own colours, bar texture, fonts and borders. Rest the mouse on one and the window fades into it, click to use it, and Undo brings your old look back. Colours, Fonts, Textures, Glows and Sounds are tabs of the same page now.

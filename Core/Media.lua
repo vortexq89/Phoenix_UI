@@ -55,9 +55,6 @@ end
 M.textures = {
     WHITE = "Interface\\Buttons\\WHITE8X8",
     SHADOW = T .. "Shadow",
-    PILL = T .. "Pill",
-    CIRCLE = T .. "Circle",
-    ROUNDED = T .. "Rounded",
     FADE_V = T .. "FadeV",
     -- action button shapes: alpha masks for the icon and swipe, and the matching outline for the border
     MASK_ROUNDED = T .. "MaskRounded",
@@ -69,12 +66,8 @@ M.textures = {
     -- minimap rectangle masks: the percent of the map's height that stays visible
     MINIMAP_RECT50 = T .. "MinimapRect50", MINIMAP_RECT60 = T .. "MinimapRect60", MINIMAP_RECT70 = T .. "MinimapRect70",
     MINIMAP_RECT80 = T .. "MinimapRect80", MINIMAP_RECT90 = T .. "MinimapRect90",
-    -- rounded corners (design v2): a quarter disc for fills and quarter rings for 1 px borders, per radius
-    ROUND_CORNER = T .. "RoundCorner",
+    SHAPES = T .. "Shapes", -- corners, corner strokes and discs, one picture per size (tools/media/gen_shapes.py)
     SOFT_GLOW = T .. "SoftGlow", -- a soft pool of light (tools/media/gen_window_art.py)
-    DOME = T .. "DomeKnob", -- a lit sphere for knobs and thumbs (design v4 depth)
-    STAGE_FLOOR = T .. "StageFloor", -- the preview stage's floor in perspective (design v4 depth)
-    ROUND_ARC4 = T .. "RoundArc4", ROUND_ARC6 = T .. "RoundArc6", ROUND_ARC10 = T .. "RoundArc10",
 }
 
 -- The settings window art (design v2 "Forge", tools/media/gen_window_art.py): graphite surfaces, and white
@@ -82,7 +75,7 @@ M.textures = {
 local WIN = ns.C.MEDIA .. "Window\\"
 M.window = {
     SURFACE = WIN .. "Surface.png", RAIL = WIN .. "Rail.png", HEADER_GLOW = WIN .. "HeaderGlow.png",
-    CORNER = WIN .. "Corner.png", EMBERS = WIN .. "Embers.png",
+    CORNER = WIN .. "Corner.png",
 }
 
 -- Keys saved by earlier builds, kept working.

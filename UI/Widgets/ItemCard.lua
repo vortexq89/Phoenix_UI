@@ -43,6 +43,6 @@ function W.PaintItemCard(c, d, border)
         Skin:SetBorderColor(c.box, "border.subtle")
         Skin:Text(c.name, "body", "text.primary")
     end
-    Skin:Panel(c, "raised", { border = border or "border.subtle" })
+    Skin:Panel(c, "raised", { border = border or "border.subtle", round = W.EUI.radius.control })
     c:Show()
 end

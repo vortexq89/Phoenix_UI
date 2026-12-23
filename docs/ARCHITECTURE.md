@@ -44,7 +44,8 @@ Phoenix_UI/
 │  ├─ Errors.lua        -- ns.Errors: error catcher installed at load (§15), owns PhoenixUIBugsDB
 │  ├─ Combat.lua        -- ns.Combat: lockdown queue (run after combat), CVar option accessors
 │  ├─ Media.lua         -- fonts/bar/surface texture registry (+ LSM registration)
-│  ├─ IconData.lua      -- GENERATED icon manifest (names → atlas cell, tier geometry)
+│  ├─ IconData.lua      -- GENERATED icon manifest (names, one block per size)
+│  ├─ ShapeData.lua     -- GENERATED corners, strokes and discs, one per size
 │  ├─ Icons.lua         -- ns.Icons: named icons, tint/states, tier pick by physical px, markup, brand art
 │  ├─ Theme.lua         -- design tokens, presets, font roles
 │  ├─ Skin.lua          -- skin primitives (panel, border, shadow, text, statusbar, icon, hide/restore)
@@ -69,7 +70,7 @@ Phoenix_UI/
 │  ├─ Previews/         -- live previews built from each module's own styling code
 │  ├─ Config/           -- Window, Groups, Renderer (schema → widgets), Search, Home, Profiles, Appearance, Diagnostics, Presets, About
 │  └─ Options/<ModuleName>.lua -- options schema per module (no UI code)
-├─ Media/ Fonts/ Textures/ (surfaces, Emblem64/128/256, Logo512/1024)  Icons/ (Icons24/48/64 atlases + LICENSE)
+├─ Media/ Fonts/ Textures/ (surfaces, Emblem64/128/256, Logo512/1024)  Icons/ (IconsSmall/Medium/Large sheets + LICENSE)
 ├─ tools/ check_api.py  check_ids.py  check_locales.py  check_flavors.py  gen_tocs.py  smoke/harness.lua
 │         audit/ (reference generators, PUI_FLAVOR=retail|forever)  ids/  media/
 ├─ .luacheck/ wow_std_12.1.5.lua  reference_12.1.5.json  deprecated_12.1.5.json
@@ -665,20 +666,20 @@ Shipped font set: 89 files in 36 families, listed with their licences in `Media/
 
 ## 14. Icon system
 
-* **Source:** [Phosphor Icons](https://phosphoricons.com) 2.1.1, duotone weight only (MIT, `Media/Icons/LICENSE`). The SVGs
+* **Source:** [Phosphor Icons](https://phosphoricons.com) 2.1.1, bold and duotone weights (MIT, `Media/Icons/LICENSE`). The SVGs
   live in `tools/media/phosphor/`; `tools/media/icon_map.py` maps Phoenix names (`home`, `cat-combat`, `delete`, `fps` …)
-  to glyphs. The list is append-only so atlas cells stay stable. Micro-controls (`close`, `check`, `add`, chevrons,
-  `resize`) render the line layer only; the duotone fill is 30 % opacity.
-* **Build:** `python3 tools/media/gen_icons.py` rasterizes white glyphs with cairosvg into three atlases (uncompressed
-  32-bit TGA, power of two, no edge over 1024 px, 16 columns, clean alpha): `Icons24` (24 px cells, 512×256),
-  `Icons48` (48 px, 1024×512), `Icons64` (64 px, 1024×512), each cell with a transparent gutter so bilinear sampling never bleeds. It also writes `Core/IconData.lua`, the
-  emblem (`Emblem64/128/256`) and logo (`Logo512/1024`), and the PNGs used by the doc mockups.
-* **Why tiers:** WoW does not mipmap addon TGAs. `ns.Icons` converts the on-screen size to physical pixels
-  (`size × effectiveScale ÷ PixelUtil.GetPixelToUIUnitFactor()`) and picks the smallest tier that covers it, so
-  downsampling never exceeds ~2×. A 16-unit icon uses 24 px cells at 1080p and 48 px cells at 4K/1.15; page
-  headers use 64 px cells. (2.0 shipped a 96 px tier at 1024×2048 in RLE TGA; nothing rendered on the user's
-  12.1.5 client, so the generator now refuses edges over 1024 and writes uncompressed files.) Tiers are re-picked on `UI_SCALE_CHANGED`, `DISPLAY_SIZE_CHANGED` and when a frame's
-  own scale changes (data bar).
+  to glyphs. The list is append-only so cells stay stable.
+* **Build:** `python3 tools/media/gen_icons.py` rasterizes white glyphs with cairosvg into three sheets (uncompressed 32-bit
+  TGA, power of two, no edge over 1024 px): `IconsSmall` holds one block of glyphs for every size from 9 to 20 px (bold),
+  `IconsMedium` 22 to 32 px and `IconsLarge` 44 and 62 px (duotone). It also writes `Core/IconData.lua`.
+* **Why one picture per size:** the game takes one bilinear sample per screen pixel and does not mipmap addon art, so a
+  picture drawn smaller than itself loses pixels and breaks into steps. `ns.Icons` converts the size asked for to physical
+  pixels (`size × effectiveScale ÷ PixelUtil.GetPixelToUIUnitFactor()`), takes the nearest picture and gives the texture
+  exactly that size. Measured again on `UI_SCALE_CHANGED`, `DISPLAY_SIZE_CHANGED` and theme changes.
+* **Round shapes** follow the same rule: `tools/media/gen_shapes.py` paints corners (radius 1-32 px), corner strokes (1-3 px
+  thick) and discs (2-48 px) at their exact sizes on `Media/Textures/Shapes` (`Core/ShapeData.lua`). `Skin:RoundFill`,
+  `Skin:Border` (after `Skin:SetRound`), `Skin:Disc` and `Skin:PixelSize` are the only ways to draw them; the smoke test
+  "round shapes are drawn pixel for pixel" holds them to it at three resolutions and five scales.
 * **API:** `Icons:Create(parent, name, size, token, layer)`, `Apply`, `Tint(tex, token, alpha)`,
   `SetState(tex, "hover"|"active"|"danger"|"disabled")`, `Markup(name, size, token)` for FontStrings,
   `Brand(tex, "emblem"|"logo", width)` and `Has`. `W.Icon` and `W.Color` route through it, so icons repaint

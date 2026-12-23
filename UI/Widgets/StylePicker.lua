@@ -43,7 +43,7 @@ local function card(parent)
     function c:Paint()
         local on = popup.owner and self.value == popup.owner.value
         Skin:Panel(self, self.hover and "hover" or "sunken",
-            { border = on and "accent.primary" or (self.hover and "border.strong" or "border.subtle") })
+            { border = on and "accent.primary" or (self.hover and "border.strong" or "border.subtle"), round = W.EUI.radius.control })
         Skin:Text(self.name, "small", on and "accent.text" or (self.hover and "text.primary" or "text.secondary"))
         self.check:SetShown(on and true or false)
     end
@@ -77,7 +77,7 @@ local function getPopup()
     popup:SetClampedToScreen(true)
     popup:EnableMouse(true)
     popup.cards = {}
-    Skin:Register(popup, function(f) Skin:Panel(f, "raised", { border = "border.strong", shadow = 12 }) end)
+    Skin:Register(popup, function(f) Skin:Panel(f, "raised", { border = "border.strong", round = W.EUI.radius.card, shadow = 16 }) end)
     popup:SetScript("OnEvent", function(self)
         if not self:IsMouseOver() and not (self.owner and self.owner:IsMouseOver()) then self:Hide() end
     end)
@@ -99,20 +99,22 @@ function W:StylePicker(parent, kind, values)
     local d = CreateFrame("Button", nil, parent)
     d:SetSize(W.CONTROL_WIDTH, 26)
     d.kind, d.values = kind, values
+    d.fill = W.Texture(d, "BACKGROUND", -8)
+    W.Field(d, d.fill)
     d.swatch = CreateFrame("Frame", nil, d)
     d.swatch:SetSize(18, 12)
     d.swatch:SetPoint("LEFT", 9, 0)
     d.label = W.Text(d, "body", "text.primary")
     d.label:SetPoint("LEFT", d.swatch, "RIGHT", 9, 0)
     d.label:SetPoint("RIGHT", -24, 0)
-    d.chev = W.Icon(d, "chevron-down", 10)
+    d.chev = W.Icon(d, "chevron-down", 12)
     d.chev:SetPoint("RIGHT", -9, 0)
 
     local function paint(self)
-        local border = (self.open and "accent.primary") or (self.hover and not self.disabled and "border.strong") or "border.subtle"
-        Skin:Panel(self, "sunken", { border = border })
+        self:PaintField(self.open or (self.hover and not self.disabled))
+        if self.open then local r, g, b = ns.Theme:Color("accent.primary"); Skin:SetBorderColor(self, r, g, b, 0.8) end
         Skin:Text(self.label, "body", "text.primary")
-        W.Color(self.chev, self.open and "accent.primary" or "text.muted")
+        ns.Icons:Tint(self.chev, "text.primary", self.open and 0.9 or 0.55)
         sample(self.swatch, self.kind, self.value)
     end
     d.Paint = paint

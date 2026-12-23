@@ -56,7 +56,7 @@ local function toggleRow(parent, y, text, getV, setV)
     r.toggle.onChange = function(_, v) setV(v) end
     r.line = W.Texture(r, "BACKGROUND")
     r.line:SetPoint("BOTTOMLEFT"); r.line:SetPoint("BOTTOMRIGHT"); r.line:SetHeight(1)
-    Skin:Register(r, function(self) W.Color(self.line, "border.subtle", 1) end)
+    Skin:Register(r, function(self) W.Color(self.line, "border.subtle") end)
     function r:Sync() self.toggle:SetValue(getV() and true or false) end
     return r
 end
@@ -201,7 +201,7 @@ step({ key = "scale", label = "INST_SCALE", icon = "resize",
             local s = UIParent:GetScale() or 1 -- the scale in effect, whichever way it was chosen
             local px = math.floor(160 * s + 0.5)
             self.box:SetSize(px, px * 0.5)
-            Skin:Panel(self.box, "raised", { border = "accent.primary" })
+            Skin:Panel(self.box, "raised", { border = "accent.primary", round = W.EUI.radius.card })
             self.boxText:SetText(("%d%%"):format(math.floor(s * 100 + 0.5)))
             self.info:SetText(L.INST_SCALE_INFO:format(s))
         end
@@ -464,8 +464,8 @@ local function build()
     f.previewFrame:SetPoint("TOPRIGHT", -PAD, -56); f.previewFrame:SetPoint("BOTTOMRIGHT", -PAD, FOOT_H + PAD)
     f.previewFrame:SetWidth(PREVIEW_W)
     f.previewLabel = W.Text(f.previewFrame, "heading", "accent.primary", "LEFT")
-    f.previewLabel:SetPoint("TOPLEFT", 16, -16); f.previewLabel:SetText(L.INST_PREVIEW:upper())
-    Skin:Register(f.previewFrame, function(self) Skin:Panel(self, "sunken", { border = "border.subtle" }) end)
+    f.previewLabel:SetPoint("TOPLEFT", 16, -16); f.previewLabel:SetText(L.INST_PREVIEW)
+    Skin:Register(f.previewFrame, function(self) Skin:Panel(self, "sunken", { border = "border.subtle", round = W.EUI.radius.card }) end)
     buildFooter(f)
     function f:Preview()
         local pv = self.previews[I.index]

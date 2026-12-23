@@ -7,74 +7,24 @@ local W, Skin, Media = ns.Widgets, ns.Skin, ns.Media
       single: value is the picked key; Shift-click adds or removes a chip in :GetExtra() (the "also edit" set)
       multi:  value is a set { [value] = true }
     :SetWidth(w) re-wraps; the height follows the rows (:GetHeight()). onChange(self, value, shift). ]]
-local H, GAP, PADX, R = 26, 6, 12, 10
+local H, GAP, PADX, R = 26, 6, 12, 7
 local LABEL_SIZE = 13
 
---[[ design v2: a chip is a smooth rounded segment drawn with the crisp corner pieces (Skin:RoundFill and a rounded
-    1 px border), not the stretched pill texture whose soft edge turned into jagged pixels at small UI scales. Idle:
-    a faint glass fill; hover: brighter; picked: an accent-tinted fill with an accent border and white text;
-    Shift-picked ("also edit"): the secondary accent border. ]]
---[[ design v4 (owner): the element switcher (Player, Target, Focus …) is a segmented console - the chips sit as
-    keys in one recessed tray; the picked key lights up: an accent gradient lit from below, a bright accent rim, a
-    soft accent glow under it and a light bar along its base. Idle keys are calm text with a hairline between them,
-    hover lifts them. Shift-picked ("also edit") keys carry the secondary accent rim and bar. ]]
-local SEG_H = 30
-local function keyColor(on, extra)
-    if extra and not on then return ns.Theme:Color("accent.secondary") end
-    return ns.Theme:Color("accent.primary")
-end
-
-local function brighter(r, g, b) return math.min(1, r * 1.25), math.min(1, g * 1.25), math.min(1, b * 1.25) end
-
-local function paintKey(c, on, extra)
-    local hover = c.hover and not c.owner.disabled
-    local lit = on or extra
-    local r, g, b = keyColor(on, extra)
-    if lit then
-        local top, base = on and 0.42 or 0.18, on and 0.16 or 0.06
-        c.fill:SetVertexColor(1, 1, 1, 1)
-        c.fill:SetGradient("VERTICAL", CreateColor(r, g, b, top), CreateColor(r * 0.5, g * 0.5, b * 0.5, base))
-        Skin:SetBorderColor(c, r, g, b, on and 1 or 0.75)
-        c.keyBar:SetVertexColor(brighter(r, g, b))
-    else
-        local a = hover and 0.07 or 0
-        c.fill:SetGradient("VERTICAL", CreateColor(1, 1, 1, a), CreateColor(1, 1, 1, a * 1.5))
-        Skin:SetBorderColor(c, 1, 1, 1, hover and 0.16 or 0)
-    end
-    c.keyBar:SetShown(lit)
-    c.keyGlow:SetShown(on)
-    c.keyGlow:SetVertexColor(r, g, b, hover and 0.55 or 0.42)
-    local prevLit = c.prev and (c.prev.lit or c.prev.hover)
-    if c.sep then c.sep:SetShown(not (lit or hover or prevLit)) end
-    c.lit = lit
-    Skin:Text(c.label, "body", "text.primary", 14)
-    c.label:SetShadowOffset(0, -1)
-    c.label:SetShadowColor(0, 0, 0, lit and 0.8 or 0.4)
-    local alpha = 0.62
-    if on then alpha = 1 elseif hover or extra then alpha = 0.92 end
-    c.label:SetTextColor(1, 1, 1, alpha)
-    if c.icon then ns.Icons:Tint(c.icon, on and "text.primary" or "text.muted") end
-end
+--[[ A chip is a rounded key (Skin:RoundFill and a rounded 1 px border). Idle: a faint fill; hover: brighter; picked: the
+    accent as a tint with an accent border and white text; Shift-picked ("also edit"): the second accent, fainter.
+    The element switcher (Player, Target, Focus …) is segmented: its keys sit in one field and only the picked one is
+    drawn, with a hairline between two idle ones. ]]
+local SEG_H = 28
 
 local function paintChip(c, on, extra)
-    if c.owner.segmented then return paintKey(c, on, extra) end
-    local hover = c.hover and not c.owner.disabled
-    local ar, ag, ab = ns.Theme:Color("accent.primary")
-    if on then
-        c.fill:SetVertexColor(ar, ag, ab, hover and 0.30 or 0.22)
-        Skin:SetBorderColor(c, ar, ag, ab, 0.95)
-    elseif extra then
-        local sr, sg, sb = ns.Theme:Color("accent.secondary")
-        c.fill:SetVertexColor(sr, sg, sb, 0.12)
-        Skin:SetBorderColor(c, sr, sg, sb, 0.8)
-    else
-        c.fill:SetVertexColor(1, 1, 1, hover and 0.09 or 0.045)
-        Skin:SetBorderColor(c, 1, 1, 1, hover and 0.22 or 0.11)
-    end
-    Skin:Text(c.label, "body", "text.primary", LABEL_SIZE)
-    c.label:SetShadowOffset(0, 0)
-    c.label:SetTextColor(1, 1, 1, on and 1 or ((hover or extra) and 0.92 or 0.70))
-    if c.icon then ns.Icons:Tint(c.icon, on and "accent.primary" or "text.muted") end
+    local hover, seg = c.hover and not c.owner.disabled, c.owner.segmented
+    local state = on and "on" or (extra and "extra" or nil)
+    W.PaintPick(c, c.fill, state, hover, seg)
+    c.lit = state ~= nil
+    if c.sep then c.sep:SetShown(not (c.lit or hover or c.prev.lit or c.prev.hover)) end
+    Skin:Text(c.label, "body", "text.primary", seg and 14 or LABEL_SIZE)
+    c.label:SetTextColor(1, 1, 1, on and 1 or ((hover or extra) and 0.92 or 0.68))
+    if c.icon then ns.Icons:Tint(c.icon, on and "accent.primary" or "text.secondary") end
 end
 
 function W:Chips(parent, items, multi, opts)
@@ -89,16 +39,8 @@ function W:Chips(parent, items, multi, opts)
         s.tray = CreateFrame("Frame", nil, s)
         s.tray:SetFrameLevel(math.max(0, s:GetFrameLevel() - 1))
         s.tray.fill = W.Texture(s.tray, "BACKGROUND", 0)
-        s.tray.fill:SetAllPoints()
-        Skin:SetRound(s.tray, R + 3)
-        Skin:RoundFill(s.tray, s.tray.fill, R + 3)
-        Skin:Border(s.tray, "border.subtle")
-        W.Depth(s.tray, "inset", 1)
-        Skin:Register(s.tray, function()
-            local tr = ns.Theme:Color("bg.sunken")
-            s.tray.fill:SetVertexColor(tr, tr * 0.95, tr * 0.9, 0.92)
-            Skin:SetBorderColor(s.tray, 1, 1, 1, 0.06)
-        end)
+        W.Field(s.tray, s.tray.fill, R + 2)
+        Skin:Register(s.tray, function(self) self:PaintField(false) end)
     end
     s.value = multi and {} or nil
 
@@ -145,14 +87,6 @@ function W:Chips(parent, items, multi, opts)
         c.label = W.Text(c, "body", "text.primary", "CENTER")
         c.label:SetWordWrap(false)
         if s.segmented then
-            c.keyGlow = W.Texture(c, "BACKGROUND", -1, Media.textures.SOFT_GLOW)
-            c.keyGlow:SetPoint("TOPLEFT", -10, 4)
-            c.keyGlow:SetPoint("BOTTOMRIGHT", 10, -10)
-            c.keyGlow:SetBlendMode("ADD")
-            c.keyBar = W.Texture(c, "OVERLAY", 3, Media.textures.WHITE)
-            c.keyBar:SetHeight(2)
-            c.keyBar:SetPoint("BOTTOMLEFT", R, 2)
-            c.keyBar:SetPoint("BOTTOMRIGHT", -R, 2)
             if i > 1 then
                 c.sep = W.Texture(c, "BACKGROUND", 0, Media.textures.WHITE)
                 c.sep:SetSize(1, 14)
@@ -199,7 +133,7 @@ function W:Chips(parent, items, multi, opts)
         end
         local tight = n > 1 and total + chipGap * (n - 1) > width
         local gap = tight and (self.segmented and 2 or 4) or chipGap
-        local inset = self.segmented and 3 or 0
+        local inset = self.segmented and 2 or 0
         self.tight = tight
         local x, y, rowW = inset, inset, 0
         for _, c in ipairs(self.chips) do

@@ -2,10 +2,12 @@
 """Paints a scene written by tools/smoke/shot.lua (PUI_SHOT_OUT) into a PNG: the settings window as the game draws
 it, with the bundled font files, the icon atlases and the texture files of the addon.
     python3 tools/smoke/shot_render.py <scene.json> <out.png> [scale]
-Approximations: no font hinting or WoW's text renderer, string widths come from the real font file (the harness
-lays text out with a fixed glyph width), and textures are drawn without mip-mapping."""
-import json, os, sys
-from PIL import Image, ImageDraw, ImageFont
+Textures are sampled the way the game does it (checked against a 1440p screenshot, 23 Dec 2026): edges on whole
+pixels, one bilinear sample per pixel and no mipmaps, so art much larger than its place on the screen breaks into
+steps here as it does there. A scene made with PUI_SHOT_GAME carries its own scale; draw it at 1:1.
+Approximations: no font hinting or WoW's text renderer, and string widths come from the real font file."""
+import json, math, os, sys
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 WHITE = ('WHITE', 'Interface\\Buttons\\WHITE8X8', 'Interface\\Buttons\\WHITE8x8', 'Interface\\BUTTONS\\WHITE8X8')
@@ -99,7 +101,6 @@ def paste(canvas, img, x, y, clip, s, add=False):
         src = img.crop((l - x, t - y, r - x, b - y))
         base = canvas.crop((l, t, r, b))
         sr, sg, sb, sa = [ch.point(lambda v: v) for ch in src.split()]
-        from PIL import ImageChops
         k = sa
         lit = Image.merge('RGB', [ImageChops.multiply(c, k) for c in (sr, sg, sb)])
         out = ImageChops.add(base.convert('RGB'), lit)
@@ -109,17 +110,34 @@ def paste(canvas, img, x, y, clip, s, add=False):
     canvas.alpha_composite(img, (x, y)) if x >= 0 and y >= 0 else canvas.paste(img, (x, y), img)
 
 
+def sample(src, box, wd, ht):
+    """The part of src inside box (u0, v0, u1, v1 in texels) drawn at wd x ht as the graphics card does it: one
+    bilinear sample at each pixel's centre, no mipmaps, edges clamped."""
+    u0, v0, u1, v1 = box
+    kx, ky = (u1 - u0) / wd, (v1 - v0) / ht
+    pad = Image.new('RGBA', (src.width + 2, src.height + 2))
+    pad.paste(src, (0, 0)); pad.paste(src, (2, 2)); pad.paste(src, (2, 0)); pad.paste(src, (0, 2)); pad.paste(src, (1, 1))
+    return pad.transform((wd, ht), Image.AFFINE, (kx, 0, u0 + 1, 0, ky, v0 + 1), Image.BILINEAR)
+
+
+def texels(it, src):
+    tc = it.get('tc') or [0, 1, 0, 1]  # mirrored texcoords flip the picture by themselves
+    return tc[0] * src.width, tc[2] * src.height, tc[1] * src.width, tc[3] * src.height
+
+
 def draw_tex(canvas, it, s):
     x, y, w, h = it['rect']
-    X, Y, Wd, Ht = int(round(x * s)), int(round(y * s)), max(1, int(round(w * s))), max(1, int(round(h * s)))
+    X, Y = int(math.floor(x * s + 0.5)), int(math.floor(y * s + 0.5))
+    Wd, Ht = int(math.floor((x + w) * s + 0.5)) - X, int(math.floor((y + h) * s + 0.5)) - Y
+    Wd, Ht = max(1, Wd), max(1, Ht)
     alpha = it.get('alpha', 1)
     tex = it.get('tex')
     if it.get('grad'):
         img = gradient(Wd, Ht, it['grad'], alpha)
         src = None if tex in WHITE or not tex else texture(tex)
         if src is not None:
-            mask = src.resize((Wd, Ht), Image.LANCZOS).getchannel('A')
-            img.putalpha(Image.composite(img.getchannel('A'), Image.new('L', img.size, 0), mask))
+            mask = sample(src, texels(it, src), Wd, Ht).getchannel('A')
+            img.putalpha(ImageChops.multiply(img.getchannel('A'), mask))
         paste(canvas, img, X, Y, it.get('clip'), s)
         return
     col = rgba(it.get('vc'), alpha)
@@ -136,18 +154,7 @@ def draw_tex(canvas, it, s):
                 dd.rectangle((Wd // 4, Ht // 4, Wd * 3 // 4, Ht * 3 // 4), fill=(66, 60, 72, int(255 * alpha)))
             paste(canvas, img, X, Y, it.get('clip'), s)
             return
-        tc = it.get('tc') or [0, 1, 0, 1]
-        sw, sh = src.size
-        fx, fy = tc[0] > tc[1], tc[2] > tc[3]  # mirrored texcoords flip the picture
-        u0, u1, v0, v1 = min(tc[0], tc[1]), max(tc[0], tc[1]), min(tc[2], tc[3]), max(tc[2], tc[3])
-        box = (int(round(u0 * sw)), int(round(v0 * sh)), int(round(u1 * sw)), int(round(v1 * sh)))
-        if box[2] <= box[0] or box[3] <= box[1]:
-            return
-        part = src.crop(box).resize((Wd, Ht), Image.LANCZOS)
-        if fx:
-            part = part.transpose(Image.FLIP_LEFT_RIGHT)
-        if fy:
-            part = part.transpose(Image.FLIP_TOP_BOTTOM)
+        part = sample(src, texels(it, src), Wd, Ht)
         r, g, b, a = part.split()
         r = r.point(lambda v: v * col[0] // 255); g = g.point(lambda v: v * col[1] // 255)
         b = b.point(lambda v: v * col[2] // 255); a = a.point(lambda v: v * col[3] // 255)
@@ -238,24 +245,37 @@ def draw_text(canvas, it, s):
         ('f', 'size', 'lines', 'left', 'top', 'width', 'lh', 'bh', 'asc', 'desc', 'jh'))
     fnt = it.get('font') or ['', 13, '']
     col = rgba(it.get('col'), it.get('alpha', 1))
-    layer = Image.new('RGBA', (int(width + 8 * s) + 4, int(bh + 6 * s) + 4), (0, 0, 0, 0))
-    d = ImageDraw.Draw(layer)
-    outline = 'OUTLINE' in (fnt[2] or '')
+    # drawn four times as large and averaged down: glyphs keep their true shapes and spacing (at the final size the
+    # font library moves every stem and gap to whole pixels, which the game does not)
+    K = 4
+    big = font(fnt[0], size * K)
+    lw_, lh_ = int(width + 8 * s) + 4, int(bh + 6 * s) + 4
+    mask = Image.new('L', (lw_ * K, lh_ * K), 0)
+    edge = Image.new('L', mask.size, 0) if 'OUTLINE' in (fnt[2] or '') else None
+    d, e = ImageDraw.Draw(mask), edge and ImageDraw.Draw(edge)
     for i, line in enumerate(lines):
-        lw = f.getlength(line)
+        lw = big.getlength(line) / K
         x = 2 + (0 if jh == 'LEFT' else ((width - lw) if jh == 'RIGHT' else (width - lw) / 2))
         y = 2 + i * lh + (lh - (asc + desc)) / 2
-        if outline:
-            d.text((x, y), line, font=f, fill=col, stroke_width=max(1, int(s)), stroke_fill=(0, 0, 0, col[3]))
-        else:
-            d.text((x, y), line, font=f, fill=col)
+        if e:
+            e.text((x * K, y * K), line, font=big, fill=255, stroke_width=K * max(1, int(s)), stroke_fill=255)
+        d.text((x * K, y * K), line, font=big, fill=255)
+    mask = mask.resize((lw_, lh_), Image.BOX)
+    layer = Image.new('RGBA', (lw_, lh_), col[:3] + (0,))
+    if edge:
+        dark = Image.new('RGBA', layer.size, (0, 0, 0, 0))
+        dark.putalpha(edge.resize(layer.size, Image.BOX).point(lambda v: v * col[3] // 255))
+        layer.putalpha(mask.point(lambda v: v * col[3] // 255))
+        layer = Image.alpha_composite(dark, layer)
+    else:
+        layer.putalpha(mask.point(lambda v: v * col[3] // 255))
     paste(canvas, layer, int(round(left)) - 2, int(round(top)) - 2, it.get('clip'), s)
 
 
 def main():
     scene, out = sys.argv[1], sys.argv[2]
-    s = float(sys.argv[3]) if len(sys.argv) > 3 else 1.0
     d = json.load(open(scene, encoding='utf-8'))
+    s = float(sys.argv[3]) if len(sys.argv) > 3 else d.get('px', 1.0)
     wx, wy, ww, wh = d['window']
     sw, sh = d['screen']
     canvas = Image.new('RGBA', (int(sw * s), int(sh * s)), (10, 10, 12, 255))

@@ -17,7 +17,7 @@ local function moduleCard(parent, m)
     c.module = m
     c.bg = W.Texture(c, "BACKGROUND", 0)
     c.bg:SetPoint("TOPLEFT", 6, 0); c.bg:SetPoint("BOTTOMRIGHT", -6, 0)
-    c.iconBg = W.Texture(c, "ARTWORK", 0, Media.textures.ROUNDED)
+    c.iconBg = W.Texture(c, "ARTWORK", 0)
     c.iconBg:SetSize(22, 22)
     c.iconBg:SetPoint("LEFT", 14, 0)
     c.icon = W.Icon(c, m.icon, 13)
@@ -203,24 +203,25 @@ local function statChip(parent, icon)
         Skin:Text(self.value, "number", "text.primary", 16)
         Skin:Text(self.label, "small", "text.muted")
     end)
-    function s:Set(value, label) self.value:SetText(value); self.label:SetText(label:upper()) end
+    function s:Set(value, label) self.value:SetText(value); self.label:SetText(label) end
     return s
 end
 
 local function presetSwatch(parent, key)
     local b = CreateFrame("Button", nil, parent)
     b:SetSize(22, 22)
-    b.ring = W.Texture(b, "BACKGROUND", 0, Media.textures.CIRCLE)
-    b.ring:SetAllPoints()
-    b.fill = W.Texture(b, "ARTWORK", 0, Media.textures.CIRCLE)
-    b.fill:SetPoint("TOPLEFT", 3, -3); b.fill:SetPoint("BOTTOMRIGHT", -3, 3)
+    b.ring = Skin:Disc(W.Texture(b, "BACKGROUND", 0), 22)
+    b.gap = Skin:Disc(W.Texture(b, "BACKGROUND", 1), 18)
+    b.fill = Skin:Disc(W.Texture(b, "ARTWORK", 0), 14)
+    for _, t in ipairs({ b.ring, b.gap, b.fill }) do t:SetPoint("CENTER") end
     function b:Paint()
         local p = Theme:PresetColors(key)
         self.fill:SetVertexColor(1, 1, 1, 1)
         local top, bottom = p.secondary, p.primary
         self.fill:SetGradient("VERTICAL", CreateColor(bottom[1], bottom[2], bottom[3], 1), CreateColor(top[1], top[2], top[3], 1))
         local active = Theme.settings.preset == key
-        if active then W.Color(self.ring, "text.primary") else W.Color(self.ring, "bg.base", self.hover and 0.6 or 0) end
+        W.Color(self.ring, "text.primary", active and 1 or (self.hover and 0.4 or 0))
+        W.Color(self.gap, "bg.raised", 1)
     end
     Skin:Register(b, b.Paint)
     W.AttachTooltip(b, L["THEME_" .. key:upper()], L.THEME_SWATCH_TIP)
@@ -267,7 +268,7 @@ local function buildHero(parent)
     h.tagline:SetText(L.TAGLINE)
     h.accentLabel = W.Text(h, "heading", "text.muted")
     h.accentLabel:SetPoint("BOTTOMLEFT", 26, 20)
-    h.accentLabel:SetText(L.ACCENT:upper())
+    h.accentLabel:SetText(L.ACCENT)
     local prev
     h.swatches = {}
     for i, key in ipairs(PRESETS) do
@@ -342,7 +343,7 @@ local function weekCard(parent)
     c.rating:SetPoint("TOPRIGHT", -20, -40)
     c.ratingLabel = W.Text(c, "small", "text.muted", "RIGHT")
     c.ratingLabel:SetPoint("TOPRIGHT", c.rating, "BOTTOMRIGHT", 0, -4)
-    c.ratingLabel:SetText(L.HOME_SEASON_RATING:upper())
+    c.ratingLabel:SetText(L.HOME_SEASON_RATING)
     c.runs = W.Text(c, "small", "text.secondary", "RIGHT")
     c.runs:SetPoint("TOPRIGHT", c.ratingLabel, "BOTTOMRIGHT", 0, -10)
     Skin:Register(c, function(self)

@@ -62,7 +62,7 @@ local function makeCard(parent)
     function c:Paint()
         local on = self.item and popup.owner and self.item.value == popup.owner.value
         local border = on and "accent.primary" or (self.hover and "border.strong" or "border.subtle")
-        Skin:Panel(self, self.hover and "hover" or "sunken", { border = border })
+        Skin:Panel(self, self.hover and "hover" or "sunken", { border = border, round = W.EUI.radius.control })
         Skin:Text(self.name, "small", on and "accent.text" or (self.hover and "text.primary" or "text.secondary"))
         self.check:SetShown(on and true or false)
     end
@@ -139,7 +139,7 @@ local function getPopup()
     p:EnableMouse(true)
     p:EnableMouseWheel(true)
     p.cards, p.offset = {}, 0
-    Skin:Register(p, function(f) Skin:Panel(f, "raised", { border = "border.strong", shadow = 14 }) end)
+    Skin:Register(p, function(f) Skin:Panel(f, "raised", { border = "border.strong", round = W.EUI.radius.card, shadow = 16 }) end)
     p.search = W:Input(p, 240, L.DROPDOWN_FILTER)
     p.search:SetPoint("TOPLEFT", PAD, -PAD)
     p.search.onTextChanged = function(_, text) p.query = text; p:Filter() end
@@ -272,20 +272,26 @@ function W:MediaPicker(parent, kind, items, width)
         end
     end
 
+    d.fill = W.Texture(d, "BACKGROUND", -8)
+    W.Field(d, d.fill)
+    local function box(self)
+        local hot = self.open or (self.hover and not self.disabled)
+        self:PaintField(hot)
+        if self.open then local r, g, b = ns.Theme:Color("accent.primary"); Skin:SetBorderColor(self, r, g, b, 0.8) end
+        ns.Icons:Tint(self.arrow, "text.primary", hot and 0.9 or 0.55)
+    end
     Skin:Register(d, function(self)
-        Skin:Panel(self, "sunken", { border = self.open and "accent.primary" or "border.subtle", round = W.EUI.radius.control })
+        box(self)
         Skin:Text(self.label, "body", "text.primary")
         sample(self)
-        ns.Icons:Tint(self.arrow, self.open and "accent.primary" or "text.secondary")
     end)
-    d:SetScript("OnEnter", function(self) if not self.open and not self.disabled then Skin:SetBorderColor(self, "border.strong") end end)
-    d:SetScript("OnLeave", function(self) if not self.open then Skin:SetBorderColor(self, "border.subtle") end end)
+    d:SetScript("OnEnter", function(self) self.hover = true; box(self) end)
+    d:SetScript("OnLeave", function(self) self.hover = false; box(self) end)
 
     function d:GetItems() return type(self.items) == "function" and self.items() or self.items end
     function d:SetOpen(open)
         self.open = open
-        Skin:SetBorderColor(self, open and "accent.primary" or "border.subtle")
-        ns.Icons:Tint(self.arrow, open and "accent.primary" or "text.secondary")
+        box(self)
     end
     function d:SetValue(v)
         self.value, self.current = v, nil

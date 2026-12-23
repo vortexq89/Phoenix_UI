@@ -1,5 +1,7 @@
 local _, ns = ...
-local W, Skin, Media = ns.Widgets, ns.Skin, ns.Media
+local W, Skin = ns.Widgets, ns.Skin
+
+W.TITLE_SIZE = 16 -- a section's title: one step over its rows, in plain words rather than small caps
 
 -- Card container used for option sections. icon (optional) replaces the accent tick before the title.
 -- flat = an EllesmereUI section (t228): no panel behind it, the title over a 1 px line and the rows straight
@@ -7,10 +9,10 @@ local W, Skin, Media = ns.Widgets, ns.Skin, ns.Media
 function W:Card(parent, title, icon, flat)
     local c = CreateFrame("Frame", nil, parent)
     c.flat = flat and true or nil
-    c.header = W.Text(c, "heading", "text.secondary")
+    c.header = W.Text(c, "heading", "text.primary", nil)
     -- The tick (10 px) or icon (14 px) sits 6 px before the title and lines up with the 16 px row inset.
     c.header:SetPoint("TOPLEFT", icon and title and 36 or 32, -16)
-    c.header:SetText(title and title:upper() or "")
+    c.header:SetText(title or "")
     c.hasHeader = title ~= nil
     c.header:SetShown(c.hasHeader)
     if icon and c.hasHeader then
@@ -28,9 +30,7 @@ function W:Card(parent, title, icon, flat)
             local art = ns.Art and ns.Art.WindowArt()
             if art then
                 Skin:Panel(self, "raised", { border = "border.subtle", round = W.EUI.radius.card, alpha = "section" })
-                -- design v4: the card stands off the window, lit along its top edge, with a soft shadow under it
-                W.Depth(self, "raised", 0.7)
-                Skin:Shadow(self, 12, nil, 0.5)
+                Skin:Shadow(self, 14, nil, 0.35) -- the card stands a little off the window
             else
                 Skin:HidePanel(self) -- Window art off: the flat EllesmereUI section again
             end
@@ -48,13 +48,12 @@ function W:Card(parent, title, icon, flat)
             Skin:Panel(self, "raised", { border = "border.subtle", sheen = not art and 28 or nil, art = "card", alpha = "card",
                 round = ns.Art and ns.Art.WindowArt() and W.EUI.radius.card or 0 })
         end
-        Skin:Text(self.header, "heading", "text.secondary")
+        Skin:Text(self.header, "heading", "text.primary", W.TITLE_SIZE)
         -- design v3: on the flat window a section title is plain small caps, without the accent icon or tick
         local plain = self.flat and not (ns.Art and ns.Art.WindowArt())
         if self.icon then self.icon:SetShown(not plain) end
         if self.tick then self.tick:SetShown(self.hasHeader and not plain) end
-        self.titleA = W.EUI.section.textA
-        self.header:SetTextColor(1, 1, 1, self.titleA) -- EllesmereUI section titles: white 0.41 caps (T012)
+        self.header:SetTextColor(1, 1, 1, 0.92)
         if self.tick then
             self.tick:SetVertexColor(1, 1, 1, 1)
             Skin:Gradient(self.tick, "HORIZONTAL", "accent.primary", "accent.secondary")
@@ -74,8 +73,7 @@ end
 -- Small pill label: RELOAD, AFTER COMBAT, NEW, ERROR … with an optional leading icon.
 function W:Badge(parent, text, token, icon)
     local b = CreateFrame("Frame", nil, parent)
-    b.bg = W.Texture(b, "BACKGROUND", 0, Media.textures.PILL)
-    b.bg:SetAllPoints()
+    b.bg = W.Texture(b, "BACKGROUND", 0)
     b.text = W.Text(b, "small", token or "state.warning", "CENTER")
     if icon then
         b.icon = W.Icon(b, icon, 10, token or "state.warning")
@@ -86,11 +84,12 @@ function W:Badge(parent, text, token, icon)
     end
     function b:Set(t, tok)
         self.token = tok or self.token or "state.warning"
-        self.text:SetText(t:upper())
+        self.text:SetText(t)
         self.text:SetTextColor(ns.Theme:Color(self.token))
         W.Color(self.bg, self.token, 0.16)
         if self.icon then ns.Icons:Tint(self.icon, self.token) end
-        self:SetSize(self.text:GetStringWidth() + (self.icon and 26 or 14), 16)
+        Skin:PixelSize(self, self.text:GetStringWidth() + (self.icon and 28 or 16), 17)
+        Skin:RoundFill(self, self.bg, Skin.PILL)
     end
     b:Set(text or "", token)
     Skin:Register(b, function(self) Skin:Text(self.text, "small"); self:Set(self.text:GetText() or "", self.token) end)
@@ -99,7 +98,5 @@ end
 
 -- Round status dot.
 function W:Dot(parent, size)
-    local d = W.Texture(parent, "OVERLAY", 1, Media.textures.CIRCLE)
-    d:SetSize(size or 6, size or 6)
-    return d
+    return Skin:Disc(W.Texture(parent, "OVERLAY", 1), size or 6)
 end

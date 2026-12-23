@@ -28,7 +28,9 @@ function Sk:Register(obj, fn)
     fn(obj)
 end
 
+local refit -- the rounded pieces (below)
 local function reapplyAll()
+    refit()
     for obj, fn in pairs(registry) do ns.SafeCall(fn, obj) end
 end
 -- What is painted on root and visible now, as { object, painter } pairs. tree(object) says whether an object is inside
@@ -73,21 +75,73 @@ ns.Events:On("DISPLAY_SIZE_CHANGED", Sk, reapplyAll)
 ---------------------------------------------------------------- borders
 local SIDES = { "top", "bottom", "left", "right" }
 
----------------------------------------------------------------- rounded corners (design v2)
---[[ Smooth corners without a mask: a fill texture becomes a plus-shaped body (itself plus a top and a bottom band)
-    and four quarter discs; a border becomes four shortened 1 px lines and four quarter rings. The corner art
-    (Media/Textures/RoundCorner, RoundArc4/6/10, tools/media/gen_window_art.py) is a top-left corner, mirrored
-    by texcoords for the others. Callers keep using the fill texture as before: colour, alpha and visibility
-    calls on it reach the extra pieces. ]]
-local CORNERS = { "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" }
-local CORNER_TC = { TOPLEFT = { 0, 1, 0, 1 }, TOPRIGHT = { 1, 0, 0, 1 }, BOTTOMLEFT = { 0, 1, 1, 0 }, BOTTOMRIGHT = { 1, 0, 1, 0 } }
-Sk.CORNERS, Sk.CORNER_TC = CORNERS, CORNER_TC
+---------------------------------------------------------------- shapes, one texel to one pixel
+--[[ The game samples a texture once per screen pixel and has no mipmaps for addon art, so a corner squeezed out of a
+    large picture lost most of its pixels and came out as a staircase. Media/Textures/Shapes holds every corner, corner
+    stroke and disc at its exact size in screen pixels (tools/media/gen_shapes.py), and everything round here is measured
+    in whole pixels, so each one is drawn as it was painted. A new UI or window scale measures them again (refit).
 
-local ARC_FILE = { [4] = Media.textures.ROUND_ARC4, [6] = Media.textures.ROUND_ARC6, [10] = Media.textures.ROUND_ARC10 }
--- the generated ring closest to a radius (its stroke is about one screen pixel at that size)
-function Sk.ArcRadius(R)
-    if R <= 5 then return 4 elseif R <= 8 then return 6 end
-    return 10
+    A rounded fill is five kinds of piece: the caller's own texture as the full-height middle, a strip down each side
+    and four quarter discs; a rounded border is four 1 px lines and four quarter rings. Callers keep using the fill as
+    before: colour, alpha, visibility and gradient calls on it reach the other pieces. ]]
+local Shapes = ns.ShapeData
+local CORNERS = { "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" }
+local IS_RIGHT, IS_BOTTOM = { TOPRIGHT = true, BOTTOMRIGHT = true }, { BOTTOMLEFT = true, BOTTOMRIGHT = true }
+local MAX_R, MAX_DISC = #Shapes.fill, 48
+
+-- n UI units as whole screen pixels at region's scale (at least one), and the size of one such pixel
+local function whole(region, n)
+    local one = px(region)
+    return math.max(1, math.floor(n / one + 0.5)), one
+end
+
+-- Shows one picture of the sheet; corner (optional) turns the top-left art to that corner.
+local function setShape(tex, kind, n, corner)
+    local at = Shapes[kind][n]
+    local l, r = at[1] / Shapes.width, (at[1] + n) / Shapes.width
+    local top, bottom = at[2] / Shapes.height, (at[2] + n) / Shapes.height
+    if IS_RIGHT[corner] then l, r = r, l end
+    if IS_BOTTOM[corner] then top, bottom = bottom, top end
+    tex:SetTexture(Media.textures.SHAPES)
+    tex:SetTexCoord(l, r, top, bottom)
+end
+
+local rounded = setmetatable({}, { __mode = "k" }) -- frames with rounded pieces, measured again on a new scale
+local discs = setmetatable({}, { __mode = "k" })   -- disc texture -> its size in UI units
+
+-- A round texture: size in UI units, drawn at the nearest whole number of pixels.
+local function fitDisc(tex)
+    local n, one = whole(tex:GetParent() or UIParent, discs[tex])
+    n = math.max(2, math.min(MAX_DISC, n))
+    setShape(tex, "disc", n)
+    tex:SetSize(n * one, n * one)
+end
+function Sk:Disc(tex, size)
+    discs[tex] = size
+    fitDisc(tex)
+    return tex
+end
+
+-- The radius that makes both ends of a frame half circles, whatever its height.
+Sk.PILL = math.huge
+
+-- Gives a frame a width and height (either may be nil) of whole screen pixels, the height an even number of them: a
+-- pill whose height is not one cannot hold two equal round ends, nor a knob in its exact middle.
+function Sk:PixelSize(frame, w, h)
+    local s = st(frame)
+    s.pixelSize = { w = w, h = h }
+    rounded[frame] = true
+    if w then local n, one = whole(frame, w); frame:SetWidth(n * one) end
+    if h then local n, one = whole(frame, h / 2); frame:SetHeight(2 * n * one) end
+end
+-- n UI units as whole screen pixels at region's scale, in UI units again
+function Sk.Snap(region, n) local px_, one = whole(region, n); return px_ * one end
+
+-- A radius in whole pixels, never more than the art holds or half the frame's height.
+local function radiusOf(frame, radius)
+    local half, one = whole(frame, math.max(1, frame:GetHeight() / 2))
+    if radius == Sk.PILL then return math.min(half, MAX_R), one end
+    return math.min(whole(frame, radius), MAX_R), one
 end
 
 -- Rounds the borders (and Panel fills) made for frame from now on; 0 or nil goes back to square corners.
@@ -96,123 +150,183 @@ function Sk:SetRound(frame, radius)
 end
 function Sk:GetRound(frame) local s = state[frame]; return s and s.round or 0 end
 
-local FORWARD = { "SetVertexColor", "SetAlpha", "Show", "Hide", "SetShown" }
+local function mixColor(a, b, p)
+    return CreateColor(a.r + (b.r - a.r) * p, a.g + (b.g - a.g) * p, a.b + (b.b - a.b) * p,
+        (a.a or 1) + ((b.a or 1) - (a.a or 1)) * p)
+end
+
+-- The gradient of a rounded fill over all its pieces, each with its own share of it.
+local function paintGradient(rf)
+    local orientation, minC, maxC = rf.grad[1], rf.grad[2], rf.grad[3]
+    if orientation == "HORIZONTAL" then
+        for _, c in ipairs(CORNERS) do
+            local col = IS_RIGHT[c] and maxC or minC
+            rf[c]:SetVertexColor(col.r, col.g, col.b, col.a)
+        end
+        rf.left:SetVertexColor(minC.r, minC.g, minC.b, minC.a)
+        rf.right:SetVertexColor(maxC.r, maxC.g, maxC.b, maxC.a)
+        return
+    end
+    local h = rf.frame:GetHeight() - 2 * rf.iy
+    local p = h > 0 and math.min(0.5, rf.size / h) or 0.3
+    local low, high = mixColor(minC, maxC, p), mixColor(minC, maxC, 1 - p)
+    rf.left:SetGradient(orientation, low, high); rf.right:SetGradient(orientation, low, high)
+    for _, c in ipairs(CORNERS) do
+        if IS_BOTTOM[c] then rf[c]:SetGradient(orientation, minC, low) else rf[c]:SetGradient(orientation, high, maxC) end
+    end
+end
+
+local function fitFill(rf)
+    local frame, tex = rf.frame, rf.tex
+    local n, one = radiusOf(frame, rf.radius)
+    local R = n * one
+    local ix, iy = rf.ix > 0 and whole(frame, rf.ix) * one or 0, rf.iy > 0 and whole(frame, rf.iy) * one or 0
+    rf.size = R
+    tex:ClearAllPoints()
+    tex:SetPoint("TOPLEFT", frame, "TOPLEFT", R + ix, -iy)
+    tex:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -R - ix, iy)
+    rf.left:ClearAllPoints()
+    rf.left:SetPoint("TOPLEFT", frame, "TOPLEFT", ix, -R - iy)
+    rf.left:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", R + ix, R + iy)
+    rf.right:ClearAllPoints()
+    rf.right:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -ix, -R - iy)
+    rf.right:SetPoint("BOTTOMLEFT", frame, "BOTTOMRIGHT", -R - ix, R + iy)
+    for _, c in ipairs(CORNERS) do
+        setShape(rf[c], "fill", n, c)
+        rf[c]:ClearAllPoints()
+        rf[c]:SetPoint(c, frame, c, IS_RIGHT[c] and -ix or ix, IS_BOTTOM[c] and iy or -iy)
+        rf[c]:SetSize(R, R)
+    end
+    if rf.grad then paintGradient(rf) end
+end
+
+local FORWARD = { "SetAlpha", "Show", "Hide", "SetShown" }
+local function roundPieces(frame, tex)
+    local layer, sub = tex:GetDrawLayer()
+    local rf = { frame = frame, tex = tex, parts = {} }
+    for _, key in ipairs({ "left", "right", "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" }) do
+        rf[key] = frame:CreateTexture(nil, layer, nil, sub)
+        rf.parts[#rf.parts + 1] = rf[key]
+    end
+    rf.left:SetTexture(WHITE); rf.right:SetTexture(WHITE)
+    -- the fill keeps its API: colour, alpha and visibility follow on the other pieces
+    for _, name in ipairs(FORWARD) do
+        local orig = tex[name]
+        if orig then
+            tex[name] = function(self, ...)
+                orig(self, ...)
+                if rf.active then for _, p in ipairs(rf.parts) do p[name](p, ...) end end
+                if rf.pill then rf.left:Hide(); rf.right:Hide() end
+            end
+        end
+    end
+    local setVertex, setGradient, setColor = tex.SetVertexColor, tex.SetGradient, tex.SetColorTexture
+    tex.SetVertexColor = function(self, ...)
+        setVertex(self, ...)
+        rf.grad = nil
+        if rf.active then for _, p in ipairs(rf.parts) do p:SetVertexColor(...) end end
+    end
+    if setGradient then
+        tex.SetGradient = function(self, orientation, minC, maxC)
+            setGradient(self, orientation, minC, maxC)
+            rf.grad = { orientation, minC, maxC }
+            if rf.active then paintGradient(rf) end
+        end
+    end
+    if setColor then
+        tex.SetColorTexture = function(self, r, g, b, a)
+            setColor(self, r, g, b, a)
+            rf.grad = nil
+            if rf.active then for _, p in ipairs(rf.parts) do p:SetVertexColor(r, g, b, a or 1) end end
+        end
+    end
+    -- a piece's share of a gradient depends on the frame's height
+    if frame.HookScript then
+        frame:HookScript("OnSizeChanged", function() if rf.active and rf.grad then paintGradient(rf) end end)
+    end
+    return rf
+end
+
 -- ix / iy (optional): the rounded fill sits that far inside the frame's left/right and top/bottom edges
 function Sk:RoundFill(frame, tex, radius, ix, iy)
-    local R = radius or (state[frame] and state[frame].round) or 6
-    ix, iy = ix or 0, iy or 0
     local s = st(frame)
-    -- one set of pieces per texture, so a frame can hold several rounded layers (a fill and its depth shade)
+    -- one set of pieces per texture, so a frame can hold several rounded layers (a fill and its shade)
     s.roundFills = s.roundFills or {}
     local rf = s.roundFills[tex]
     if not rf then
-        local layer, sub = tex:GetDrawLayer()
-        rf = { tex = tex, parts = {} }
-        rf.top = frame:CreateTexture(nil, layer, nil, sub)
-        rf.bottom = frame:CreateTexture(nil, layer, nil, sub)
-        rf.parts[1], rf.parts[2] = rf.top, rf.bottom
-        for _, c in ipairs(CORNERS) do
-            local t = frame:CreateTexture(nil, layer, nil, sub)
-            t:SetTexture(Media.textures.ROUND_CORNER)
-            t:SetTexCoord(unpack(CORNER_TC[c]))
-            rf[c] = t
-            rf.parts[#rf.parts + 1] = t
-        end
-        rf.top:SetTexture(WHITE); rf.bottom:SetTexture(WHITE)
-        -- the fill keeps its API: colour, alpha and visibility follow on the extra pieces
-        for _, name in ipairs(FORWARD) do
-            local orig = tex[name]
-            if orig then
-                tex[name] = function(self, ...)
-                    orig(self, ...)
-                    if rf.active then for _, p in ipairs(rf.parts) do p[name](p, ...) end end
-                end
-            end
-        end
-        -- a gradient on the body: the bands share it, each corner takes the colour of its end
-        local setGradient = tex.SetGradient
-        if setGradient then
-            tex.SetGradient = function(self, orientation, minC, maxC)
-                setGradient(self, orientation, minC, maxC)
-                if not rf.active then return end
-                local horiz = orientation == "HORIZONTAL"
-                for _, c in ipairs(CORNERS) do
-                    local isMax = horiz and c:find("RIGHT") or (not horiz and c:find("TOP"))
-                    local col = isMax and maxC or minC
-                    rf[c]:SetVertexColor(col.r, col.g, col.b, col.a)
-                end
-                if horiz then
-                    rf.top:SetGradient(orientation, minC, maxC); rf.bottom:SetGradient(orientation, minC, maxC)
-                else
-                    rf.top:SetVertexColor(maxC.r, maxC.g, maxC.b, maxC.a)
-                    rf.bottom:SetVertexColor(minC.r, minC.g, minC.b, minC.a)
-                end
-            end
-        end
-        local setColor = tex.SetColorTexture
-        if setColor then
-            tex.SetColorTexture = function(self, r, g, b, a)
-                setColor(self, r, g, b, a)
-                if rf.active then for _, p in ipairs(rf.parts) do p:SetVertexColor(r, g, b, a or 1) end end
-            end
-        end
+        rf = roundPieces(frame, tex)
         s.roundFills[tex] = rf
     end
-    s.roundFill = rf
-    rf.radius, rf.active = R, true
-    tex:ClearAllPoints()
-    tex:SetPoint("TOPLEFT", frame, "TOPLEFT", ix, -R - iy)
-    tex:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -ix, R + iy)
-    rf.top:ClearAllPoints()
-    rf.top:SetPoint("TOPLEFT", frame, "TOPLEFT", R + ix, -iy); rf.top:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", -R - ix, -R - iy)
-    rf.bottom:ClearAllPoints()
-    rf.bottom:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", R + ix, R + iy)
-    rf.bottom:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -R - ix, iy)
-    local sx = { TOPLEFT = 1, TOPRIGHT = -1, BOTTOMLEFT = 1, BOTTOMRIGHT = -1 }
-    local sy = { TOPLEFT = -1, TOPRIGHT = -1, BOTTOMLEFT = 1, BOTTOMRIGHT = 1 }
-    for _, c in ipairs(CORNERS) do
-        rf[c]:ClearAllPoints(); rf[c]:SetPoint(c, frame, c, sx[c] * ix, sy[c] * iy); rf[c]:SetSize(R, R)
+    rounded[frame] = true
+    rf.radius, rf.ix, rf.iy, rf.active = radius or s.round or 6, ix or 0, iy or 0, true
+    if not rf.grad then
+        local r, g, b, a = tex:GetVertexColor()
+        for _, p in ipairs(rf.parts) do p:SetVertexColor(r or 1, g or 1, b or 1, a or 1) end
     end
-    local r, g, b, a = tex:GetVertexColor()
-    for _, p in ipairs(rf.parts) do p:SetVertexColor(r or 1, g or 1, b or 1, a or 1); p:SetShown(tex:IsShown()) end
+    fitFill(rf)
+    for _, p in ipairs(rf.parts) do p:SetShown(tex:IsShown()) end
+    rf.pill = rf.radius == Sk.PILL -- the corners meet: there is no side between them
+    if rf.pill then rf.left:Hide(); rf.right:Hide() end
     return tex
+end
+
+local function fitBorder(frame, s)
+    local b = s.border
+    local thick = px(frame, b.size)
+    local R = 0 -- rounded (Sk:SetRound): the straight lines stop where the corner arcs begin
+    if s.round then
+        local n, one = radiusOf(frame, s.round)
+        R = n * one
+        b.arcs = b.arcs or {}
+        for _, c in ipairs(CORNERS) do
+            local t = b.arcs[c]
+            if not t then
+                t = frame:CreateTexture(nil, b.layer, nil, 7)
+                b.arcs[c] = t
+            end
+            setShape(t, "ring" .. math.max(1, math.min(3, math.floor(b.size + 0.5))), n, c)
+            t:ClearAllPoints(); t:SetPoint(c); t:SetSize(R, R)
+        end
+    end
+    b.top:ClearAllPoints(); b.top:SetPoint("TOPLEFT", R, 0); b.top:SetPoint("TOPRIGHT", -R, 0); b.top:SetHeight(thick)
+    b.bottom:ClearAllPoints(); b.bottom:SetPoint("BOTTOMLEFT", R, 0); b.bottom:SetPoint("BOTTOMRIGHT", -R, 0); b.bottom:SetHeight(thick)
+    b.left:ClearAllPoints(); b.left:SetPoint("TOPLEFT", 0, -R); b.left:SetPoint("BOTTOMLEFT", 0, R); b.left:SetWidth(thick)
+    b.right:ClearAllPoints(); b.right:SetPoint("TOPRIGHT", 0, -R); b.right:SetPoint("BOTTOMRIGHT", 0, R); b.right:SetWidth(thick)
 end
 
 function Sk:Border(frame, token, size, layer)
     local s = st(frame)
     local b = s.border
     if not b then
-        b = {}
+        b = { layer = layer or "BORDER" }
         for _, side in ipairs(SIDES) do
-            local t = frame:CreateTexture(nil, layer or "BORDER", nil, 7)
+            local t = frame:CreateTexture(nil, b.layer, nil, 7)
             t:SetTexture(WHITE)
             b[side] = t
         end
         s.border = b
     end
-    local thick = px(frame, size or 1)
-    local R = s.round or 0 -- rounded (Sk:SetRound): the straight lines stop where the corner arcs begin
-    b.top:ClearAllPoints(); b.top:SetPoint("TOPLEFT", R, 0); b.top:SetPoint("TOPRIGHT", -R, 0); b.top:SetHeight(thick)
-    b.bottom:ClearAllPoints(); b.bottom:SetPoint("BOTTOMLEFT", R, 0); b.bottom:SetPoint("BOTTOMRIGHT", -R, 0); b.bottom:SetHeight(thick)
-    b.left:ClearAllPoints(); b.left:SetPoint("TOPLEFT", 0, -R); b.left:SetPoint("BOTTOMLEFT", 0, R); b.left:SetWidth(thick)
-    b.right:ClearAllPoints(); b.right:SetPoint("TOPRIGHT", 0, -R); b.right:SetPoint("BOTTOMRIGHT", 0, R); b.right:SetWidth(thick)
-    if R > 0 then
-        b.arcs = b.arcs or {}
-        local file = ARC_FILE[Sk.ArcRadius(R)]
-        for _, c in ipairs(CORNERS) do
-            local t = b.arcs[c] or frame:CreateTexture(nil, layer or "BORDER", nil, 7)
-            b.arcs[c] = t
-            t:SetTexture(file)
-            t:SetTexCoord(unpack(CORNER_TC[c]))
-            t:ClearAllPoints(); t:SetPoint(c); t:SetSize(R, R)
-            t:Show()
-        end
-    elseif b.arcs then
-        for _, t in pairs(b.arcs) do t:Hide() end
-    end
+    b.size = size or 1
+    if s.round then rounded[frame] = true end
+    fitBorder(frame, s)
     self:SetBorderColor(frame, token or "border.subtle")
     for _, side in ipairs(SIDES) do b[side]:Show() end
+    if b.arcs then for _, t in pairs(b.arcs) do t:SetShown(s.round ~= nil) end end
     return b
+end
+
+-- Everything round again in whole pixels, after a scale change; a frame whose pixel did not change is left alone.
+refit = function()
+    for frame in pairs(rounded) do
+        local s, one = state[frame], px(frame)
+        if s and s.pixel ~= one then
+            s.pixel = one
+            if s.pixelSize then Sk:PixelSize(frame, s.pixelSize.w, s.pixelSize.h) end
+            for _, rf in pairs(s.roundFills or {}) do if rf.active then fitFill(rf) end end
+            if s.border and s.round then fitBorder(frame, s) end
+        end
+    end
+    for tex in pairs(discs) do fitDisc(tex) end
 end
 
 -- hides a border made by Sk:Border, arcs included
@@ -235,7 +349,7 @@ end
 -- style: "base" | "raised" | "sunken" | "hover" | "overlay"; opts: { border, shadow, sheen, inset, art, alpha }
 --   Every box, dialog and group is a flat theme fill with a 1 px code border in its border token (t213 #4):
 --   the colour follows the theme live and the corners meet at any size. opts.art (the old picture frames)
---   is accepted and ignored. alpha = a panel.alpha.* token name ("card", "rail" …) for the fill.
+--   is accepted and ignored. alpha = a panel.alpha.* token name ("card", "rail" …) for the fill, fillA = a number.
 function Sk:Panel(frame, style, opts)
     opts = opts or {}
     local s = st(frame)
@@ -255,7 +369,7 @@ function Sk:Panel(frame, style, opts)
     local pa = opts.alpha and Art and (Art.Enabled() or (Art.WindowArt() and Art.WINDOW_PANELS[opts.alpha]))
         and Art:Token("panel.alpha." .. opts.alpha)
     if opts.round ~= nil then self:SetRound(frame, opts.round) end
-    s.bg:SetVertexColor(r, g, b, pa or a or 1)
+    s.bg:SetVertexColor(r, g, b, opts.fillA or pa or a or 1)
     s.bg:Show()
     if s.round then self:RoundFill(frame, s.bg, s.round)
     elseif s.roundFills and s.roundFills[s.bg] then
@@ -268,7 +382,7 @@ function Sk:Panel(frame, style, opts)
     elseif s.border then
         hideBorder(s.border)
     end
-    if opts.sheen then
+    if opts.sheen and not s.round then -- (a straight band of light would cut across round corners)
         if not s.sheen then
             s.sheen = frame:CreateTexture(nil, "BACKGROUND", nil, -7)
             s.sheen:SetTexture(Media.textures.FADE_V)
@@ -403,7 +517,7 @@ function Sk:Text(fs, role, colorToken, size, flags)
     -- Phoenix's own interface text never goes under 12 (user text specs are left alone: see TextSpec)
     fs:SetFont(path, math.max(12, rsize), flags or rflags)
     if flags == nil and rflags == "" then
-        fs:SetShadowColor(0, 0, 0, 0.85)
+        fs:SetShadowColor(0, 0, 0, 0.5) -- a hint of depth; stronger, it doubled every stem and read as a smear
         fs:SetShadowOffset(1, -1)
     end
     if colorToken then fs:SetTextColor(Theme:Color(colorToken)) end

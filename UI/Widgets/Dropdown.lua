@@ -43,9 +43,7 @@ local function getPopup()
     popup.rows = {}
     popup.offset = 0
     Skin:Register(popup, function(f)
-        local E = W.EUI.dropdown
-        Skin:Panel(f, "hover", { border = "border.strong" })
-        Skin:SetBorderColor(f, 1, 1, 1, E.borderA)
+        Skin:Panel(f, "hover", { border = "border.strong", round = W.EUI.radius.control, shadow = 12 })
     end)
     popup.scroll = W.Texture(popup, "OVERLAY", 2)
     popup.scroll:SetWidth(W.EUI.dropdown.scrollW)
@@ -138,7 +136,7 @@ local function getPopup()
                 if r.heading then
                     r.label:SetPoint("LEFT", 10, -2)
                     Skin:Text(r.label, "heading", "text.muted")
-                    r.label:SetText(tostring(item.heading):upper())
+                    r.label:SetText(tostring(item.heading))
                 else
                     if item.icon then
                         ns.Icons:Apply(r.icon, item.icon, 14)
@@ -200,11 +198,7 @@ function W:Dropdown(parent, items, preview, width)
     d:SetSize(width or W.CONTROL_WIDTH, 26)
     d.items, d.preview = items, preview
     d.fill = W.Texture(d, "BACKGROUND", -8)
-    d.fill:SetAllPoints()
-    Skin:SetRound(d, W.EUI.radius.control)
-    Skin:RoundFill(d, d.fill)
-    Skin:Border(d)
-    W.Depth(d, "raised", 1) -- design v4: the box stands up from the row
+    W.Field(d, d.fill)
     -- the chosen texture as a small swatch at the left, in a neutral light tint so its own shading shows (it was
     -- an accent-tinted bar under the whole label, which read as an orange button)
     d.strip = W.Texture(d, "BORDER")
@@ -235,14 +229,12 @@ function W:Dropdown(parent, items, preview, width)
         end
     end
 
-    local E = W.EUI.dropdown
     local function look(self)
         local hot = self.open or (self.hover and not self.disabled)
-        local fr, fg, fb = W.RGB(E.bg)
-        self.fill:SetVertexColor(fr, fg, fb, hot and E.bgHoverA or E.bgA)
-        Skin:SetBorderColor(self, 1, 1, 1, hot and E.borderHoverA or E.borderA)
-        if not self.empty then self.label:SetTextColor(1, 1, 1, hot and E.textHoverA or E.textA) end
-        ns.Icons:Tint(self.arrow, "text.secondary")
+        self:PaintField(hot)
+        if self.open then local r, g, b = Theme:Color("accent.primary"); Skin:SetBorderColor(self, r, g, b, 0.8) end
+        if not self.empty then self.label:SetTextColor(1, 1, 1, hot and 1 or W.EUI.field.textA) end
+        ns.Icons:Tint(self.arrow, "text.primary", hot and 0.9 or 0.55)
     end
     d.Look = look
     Skin:Register(d, function(self)

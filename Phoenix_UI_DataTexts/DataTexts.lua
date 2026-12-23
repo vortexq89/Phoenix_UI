@@ -522,7 +522,7 @@ local function segment(o, key)
     s.unit = s:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     s.unit:SetPoint("LEFT", s.value, "RIGHT", 3, 0)
     if key == "bugs" and o.live then
-        s.glow = W.Texture(s, "BACKGROUND", 0, ns.Media.textures.CIRCLE)
+        s.glow = W.Texture(s, "BACKGROUND", 0, ns.Media.textures.SOFT_GLOW)
         -- t146: 2.4x the icon at 60 % read as a red blob spilling past the bar; a tighter, softer halo
         s.glow:SetSize(ICON_SIZE * 1.6, ICON_SIZE * 1.6)
         s.glow:SetPoint("CENTER", s.icon)

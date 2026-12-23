@@ -166,7 +166,7 @@ local function specimenRow(kind, page)
         s:SetPoint("TOPRIGHT", -16, -8)
         s:SetHeight(kind == "font" and 104 or 96)
         s.natural = true
-        Skin:Register(s, function(self) Skin:Panel(self, "sunken", { border = "border.subtle" }) end)
+        Skin:Register(s, function(self) Skin:Panel(self, "sunken", { border = "border.subtle", round = W.EUI.radius.control }) end)
         if kind == "font" then
             s.big = s:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
             s.big:SetPoint("TOPLEFT", 14, -12)
@@ -202,7 +202,7 @@ local function specimenRow(kind, page)
             for _, it in ipairs(Media:List(kind == "font" and "font" or "statusbar")) do
                 if it.value == value then label = it.label end
             end
-            self.name:SetText(label:upper())
+            self.name:SetText(label)
             if kind == "font" then
                 local path = value ~= "" and Media:Font(value) or (ns.Theme:Font("body"))
                 self.big:SetFont(path, 26, "")

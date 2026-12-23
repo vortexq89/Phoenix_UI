@@ -305,7 +305,7 @@ end
 function P.ScaleLabel(stage)
     local fs = W.Text(stage, "small", "text.muted", "RIGHT")
     fs.puiNoMeasure = true -- a corner note, not the sample: the stage height follows the sample only
-    fs:SetPoint("BOTTOMRIGHT", -6, 4)
+    fs:SetPoint("BOTTOMRIGHT", -60, 4) -- left of the two grips in that corner (PreviewDrag)
     function fs:Set(scale)
         self:SetText(scale < 0.995 and string.format("%d%%", math.floor(scale * 100 + 0.5)) or "1:1")
     end

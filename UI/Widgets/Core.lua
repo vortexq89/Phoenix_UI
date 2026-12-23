@@ -14,20 +14,21 @@ W.CONTROL_WIDTH = 200
 -- Control metrics (t222, specs/001-settings-window): measured sizes and alphas, in one place. Colours are white or
 -- black at these alphas over the theme surfaces, the accent, or a theme bg.* token named here (read with W.RGB).
 W.EUI = {
-    toggle = { w = 40, h = 20, pad = 2, slide = 0.075, offRGB = 0.24, offA = 0.8, onA = 0.95, knobOffA = 0.5, knobOnA = 1 },
-    checkbox = { box = "bg.control", borderA = 0.05, checkedBorderA = 0.15 },
-    -- design v4: wells darker than the window and a visible hairline; values in near-white so they read at a glance
-    slider = { trackA = 0.12, fillA = 1, input = "bg.sunken", inputA = 0.55, inputBorderA = 0.12 },
-    dropdown = { bg = "bg.sunken", bgA = 0.55, bgHoverA = 0.8, borderA = 0.13, borderHoverA = 0.28,
-        textA = 0.82, textHoverA = 0.95, itemHoverA = 0.08, itemSelA = 0.04, maxHeight = 200, scrollW = 4 },
-    button = { bg = "bg.raised", bgA = 0.6, bgHoverA = 0.9, borderA = 0.3, borderHoverA = 0.45,
-        textA = 0.55, textHoverA = 0.70 },
-    row = { h = 50, dualW = 350, dualGap = 42, tripleW = 180, tripleGap = 50, oddA = 0.1, evenA = 0.2 },
-    section = { textA = 0.5 }, -- 0.41 measured 3.96:1 over the section cards; 0.5 clears 4.5:1 (design lint)
+    toggle = { w = 38, h = 20, pad = 3, slide = 0.12, offA = 0.13, offBorderA = 0.16, knobOff = 0.72 },
+    checkbox = { size = 18, box = "bg.sunken", borderA = 0.22, borderHoverA = 0.40 },
+    slider = { track = 4, trackA = 0.14, knob = 14, halo = 24 },
+    -- a field holds a value (dropdown, value box, text box): a well darker than its card, with a visible hairline
+    field = { bg = "bg.sunken", bgA = 0.75, bgHoverA = 1, borderA = 0.12, borderHoverA = 0.26, textA = 0.88 },
+    dropdown = { itemHoverA = 0.08, itemSelA = 0.04, maxHeight = 200, scrollW = 4 },
+    -- a button is one step above its card
+    button = { bg = "bg.control", borderA = 0.10, borderHoverA = 0.24, textA = 0.88 },
+    -- the chosen one of several (chips, segments): the accent as a tint under white text
+    picked = { fillA = 0.20, fillHoverA = 0.28, borderA = 0.70, idleA = 0.05, idleHoverA = 0.10 },
+    row = { h = 50, dualW = 350, dualGap = 42, tripleW = 180, tripleGap = 50, sepA = 0.05 },
     window = { w = 1300, h = 946, sidebar = 295, header = 138, tabs = 40, footer = 82, pad = 45 },
-    -- design v2: smooth corners (Skin:SetRound / Skin:RoundFill); control = buttons, fields and dropdowns
-    radius = { control = 5, box = 4, card = 10, nav = 6 },
-    nav = { selectedA = 1, enabledA = 0.6, disabledA = 0.11, hoverA = 0.86, hoverDisabledA = 0.39, rowH = 28, groupGap = 10 },
+    -- smooth corners (Skin:SetRound / Skin:RoundFill); control = buttons, fields and dropdowns
+    radius = { control = 6, box = 5, card = 10, nav = 7 },
+    nav = { selectedA = 1, enabledA = 0.6, disabledA = 0.11, hoverA = 0.90, hoverDisabledA = 0.39, rowH = 28, groupGap = 10 },
 }
 
 -- RGB of a metrics colour: a theme token name, so controls follow the active palette.
@@ -42,23 +43,49 @@ function W.Texture(parent, layer, sub, path)
     return t
 end
 
---[[ Depth (design v4): a rounded shade over a control's fill, under its text. "raised": light at the top, shadow at
-    the bottom, like a key that stands up; "inset": a shadow falling from the top edge, like a groove cut into the
-    window. Strength scales both; the shade follows the frame's corner radius. ]]
-function W.Depth(frame, kind, strength, layer, sub)
+--[[ A soft shade over a control's fill, under its text: a little light along the top and a little shadow along the
+    bottom, so it stands up from its card; below 0, a shadow falls from the top as on a pressed key. ]]
+function W.Depth(frame, strength)
     local t = frame.depthShade
     if not t then
-        t = W.Texture(frame, layer or "BORDER", sub or -8)
+        t = W.Texture(frame, "BORDER", -8)
         frame.depthShade = t
+        Skin:RoundFill(frame, t, Skin:GetRound(frame) > 0 and Skin:GetRound(frame) or 4)
     end
-    Skin:RoundFill(frame, t, Skin:GetRound(frame) > 0 and Skin:GetRound(frame) or 4)
     local k = strength or 1
-    if kind == "inset" then
-        t:SetGradient("VERTICAL", CreateColor(0, 0, 0, 0), CreateColor(0, 0, 0, 0.6 * k))
+    if k < 0 then
+        t:SetGradient("VERTICAL", CreateColor(0, 0, 0, 0), CreateColor(0, 0, 0, -0.3 * k))
     else
-        t:SetGradient("VERTICAL", CreateColor(0, 0, 0, 0.24 * k), CreateColor(1, 1, 1, 0.08 * k))
+        t:SetGradient("VERTICAL", CreateColor(0, 0, 0, 0.14 * k), CreateColor(1, 1, 1, 0.05 * k))
     end
     return t
+end
+
+-- A field's box: fill and hairline, brighter while hot (hovered or open). Call once with the fill texture made.
+function W.Field(frame, fill, radius)
+    Skin:SetRound(frame, radius or W.EUI.radius.control)
+    Skin:RoundFill(frame, fill)
+    Skin:Border(frame)
+    function frame:PaintField(hot)
+        local E = W.EUI.field
+        local r, g, b = W.RGB(E.bg)
+        fill:SetVertexColor(r, g, b, hot and E.bgHoverA or E.bgA)
+        Skin:SetBorderColor(self, 1, 1, 1, hot and E.borderHoverA or E.borderA)
+    end
+end
+
+-- The one look of "chosen" on chips and segments. state: "on" | "extra" (also being edited) | nil
+function W.PaintPick(frame, fill, state, hover, bare)
+    local P = W.EUI.picked
+    if state then
+        local r, g, b = Theme:Color(state == "extra" and "accent.secondary" or "accent.primary")
+        local k = state == "extra" and 0.55 or 1
+        fill:SetVertexColor(r, g, b, (hover and P.fillHoverA or P.fillA) * k)
+        Skin:SetBorderColor(frame, r, g, b, P.borderA * k)
+    else
+        fill:SetVertexColor(1, 1, 1, hover and P.idleHoverA or (bare and 0 or P.idleA))
+        Skin:SetBorderColor(frame, 1, 1, 1, bare and 0 or (hover and 0.24 or 0.12))
+    end
 end
 
 function W.Text(parent, role, token, justify)
@@ -117,7 +144,7 @@ local function getTip()
     tip.text:SetPoint("TOPLEFT", tip.title, "BOTTOMLEFT", 0, -4)
     tip.text:SetWidth(260)
     Skin:Register(tip, function(f)
-        Skin:Panel(f, "raised", { border = "border.strong", shadow = 8 })
+        Skin:Panel(f, "raised", { border = "border.strong", round = W.EUI.radius.control, shadow = 10 })
         Skin:Text(f.title, "body", "text.primary")
         Skin:Text(f.text, "desc", "text.secondary")
     end)

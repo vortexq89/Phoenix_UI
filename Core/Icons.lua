@@ -1,9 +1,10 @@
 local _, ns = ...
 
 --[[ ns.Icons — the Phoenix icon system (Phosphor duotone glyphs, MIT; see Media/Icons/LICENSE).
-    Glyphs are white in three pre-filtered atlas tiers (24/48/64 px cells, uncompressed TGA, ≤1024 px, Core/IconData.lua). WoW does not
-    mipmap addon TGAs, so every icon picks the smallest tier that covers its size in *physical* pixels and is
-    re-evaluated when the UI scale or resolution changes. Colour comes from theme tokens via SetVertexColor.
+    Glyphs are white, with one picture for each size in *physical* pixels (Core/IconData.lua): the game samples a texture
+    once per screen pixel and does not mipmap addon TGAs, so a glyph squeezed smaller than its picture broke into dots.
+    Every icon takes the size nearest to the one asked for and is drawn at exactly that size, one texel to one pixel;
+    it is measured again when the UI scale or resolution changes. Colour comes from theme tokens via SetVertexColor.
 
     Icons:Create(parent, name, size, token[, layer, sublevel]) -> texture
     Icons:Apply(tex, name[, size])      set/replace the glyph (unknown names fall back to "question")
@@ -12,7 +13,7 @@ local _, ns = ...
     Icons:Markup(name, size[, token])   inline |T..|t string for FontStrings
     Icons:Has(name) / Icons:Owns(tex)   known glyph name / texture is a tracked glyph
     Icons:Brand(tex, kind, width)       "emblem" | "logo" art at the best resolution for width
-    Icons:GetTier(tex) -> file, cell    atlas tier a texture currently uses ]]
+    Icons:GetTier(tex) -> file, cell    sheet and glyph size a texture currently uses ]]
 local I = {}
 ns.Icons = I
 local D = ns.IconData
@@ -98,18 +99,23 @@ local function physicalPixels(tex, size)
     return size * scale / PixelUtil.GetPixelToUIUnitFactor()
 end
 
+-- the drawn size nearest to px (the larger of two equally near)
 local function tierFor(px)
+    local best
     for _, t in ipairs(D.tiers) do
-        if t.cell >= px then return t end
+        if not best or math.abs(t.px - px) <= math.abs(best.px - px) then best = t end
     end
-    return D.tiers[#D.tiers]
+    return best
 end
 
-local function texCoords(t, index)
+local function texels(t, index)
     local col, row = (index - 1) % D.cols, math.floor((index - 1) / D.cols)
-    local g = t.gutter
-    return (col * t.cell + g) / t.width, ((col + 1) * t.cell - g) / t.width,
-        (row * t.cell + g) / t.height, ((row + 1) * t.cell - g) / t.height
+    local left, top = t.x + col * t.cell + t.gutter, t.y + row * t.cell + t.gutter
+    return left, left + t.px, top, top + t.px
+end
+local function texCoords(t, index)
+    local l, r, top, bottom = texels(t, index)
+    return l / t.width, r / t.width, top / t.height, bottom / t.height
 end
 
 local function indexOf(name)
@@ -158,10 +164,11 @@ function I:Apply(tex, name, size)
     s.name = name
     s.size = size or s.size or tex:GetWidth()
     if s.size <= 0 then s.size = 16 end
-    -- a texture held by one anchor and no size is drawn at the file's own size (the whole atlas sheet): the
+    -- a texture held by one anchor and no size is drawn at the file's own size (the whole sheet): the
     -- "orange staircase" over the previews (t146 c). Give a single-anchored glyph its size.
-    if size and (tex:GetNumPoints() or 0) < 2 then tex:SetSize(size, size) end
+    local free = size and (tex:GetNumPoints() or 0) < 2
     if I.game then
+        if free then tex:SetSize(size, size) end
         local file, art = gameIcon(name)
         -- small icons (section headers, badges, chips) sit next to line glyphs: game art there is drawn as a
         -- one-colour theme-tinted silhouette so a row never mixes colour art and glyphs (defect #18)
@@ -175,8 +182,15 @@ function I:Apply(tex, name, size)
     end
     s.art, s.mono = nil, nil
     if tex.SetDesaturated then tex:SetDesaturated(false) end
-    local t = tierFor(physicalPixels(tex, s.size))
+    local px = physicalPixels(tex, s.size)
+    local t = tierFor(px)
     s.tier = t
+    -- exactly the picture's size on the screen; a glyph beyond the largest picture is scaled as before
+    if free or s.fitted then
+        local fit = px > t.px + 4 and s.size or s.size * t.px / px
+        tex:SetSize(fit, fit)
+        s.fitted = true
+    end
     tex:SetTexture(DIR .. t.file)
     tex:SetTexCoord(texCoords(t, indexOf(name)))
 end
@@ -189,7 +203,7 @@ function I:IsArt(tex) local s = tracked[tex]; return s and s.art and true or fal
 -- Atlas currently used by a texture (file name, cell size); for diagnostics and the smoke test.
 function I:GetTier(tex)
     local s = tracked[tex]
-    if s and s.tier then return s.tier.file, s.tier.cell end
+    if s and s.tier then return s.tier.file, s.tier.px end
 end
 
 function I:Tint(tex, token, alpha)
@@ -217,12 +231,10 @@ end
 function I:Markup(name, size, token)
     if I.game then return ("|T%s:%d:%d|t"):format((gameIcon(name)), size, size) end
     local t = tierFor(size * UIParent:GetEffectiveScale() / PixelUtil.GetPixelToUIUnitFactor())
-    local index = indexOf(name)
-    local col, row = (index - 1) % D.cols, math.floor((index - 1) / D.cols)
-    local g = t.gutter
+    local left, right, top, bottom = texels(t, indexOf(name))
     local r, gr, b = Theme:Color(token or "text.secondary")
     return ("|T%s%s:%d:%d:0:0:%d:%d:%d:%d:%d:%d:%d:%d:%d|t"):format(DIR, t.file, size, size, t.width, t.height,
-        col * t.cell + g, (col + 1) * t.cell - g, row * t.cell + g, (row + 1) * t.cell - g,
+        left, right, top, bottom,
         math.floor(r * 255 + 0.5), math.floor(gr * 255 + 0.5), math.floor(b * 255 + 0.5))
 end
 

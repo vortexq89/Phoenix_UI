@@ -15,8 +15,7 @@ function M.GossipBullet(row, isOn)
     if not isOn then if b then b:Hide() end; return end
     if not b then
         b = row:CreateTexture(nil, "OVERLAY", nil, 5)
-        b:SetTexture(ns.Media.textures.CIRCLE)
-        b:SetSize(5, 5)
+        ns.Skin:Disc(b, 5)
         b:SetPoint("LEFT", 2, 0)
         bullets[row] = b
     end

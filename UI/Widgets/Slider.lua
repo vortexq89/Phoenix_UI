@@ -14,8 +14,8 @@ local function fmt(v, step, isPercent)
     return (text:gsub("%.$", ""))
 end
 
--- EllesmereUI slider (specs/001 FR-003): a flat 4 px track (white 0.16), an accent fill (0.75), a square 14 px accent
--- thumb and a 40x26 value box (dark at 0.25, white 0.02 border, dim text).
+-- Slider: a slim pill track, the accent up to a white knob with a soft shadow (an accent halo while it is hovered or
+-- dragged), and the value in a field that can be typed into.
 function W:Slider(parent, min, max, step, isPercent)
     local E = W.EUI.slider
     local s = CreateFrame("Frame", nil, parent)
@@ -28,27 +28,25 @@ function W:Slider(parent, min, max, step, isPercent)
     bar:SetPoint("RIGHT", -52, 0)
     bar:SetHeight(20)
     s.bar = bar
-    -- design v4: a rounded 4 px track, an accent fill, and a thumb made of an accent ring round a white core that
-    -- gets a soft accent glow while it is hovered or dragged
     s.trackFrame = CreateFrame("Frame", nil, bar)
-    s.trackFrame:SetPoint("LEFT"); s.trackFrame:SetPoint("RIGHT"); s.trackFrame:SetHeight(6)
+    s.trackFrame:SetPoint("LEFT"); s.trackFrame:SetPoint("RIGHT")
     s.track = W.Texture(s.trackFrame, "ARTWORK", 0)
-    s.track:SetAllPoints()
-    Skin:RoundFill(s.trackFrame, s.track, 3)
-    Skin:SetRound(s.trackFrame, 3)
-    W.Depth(s.trackFrame, "inset", 1, "ARTWORK", 1) -- a groove cut into the row
     s.fillFrame = CreateFrame("Frame", nil, bar)
-    s.fillFrame:SetPoint("LEFT"); s.fillFrame:SetHeight(6)
+    s.fillFrame:SetPoint("LEFT")
+    s.fillFrame:SetFrameLevel(s.trackFrame:GetFrameLevel() + 1)
     s.fill = W.Texture(s.fillFrame, "ARTWORK", 1)
-    s.fill:SetAllPoints()
-    Skin:RoundFill(s.fillFrame, s.fill, 3)
-    s.glow = W.Texture(bar, "OVERLAY", 1, ns.Media.textures.CIRCLE)
-    s.glow:SetSize(28, 28)
-    s.glow:SetBlendMode("ADD")
-    s.thumb = W.Texture(bar, "OVERLAY", 3, ns.Media.textures.CIRCLE)
-    s.thumb:SetSize(18, 18)
-    s.core = W.Texture(bar, "OVERLAY", 4, ns.Media.textures.DOME) -- a lit dome inside the accent ring
-    s.core:SetSize(14, 14)
+    -- the knob has a frame of its own over both: as textures of the bar it was drawn under them
+    s.knob = CreateFrame("Frame", nil, bar)
+    s.knob:SetSize(E.knob, E.knob)
+    s.knob:SetFrameLevel(s.trackFrame:GetFrameLevel() + 2)
+    s.glow = W.Texture(s.knob, "BACKGROUND", 0)
+    s.glow:SetPoint("CENTER")
+    s.shade = W.Texture(s.knob, "BACKGROUND", 1, ns.Media.textures.SOFT_GLOW)
+    s.shade:SetPoint("CENTER", 0, -1)
+    s.shade:SetSize(E.knob * 1.7, E.knob * 1.7)
+    s.shade:SetVertexColor(0, 0, 0, 0.6)
+    s.thumb = W.Texture(s.knob, "ARTWORK", 3)
+    s.thumb:SetPoint("CENTER")
 
     local box = CreateFrame("EditBox", nil, s)
     box:SetSize(40, 26)
@@ -59,40 +57,38 @@ function W:Slider(parent, min, max, step, isPercent)
     box:SetMaxLetters(7)
     s.box = box
     box.bg = W.Texture(box, "BACKGROUND", 0)
-    box.bg:SetAllPoints()
-    Skin:SetRound(box, W.EUI.radius.box)
-    Skin:RoundFill(box, box.bg)
-    local fr, fg, fb = W.RGB(E.input)
-    box.bg:SetVertexColor(fr, fg, fb, E.inputA)
-    Skin:Border(box)
-    W.Depth(box, "inset", 0.9) -- the value sits in a sunken well
+    W.Field(box, box.bg)
 
     local function layout(self)
         local w = self.bar:GetWidth()
         local p = (self.max > self.min) and (self.value - self.min) / (self.max - self.min) or 0
         local x = math.max(0, math.min(w, w * p))
-        self.fillFrame:SetWidth(math.max(4, x))
-        self.thumb:ClearAllPoints(); self.thumb:SetPoint("CENTER", self.bar, "LEFT", x, 0)
-        self.core:ClearAllPoints(); self.core:SetPoint("CENTER", self.bar, "LEFT", x, 0)
-        self.glow:ClearAllPoints(); self.glow:SetPoint("CENTER", self.bar, "LEFT", x, 0)
+        self.fillFrame:SetWidth(math.max(E.track, x))
+        self.knob:ClearAllPoints()
+        -- the knob stays inside the track's ends, and on whole pixels
+        local half = self.knob:GetWidth() / 2
+        self.knob:SetPoint("CENTER", self.bar, "LEFT", Skin.Snap(self.bar, math.max(half, math.min(w - half, x))), 0)
         local hot = self.dragging or self.hover
         local r, g, b = Theme:Color("accent.primary")
-        self.glow:SetVertexColor(r, g, b, hot and 0.35 or 0)
-        self.core:SetSize(hot and 15 or 14, hot and 15 or 14)
+        self.glow:SetVertexColor(r, g, b, hot and 0.30 or 0)
+        self.box:PaintField(self.boxHover or self.box:HasFocus())
         if not self.box:HasFocus() then
             self.box:SetText(fmt(self.value, self.step, self.isPercent)); self.box:SetCursorPosition(0) -- the start, not the tail
         end
     end
 
     Skin:Register(s, function(self)
+        Skin:PixelSize(self.trackFrame, nil, E.track)
+        Skin:PixelSize(self.fillFrame, nil, E.track)
+        Skin:PixelSize(self.knob, E.knob, E.knob)
+        Skin:RoundFill(self.trackFrame, self.track, Skin.PILL)
+        Skin:RoundFill(self.fillFrame, self.fill, Skin.PILL)
+        Skin:Disc(self.thumb, self.knob:GetHeight())
+        Skin:Disc(self.glow, E.halo)
         self.track:SetVertexColor(1, 1, 1, E.trackA)
         local r, g, b = Theme:Color("accent.primary")
-        -- the fill glows a little brighter at its top edge
-        local gr, gg, gb = Theme:Color("accent.secondary")
-        self.fill:SetGradient("VERTICAL", CreateColor(r, g, b, E.fillA), CreateColor(gr, gg, gb, E.fillA))
-        self.thumb:SetVertexColor(r, g, b, 1)
-        self.core:SetVertexColor(1, 1, 1, 1)
-        Skin:SetBorderColor(self.box, 1, 1, 1, E.inputBorderA)
+        self.fill:SetVertexColor(r, g, b, 1)
+        self.thumb:SetVertexColor(1, 1, 1, 1)
         self.box:SetFont(Theme:Font("number"))
         self.box:SetTextColor(1, 1, 1, 0.92)
         -- the value box grows with General > Font scale, so "100%" is never cut (layout matrix, font x1.3)
@@ -151,7 +147,9 @@ function W:Slider(parent, min, max, step, isPercent)
         layout(s)
     end)
     box:SetScript("OnEscapePressed", function(self) self:ClearFocus(); layout(s) end)
-    box:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
+    box:SetScript("OnEnter", function() s.boxHover = true; layout(s) end)
+    box:SetScript("OnLeave", function() s.boxHover = false; layout(s) end)
+    box:SetScript("OnEditFocusGained", function(self) self:HighlightText(); self:PaintField(true) end)
     box:SetScript("OnEditFocusLost", function() layout(s) end)
 
     function s:SetValue(v) self.value = snap(tonumber(v) or self.min, self.min, self.max, self.step); layout(self) end

@@ -1,0 +1,7 @@
+The settings window is redrawn: switches, checkboxes, sliders, buttons, lists and tabs now belong together
+No more pixelated corners and icons. Every shape is drawn for its exact size on your screen
+Bolder, clearer icons in the sidebar and on every page
+A calm, smooth background instead of the grainy stone and sparks
+The setup, the small dialogs and all six themes wear the new look too
+Layout mode: see-through boxes, and the Redo button is no longer covered
+Close the game fully and start it again to load the new art

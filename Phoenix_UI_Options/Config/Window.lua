@@ -225,20 +225,11 @@ local function buildTopBar(f)
     h.version:SetPoint("LEFT", h.brandUI, "RIGHT", 8, 0)
 
     -- close: the window's top-right corner, over the page header
-    -- design v4: one recessed tray at the window's top right holds the window's own controls: scale and close
+    -- the window's own controls sit together at its top right: scale and close
     f.winTray = CreateFrame("Frame", nil, f)
     f.winTray:SetPoint("TOPRIGHT", -12, -10)
     f.winTray:SetSize(250, 36)
     f.winTray:SetFrameLevel(f:GetFrameLevel() + 58)
-    f.winTray.fill = W.Texture(f.winTray, "BACKGROUND", 0)
-    f.winTray.fill:SetAllPoints()
-    Skin:SetRound(f.winTray, 8)
-    Skin:RoundFill(f.winTray, f.winTray.fill, 8)
-    W.Depth(f.winTray, "inset", 1)
-    Skin:Register(f.winTray, function(self)
-        local r = Theme:Color("bg.sunken")
-        self.fill:SetVertexColor(r, r * 0.95, r * 0.9, 0.92)
-    end)
     h.close = W:IconButton(f.winTray, "close", 26, L.CLOSE)
     h.close.danger = true
     h.close:SetPoint("RIGHT", -5, 0)
@@ -415,16 +406,13 @@ local function navRow(parent, key)
     local r = CreateFrame("Button", nil, parent)
     r:SetHeight(NAV_ROW)
     r.key = key
-    -- design v4: the open page is a band across the list in the accent tint with a bar on its left edge
+    -- the open page is a rounded key in the accent tint, with an accent bar at the rail's edge
     r.bg = W.Texture(r, "BACKGROUND")
-    r.bg:SetPoint("TOPLEFT", 0, -1); r.bg:SetPoint("BOTTOMRIGHT", 0, 1)
+    Skin:RoundFill(r, r.bg, W.EUI.radius.nav, 10, 1)
     r.bar = W.Texture(r, "ARTWORK")
-    r.bar:SetPoint("TOPLEFT", r.bg, "TOPLEFT"); r.bar:SetPoint("BOTTOMLEFT", r.bg, "BOTTOMLEFT")
-    r.bar:SetWidth(3)
+    r.bar:SetPoint("LEFT")
+    r.bar:SetSize(3, 18)
     r.icon = W.Icon(r, icon, 20) -- every row carries its icon (fixed rows larger, module rows indented)
-    r.hl = W.Texture(r, "BACKGROUND", 1)
-    r.hl:SetPoint("TOPLEFT", r.bg); r.hl:SetPoint("BOTTOMRIGHT", r.bg)
-    r.hl:Hide()
     r.label = W.Text(r, "body", "text.secondary")
     r.label:SetPoint("LEFT", 34, 0)
     r.label:SetPoint("RIGHT", -44, 0)
@@ -461,7 +449,6 @@ local function navRow(parent, key)
     end
     function r:Paint()
         local m = ns.modules[self.key]
-        self.hl:SetShown(false)
         local off = m and not m.locked and not m:IsEnabled()
         -- fixed rows (Home, Layout, Profiles): a 20 px icon and a larger name; module rows: an indented 16 px icon.
         -- (the icon used to be hidden with SetAlpha(0) on module rows; the game's tint repaint showed it again on top
@@ -469,7 +456,7 @@ local function navRow(parent, key)
         placeIconAndLabel(self)
         local size = self.fixed and 15 or 14
         if self.active then
-            W.Color(self.bg, "accent.primary", 0.16)
+            W.Color(self.bg, "accent.primary", 0.18)
             W.Color(self.bar, "accent.primary")
             self.bar:Show()
             Skin:Text(self.label, "body", "text.primary", size)
@@ -481,8 +468,10 @@ local function navRow(parent, key)
         self.label:SetAlpha((off and not self.active and not self.hover) and 0.5 or 1)
         W.Color(self.icon, self.active and "accent.primary" or (self.hover and "text.primary" or "text.secondary"))
         if self.switch then
-            W.Color(self.switch.icon, off and "text.muted" or (self.switch.hover and "accent.primary" or "text.secondary"),
-                off and 0.6 or 1)
+            -- a module that runs needs no lamp: its switch stays quiet until the row is looked at
+            local near = self.hover or self.switch.hover
+            W.Color(self.switch.icon, self.switch.hover and "accent.primary" or "text.primary",
+                self.switch.hover and 1 or (near and 0.7 or (off and 0.45 or 0.22)))
         end
         Skin:Text(self.off, "small", "text.muted", 11)
         self.now, self.target = Config:Depth(self.key)
@@ -646,33 +635,13 @@ function Config:LayoutShell()
 end
 
 ---------------------------------------------------------------- window art (design v2 "Forge")
---[[ The art behind the window, in the spirit of EllesmereUI's painted window backgrounds but drawn from Phoenix's
-    own generated files (Media/Window, tools/media/gen_window_art.py):
-      surface   graphite stone with the Phoenix wings as a grey watermark, behind the pages (cover-fit, top anchored)
-      rail      darker brushed graphite behind the sidebar, a soft accent glow behind the brand
-      corners   accent light and sparks rising from the two bottom corners of the page area
-      embers    sparks drifting up over the foot of the page (one slow loop; still with Reduce motion)
-    Surfaces are neutral; the accent pieces are white and tinted with the theme's accent, so class colour and
-    custom colours light the window too. Textures are dropped while the window is hidden. ]]
+--[[ The art behind the window, drawn from Phoenix's own generated files (Media/Window, tools/media/gen_window_art.py):
+      surface   smooth graphite lit from above, with the Phoenix wings as a faint watermark (cover-fit, top anchored)
+      rail      the same graphite, darker, behind the sidebar, with a soft accent light behind the brand
+      corners   a soft accent light in the two bottom corners of the page area
+    Surfaces are neutral; the light is white and tinted with the theme's accent, so class colour and custom colours
+    light the window too. Nothing moves. Textures are dropped while the window is hidden. ]]
 local SURFACE_ASPECT, RAIL_ASPECT = 1600 / 1200, 512 / 1200
-local EMBER_RISE, EMBER_TIME = 46, 16
-
-local function emberLayer(parent, delay)
-    local t = W.Texture(parent, "BACKGROUND", 3)
-    t:SetBlendMode("ADD")
-    t:SetPoint("BOTTOMLEFT"); t:SetPoint("BOTTOMRIGHT"); t:SetHeight(380)
-    local ag = t:CreateAnimationGroup()
-    ag:SetLooping("REPEAT")
-    local move = ag:CreateAnimation("Translation")
-    move:SetOffset(0, EMBER_RISE); move:SetDuration(EMBER_TIME); move:SetStartDelay(delay)
-    local fadeIn = ag:CreateAnimation("Alpha")
-    fadeIn:SetFromAlpha(0); fadeIn:SetToAlpha(1); fadeIn:SetDuration(EMBER_TIME * 0.3); fadeIn:SetStartDelay(delay)
-    local fadeOut = ag:CreateAnimation("Alpha")
-    fadeOut:SetFromAlpha(1); fadeOut:SetToAlpha(0); fadeOut:SetDuration(EMBER_TIME * 0.3)
-    fadeOut:SetStartDelay(delay + EMBER_TIME * 0.7)
-    t.anim = ag
-    return t
-end
 
 local function buildArt(f)
     local Art, WIN = ns.Art, Media.window
@@ -692,7 +661,6 @@ local function buildArt(f)
         t.flip = i == 2
         f.corners[i] = t
     end
-    f.embers = { emberLayer(c, 0), emberLayer(c, EMBER_TIME / 2) }
 
     local function fit()
         local on = Art and Art.WindowArt()
@@ -700,18 +668,11 @@ local function buildArt(f)
         f.surface:SetTexCoord(Art.CoverCoords(c:GetWidth(), c:GetHeight(), SURFACE_ASPECT, "TOP"))
         sb.art:SetTexCoord(Art.CoverCoords(sb:GetWidth(), sb:GetHeight(), RAIL_ASPECT, "TOP"))
     end
-    local function animate(play)
-        local still = ns.Anim and ns.Anim:ReduceMotion()
-        for _, e in ipairs(f.embers) do
-            if play and not still then e.anim:Play() else e.anim:Stop() end
-            e:SetAlpha((play and still) and 0.6 or 1)
-        end
-    end
     function f:PaintArt()
         local on = Art and Art.WindowArt()
-        local regions = { f.surface, sb.art, sb.glow, f.corners[1], f.corners[2], f.embers[1], f.embers[2] }
+        local regions = { f.surface, sb.art, sb.glow, f.corners[1], f.corners[2] }
         for _, t in ipairs(regions) do t:SetShown(on and true or false) end
-        if not on then animate(false) return end
+        if not on then return end
         f.surface:SetTexture(WIN.SURFACE)
         sb.art:SetTexture(WIN.RAIL)
         f.surface:SetVertexColor(Theme:Color("art.wash"))
@@ -724,22 +685,15 @@ local function buildArt(f)
         for _, t in ipairs(f.corners) do
             t:SetTexture(WIN.CORNER)
             if t.flip then t:SetTexCoord(1, 0, 0, 1) else t:SetTexCoord(0, 1, 0, 1) end
-            t:SetVertexColor(gr, gg, gb, 0.3)
-        end
-        for _, e in ipairs(f.embers) do
-            e:SetTexture(WIN.EMBERS)
-            e:SetVertexColor(r, g, b, 0.3)
+            t:SetVertexColor(gr, gg, gb, 0.16)
         end
         fit()
-        animate(f:IsShown())
     end
     c:HookScript("OnSizeChanged", fit)
     f:HookScript("OnShow", function() f:PaintArt() end)
     f:HookScript("OnHide", function()
-        animate(false)
         -- the big textures go while the window is closed; PaintArt sets them again on show
         f.surface:SetTexture(nil); sb.art:SetTexture(nil)
-        for _, e in ipairs(f.embers) do e:SetTexture(nil) end
     end)
 end
 

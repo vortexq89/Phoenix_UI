@@ -16,13 +16,13 @@ end
 -- (sizes, alphas, spacing) stays at the EllesmereUI bar; the colours are Phoenix's (plan section 18).
 local function w(a) return { 1, 1, 1, a } end
 T.base = {
-    ["bg.base"]       = c("0E0E10", 1),              -- panel background
-    ["bg.raised"]     = c("161618", 1),              -- buttons, cards
-    ["bg.sunken"]     = c("08080A", 1),              -- inputs, wells
-    ["bg.hover"]      = c("1E1E22", 1),              -- dropdowns, hovered rows
-    ["bg.control"]    = c("232328", 1),              -- checkbox boxes, one step above hover
+    ["bg.base"]       = c("101116", 1),              -- panel background
+    ["bg.raised"]     = c("191A21", 1),              -- cards
+    ["bg.sunken"]     = c("0B0C10", 1),              -- fields, the sidebar
+    ["bg.hover"]      = c("1F2028", 1),              -- open lists, hovered rows
+    ["bg.control"]    = c("292B35", 1),              -- buttons, one step above hover
     ["bg.overlay"]    = { 0, 0, 0, 0.6 },
-    ["border.subtle"] = w(0.05),                     -- the global 1 px border
+    ["border.subtle"] = w(0.07),                     -- the global 1 px border
     ["border.strong"] = w(0.20),                     -- dropdown / emphasised border
     ["border.black"]  = { 0, 0, 0, 1 },              -- game-frame element borders
     ["text.primary"]  = w(1),

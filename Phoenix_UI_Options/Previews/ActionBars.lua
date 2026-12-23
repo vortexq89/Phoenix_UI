@@ -137,7 +137,7 @@ P:Register("actionbar", {
             holders[k] = holder
         end
         local scaleText = ns.Widgets.Text(stage, "small", "text.muted", "RIGHT")
-        scaleText:SetPoint("BOTTOMRIGHT", -6, 4)
+        scaleText:SetPoint("BOTTOMRIGHT", -60, 4)
         -- one bar into one holder: its real layout and dress; returns the holder's unscaled size
         local function drawBar(self, holder, bar)
             local db = m.db

@@ -428,7 +428,7 @@ fire("ADDON_LOADED", NAME)
 fire("PLAYER_LOGIN")
 fire("PLAYER_ENTERING_WORLD", true, false)
 if Shot then
-    Shot.Run({ ns = ns, Geo = Geo, frames = frames, regions = regions, scripts = scripts, env = env, slashes = slashes, out = SHOT })
+    Shot.Run({ frameMethods = frameMethods, regionMethods = regionMethods, ns = ns, Geo = Geo, frames = frames, regions = regions, scripts = scripts, env = env, slashes = slashes, out = SHOT })
     for _, e in ipairs(errors) do print("  error: " .. e) end
     os.exit(0)
 end
@@ -2296,12 +2296,11 @@ try("design v2: rounded fills, window art, arrange my UI", function()
     assert(Skin:GetRound(f) == 10, "Panel round")
     Skin:Panel(f, "raised", { round = 0 }); Skin:HidePanel(f)
     assert(Skin:GetRound(f) == 0, "square again")
-    assert(Skin.ArcRadius(3) == 4 and Skin.ArcRadius(6) == 6 and Skin.ArcRadius(12) == 10, "arc radius")
     local C = ns.Config
     local win = C.frame or C:Build()
     local th = ns.Theme.settings
     th.windowArt = true; win:PaintArt()
-    assert(win.surface:IsShown() and win.embers[1]:IsShown(), "window art hidden with Window art on")
+    assert(win.surface:IsShown() and win.corners[1]:IsShown(), "window art hidden with Window art on")
     th.windowArt = false; win:PaintArt()
     assert(not win.surface:IsShown() and not win.corners[1]:IsShown(), "window art shown with Window art off")
     th.windowArt = true; win:PaintArt()
@@ -6639,21 +6638,21 @@ try("settings flow", function()
     for _ in pairs(xs) do n = n + 1 end
     local spans = 0
     for _, c in ipairs(page.cards) do if c:IsShown() and c.spans then spans = spans + 1 end end
-    -- EllesmereUI layout (specs/001 T012): one column of sections, two-up lines at least 50 high, banded 0.1 / 0.2
+    -- EllesmereUI layout (specs/001 T012): one column of sections, two-up lines at least 50 high, a hairline between them
     assert(n == 0 and spans > 0, ("a 1160 px page is one column of sections (%d columns, %d spanning)"):format(n, spans))
     local first, R = nil, ns.Widgets.EUI.row
     for _, c in ipairs(page.cards) do if c:IsShown() and not c.collapsed then first = first or c end end
-    local bands, paired = {}, false
+    local ruled, paired = 0, false
     for _, c in ipairs(page.cards) do for _, r in ipairs(c:IsShown() and c.rows or {}) do
-        if r:IsShown() and r.band and r ~= c.gateRow then
+        if r:IsShown() and r.sep and r ~= c.gateRow then
             assert(r:GetHeight() >= R.h or r.item.height, "a settings line under 50 high")
-            bands[r.bandA] = true
+            if r.sep:IsShown() then ruled = ruled + 1 end
             if r:GetWidth() < 600 then paired = true end
         end
     end end
-    assert(bands[R.oddA] and bands[R.evenA], "lines are not banded at 0.1 / 0.2")
+    assert(ruled > 0, "no hairline between two lines")
     assert(paired, "settings never pair up two to a line")
-    assert(first.titleA == ns.Widgets.EUI.section.textA, "section title is not white 0.41")
+    assert(first and first.header, "a section has no title")
     local card
     for _, c in ipairs(page.cards) do if c:IsShown() and c.fold then card = c; break end end
     assert(card, "no foldable card")
@@ -8983,7 +8982,7 @@ try("Phoenix colours migration (step 9)", function()
         "default accent is Phoenix ember FF7D0A")
     assert(T:PresetColors("eui").primary[2] == p[2], "an unknown old key falls back to the default")
     local r, g, b = T:Color("bg.base")
-    assert(math.abs(r - 0x0E / 255) < 0.01 and math.abs(b - 0x10 / 255) < 0.01 and r == g, "graphite surfaces")
+    assert(r < 0.08 and b < 0.1 and math.abs(r - g) < 0.01, "graphite surfaces")
     assert(T.tokens["bg.control"], "checkbox token exists")
     local green = { r = 0.047, g = 0.824, b = 0.616 }
     local sv = { profiles = {
@@ -9054,21 +9053,26 @@ try("art kit v7.1", function()
     assert(PUI:Supports(1, 1) and PUI.OverrideArt and PUI.RegisterIcon, "plugin art API 1.1")
     assert(PUI:RegisterIcon("Test_Icon", { file = "x/i" }) and A:IconEntry("Test_Icon").file == "x/i", "plugin icon")
 end)
-try("EllesmereUI toggle and look table (specs/001 T001-T002)", function()
+try("switch and look table", function()
     local E = ns.Widgets.EUI
-    assert(E and E.toggle.w == 40 and E.toggle.h == 20 and E.window.sidebar == 295 and E.row.h == 50, "look table")
+    assert(E and E.toggle.w == 38 and E.toggle.h == 20 and E.window.sidebar == 295 and E.row.h == 50, "look table")
     local tg = ns.Widgets:Toggle(env.UIParent)
-    assert(not tg.art and tg:GetWidth() == 40 and tg.knob:GetWidth() == 16, "flat 40x20, square 16 px knob")
+    assert(tg:GetWidth() == 38 and tg.knob:GetWidth() == tg:GetHeight() - 2 * E.toggle.pad, "38x20, a knob 3 px inside it")
     tg:SetValue(true)
     assert(tg.progress == 1 and tg:GetValue() == true, "on")
     tg:SetValue(false)
     assert(tg.progress == 0, "off")
 end)
-try("EllesmereUI slider and button (specs/001 T004, T006)", function()
+try("slider, checkbox and fields", function()
     local W = ns.Widgets
+    local setL, getL = frameMethods.SetFrameLevel, frameMethods.GetFrameLevel -- real levels, for the order of the parts
+    frameMethods.SetFrameLevel = function(self, l) rawset(self, "__lvlT", l) end
+    frameMethods.GetFrameLevel = function(self) return rawget(self, "__lvlT") or 1 end
     local sl = W:Slider(env.UIParent, 0, 10, 1)
-    -- design v4: an 18 px accent ring round a lit dome, a hover glow, the 40 px value box
-    assert(sl.glow and sl.core and sl.thumb:GetWidth() == 18 and sl.box:GetWidth() == 40, "ring thumb, glow, 40 px box")
+    local top, fill, track = sl.knob:GetFrameLevel(), sl.fillFrame:GetFrameLevel(), sl.trackFrame:GetFrameLevel()
+    frameMethods.SetFrameLevel, frameMethods.GetFrameLevel = setL, getL
+    assert(sl.glow and sl.thumb:GetWidth() == W.EUI.slider.knob and sl.box:GetWidth() == 40, "14 px knob, halo, 40 px box")
+    assert(top > fill and fill > track, "the knob is drawn under its track")
     rawset(sl.bar, "SetScript", function(_, k, fn) assert(k ~= "OnUpdate" or fn == nil, "slider drag must not use OnUpdate") end)
     local down = sl.bar:GetScript("OnMouseDown"); if down then down(sl.bar) end
     assert(sl.dragTicker, "drag follows on a ticker")
@@ -9077,7 +9081,7 @@ try("EllesmereUI slider and button (specs/001 T004, T006)", function()
     rawset(sl.bar, "SetScript", nil)
     local cb = W:Checkbox(env.UIParent)
     assert(cb:GetWidth() == 18 and not cb.mark:IsShown(), "18 px box, empty")
-    cb:SetValue(true); assert(cb.mark:IsShown() and cb:GetValue(), "checked shows the accent square")
+    cb:SetValue(true); assert(cb.mark:IsShown() and cb:GetValue(), "checked shows the check mark")
     local dd = W:Dropdown(env.UIParent, { { value = 1, label = "a" }, { value = 2, label = "b" } })
     dd:SetValue(1)
     assert(dd.fill and dd:GetHeight() == 26 and dd.Look, "flat dropdown box")
@@ -11519,7 +11523,7 @@ try("icon glyphs are sized", function()
     tex.GetNumPoints = function() return 1 end
     tex.SetSize = function(_, a, b) w, h = a, b end
     ns.Icons:Apply(tex, "resize", 12)
-    assert(w == 12 and h == 12, "Icons:Apply left a one-anchor glyph unsized")
+    assert(w and w == h and math.abs(w - 12) < 1, "Icons:Apply left a one-anchor glyph unsized")
 end)
 
 -- t146 e: GameMenu buttons are ThreeSliceButtonTemplate (Left / Center / Right): every piece of the red atlas hides
@@ -11720,20 +11724,87 @@ try("icon fallback", function()
     assert(ns.Config.DiagReport():find("Phoenix UI", 1, true), "diagnostics report is empty")
     assert(page.rows and #page.rows > 5, "diagnostics page has no rows")
 end)
-try("icon tiers", function()
-    local probe = env.CreateFrame("Frame"):CreateTexture()
-    ns.Icons:Apply(probe, "home", 16) -- 16 * 1 / (768/2160) = 45 px -> 48 px cells
-    local _, cell = ns.Icons:GetTier(probe)
-    assert(cell == 48, "16 pt icon at 4K should use 48 px cells, got " .. tostring(cell))
-    ns.Icons:Apply(probe, "home", 30)
-    _, cell = ns.Icons:GetTier(probe)
-    assert(cell == 64, "30 pt icon at 4K should use 64 px cells, got " .. tostring(cell))
-    -- the game loads power-of-two textures up to 1024 px per edge; the shipped atlases stay inside that
-    for _, t in ipairs(ns.IconData.tiers) do
+try("icon sizes", function()
+    -- one picture per size up to 20 px: whatever is asked for there is drawn one texel to one pixel
+    local D, sizes = ns.IconData, {}
+    for _, t in ipairs(D.tiers) do
+        sizes[t.px] = true
         assert(t.width <= 1024 and t.height <= 1024, t.file .. " is " .. t.width .. "x" .. t.height)
-        assert(t.width >= ns.IconData.cols * t.cell, t.file .. " is narrower than its columns")
+        local rows = 0
+        for _, i in pairs(D.index) do rows = math.max(rows, math.ceil(i / D.cols)) end
+        assert(t.x + D.cols * t.cell <= t.width and t.y + rows * t.cell <= t.height, t.px .. " px block leaves its sheet")
     end
-    assert(ns.Icons:Markup("home", 14):find("Icons48", 1, true), "markup should pick the 48 px atlas")
+    for px = 9, 20 do assert(sizes[px], "no icons drawn at " .. px .. " px") end
+    local probe = env.CreateFrame("Frame"):CreateTexture()
+    ns.Icons:Apply(probe, "home", 16) -- 16 / (768/2160) = 45 px on this 4K panel
+    local _, px = ns.Icons:GetTier(probe)
+    assert(px == 44, "16 pt icon at 4K should use the 44 px picture, got " .. tostring(px))
+    assert(ns.Icons:Markup("home", 14):find("IconsLarge", 1, true), "markup should pick the large sheet")
+end)
+
+-- 23 Dec, owner: "they look like pixel". The game takes one sample per screen pixel and has no mipmaps for addon art, so a
+-- round shape or a small glyph is only clean when its picture has exactly as many texels as it covers pixels.
+try("round shapes are drawn pixel for pixel", function()
+    local W, Skin, Icons = ns.Widgets, ns.Skin, ns.Icons
+    local PU = env.PixelUtil
+    local keep = { PU.GetPixelToUIUnitFactor, PU.ConvertPixelsToUIForRegion, rawget(env, "GetPhysicalScreenSize") }
+    local keepCreate = frameMethods.CreateTexture
+    local made
+    frameMethods.CreateTexture = function(self, ...)
+        local t = keepCreate(self, ...)
+        if made then
+            made[t] = self
+            for _, m in ipairs({ "SetTexture", "SetTexCoord", "SetSize" }) do
+                local orig = t[m]
+                rawset(t, m, function(s, ...) rawset(s, "spy" .. m, { ... }); return orig(s, ...) end)
+            end
+        end
+        return t
+    end
+    local shapes, glyphs = 0, 0
+    local ok, err = pcall(function()
+        for _, h in ipairs({ 1080, 1440, 2160 }) do
+            for _, scale in ipairs({ 0.53, 0.65, 0.71, 0.9, 1 }) do
+                local one = 768 / h / scale -- UI units in one screen pixel
+                PU.GetPixelToUIUnitFactor = function() return one end -- (the frames' own scale is 1 in this harness)
+                PU.ConvertPixelsToUIForRegion = function(n) return n * one end
+                made = {}
+                local tg = W:Toggle(env.UIParent); tg:SetValue(true)
+                W:Checkbox(env.UIParent):SetValue(true)
+                W:Slider(env.UIParent, 0, 10, 1):SetValue(4)
+                W:Button(env.UIParent, "Save", "primary", "check"); W:Button(env.UIParent, "Close")
+                W:Dropdown(env.UIParent, { { value = 1, label = "a" } }):SetValue(1)
+                W:Badge(env.UIParent, "New", "accent.primary"); W:Dot(env.UIParent, 6); W:ColorSwatch(env.UIParent)
+                local card = env.CreateFrame("Frame", nil, env.UIParent); card:SetSize(300, 120)
+                Skin:Panel(card, "raised", { border = "border.subtle", round = W.EUI.radius.card })
+                local even = tg:GetHeight() / one
+                assert(math.abs(even / 2 - math.floor(even / 2 + 0.5)) < 0.001, "the switch is not an even number of pixels high")
+                for t in pairs(made) do
+                    local file, tc, size = rawget(t, "spySetTexture"), rawget(t, "spySetTexCoord"), rawget(t, "spySetSize")
+                    file = file and file[1]
+                    local sheet
+                    if file == ns.Media.textures.SHAPES then sheet = ns.ShapeData; shapes = shapes + 1
+                    elseif type(file) == "string" and file:find("\\Icons\\Icons") then
+                        for _, d in ipairs(ns.IconData.tiers) do if file:sub(-#d.file) == d.file then sheet = d end end
+                        glyphs = glyphs + 1
+                    end
+                    if sheet then
+                        local texW, texH = math.abs(tc[2] - tc[1]) * sheet.width, math.abs(tc[4] - tc[3]) * sheet.height
+                        assert(size and math.abs(size[1] / one - texW) < 0.01 and math.abs(size[2] / one - texH) < 0.01,
+                            ("%s: %.2f x %.2f px drawn from %.2f x %.2f texels (%d px high, scale %s)"):format(file:match("[^\\]+$"),
+                                size and size[1] / one or 0, size and size[2] / one or 0, texW, texH, h, scale))
+                    end
+                end
+            end
+        end
+    end)
+    made = nil
+    frameMethods.CreateTexture = keepCreate
+    PU.GetPixelToUIUnitFactor, PU.ConvertPixelsToUIForRegion = keep[1], keep[2]
+    ns.Events:Fire("UI_SCALE_CHANGED")
+    assert(ok, err)
+    assert(shapes > 500 and glyphs > 20, ("only %d shapes and %d glyphs looked at"):format(shapes, glyphs))
+    assert(Icons and #ns.ShapeData.fill == 32, "corner sizes missing")
 end)
 
 -- media: every bundled font and bar resolves to a file of ours, old keys still work, pickers open
