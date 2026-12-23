@@ -199,17 +199,19 @@ function P:Create(kind, parent, m, page)
             stage.settle = 0
         end
     end
-    local retry
+    local retry, tries = false, 0
     function stage:Redraw()
-        -- not laid out yet (0 width or height): skip and try again on the next frame
+        -- not laid out yet (0 width or height): try again on the next frames, then wait for a size (OnSizeChanged)
         local w, h = tonumber((self:GetWidth())) or 0, tonumber((self:GetHeight())) or 0
         if not (w > 0 and h > 0) then
-            if not retry and self:IsVisible() then
-                retry = true
+            if not retry and tries < 5 and self:IsVisible() then
+                retry, tries = true, tries + 1
                 C_Timer.After(0, function() retry = false; if stage:IsVisible() then stage:Redraw() end end)
             end
+            self.unsized = true
             return
         end
+        tries, self.unsized = 0, nil
         -- third argument: every element being edited (multi-select / Edit all), the picked one first
         if draw then ns.SafeCall(draw, self, page.scope and page.scope.unit, page.Targets and page:Targets() or nil) end
         -- self-fitting previews (selfFit) scale their own content to the stage: measuring them as well stacked
@@ -225,7 +227,8 @@ function P:Create(kind, parent, m, page)
     end
     ns.Events:Listen("PUI_SETTING_CHANGED", stage, onChange)
     ns.Events:Listen("PUI_THEME_CHANGED", stage, function() if stage:IsVisible() then stage:Redraw() end end)
-    stage:SetScript("OnShow", stage.Redraw)
+    stage:SetScript("OnShow", function(self) tries = 0; self:Redraw() end)
+    stage:HookScript("OnSizeChanged", function(self) if self.unsized then self:Redraw() end end)
     stage:Redraw()
     return stage
 end
