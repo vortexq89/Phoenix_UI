@@ -21,7 +21,8 @@ function W:Button(parent, text, variant, icon, width)
         b.label:SetPoint("LEFT", 8, 0); b.label:SetPoint("RIGHT", -8, 0)
     end
     b.label:SetText(text or "")
-    if not width and text then b:SetWidth(math.max(72, b.label:GetStringWidth() + (icon and 46 or 28))) end
+    -- as wide as asked, and never narrower than its words (German needed more room than the English width)
+    if text then b:SetWidth(math.max(width or 72, math.ceil(b.label:GetStringWidth()) + (icon and 42 or 20))) end
 
     local function paint(self, hover)
         local v = self.variant

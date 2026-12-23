@@ -1728,7 +1728,8 @@ local function choiceWidth(row)
     ruler = ruler or W.Text(row, "body", "text.primary")
     ruler:Hide()
     local w = 0
-    for _, v in ipairs(row.control:GetItems() or {}) do
+    local list = row.item.type == "style" and row.item.values or row.control.GetItems and row.control:GetItems()
+    for _, v in ipairs(type(list) == "table" and list or {}) do
         ruler:SetText(text(v.label))
         w = math.max(w, tonumber(ruler:GetUnboundedStringWidth()) or 0)
     end
@@ -1742,8 +1743,8 @@ local function fitsHalf(row, cellW)
     if not c then return true end
     local ctrl = c:GetWidth() or 0
     if STRETCH[item.type] then ctrl = math.min(row.controlW, math.max(112, math.floor(cellW * 0.42))) end
-    if item.type == "select" and c.GetItems then
-        local need = choiceWidth(row) + 38
+    if item.type == "select" or item.type == "style" then
+        local need = choiceWidth(row) + (item.type == "style" and 66 or 38) -- (a style shows its sample before the name)
         row.controlW = math.max(row.controlW, need) -- on a line of its own the box is as wide as its choices need
         if need > ctrl then return false end
     end

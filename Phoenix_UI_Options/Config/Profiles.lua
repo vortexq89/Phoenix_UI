@@ -344,7 +344,7 @@ local function buildSchema()
     local rest = {
         { type = "tab", label = "PROFILES_TAB_SHARE" },
         { type = "header", label = "PROFILES_TAB_SHARE", icon = "export", desc = "SHARE_DESC" },
-        { type = "custom", label = "SHARE_WHAT", desc = "SHARE_WHAT_DESC", fullWidth = true, keywords = "look theme profile modules partial",
+        { type = "custom", label = "SHARE_WHAT", desc = "SHARE_WHAT_DESC", fullWidth = true, keywords = "look theme profile partial",
           build = function(row)
             local f = CreateFrame("Frame", nil, row) -- under its text: the three words are too wide beside it in a small window
             f:SetHeight(28)
