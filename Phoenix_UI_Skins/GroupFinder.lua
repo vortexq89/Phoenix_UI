@@ -8,7 +8,6 @@ local M = ns:GetModule("Skins")
     with Skins > Group Finder. ]]
 
 local function on() return M:IsEnabled() and M.db.groupFinder and true or false end
-M.GroupFinderOn = on
 
 local function lists()
     local out = {}

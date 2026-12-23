@@ -170,14 +170,10 @@ end
 
 local function styleBorder()
     local h = band()
-    local A = ns.Art
-    paintRing(h, M:Shape() == "ROUND" and not (A and A.GameArt and A.GameArt()) and Skin:ResolveBorder(M.db.border) ~= "none")
+    paintRing(h, M:Shape() == "ROUND" and Skin:ResolveBorder(M.db.border) ~= "none")
     if M:Shape() == "ROUND" then
         Skin:BorderSpec(h, { style = "none", shadow = "none" })
-        -- phoenix-wings look: the ember ring around a round map (UI/ArtKit.lua)
-        if A and A.DressMinimap then A:DressMinimap(h, Minimap:GetWidth() or 140) end
     else
-        if A and A.Undress then A:Undress(h, "ring") end
         Skin:BorderSpec(h, M.db.border, "border.black")
     end
 end
@@ -206,7 +202,6 @@ local function applyShape(self)
     end
     Skin:Register(band(), styleBorder)
 end
-M.ApplyShape = applyShape
 
 ---------------------------------------------------------------- texts
 local coords, ticker
@@ -262,26 +257,27 @@ local function scheduleZoomOut()
         end
     end)
 end
-M.ScheduleZoomOut = scheduleZoomOut
 
 ---------------------------------------------------------------- ping names
 local pingText, pingTimer
 local function onPing(_, unit)
-    if not (M:IsEnabled() and M.db.pingNames) or not unit then return end
+    if not (M:IsEnabled() and M.db.pingNames) then return end
+    local isSecret = ns.Secret.IsSecret -- in a restricted fight the unit and its name are secret; the text takes them as they are
+    if not isSecret(unit) and not unit then return end
     local name = UnitName(unit)
-    if ns.Secret.IsSecret(name) or not name then return end
+    if not isSecret(name) and not name then return end
     if not pingText then pingText = band():CreateFontString(nil, "OVERLAY", "GameFontHighlight") end
     Skin:Text(pingText, "small", "accent.secondary", 11, "OUTLINE")
     pingText:ClearAllPoints()
     pingText:SetPoint("TOP", band(), "TOP", 0, -6)
     local _, classFile = UnitClass(unit)
-    if not ns.Secret.IsSecret(classFile) and classFile then pingText:SetTextColor(ns.Util.ClassColor(classFile)) end
+    if not isSecret(classFile) and classFile then pingText:SetTextColor(ns.Util.ClassColor(classFile)) end
+    M.pingText = pingText
     pingText:SetText(name)
     pingText:Show()
     if pingTimer then pingTimer:Cancel() end
     pingTimer = C_Timer.NewTimer(3, function() pingTimer = nil; pingText:Hide() end)
 end
-M.OnPing = onPing
 
 ---------------------------------------------------------------- world map coordinates
 local mapCoords
@@ -526,6 +522,7 @@ function M:OnEnable()
     ns.Events:On("PLAYER_ENTERING_WORLD", self, function() if M.db.bin then scanSoon() end; M:ApplyElements() end)
     ns.Events:On("ADDON_LOADED", self, onAddOn)
     ns.Events:On("MINIMAP_UPDATE_ZOOM", self, scheduleZoomOut)
+    ns.Events:On("MINIMAP_PING", self, onPing)
     self:Refresh()
 end
 

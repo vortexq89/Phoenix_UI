@@ -11,7 +11,6 @@ local M = ns:GetModule("GroupFrames")
     loaded Phoenix writes nothing so Clique owns the clicks. Buttons fall back to left = target, right = menu. ]]
 local SLOTS = 6
 M.CLICK_SLOTS = SLOTS
-M.CLICK_MODS = { "", "shift", "ctrl", "alt" }
 M.CLICK_ACTIONS = { "none", "spell", "macro", "target", "focus", "assist", "togglemenu" }
 
 local written = setmetatable({}, { __mode = "k" }) -- button -> { attribute names Phoenix set }

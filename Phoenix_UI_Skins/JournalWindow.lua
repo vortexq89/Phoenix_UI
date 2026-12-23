@@ -210,14 +210,15 @@ local function build(rr)
     if _G.C_PerksActivities then tabs[#tabs + 1] = { key = "log", label = L.EJW_LOG } end
     r.tabs = M.ReplaceTabs(r.body, tabs, 100,
         function(key) view = key; instanceID, encounterID = nil, nil; r:Layout() end)
-    r.prev = W:IconButton(r.body, "reset", 22, PREV or "<")
-    r.prev:SetPoint("TOPLEFT", 330, 0)
+    r.prev = W:IconButton(r.body, "chevron-left", 22, PREV or "<")
     r.prev.onClick = function() step(-1) end
     r.tier = W.Text(r.body, "body", "accent.primary")
-    r.tier:SetPoint("LEFT", r.prev, "RIGHT", 8, 0)
-    r.next = W:IconButton(r.body, "play", 22, NEXT or ">")
-    r.next:SetPoint("LEFT", r.tier, "RIGHT", 8, 0)
+    r.next = W:IconButton(r.body, "chevron-right", 22, NEXT or ">")
     r.next.onClick = function() step(1) end
+    -- the expansion stands at the right edge: the tabs need the left (its name lay under the last one)
+    r.next:SetPoint("TOPRIGHT", 0, -2)
+    r.tier:SetPoint("RIGHT", r.next, "LEFT", -8, 0)
+    r.prev:SetPoint("RIGHT", r.tier, "LEFT", -8, 0)
     instances = M.ReplaceList(r.body, ROWS, ROW_H, COL_W)
     instances:SetPoint("TOPLEFT", 0, -32)
     instances.onClick = function(inst) instanceID, encounterID = inst.id, nil; bosses.offset = 0; r:Layout() end

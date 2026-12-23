@@ -76,6 +76,8 @@ end
 local function newRow()
     local r = CreateFrame("Frame", nil, holder)
     r.icon = r:CreateTexture(nil, "ARTWORK")
+    r.box = CreateFrame("Frame", nil, r) -- the icon's border
+    r.box:SetAllPoints(r.icon)
     r.cd = CreateFrame("Cooldown", nil, r, "CooldownFrameTemplate")
     r.cd:SetAllPoints(r.icon)
     r.cd:SetHideCountdownNumbers(false)
@@ -99,7 +101,8 @@ function M:LayoutKicks()
             r.icon:SetPoint("LEFT")
             r.icon:SetTexture(C_Spell.GetSpellTexture(r.spell)) -- the game's own spell icon
             Skin:IconZoom(r.icon, s.zoom)
-            Skin:Border(r, "border.strong")
+            Skin:ClipIcon(r.box, r.icon)
+            Skin:BorderSpec(r.box, ns.Style.Border(), "border.black")
             r.name:ClearAllPoints()
             r.name:SetPoint("LEFT", r.icon, "RIGHT", 6, 0)
             Skin:TextSpec(r.name, s.text, "body", "text.primary")

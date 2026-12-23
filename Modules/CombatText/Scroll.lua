@@ -223,7 +223,6 @@ local function fly(f, line)
     h:SetAlpha(1); h:Show(); fs:Show()
     g:Play()
 end
-M.FlyLine = fly
 
 local function area(key)
     local f = frames[key]

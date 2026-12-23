@@ -234,7 +234,7 @@ local function placeNow(key)
     ns.Events:Fire("PUI_UF_LAYOUT", key)
 end
 
--- The holder's show/hide driver (specs/021): off while test frames show, so they are always seen.
+-- The holder's show/hide driver: off while test frames show, so they are always seen.
 function M.ApplyVisibility(key)
     local holder = holders[key]
     if not holder or InCombatLockdown() then return end
@@ -323,7 +323,7 @@ end
 local function updateAll() eachFrame(function(f) if f:IsVisible() then M:UpdateAll(f) end end) end
 local function updateKey(key)
     for _, f in ipairs(frames[key] or {}) do
-        if f:IsVisible() then M:UpdateAll(f); if key ~= "targettarget" and key ~= "focustarget" then M.DressArt(f) end end
+        if f:IsVisible() then M:UpdateAll(f) end
     end
 end
 

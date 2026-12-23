@@ -88,7 +88,6 @@ local function cleanResult(r)
     end
     return out
 end
-M.CleanResult = cleanResult
 
 -- Takes what the app wrote (PhoenixUISimResults, loaded from Sim\Results.lua) into the saved data.
 function M:Import()

@@ -165,7 +165,7 @@ ns:RegisterOptions("GroupFrames", splice({
     { type = "preview", kind = "groupframe" },
     ------------------------------------------------------------ layout
     { type = "tab", label = "TRACKER_TAB_LAYOUT" },
-    { type = "header", label = "GF_MODE", icon = "groupframes" },
+    { type = "header", label = "GENERAL", icon = "groupframes" },
     { type = "select", key = "mode", label = "GF_MODE", desc = "GF_MODE_DESC", values = MODE, reload = true,
       keywords = "own raid party frames blizzard compact fallback replace" },
     px({ type = "button", label = "GF_TEST", desc = "GF_TEST_DESC", button = "GF_TEST_BUTTON", icon = "test", func = toggleTest,

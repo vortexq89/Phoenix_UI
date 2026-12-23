@@ -86,7 +86,7 @@ local function dispelColors()
       desc = "GEN_DISPEL_COLORS_DESC", keywords = "dispel debuff colour color magic curse poison disease bleed" }
 end
 
--- The global rows of Phoenix › Colors, Fonts and Textures (specs/002 T002, T003). They stay General's settings
+-- The global rows of Phoenix › Colors, Fonts and Textures. They stay General's settings
 -- (module = "General"), so profiles, reset and presets keep working; the pages are built in Config/Appearance.lua.
 local function owned(list)
     for _, item in ipairs(list) do item.module = "General" end

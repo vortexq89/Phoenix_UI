@@ -14,11 +14,6 @@ ns:RegisterOptions("Skins", {
     { type = "toggle", key = "gameMenu", label = "SKINS_GAMEMENU", desc = "SKINS_GAMEMENU_DESC", keywords = "escape menu" },
     { type = "toggle", key = "microMenu", label = "SKINS_MICRO", desc = "SKINS_MICRO_DESC",
       keywords = "micro menu buttons bar character talents" },
-    { type = "select", key = "microStyle", label = "SKINS_MICRO_STYLE", desc = "SKINS_MICRO_STYLE_DESC",
-      values = { { value = "bevel", label = "SKINS_MICRO_BEVEL" }, { value = "flat", label = "SKINS_MICRO_FLAT" } },
-      disabled = function(m) return not m.db.microMenu end, keywords = "ember bevel icons framed" },
-    { type = "toggle", key = "panelIcons", label = "SKINS_PANEL_ICONS", desc = "SKINS_PANEL_ICONS_DESC",
-      keywords = "panel icon medallion portrait window corner ember" },
     { type = "toggle", key = "worldMap", label = "SKINS_MAP", desc = "SKINS_MAP_DESC", keywords = "world map quest log" },
     { type = "toggle", key = "popups", label = "SKINS_POPUPS", desc = "SKINS_POPUPS_DESC", keywords = "dialog" },
     { type = "toggle", key = "readyCheck", label = "SKINS_READYCHECK", desc = "SKINS_READYCHECK_DESC" },
@@ -101,5 +96,5 @@ ns:RegisterOptions("Skins", {
     { type = "select", key = "closeStyle", label = "SKINS_CLOSE", desc = "SKINS_CLOSE_DESC", values = CLOSE },
     { type = "toggle", key = "tabs", label = "SKINS_TABS", desc = "SKINS_TABS_DESC", keywords = "tab buttons" },
     { type = "description", text = "SKINS_NOTE" },
-    -- moving Blizzard windows is on the Layout page with their scale (one place, specs/005 T002)
+    -- moving Blizzard windows is on the Layout page with their scale (one place)
 })

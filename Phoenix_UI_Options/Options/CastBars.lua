@@ -76,7 +76,7 @@ ns:RegisterOptions("CastBars", {
     { type = "preview", kind = "castbar" },
     ------------------------------------------------------------ bars
     { type = "tab", label = "CB_TAB_BARS" },
-    { type = "header", label = "CB_MODE", icon = "castbars" },
+    { type = "header", label = "GENERAL", icon = "castbars" },
     { type = "select", key = "mode", label = "CB_MODE", desc = "CB_MODE_DESC",
       descWithout = { feature = "arena", desc = "CB_MODE_DESC_PLAIN" }, values = MODE, reload = true,
       keywords = "own cast bar blizzard edit mode replace fallback" },

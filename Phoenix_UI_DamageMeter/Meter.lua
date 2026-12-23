@@ -75,7 +75,6 @@ local function session(cfg, meterType)
     ok, s = pcall(DM.GetCombatSessionFromType, sessionType(cfg), t)
     return ok and s or nil
 end
-M.ReadSession = session
 
 local function sourceDetail(cfg, meterType, guid, creature)
     local DM = C_DamageMeter
@@ -169,14 +168,25 @@ local function chip(parent, token)
     b.token = token or "text.primary"
     b.text = W.Text(b, "small", b.token, "LEFT")
     b.text:SetPoint("LEFT", 6, 0)
-    b.bg = b:CreateTexture(nil, "BACKGROUND")
-    b.bg:SetAllPoints()
+    b.bg = b:CreateTexture(nil, "BACKGROUND") -- lights up under the pointer
+    Skin:RoundFill(b, b.bg, 4)
     b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    b:SetScript("OnEnter", function(self) self.bg:SetAlpha(0.4) end)
-    b:SetScript("OnLeave", function(self) self.bg:SetAlpha(0.18) end)
+    function b:Look()
+        W.Color(self.bg, "bg.hover", self.hover and 0.9 or 0)
+        if self.icon then W.Color(self.icon, self.hover and "text.primary" or self.token) end
+    end
+    b:SetScript("OnEnter", function(self) self.hover = true; self:Look() end)
+    b:SetScript("OnLeave", function(self) self.hover = false; self:Look() end)
     function b:SetLabel(text)
         self.text:SetText(text)
         self:SetWidth(math.max(22, (self.text:GetStringWidth() or 20) + 12))
+    end
+    -- a picture instead of a word, with the word as its tooltip
+    function b:SetPicture(name, tip)
+        self.icon = W.Icon(self, name, 13)
+        self.icon:SetPoint("CENTER")
+        self:SetWidth(20)
+        W.AttachTooltip(self, tip)
     end
     return b
 end
@@ -209,8 +219,8 @@ local function makeRow(win, i)
     r.ilvl = W.Text(r, "small", "text.muted", "RIGHT") -- item level after the name (Rows: item level)
     r.mine = CreateFrame("Frame", nil, r)
     r.mine:SetAllPoints()
-    if ns.Art and ns.Art.DressSlot then ns.Art:DressSlot(r.mine, "DamageMeter.row.self", { out = 1, scale = 0.5 }) end
-    for _, t in ipairs({ r.track, r.alt, r.sheen, r.tail, r.icon, r.valueFade }) do Skin:Clip(r, t, true) end
+    for _, t in ipairs({ r.track, r.alt, r.sheen, r.tail, r.valueFade }) do Skin:Clip(r, t, true) end
+    Skin:ClipIcon(r.iconFrame, r.icon)
     r.slot = i
     if not win.preview then
         r:EnableMouse(true)
@@ -313,19 +323,15 @@ local function build(i, parent)
     win.segment:SetPoint("LEFT", win.mode, "RIGHT", 3, 0)
     win.more = chip(win.header, "text.secondary")
     win.more:SetPoint("RIGHT", -3, 0)
-    win.more:SetLabel("...")
+    win.more:SetPicture("cog", L.DM_WINDOW_MENU)
     win.reset = chip(win.header, "text.secondary")
     win.reset:SetPoint("RIGHT", win.more, "LEFT", -3, 0)
-    win.reset:SetLabel(L.DM_RESET)
+    win.reset:SetPicture("reset", L.DM_RESET)
     win.clock = W.Text(win.header, "number", "text.secondary", "RIGHT")
     win.body = CreateFrame("Frame", nil, win)
     win.body:SetPoint("BOTTOMRIGHT", -2, 2)
     win.empty = W.Text(win.body, "small", "text.secondary", "CENTER")
-    win.empty:SetPoint("CENTER", 9, 0)
-    win.emptyIcon = win.body:CreateTexture(nil, "OVERLAY") -- v7.1: the info icon beside "No data yet"
-    win.emptyIcon:SetSize(16, 16)
-    win.emptyIcon:SetPoint("RIGHT", win.empty, "LEFT", -4, 0)
-    win.emptyIcon:Hide()
+    win.empty:SetPoint("CENTER")
     win.bars = {} -- graph columns
     if not win.preview then
         win.mode:SetScript("OnClick", function(_, button)
@@ -336,20 +342,13 @@ local function build(i, parent)
         win.more:SetScript("OnClick", function() windowMenu(win) end)
     end
     Skin:Register(win, function(self)
-        Skin:Panel(self, "base", { border = "border.subtle", alpha = M.db.meter.artBG and "meter" or nil })
-        -- v7.1: the wing crop behind the rows (General > Phoenix art on and this window's option on)
-        local Art = ns.Art
-        local bgOn = M.db.meter.artBG and Art and Art.Enabled()
-        if bgOn then
-            self.artBG = self.artBG or self:CreateTexture(nil, "BACKGROUND", nil, -7)
-            self.artBG:SetAllPoints()
-            self.artBG:SetTexture(Art:Token("texture.meterBG"))
-            self.artBG:SetTexCoord(Art.CoverCoords(self:GetWidth(), self:GetHeight(), 2, "TOP"))
-        end
-        if self.artBG then self.artBG:SetShown(bgOn and true or false) end
+        local round = Skin:CornerOf({})
+        Skin:Panel(self, "base", { border = "border.subtle", round = round })
+        Skin:Clip(self, self.headerBg)
+        Skin:SetCorners(self, { round = round }, 1)
         M.PaintHeader(self)
         for _, c in ipairs({ self.mode, self.segment, self.reset, self.more }) do
-            W.Color(c.bg, "bg.raised", 0.18)
+            c:Look()
             Skin:Text(c.text, "small", c.token) -- the theme's own colour and font, also after a live change
         end
         Skin:Text(self.clock, "number", "text.secondary")
@@ -388,9 +387,10 @@ function M:StyleRow(r, y, width)
     Skin:Clip(r, r:GetStatusBarTexture(), true)
     local radius = math.min(3, Skin:CornerOf(self.db.border)) -- a row is thin: a fine corner, whatever the window's
     Skin:SetCorners(r, { round = radius })
+    Skin:SetCorners(r.iconFrame, { round = radius })
     Skin:SetRound(r.mine, radius)
     local tr, tg, tb = Theme:Color("bg.sunken")
-    M.PaintTrack(r.track, tr, tg, tb, db.trackAlpha)
+    r.track:SetColorTexture(tr, tg, tb, db.trackAlpha)
     Skin:LiveEdge(r, r.tail, 0.45, {})
     if r.puiSpark then Skin:Clip(r, r.puiSpark, true) end
     r.sheen:SetHeight(math.max(1, math.floor(h / 2)))
@@ -427,42 +427,16 @@ function M:StyleRow(r, y, width)
         r.styleGen = self.styleGen
         Skin:TextSpec(r.name, self.db.name, "unit", "text.primary")
         Skin:TextSpec(r.value, self.db.value, "number", "text.primary")
-        if ns.Art and ns.Art.OutlineText then ns.Art.OutlineText(r.value); ns.Art.OutlineText(r.name) end
         Skin:TextSpec(r.rank, self.db.value, "number", "text.primary")
         Skin:TextSpec(r.ilvl, self.db.value, "number", "text.muted")
     end
     r.alt:Hide()
 end
 
--- the row track: the v8.1 dm_track piece on the phoenix-wings look, else the flat sunken colour
-function M.PaintTrack(t, r, g, b, a)
-    local Art = ns.Art
-    if Art and Art.PaintSlot and Art:PaintSlot(t, "DamageMeter.row.track", 0.5) then
-        t:SetVertexColor(1, 1, 1, math.max(0.6, a or 1))
-        return true
-    end
-    if t.ClearTextureSlice then t:ClearTextureSlice() end
-    t:SetTexCoord(0, 1, 0, 1)
-    t:SetColorTexture(r, g, b, a)
-    t:SetVertexColor(1, 1, 1, 1)
-    return false
-end
-
--- the empty state: "No data yet" with the v7.1 info icon (flat look: the text alone, centred)
-function M.ShowEmpty(win, on)
-    win.empty:SetShown(on)
-    local Art = ns.Art
-    local art = on and Art and Art.IconsEnabled() and Art:Icon(win.emptyIcon, Art:Token("icon.status.info"))
-    win.emptyIcon:SetShown(art and true or false)
-    win.empty:ClearAllPoints()
-    win.empty:SetPoint("CENTER", art and 10 or 0, 0)
-end
-
 local function barColor(class)
     local db = M.db.meter
     if db.barColor == "class" and class then
         local c = RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
-        if c and M.ArtBar() then return ns.Art:MeterTint(c.r, c.g, c.b) end
         if c then return ns.Util.BarColor(ns.Util.ClassColor(class)) end
     elseif db.barColor == "custom" then
         local c = db.customColor
@@ -642,7 +616,7 @@ local function paintGraph(win, width, height)
         end
     end
     win.empty:SetText(inCombat() and L.DM_AFTER_COMBAT or L.DM_EMPTY)
-    M.ShowEmpty(win, n == 0)
+    win.empty:SetShown(n == 0)
 end
 
 local function visible(db)
@@ -667,11 +641,6 @@ function M:LayoutWindow(win)
     win.clock:SetPoint("RIGHT", db.hideReset and win.more or win.reset, "LEFT", -6, 0)
     win.body:SetPoint("TOPLEFT", 2, -hh - 2)
     M.PaintHeader(win)
-    local Art = ns.Art
-    if Art and Art.DressSlot then -- v8.1 window glass over a #0E0B0A 92% backdrop, and the header strip
-        Art:DressSlot(win, "DamageMeter.window", { out = 4, scale = 0.5, layer = "BACKGROUND", level = 0, backdrop = true })
-        Art:DressSlot(win.header, "DamageMeter.header", { scale = 0.8, layer = "BACKGROUND", level = 0 })
-    end
     return db.width - 4, rowsH
 end
 
@@ -747,7 +716,7 @@ function M:PaintWindow(win)
     end
     win.locked = db.lock
     hideRows(win, shown + 1)
-    M.ShowEmpty(win, shown == 0)
+    win.empty:SetShown(shown == 0)
 end
 
 function M:RefreshMeter()
@@ -978,7 +947,7 @@ function M:BuildPreview(parent)
         db.rows = keepRows
         win.segment:SetLabel(L.DM_SEG_CURRENT)
         win.clock:SetText(db.clock and "2:41" or "")
-        M.ShowEmpty(win, false)
+        win.empty:Hide()
         local mode = M.Mode(0)
         for i, s in ipairs(SAMPLE) do
             local r = win.rows[i] or makeRow(win, i)

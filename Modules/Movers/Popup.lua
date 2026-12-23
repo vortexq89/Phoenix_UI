@@ -15,7 +15,6 @@ local SETS = {
     cb = { module = "CastBars", root = "bars", rows = {
         { "width", "UF_WIDTH", 60, 600, 1 }, { "height", "UF_HEIGHT", 6, 60, 1 } } },
 }
-M.POPUP_SETS = SETS
 
 -- For a mover key ("ab.bar2"): module, db path prefix ("bars.bar2") and the rows that exist in the saved data.
 function M.PopupSpec(e)

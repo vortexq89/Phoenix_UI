@@ -63,7 +63,6 @@ local function parkBlizzard()
     if type(cpf) == "table" and cpf.UnregisterAllEvents and not cpf:IsForbidden() then cpf:UnregisterAllEvents() end
     if M.db.hideManager then park("CompactRaidFrameManager") end
 end
-M.ParkBlizzard = parkBlizzard
 
 ---------------------------------------------------------------- buttons
 local function onAttribute(b, name, value)

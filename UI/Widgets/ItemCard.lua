@@ -15,15 +15,16 @@ function W.ItemCard(parent, width, height)
     c.icon:SetPoint("TOPLEFT", 1, -1)
     c.icon:SetPoint("BOTTOMRIGHT", -1, 1)
     Skin:Icon(c.icon)
+    Skin:ClipIcon(c.box, c.icon)
+    Skin:SetCorners(c.box, { round = 3 }, 1)
     Skin:Border(c.box, "border.subtle")
     c.count = c.box:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
     c.count:SetPoint("BOTTOMRIGHT", -2, 2)
     c.name = W.Text(c, "body", "text.primary")
-    c.name:SetPoint("TOPLEFT", c.box, "TOPRIGHT", 6, -2)
-    c.name:SetPoint("RIGHT", -4, 0)
+    c.name:SetPoint("RIGHT", -6, 0)
     c.sub = W.Text(c, "small", "text.muted")
-    c.sub:SetPoint("BOTTOMLEFT", c.box, "BOTTOMRIGHT", 6, 2)
-    c.sub:SetPoint("RIGHT", -4, 0)
+    c.sub:SetPoint("LEFT", c.box, "RIGHT", 8, -9)
+    c.sub:SetPoint("RIGHT", -6, -9)
     return c
 end
 
@@ -34,6 +35,9 @@ function W.PaintItemCard(c, d, border)
     c.count:SetText((tonumber(d.count) or 0) > 1 and BreakUpLargeNumbers(d.count) or "")
     c.name:SetText(d.name or "")
     c.sub:SetText(d.sub or "")
+    local lift = (d.sub or "") ~= "" and 8 or 0 -- a name alone sits in the middle of its card
+    c.name:SetPoint("LEFT", c.box, "RIGHT", 8, lift)
+    c.name:SetPoint("RIGHT", -6, lift)
     local S = ns:Loaded("Skins") -- its quality ramp when the plugin is on
     local q = S and S.QualityBar and S.QualityBar(d.quality)
     if q then

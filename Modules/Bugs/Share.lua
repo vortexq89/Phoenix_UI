@@ -4,7 +4,7 @@ local L = ns.L
 local Errors = ns.Errors
 local M = ns:GetModule("Bugs")
 
---[[ Send bugs in game (specs/006, BugSack's "Send bugs"): Phoenix to Phoenix through ns.Share.
+--[[ Send bugs in game (BugSack's "Send bugs"): Phoenix to Phoenix through ns.Share.
     The sender offers N reports; the receiver accepts in a popup; then the reports are sent and land in the
     receiver's sack with the sender's name on the source. Caps: 50 reports, 16 KB per report, one transfer per
     sender at a time. Text export and copy-for-a-report (version, client, addon list) live here too. ]]

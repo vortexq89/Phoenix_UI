@@ -6,6 +6,11 @@ local _, ns = ...
 
       Skin:Clip(frame, tex, outer)   tex belongs to frame's shape from now on. outer = it reaches the frame's own edge
                                      (a backdrop); otherwise it is cut one border inside, where the outline starts
+      Skin:ClipIcon(frame, icon)     the same for the game's own pictures (spell, item, class and spec icons, atlas art).
+                                     They come from big shared sheets, and a sliced mask is laid over the sheet instead of
+                                     the picture: the icon draws blank or as one small tile (seen in the game, 23 Dec). They
+                                     wear a mask that is drawn whole. Everything else on a sliced mask is a file of ours, a
+                                     plain colour or a portrait
       Skin:SetCorners(frame, spec)   the radius a border spec asks for, on everything clipped to frame (Skin:BorderSpec
                                      calls it, so a module only names its textures once, when it builds them)
       Skin:ArtChanged(tex)           after giving a clipped icon a new picture (see below)
@@ -23,10 +28,10 @@ local function fitMask(frame, sh, key, inset)
     local n, one = Skin.Radius(frame, sh.radius)
     n = math.min(n - inset, ns.ShapeData.mask)
     if n < 1 then return nil end
-    local m = sh[key]
+    local m = sh.made[key]
     if not m then
         m = frame:CreateMaskTexture()
-        sh[key] = m
+        sh.made[key] = m
     end
     if sh[key .. "N"] == n and sh[key .. "Edge"] == inset and sh[key .. "One"] == one then return m end
     sh[key .. "Edge"], sh[key .. "One"] = inset, one
@@ -45,6 +50,37 @@ local function fitMask(frame, sh, key, inset)
     return m
 end
 
+-- The whole mask of an icon: 64 texels over the icon's rectangle, with corners in the same proportion.
+local ICON_SIDE = 36 -- (pixels: a size the game keeps to itself, or not known yet)
+local function plainSide(v) return not ns.Secret.IsSecret(v) and type(v) == "number" and v > 1 and v or nil end
+local fitIcon
+function fitIcon(frame, sh, inset)
+    local n, one = Skin.Radius(frame, sh.radius)
+    if n - inset < 1 then return nil end
+    local w, h = plainSide(frame:GetWidth()), plainSide(frame:GetHeight())
+    local side = (w or h) and math.min(w or h, h or w) / one - 2 * inset
+    if side and side > 1 then sh.side = side end
+    local k = math.max(1, math.min(ns.ShapeData.icon, math.floor((n - inset) * 64 / (sh.side or ICON_SIDE) + 0.5)))
+    local m = sh.made.icon
+    if not m then
+        m = frame:CreateMaskTexture()
+        sh.made.icon = m
+        -- (its size often comes after its border)
+        pcall(frame.HookScript, frame, "OnSizeChanged", function() if sh.radius and sh.radius > 0 then fitIcon(frame, sh, sh.edge) end end)
+    end
+    if sh.iconK ~= k then
+        sh.iconK = k
+        m:SetTexture(Media.textures.ROUND_ICON .. k, CLAMP, CLAMP)
+    end
+    if sh.iconInset ~= inset * one then
+        sh.iconInset = inset * one
+        m:ClearAllPoints()
+        m:SetPoint("TOPLEFT", frame, "TOPLEFT", inset * one, -inset * one)
+        m:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -inset * one, inset * one)
+    end
+    return m
+end
+
 local function wear(sh, tex, mask)
     local has = sh.worn[tex]
     if has == mask then return end
@@ -53,33 +89,96 @@ local function wear(sh, tex, mask)
     sh.worn[tex] = mask and pcall(tex.AddMaskTexture, tex, mask) and mask or nil
 end
 
-local function apply(frame, sh)
-    local round = sh.radius and sh.radius > 0
-    local inner = round and fitMask(frame, sh, "inner", sh.edge) or nil
-    local outer = round and fitMask(frame, sh, "outer", 0) or nil
-    for tex, isOuter in pairs(sh.textures) do
-        if not sh.waiting[tex] then wear(sh, tex, isOuter and outer or inner) end
+--[[ A masked picture that is still being read from disk draws blank and stays so: nothing paints it again when it arrives,
+    and the same goes for the mask's own art. So a picture goes without its mask, square, until the game has both. A state
+    that is secret counts as loaded. ]]
+local function loading(obj)
+    if not (obj and obj.IsObjectLoaded) then return false end
+    local ok, done = pcall(obj.IsObjectLoaded, obj)
+    if not ok or ns.Secret.IsSecret(done) then return false end
+    return done == false
+end
+local function maskFor(sh, tex)
+    if not (sh.radius and sh.radius > 0) then return nil end
+    local kind = sh.textures[tex]
+    if kind == "icon" then return sh.icon elseif kind then return sh.outer end
+    return sh.inner
+end
+-- One queue for everything that waits, looked through ten times a second while it is not empty. After five seconds a
+-- picture is left square (the game does not read the art of a hidden frame) and tried again when its frame shows.
+local pending, running = {}, false
+local apply
+local function seat(sh, tex, tries)
+    local mask = maskFor(sh, tex)
+    if not mask or not (loading(tex) or loading(mask)) then
+        pending[tex] = nil
+        wear(sh, tex, mask)
+        return
     end
+    wear(sh, tex, nil)
+    pending[tex] = tries or 50
+    if running then return end
+    running = true
+    local function look()
+        for t, left in pairs(pending) do
+            local own = owner[t]
+            if not own then pending[t] = nil
+            elseif left > 0 or not (loading(t) or loading(maskFor(own, t))) then seat(own, t, left - 1)
+            else pending[t], own.late = nil, true end
+        end
+        running = next(pending) ~= nil
+        if running then C_Timer.After(0.1, look) end
+    end
+    C_Timer.After(0.1, look)
 end
 
-function Skin:Clip(frame, tex, outer)
+function apply(frame, sh)
+    local round = sh.radius and sh.radius > 0
+    local inner, outer, icon
+    for _, kind in pairs(sh.textures) do
+        if kind == "icon" then icon = true elseif kind then outer = true else inner = true end
+    end
+    sh.inner = round and inner and fitMask(frame, sh, "inner", sh.edge) or nil
+    sh.outer = round and outer and fitMask(frame, sh, "outer", 0) or nil
+    sh.icon = round and icon and fitIcon(frame, sh, sh.edge) or nil
+    for tex in pairs(sh.textures) do if not pending[tex] then seat(sh, tex) end end
+end
+
+local function clip(frame, tex, kind)
     if not (frame and tex and tex.AddMaskTexture and frame.CreateMaskTexture) then return end
     local sh = shapes[frame]
     if not sh then
         sh = { edge = 0, textures = setmetatable({}, { __mode = "k" }), worn = setmetatable({}, { __mode = "k" }),
-               waiting = setmetatable({}, { __mode = "k" }) }
+               made = {} }
         shapes[frame] = sh
+        pcall(frame.HookScript, frame, "OnShow", function()
+            if sh.late then sh.late = nil; apply(frame, sh) end
+        end)
     end
-    outer = outer and true or false
-    if sh.textures[tex] == outer then return end
+    if sh.textures[tex] == kind then return end
     local before = owner[tex] -- moved from another frame's shape (a power bar taken out of its frame)
     if before and before ~= sh then
         wear(before, tex, nil)
         before.textures[tex] = nil
     end
-    sh.textures[tex] = outer
+    sh.textures[tex] = kind
     owner[tex] = sh
     if sh.radius then apply(frame, sh) end
+end
+function Skin:Clip(frame, tex, outer) clip(frame, tex, outer and true or false) end
+function Skin:ClipIcon(frame, icon) clip(frame, icon, "icon") end
+
+function Skin:Unclip(tex)
+    local sh = tex and owner[tex]
+    if not sh then return end
+    wear(sh, tex, nil)
+    sh.textures[tex], owner[tex] = nil, nil
+end
+
+-- Whether tex wears a mask that suits it (the tests look at every picture of the game screen).
+function Skin:MaskKind(tex)
+    local sh = owner[tex]
+    return sh and sh.worn[tex] and (sh.textures[tex] == "icon" and "whole" or "sliced") or nil
 end
 
 -- The corner radius a border spec draws with, in UI units.
@@ -101,7 +200,6 @@ function Skin:SetCorners(frame, spec, edge)
     self:SetRound(frame, radius)
     apply(frame, sh)
 end
-function Skin:IsClipped(frame) return shapes[frame] ~= nil end
 
 -- A cooldown's sweep in the icon's shape.
 function Skin:Swipe(cooldown, spec)
@@ -113,27 +211,8 @@ function Skin.RefitCorners()
     for frame, sh in pairs(shapes) do if sh.radius and sh.radius > 0 then apply(frame, sh) end end
 end
 
---[[ A masked picture that is still being read from disk draws blank and stays so: nothing paints it again when it
-    arrives. An icon that gets a new picture therefore goes without its mask until the game has it. A picture whose state
-    is secret counts as loaded. ]]
-local function loading(tex)
-    if not tex.IsObjectLoaded then return false end
-    local ok, done = pcall(tex.IsObjectLoaded, tex)
-    if not ok or ns.Secret.IsSecret(done) then return false end
-    return done == false
-end
-local function wait(tex, sh, tries)
-    if tries > 0 and loading(tex) then
-        C_Timer.After(0.1, function() wait(tex, sh, tries - 1) end)
-        return
-    end
-    sh.waiting[tex] = nil
-    if sh.radius and sh.radius > 0 then wear(sh, tex, sh.textures[tex] and sh.outer or sh.inner) end
-end
+-- After giving a shaped picture new art: it waits without its mask while the game reads the art.
 function Skin:ArtChanged(tex)
     local sh = owner[tex]
-    if not sh or sh.waiting[tex] or not sh.worn[tex] or not loading(tex) then return end
-    sh.waiting[tex] = true
-    wear(sh, tex, nil)
-    wait(tex, sh, 50)
+    if sh and not pending[tex] and sh.worn[tex] and loading(tex) then seat(sh, tex) end
 end

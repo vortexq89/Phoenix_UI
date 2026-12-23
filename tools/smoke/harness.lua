@@ -17,7 +17,7 @@ local slashes = {}
 local magic
 local function newMagic() return setmetatable({}, getmetatable(magic)) end
 local defaults = {
-    GetWidth = 400, GetHeight = 300, GetScale = 1, GetEffectiveScale = 1, GetAlpha = 1, GetFrameLevel = 1,
+    GetWidth = 400, GetHeight = 300, IsObjectLoaded = true, GetScale = 1, GetEffectiveScale = 1, GetAlpha = 1, GetFrameLevel = 1,
     GetLeft = 10, GetRight = 410, GetTop = 310, GetBottom = 10, GetNumPoints = 1, GetCenter = { 210, 160 },
     GetStringWidth = 50, GetUnboundedStringWidth = 50, GetStringHeight = 12, GetLineHeight = 12, GetText = "", GetValue = 0, GetNumber = 0,
     IsShown = false, IsVisible = false, IsForbidden = false, IsProtected = false, IsMouseOver = false,
@@ -116,7 +116,7 @@ local mt = {}
 -- Methods the settings pages define on themselves: a call before the page defines one must fail as in the game
 -- (the catch-all below used to hand back a callable stub; turn 31 shipped a page:Refresh() called too early)
 local PAGE_METHODS = { BuildParts = true, FocusKey = true, MarkEditing = true, OnTab = true, PlaceBand = true,
-    PlaceOffBanner = true, Refresh = true, RefreshAll = true, SelectUnit = true, SetDocked = true, SetScopeGroup = true,
+    PlaceOffBanner = true, Refresh = true, RefreshAll = true, SelectUnit = true, SetScopeGroup = true,
     SetTab = true, Stick = true, Targets = true, Units = true, Layout = true }
 mt.__index = function(self, k)
     if PAGE_METHODS[k] then return nil end
@@ -259,7 +259,11 @@ local api = {
     end,
     CopyTable = function(t) local o = {} for k, v in pairs(t) do o[k] = v end return o end,
     RegisterNewSlashCommand = function(fn, cmd) slashes[cmd] = fn end,
-    PixelUtil = { ConvertPixelsToUIForRegion = function(n) return n end, SetPoint = function() end,
+    -- (as the game does it: the whole number of pixels nearest to n UI UNITS, so 0 on a very small frame. Not for lines.)
+    PixelUtil = { ConvertPixelsToUIForRegion = function(n, o)
+                      local s = o:GetEffectiveScale()
+                      return math.floor(n * s / (768 / 2160) + 0.5) * (768 / 2160) / s
+                  end, SetPoint = function() end,
                   GetPixelToUIUnitFactor = function() return 768 / 2160 end, -- 4K panel
                   SetSize = function() end, SetWidth = function() end, SetHeight = function() end },
     C_AddOns = { GetAddOnMetadata = function() return "@project-version@" end, IsAddOnLoaded = function() return false end },
@@ -424,7 +428,7 @@ local function fire(event, ...)
         end
     end
 end
-local World = Shot and os.getenv("PUI_SHOT_HUD") and dofile(ROOT .. "/tools/smoke/world.lua")
+local World = Shot and dofile(ROOT .. "/tools/smoke/world.lua")
 if World then World.regionMethods = regionMethods; World.Before(env, frameMethods, CreateFrame, newMagic) end
 fire("ADDON_LOADED", NAME)
 fire("PLAYER_LOGIN")
@@ -432,7 +436,7 @@ fire("PLAYER_ENTERING_WORLD", true, false)
 if Shot then
     Shot.Run({ World = World, frameMethods = frameMethods, regionMethods = regionMethods, ns = ns, Geo = Geo, frames = frames, regions = regions, scripts = scripts, env = env, slashes = slashes, out = SHOT })
     for _, e in ipairs(errors) do print("  error: " .. e) end
-    os.exit(0)
+    if not Shot.Watch then os.exit(0) end -- PUI_SHOT_WINDOWS: on to the tests that open Phoenix's own windows
 end
 
 if Journey then
@@ -481,6 +485,10 @@ end
 local function try(label, fn, ...)
     if ONLY and ONLY ~= "" and label ~= "load on demand" and not label:find(ONLY, 1, true) then return end
     if not inPart(label) then return end
+    if Shot then
+        if not label:find("^phoenix .+ window$") then return end
+        fn = Shot.Watch(label, fn)
+    end
     local t0 = TIMES and os.clock()
     local ok, e = pcall(fn, ...)
     if TIMES then io.stderr:write(("%8.3f %s\n"):format(os.clock() - t0, label)) end
@@ -1028,7 +1036,7 @@ local events = {
     { "CHALLENGE_MODE_KEYSTONE_RECEPTABLE_OPEN" }, { "CHALLENGE_MODE_COMPLETED" }, { "DUEL_REQUESTED", "Someone" },
     { "ZONE_CHANGED_NEW_AREA" }, { "UI_ERROR_MESSAGE", 1, "x" }, { "BAG_UPDATE_DELAYED" },
 }
-try("no Reload badge at rest (specs/003 T009)", function()
+try("no Reload badge at rest", function()
     local page = ns.Config:Show("Quests")
     local row
     for _, r in ipairs(page.rows) do if r.item.key == "restyle" then row = r end end
@@ -1040,7 +1048,7 @@ try("no Reload badge at rest (specs/003 T009)", function()
     -- GUI polish plan §1: the summary has its own line under the title, the full text in its tooltip
     assert(page.header.descWraps == 1 and page.header.descHit, "the page summary sits on its own line")
 end)
-try("Buffs links to the reminders; empty previews say so (specs/004)", function()
+try("Buffs links to the reminders; empty previews say so", function()
     local page = ns.Config:Show("Auras")
     local link
     for _, r in ipairs(page.rows) do
@@ -1053,7 +1061,7 @@ try("Buffs links to the reminders; empty previews say so (specs/004)", function(
     local stage = ns.Previews:Create("unitframe", env.CreateFrame("Frame"), ns.modules.UnitFrames, {})
     assert(stage.MeasureContent, "preview has no measure")
 end)
-try("Move rows open Layout on their frame (specs/005 T001, T004)", function()
+try("Move rows open Layout on their frame", function()
     local movers = ns:GetModule("Movers")
     assert(movers.Focus and ns.EditMode.Focus, "no Layout focus")
     movers:Focus("em.SpellHistory")
@@ -1064,11 +1072,11 @@ try("Move rows open Layout on their frame (specs/005 T001, T004)", function()
     local page = ns.Config:Show("Movers")
     local row
     for _, r in ipairs(page.rows) do if r.item.key == "moveWindows" then row = r end end
-    assert(row, "window moving is not on the Layout page (specs/005 T002)")
+    assert(row, "window moving is not on the Layout page")
     local sk = ns.Config:Show("Skins")
     for _, r in ipairs(sk.rows) do assert(r.item.key ~= "moveWindows", "Skins still has its own window moving") end
 end)
-try("Phoenix frames are Layout only, with a grouped frame list (specs/005 T007)", function()
+try("Phoenix frames are Layout only, with a grouped frame list", function()
     assert(env.LibStub("LibEditMode").added == 0, "a Phoenix frame was still added to Blizzard Edit Mode")
     local page = ns.Config:Show("Movers")
     local row
@@ -1077,7 +1085,7 @@ try("Phoenix frames are Layout only, with a grouped frame list (specs/005 T007)"
     local vals = row.item.values(ns:GetModule("Movers"))
     assert(#vals > 5 and vals[1].group, "frame list is empty or ungrouped")
 end)
-try("Social page owns the friends, guild and group rows (specs/004 T010)", function()
+try("Social page owns the friends, guild and group rows", function()
     local page = ns.Config:Show("social")
     assert(page and page.rows, "no Social page")
     local seen = {}
@@ -1091,7 +1099,7 @@ try("Social page owns the friends, guild and group rows (specs/004 T010)", funct
         end
     end
 end)
-try("Quickdraw: macros, bind keys, flat sections (specs/004 T012, t228)", function()
+try("Quickdraw: macros, bind keys, flat sections (t228)", function()
     local A = ns.modules.Automation
     assert(A.QuickMacros and A.QuickKeyString and A.QuickMakeFromCursor and A.QuickBind, "Quickdraw is missing")
     assert(type(A.QuickMacros()) == "table", "no macro list")
@@ -1101,7 +1109,7 @@ try("Quickdraw: macros, bind keys, flat sections (specs/004 T012, t228)", functi
     assert(found, "no Quickdraw rows on Automation")
     for _, c in ipairs(page.cards) do assert(c.flat, "a settings section still has a box") end
 end)
-try("Bugs: BugSack parity, send, export (specs/006)", function()
+try("Bugs: BugSack parity, send, export", function()
     local B = ns.modules.Bugs
     local list = { { kind = "error", message = "x.lua:1: boom", stack = "a\nb", locals = "", source = "Foo", count = 3 },
         { kind = "warning", message = "w", stack = "", locals = "l", source = "Bar", count = 1 } }
@@ -1121,7 +1129,7 @@ try("Bugs: BugSack parity, send, export (specs/006)", function()
     local ok, why = B:SendBugs("", list)
     assert(not ok and why == "BUGS_SEND_NOBODY", "send without a name was not refused")
 end)
-try("UF player: visibility, opacity, highlight (specs/021)", function()
+try("UF player: visibility, opacity, highlight", function()
     local m = ns.modules.UnitFrames
     local u = m.db.units.player
     assert(u.vis and u.vis.solo and u.highlightAlpha and u.bar.alpha == 1 and u.powerBar.alpha == 1, "player defaults missing")
@@ -1143,7 +1151,7 @@ try("UF frames 023-028: pet happiness, target border colour", function()
     assert(m.UpdateHappiness(f, m.db.units.target.icons) == nil, "happiness must be pet only")
     m:OnSettingChanged("units.boss.targetBorderColor", { r = 1, g = 0, b = 0 })
 end)
-try("UF arena: dampening and range icons (specs/029)", function()
+try("UF arena: dampening and range icons", function()
     local m = ns.modules.UnitFrames
     local u = m.db.units.arena
     assert(u.dampening.show == true and u.rangeIcon.show == false, "arena 029 defaults missing")
@@ -1822,7 +1830,7 @@ try("search", function()
     assert(page.tab == textTab, "focusing a Text-tab option did not switch tabs")
     ns.Config:Search("")
 end)
--- layout: the 5 sidebar groups of the EllesmereUI map (specs/001 T009); every module and built-in page sits in exactly one; every option row is reachable
+-- layout: the 5 sidebar groups of the EllesmereUI map; every module and built-in page sits in exactly one; every option row is reachable
 try("layout coverage", function()
     local C = ns.Config
     local groups, seen = C:Groups(), {}
@@ -1860,8 +1868,6 @@ try("layout coverage", function()
         end
     end
     assert(rows > 200, "only " .. rows .. " option rows reached")
-    -- groups fold and unfold; the group of the shown page opens by itself
-    C:ToggleGroup("combat", false)
     C:Show("SpellHistory")
     assert(C.navRows.SpellHistory:IsShown(), "showing a page did not open its group")
 end)
@@ -2107,7 +2113,7 @@ try("footer fit", function()
     local ft = ns.Config.frame.footer
     -- design v3: the bar never says "saved" (changes always save); the status line only speaks for a warning
     ft:SetWidth(1300); ft:Arrange()
-    assert(ft.saved:GetStringWidth() == 0 and not ft.layout:IsShown() and not ft.test:IsShown(), "the slim footer")
+    assert(not ft.saved and not ft.layout and not ft.test, "the slim footer")
     ns.Config:SetStatus("x", "state.warning")
     assert(ft.status:IsShown(), "a warning shows in the footer")
     ns.Config:SetStatus("x")
@@ -2320,6 +2326,8 @@ try("design v2: rounded fills, window art, arrange my UI", function()
         rawset(env, "ReloadUI", function() reloaded = true end)
         I.reload = true
         I:Finish(true)
+        assert(not reloaded, "Finish reloads by itself: the game blocks that after settings were written (23 Dec report)")
+        local ask = ns.Widgets:AskReload(); ask.go.onClick(); ask:Hide()
         assert(reloaded and ns.DB.sv.global.ui.arrangeOnLoad == true, "a pending reload lost the Arrange request")
         ns.DB.sv.global.ui.arrangeOnLoad = nil
         I.reload = false
@@ -2347,7 +2355,7 @@ try("media pickers", function()
         assert(picked == card.item.value, kind .. ": clicking a card did not pick it")
     end
     assert(ns.Media:List("sound")[1].value == "" and ns.Media:List("sound")[1].label == ns.L.MEDIA_SOUND_NONE,
-        "sound lists start with None (silent), so a blank sound shows a label (specs/003 T005)")
+        "sound lists start with None (silent), so a blank sound shows a label")
     assert(#ns.Media:List("sound") >= 2 and ns.Media:Voice("Jim", 3):find("Countdown\\Jim\\3.ogg", 1, true), "sounds")
 end)
 -- previews: every kind builds and redraws with its module's settings, and with a unit picked
@@ -2365,10 +2373,10 @@ try("previews", function()
     end
     assert(n >= 10, "expected a preview for every module with an on-screen element to style, have " .. n)
     -- a preview only where an on-screen element is styled (as in EllesmereUI); list and behaviour pages carry none
-    for _, key in ipairs({ "CooldownText", "CombatText", "NamePlates", "UnitFrames", "ActionBars", "CastBars" }) do
+    for _, key in ipairs({ "CooldownText", "CombatText", "NamePlates", "UnitFrames", "ActionBars", "CastBars", "DamageMeter" }) do
         assert(ns.Config:Show(key).pinned, key .. " has no preview")
     end
-    for _, key in ipairs({ "SpellHistory", "DamageMeter", "Minimap", "ItemLevel", "Skins", "AFK", "Chat", "Bags", "Quests" }) do
+    for _, key in ipairs({ "SpellHistory", "Minimap", "ItemLevel", "Skins", "AFK", "Chat", "Bags", "Quests" }) do
         if ns.Config:EntryExists(key) then assert(not ns.Config:Show(key).pinned, key .. " has a preview it does not need") end
     end
     -- the samples wear the player's own spells when the bars hold at least four, the stock art otherwise
@@ -2934,6 +2942,9 @@ try("themes", function()
         for _, k in ipairs({ "preset", "barTexture" }) do
             assert(not seen[k .. p.general[k]], p.key .. " shares its " .. k); seen[k .. p.general[k]] = true
         end
+        local round = false
+        for _, c in ipairs(ns.Opt.CORNERS_GLOBAL) do round = round or c.value == p.general.corners end
+        assert(round, p.key .. " has corners the setting does not offer: " .. tostring(p.general.corners))
         paints = 0
         C:ApplyPreset(p.key)
         assert(C:CurrentTheme() == p.key, p.key .. " is not in use after it was put on: " .. tostring(C:CurrentTheme()))
@@ -3820,7 +3831,7 @@ try("skins keep the game's windows", function()
     for k, v in pairs(S.defaults) do
         if k:match("^own") then assert(v == false, k .. " stands in for a Blizzard window by default") end
     end
-    assert(S.defaults.panelIcons == false and S.defaults.titleStyle == "blizzard", "medallions or title strip on by default")
+    assert(S.defaults.titleStyle == "blizzard", "title strip on by default")
     local f = env.CreateFrame("Frame", nil, env.UIParent)
     f.NineSlice = env.CreateFrame("Frame", nil, f)
     f.NineSlice.TopEdge = f.NineSlice:CreateTexture()
@@ -4007,9 +4018,7 @@ end)
 try("preview at top", function()
     local C = ns.Config
     local page = C:Show("ActionBars")
-    C:LayoutShell()
-    assert(page.pinned, "action bar page has no preview")
-    assert(not page.docked, "the preview was docked in the side column")
+    assert(page.pinned and Geo.parent[page.pinned] == page, "action bar page has no preview of its own")
 end)
 -- click-to-setting: a preview part jumps to its row
 try("preview click to setting", function()
@@ -4285,97 +4294,6 @@ try("micro menu skin", function()
     S.db.microMenu = false; S:SkinMicroMenu(); S.db.microMenu = true; S:SkinMicroMenu()
     S.PaintMicro(b)
     _G.CharacterMicroButton = nil
-end)
--- t169: Ember Bevel micro icons: every micro button has a bevel cell; bevel shows the framed icon, flat the tile
-try("micro menu ember bevel", function()
-    local S, CB = ns.modules.Skins, ns.ChromeBevel
-    assert(CB and ns.ChromeBevelData, "ChromeBevel not loaded")
-    for _, e in ipairs(S.MICRO) do assert(CB.Has(e[3]), "no bevel cell for " .. tostring(e[3])) end
-    assert(CB.CellFor(56) == 64 and CB.FrameIn(64) == 56, "4 px glow margin at 64")
-    -- the sheet follows the theme: ember / frost / fel / arcane own sheets, class and custom tint neutral
-    local Theme = ns.Theme
-    local was = Theme.settings.preset
-    for _, key in ipairs({ "ember", "frost", "fel", "arcane" }) do
-        Theme.settings.preset = key
-        local fam, tinted = CB.Family()
-        assert(fam == key and not tinted, key .. ": own sheet")
-        assert(CB.Cell("micro-guild", 28):find(key:sub(1, 1):upper() .. key:sub(2) .. "_normal64"), key .. ": 64 sheet")
-        assert(CB.Cell("micro-guild", 16):find("_normal16"), key .. ": 16 px uses the simplified sheet")
-    end
-    Theme.settings.preset = "class"
-    local fam, tinted = CB.Family()
-    assert(fam == "neutral" and tinted, "class accent tints the neutral sheet")
-    assert(CB.Cell("panel-vault", 60):find("Neutral_normalPanel"), "panel medallion sheet")
-    assert(not CB.Cell("not-a-glyph", 28), "unknown glyph refused")
-    local ic = CB:Create(CreateFrame("Frame"))
-    CB:SetSize(ic, 32)
-    assert(CB:Set(ic, "micro-guild", "pressed"), "set pressed")
-    assert(ic.glow:IsShown() and ic.burst:IsShown() and ic.lift:IsShown(), "pressed: glow, burst and lift")
-    CB:Set(ic, "micro-guild", "normal")
-    assert(not ic.glow:IsShown() and not ic.burst:IsShown(), "normal: no overlays")
-    Theme.settings.preset = "frost"; CB:Refresh()
-    Theme.settings.preset = was; CB:Refresh()
-    local b = CreateFrame("Button", "GuildMicroButton", UIParent)
-    b:SetSize(32, 40)
-    local t = S.SkinMicroButton(b, "guild", "micro-guild")
-    local style = S.db.microStyle
-    S.db.microStyle = "bevel"; S.PaintMicro(b)
-    assert(t.bevel.shown and not t.glyph:IsShown(), "bevel style shows the framed icon")
-    S.db.microStyle = "flat"; S.PaintMicro(b)
-    assert(not t.bevel.shown and t.glyph:IsShown(), "flat style shows the tile glyph")
-    S.db.microStyle = style
-    for key, glyph in pairs(S.PANEL_FOR) do assert(ns.ChromeBevelData.panels[glyph], key .. ": no medallion " .. glyph) end
-    local n = 0
-    for _ in pairs(ns.ChromeBevelData.panels) do n = n + 1 end
-    assert(n == 28 and ns.ChromeBevelData.panels["panel-vault"], "28 panel medallions, vault included")
-    local f, e = CreateFrame("Frame"), {}
-    local hadFor = S.PanelFor
-    S.PanelFor = function() return "panel-mail" end
-    S.db.panelIcons = true; S._PaintPanel(f, e, false)
-    assert(e.panel and e.panel.shown, "medallion shown")
-    S.db.panelIcons = false; S._PaintPanel(f, e, false)
-    assert(not e.panel.shown, "medallion hidden with the switch off")
-    S.db.panelIcons = true; S.PanelFor = hadFor
-end)
--- t169: Ember Bevel across Phoenix chrome: attach over a flat glyph, the global flat switch, macro controls, medallions
-try("ember bevel chrome wiring", function()
-    ns.modules.General.db.artKit, ns.modules.General.db.chromeStyle = true, "bevel" -- t213 #5: opt-in now
-    local CB, G, S = ns.ChromeBevel, ns.modules.General, ns.modules.Skins
-    local f = CreateFrame("Frame")
-    local flat, fa = f:CreateTexture(), 1
-    flat.SetAlpha = function(_, v) fa = v end; flat.GetAlpha = function() return fa end
-    local ic = CB:Attach(flat, "nav-bars", 18)
-    assert(ic and ic.shown and flat:GetAlpha() == 0, "attached bevel shows, flat glyph fades")
-    assert(not CB:Attach(flat, "no-such-glyph", 18), "unknown glyph keeps the flat one")
-    CB:State(ic, "hover")
-    local was = G.db.chromeStyle
-    G.db.chromeStyle = "flat"; CB:Refresh()
-    assert(not ic.shown and flat:GetAlpha() == 1, "flat style brings the glyph back")
-    G.db.chromeStyle = was; CB:Refresh()
-    assert(ic.shown, "bevel back")
-    for _, w in ipairs({ "nav-bars", "nav-frames", "nav-combat", "win-close", "tab-text", "tab-layout" }) do
-        assert(CB.Has(w), "missing " .. w)
-    end
-    assert(ns.Config == nil or ns.Config.TabGlyph == nil or ns.Config.TabGlyph("Text") == "tab-text", "tab glyph by name")
-    -- macro window controls
-    local mf = CreateFrame("Frame", "MacroFrame", UIParent)
-    rawset(env, "MacroFrame", mf)
-    local nb = CreateFrame("Button", "MacroNewButton", mf)
-    rawset(env, "MacroNewButton", nb)
-    S:SetupMacro()
-    rawset(env, "MacroFrame", nil); rawset(env, "MacroNewButton", nil)
-    -- medallions on windows outside the skin list
-    local bags = CreateFrame("Frame")
-    local hadOn = rawget(S, "IsEnabled")
-    S.IsEnabled = function() return true end
-    S.db.panelIcons = true
-    S:Medallion(bags, "panel-bags")
-    S.db.panelIcons = false; S:Medallion(bags, "panel-bags")
-    S.db.panelIcons = true; S.IsEnabled = hadOn
-    local glyphs = {}
-    for _, e in ipairs(S.MEDALLIONS) do glyphs[e[2]] = true; assert(ns.ChromeBevelData.panels[e[2]], e[2]) end
-    for _, g in ipairs({ "panel-bags", "panel-map", "panel-quests", "panel-macro", "panel-guild", "panel-talents",
-        "panel-help", "panel-bank" }) do assert(glyphs[g], "no medallion site for " .. g) end
 end)
 -- t156: Blizzard's OnLeave / SetNormal put the micro art back; the skin fades it again, and off restores it
 try("micro menu art stays faded after Blizzard updates", function()
@@ -5758,8 +5676,8 @@ try("settings quality pass", function()
     local f = C:Build()
     local ft = f.footer
     -- design v4 (owner): the window scale sits with Close in the window tray; the bar ends with Reload UI and Close
-    assert(ft.profileDD and ft.layout and ft.test and ft.scale and ft.reload and ft.closeBtn and f.winTray
-        , "footer: profile, Layout, Test, Reload UI, Close; scale in the window tray")
+    assert(ft.profileDD and ft.scale and ft.reload and ft.closeBtn and f.winTray,
+        "footer: profile, Reload UI, Close; scale in the window tray")
     local w, h = f:GetSize()
     assert(w >= C.MIN_W and h >= C.MIN_H, "window under its minimum size " .. tostring(w) .. "x" .. tostring(h))
     assert(type(ns.Skin.Reapply) == "function" and type(C.SnapPosition) == "function", "pixel helpers")
@@ -6390,7 +6308,7 @@ try("code borders on every panel", function()
     local f = CreateFrame("Frame")
     local made, CT = 0, f.CreateTexture
     rawset(f, "CreateTexture", function(self, ...) made = made + 1; return CT(self, ...) end)
-    ns.Skin:Panel(f, "raised", { art = "card" })
+    ns.Skin:Panel(f, "raised", { art = "card", round = 0 })
     assert(made == 5, "panel with art = card made " .. made .. " textures, want fill + 4 border sides")
     assert(not (ns.Art and ns.Art.DressTooltip), "tooltip picture panel still present")
 end)
@@ -6478,7 +6396,8 @@ try("preview drag", function()
                 withPreview = withPreview + 1
                 assert(stage.puiGrips and stage.puiGrips.size and stage.puiGrips.move, key .. ": preview has no drag grips")
                 assert(not stage.puiGrips.size:GetScript("OnUpdate"), key .. ": grip uses OnUpdate")
-                assert(stage.puiGrips.size:IsShown() and stage.puiGrips.move:IsShown(), key .. ": grips hidden")
+                local g = stage.puiGrips
+                assert(g.size:IsShown() == g.size.live and g.move:IsShown() == g.move.live, key .. ": a grip that drives nothing is shown")
                 local pick = D.Pick(page, m)
                 if pick and (pick.w or pick.h or pick.s) then
                     sized = sized + 1
@@ -6556,7 +6475,7 @@ try("settings window OnUpdate audit", function()
     end
     assert(#bad == 0, "OnUpdate in " .. table.concat(bad, ", "))
 end)
--- the global pages lead with their global section and keep General's settings on General (specs/002 T002-T004)
+-- the global pages lead with their global section and keep General's settings on General
 try("global pages", function()
     local C, G = ns.Config, ns.modules.General
     local colors = C:Show("colors")
@@ -6582,23 +6501,23 @@ try("global pages", function()
     assert(n >= 4, "Glows lists " .. n .. " glow settings") -- 5 on retail, 4 on Forever
     C:Show("glows")
     print(("  global pages: %d glow rows"):format(n))
-    -- the Phoenix group in the map's order (specs/002 T006)
+    -- the Phoenix group in the map's order
     local ph
     for _, g in ipairs(C.GROUPS) do if g.key == "phoenix" then ph = table.concat(g.entries, ",") end end
     assert(ph == "General,appearance,colors,fonts,textures,glows,sounds,plugins,Bugs,diagnostics,about", "Phoenix order " .. tostring(ph))
-    -- Profiles: three page tabs (specs/002 T008)
+    -- Profiles: three page tabs
     local pr = C:Show("profiles")
     assert(pr.tabList and #pr.tabList == 3 and pr.tabList[3].label == ns.L.PROFILES_TAB_SHARE, "Profiles tabs")
     -- every General setting is still counted once (SC-002): 21 before the move
     assert(C:Depth("General") >= 21, "General settings lost in the move: " .. C:Depth("General"))
 end)
--- a row on a global page writes to the module it names (specs/002 T001)
+-- a row on a global page writes to the module it names
 try("row owner", function()
     local G = ns.modules.General
     local other = { key = "x", db = {} }
     assert(ns.Config.RowOwner(other, { module = "General" }) == G and ns.Config.RowOwner(other, {}) == other, "row owner")
 end)
--- sync to all copies a row's value to the settings it lists (specs/001 T014)
+-- sync to all copies a row's value to the settings it lists
 try("sync to all", function()
     local m = { key = "SyncTest", label = "x", db = { a = { size = 7 }, b = { size = 1 }, c = { size = 2 } } }
     local item = { type = "range", key = "a.size", label = "x", sync = { "a.size", "b.size", "c.size" } }
@@ -6608,7 +6527,7 @@ try("sync to all", function()
     ns.DB.Set = old
     assert(n == 2 and m.db.b.size == 7 and m.db.c.size == 7, "sync to all did not copy the value")
 end)
--- advanced rows move behind the cog of the row above (specs/001 T013)
+-- advanced rows move behind the cog of the row above
 try("advanced rows behind the cog", function()
     local a = { type = "toggle", key = "a", label = "A" }
     local b = { type = "range", key = "b", label = "B", advanced = true }
@@ -6640,7 +6559,7 @@ try("settings flow", function()
     for _ in pairs(xs) do n = n + 1 end
     local spans = 0
     for _, c in ipairs(page.cards) do if c:IsShown() and c.spans then spans = spans + 1 end end
-    -- EllesmereUI layout (specs/001 T012): one column of sections, two-up lines at least 50 high, a hairline between them
+    -- EllesmereUI layout: one column of sections, two-up lines at least 50 high, a hairline between them
     assert(n == 0 and spans > 0, ("a 1160 px page is one column of sections (%d columns, %d spanning)"):format(n, spans))
     local first, R = nil, ns.Widgets.EUI.row
     for _, c in ipairs(page.cards) do if c:IsShown() and not c.collapsed then first = first or c end end
@@ -6682,7 +6601,7 @@ try("settings flow", function()
     assert(C.ChangedCount(page) == before + 1 and page.header.changed:IsShown(), "the changed-from-default count did not move (" .. key .. ")")
     ns.DB:Set(AB, key, old)
     rawset(page.scroll.child, "GetWidth", nil)
-    -- sub-pages are tabs along the page header (specs/001 T010), and the last one opens again
+    -- sub-pages are tabs along the page header, and the last one opens again
     if page.tabList and #page.tabList > 1 then
         local bar = page.header.tabBar
         assert(bar and #bar.tabs == #page.tabList, "the header tab bar lists every sub-page")
@@ -7049,7 +6968,9 @@ try("options window geometry", function()
         end
         local top = f.header
         assert(Geo.Rect(top.search) and Geo.Rect(top.close), "top bar geometry unresolved")
-        local parts = { top.search, top.profile, top.layout, top.test, top.close }
+        local foot = f.footer
+        local parts = { top.search, top.close, foot.profileDD, foot.undo, foot.simple, foot.reload, foot.closeBtn }
+        assert(#parts == 7, "a control of the window's bars is missing")
         for i = 1, #parts do for j = i + 1, #parts do
             assert(not Geo.Overlap(parts[i], parts[j]), ("top bar controls %d and %d overlap at %dx%d"):format(i, j, res[1], res[2]))
         end end
@@ -7253,39 +7174,39 @@ try("profiles v2", function()
     assert(DB:SetCharacterProfile(DB.charKey, DB:GetProfileName()), "assigning this character's profile failed")
     assert(not DB:SetCharacterProfile("Nobody-Realm", "\0missing"), "a missing profile was assigned")
 end)
--- the dock: previews never dock (they stay at the top of the page, t123u); Home's side panel docks when wide
-try("dock", function()
+-- previews stay at the top of the page and fit its width
+try("preview fit", function()
     local C = ns.Config
     local f = C.frame
     rawset(f, "GetWidth", function() return 1280 end)
     local page = C:Show("NamePlates")
-    C:LayoutShell()
-    assert(not page.docked and not f.dock:IsShown(), "a preview was docked beside the page")
     assert(page.pinned:GetScale() <= 1, "the preview is not fitted")
-    rawset(f, "GetWidth", function() return 1000 end)
-    C:LayoutShell()
-    assert(not page.docked and not f.dock:IsShown(), "a 1000 px window docks the preview")
-    rawset(f, "GetWidth", function() return 1280 end)
-    local home = C:Show("home")
-    C:LayoutShell()
-    assert(not home.docked and home.side and not f.dock:IsShown(), "v4 Flow: Home's side cards are part of its columns, not docked")
     rawset(f, "GetWidth", nil)
-    C:LayoutShell()
     -- stages wider than the dock scale down instead of clipping
     local stage = ns.Previews:Create("nameplate", env.CreateFrame("Frame"), ns.modules.NamePlates, {})
     assert(stage:Fit(300) < 1 and stage:Fit(900) == 1, "stage:Fit does not scale a wide preview")
 end)
--- Home: filter chips narrow the module grid, every card shows its depth
-try("home v2", function()
+-- Home: the banner says the worst news first, shows the player's own frame, and its dots wear a theme
+try("home", function()
     local C = ns.Config
     local home = C:Show("home")
-    home.filter:SetValue("core"); home:Layout()
-    local shown = 0
-    for _, c in ipairs(home.cards) do if c:IsShown() then shown = shown + 1; assert(c.group == "core", "filter let another group through") end end
-    assert(shown >= 3, "the Core filter shows " .. shown .. " cards")
-    home.filter:SetValue("all"); home:Layout()
-    for _, c in ipairs(home.cards) do assert(c.depth, "a module card has no depth meter") end
-    home.side:Refresh()
+    local hero = home.hero
+    assert(hero.stage.frame and hero.stage.frame.kind == "unitframe", "the player's own frame")
+    assert(#hero.stage.dots == #C.PRESETS, "one dot for each theme")
+    local toggles = 0
+    for _, c in ipairs(home.cards) do assert(c.toggle, c.module.key .. " has no switch on Home"); toggles = toggles + 1 end
+    assert(toggles >= 20, "only " .. toggles .. " modules on Home")
+    local m = ns.modules.Chat
+    local was = m.state
+    m.state = "errored"; home:Refresh()
+    assert(hero.said[2] == "state.danger", "a stopped module is the first thing Home says")
+    m.state = was; home:Refresh()
+    local before = C:CurrentTheme()
+    local dot = hero.stage.dots[4]
+    dot:GetScript("OnClick")(dot)
+    assert(C:CurrentTheme() == C.PRESETS[4].key and dot.inUse, "a click wears the theme")
+    C:UndoPreset()
+    assert(C:CurrentTheme() == before, "and Undo takes it off")
 end)
 
 for _, e in ipairs(events) do fire(unpack(e)) end
@@ -8011,7 +7932,6 @@ try("resource bars order ticks colours", function()
     assert(f.rows.power.ticks and f.rows.power.ticks[1]:IsShown(), "a tick at 50 energy")
     r.power.ticks, r.health.color, r.power.color = "", "class", "type"
 end)
--- t169: the v7.1 art kit (baked textures, override layers, cover fit, icons, switches)
 try("cooldown manager picker and bars", function()
     local O = ns.Opt
     assert(O.ToggleListSpell("100, 200?300", 200) == "100", "a click takes a spell out (with its condition)")
@@ -8082,13 +8002,13 @@ try("aura reminders and aura bars", function()
     T:RefreshAuraBars()
 end)
 
-try("mythic+ timer art and clock layout", function()
+try("mythic+ timer clock layout", function()
     local MP = ns.modules.MythicPlus
-    assert(MP.TimerArt and MP.db.clockAlign == "LEFT", "timer art and align default")
+    assert(MP.db.clockAlign == "LEFT", "align default")
     MP.db.clockAlign = "CENTER"
     local f, paint = MP:BuildTimerPreview(CreateFrame("Frame"))
     paint()
-    assert(f.chestArt and #f.chestArt == 3 and f.forcesTrack, "chest marks and forces track built")
+    assert(#f.chests == 3 and f.forcesBar, "chest times and forces bar built")
     MP.db.clockAlign = "LEFT"
 end)
 
@@ -8125,27 +8045,48 @@ try("movement alert", function()
     T:RefreshMobility()
 end)
 
-try("datatexts v9.1 strip, caps, dividers and section icons", function()
-    ns.modules.General.db.artKit, ns.modules.General.db.chromeStyle = true, "bevel" -- t213 #5: opt-in now
-    local A, D = ns.Art, ns.modules.DataTexts
-    assert(A.KIT.modules.dt_strip and A.KIT.modules.dt_icon_bugs_s and A.SLOT["DataTexts.icon.clock.small"], "v9.1 dt pieces")
-    assert(D.BarArt and D.SegmentArt, "paint hooks")
-    local f = CreateFrame("Frame", nil, UIParent)
-    local o = { frame = f, bg = CreateFrame("Frame", nil, f), segments = {} }
-    local saved = D.db.border
-    D.db.border = { style = "ember" }
-    D.db.background = true
-    D:StyleBar(o)
-    assert(o.art, "ember border + phoenix-wings shows the strip")
-    D.db.border = { style = "pixel" }
-    D:StyleBar(o)
-    assert(not o.art, "other borders keep the lines")
-    D.db.border = saved
-    local s = { icon = f:CreateTexture() }
-    assert(D.SegmentArt("clock", s) and not D.SegmentArt("fps", s), "time icon painted, fps keeps its glyph")
+try("minimap: who pinged", function()
+    local MM = ns.modules.Minimap
+    MM.db.pingNames = true
+    if MM.pingText then MM.pingText:Hide() end
+    fire("MINIMAP_PING", "player", 0, 0)
+    assert(MM.pingText and MM.pingText:IsShown(), "a ping shows its sender")
+    MM.pingText:Hide()
+    MM.db.pingNames = false
+    fire("MINIMAP_PING", "player", 0, 0)
+    assert(not MM.pingText:IsShown(), "off: no name")
+    MM.db.pingNames = true
 end)
 
-try("quickdraw: hold mode, cursor and ring art", function()
+try("data bar: a hairline between shown segments only", function()
+    local D = ns.modules.DataTexts
+    local o = D:NewBar(UIParent)
+    D:StyleBar(o)
+    D:FillBar(o, { fps = { "60", "fps" }, latency = { "20", "ms" }, gold = { "5", "g" } }, { "fps", "latency", "gold" })
+    local n = 0
+    for _, d in pairs(o.dividers) do if d:IsShown() then n = n + 1 end end
+    assert(n == 2, "three segments, two dividers, got " .. n)
+    D:FillBar(o, { fps = { "60", "fps" } }, { "fps", "latency", "gold" })
+    for _, d in pairs(o.dividers) do assert(not d:IsShown(), "one segment has no divider") end
+end)
+
+try("reminders: the banner style draws its plate", function()
+    local T = ns.modules.Tracker
+    local r = T.db.reminders
+    local style, on = r.style, r.enabled
+    r.enabled, r.style = true, "banner"
+    T:DrawReminderTest()
+    local holder = _G.PhoenixUI_CDM_reminders
+    assert(holder and holder.banner and holder.banner:IsShown(), "banner plate shown")
+    assert(holder.banner:GetWidth() > holder:GetWidth(), "the plate is wider than the icons")
+    r.style = "icons"
+    T:HideReminderTest(); T:DrawReminderTest()
+    assert(not holder.banner:IsShown(), "icons style has no plate")
+    T:HideReminderTest()
+    r.style, r.enabled = style, on
+end)
+
+try("quickdraw: hold mode and cursor", function()
     local AB = ns.modules.ActionBars
     local r = AB.db.ring
     assert(r.mode == "toggle" and r.atCursor == false, "quickdraw defaults")
@@ -8893,7 +8834,7 @@ try("turn Phoenix off (EllesmereUI uninstall)", function()
         GetAddOnInfo = function(i) return ({ "Phoenix_UI", "Phoenix_UI_Bags", "BigWigs" })[i] end,
         DisableAddOn = function(name) off[#off + 1] = name end })
     rawset(env, "C_UI", { Reload = function() reloaded = true end })
-    assert(C.TurnOffPhoenix() == 2 and reloaded and off[1] == "Phoenix_UI" and off[2] == "Phoenix_UI_Bags", "only Phoenix")
+    assert(C.TurnOffPhoenix() == 2 and off[1] == "Phoenix_UI" and off[2] == "Phoenix_UI_Bags", "only Phoenix")
     rawset(env, "C_AddOns", hadA); rawset(env, "C_UI", hadUI)
 end)
 
@@ -8930,37 +8871,6 @@ try("boss data and important-cast announcements (t201)", function()
     local CB = ns.modules.CastBars
     assert(type(CB.AnnounceImportant) == "function", "cast bars announce hook")
     CB.AnnounceImportant({ key = "target" }, { importantAnnounce = false }, "target", "x", 1, 5, 7)
-end)
-
-try("art kit v8.1 phoenix-wings", function()
-    ns.modules.General.db.artKit, ns.modules.General.db.chromeStyle = true, "bevel" -- t213 #5: opt-in now
-    local A = ns.Art
-    assert(A.KIT.modules.dm_window and A.KIT.portraits.ring_player and A.KIT.panels.tooltip, "v8.1 sheets loaded")
-    assert(A.GameArt(), "phoenix-wings is the default look")
-    local f = CreateFrame("Frame", nil, UIParent)
-    local t = A:DressSlot(f, "DamageMeter.window", { backdrop = true })
-    assert(t and t.holder:IsShown() and t.backdrop, "a module slot dresses with its backdrop")
-    assert(A.BarFill() == A.FILL and A.BarFill(true) == A.CAST_FILL, "greyscale fills")
-    assert(A.RingFor("player") == "ring_player", "player ring")
-    local g = ns.modules.General.db
-    g.artPreset = "settings"
-    assert(not A.GameArt() and A.BarFill() == nil, "settings look: no game-frame art")
-    A:Redress()
-    assert(not t.holder:IsShown(), "redress hides the art")
-    g.artPreset = "phoenix-wings"
-    A:Redress()
-    assert(t.holder:IsShown(), "and shows it again live")
-    A:Undress(f)
-    A:Redress()
-    assert(not t.holder:IsShown(), "undressed art stays hidden after a theme change (QA-02)")
-    A:DressSlot(f, "DamageMeter.window", { backdrop = true })
-    assert(A.KIT.v9 and A.KIT.v9.roll_greed and A.KIT.portraits.ring_boss_s, "v9.1 pieces")
-    assert(A.RingFor("player", nil, 40) == "ring_player", "player ring at any size")
-    assert(A.Valid("atlas.v9", {}), "the v9 sheet is swappable whole")
-    local h = A:Override("T8", { ["atlas.modules.dm_window"] = { file = "x/y", coords = { 0, 1, 0, 1 } } })
-    local p = A:KitPiece("modules", "dm_window")
-    assert(p.file == "x/y", "a plugin swaps a v8.1 piece")
-    h:Remove()
 end)
 
 try("one theme migration (t213 #5)", function()
@@ -9003,57 +8913,28 @@ try("Phoenix colours migration (step 9)", function()
     local up = ns.Migrations:UpgradeProfile({ modules = { General = { theme = { preset = "eui" } } } }, 8)
     assert(up.modules.General.theme.preset == nil, "imported profiles get the same upgrade")
 end)
-try("art kit v7.1", function()
-    ns.modules.General.db.artKit, ns.modules.General.db.chromeStyle = true, "bevel" -- t213 #5: opt-in now
-    local A = ns.Art
-    assert(A and A.Enabled() and A.IconsEnabled(), "art kit on by default")
+try("window art and the retired plugin art calls", function()
+    local A, th = ns.Art, ns.Theme.settings
     local l, r, t, b = A.CoverCoords(2400, 1000, 2, "TOP")
     assert(l == 0 and r == 1 and t == 0 and math.abs(b - 2 / 2.4) < 1e-9, "a wide window keeps the top, crops the bottom")
-    l, r = A.CoverCoords(1400, 860, 2, "TOP")
-    assert(math.abs(l - (1 - 1400 / 860 / 2) / 2) < 1e-9 and math.abs(1 - r - l) < 1e-9, "1400x860 crops the sides evenly")
     l, r = A.CoverCoords(800, 800, 2, "TOP")
-    assert(math.abs(l - 0.25) < 1e-9 and math.abs(r - 0.75) < 1e-9, "a square window crops the sides")
-    assert(A:Token("panel.alpha.card") == 0.86, "cards at 86%")
-    local h1 = A:Override("TestA", { ["background.image"] = "x/a", ["ash.rate"] = 5, ["panel.alpha.card"] = 0.2 })
-    assert(A:Token("background.image") == "x/a" and A:Token("ash.rate") == nil, "override applies, effect tokens dropped")
-    assert(A:Token("panel.alpha.card") == 0.86, "a panel alpha that would break contrast is refused")
-    local h2 = A:Override("TestB", { ["background.image"] = "x/b" }, 50)
-    assert(A:Token("background.image") == "x/a", "higher priority wins")
-    h1:Remove()
-    assert(A:Token("background.image") == "x/b", "next layer after remove")
-    h2:Set("atlas.ui.card", { file = "x/ui", coords = { 0, 0.5, 0, 0.5 }, inset = 8 })
-    assert(A:Piece("card").file == "x/ui", "one atlas piece swapped")
-    h2:Remove()
-    assert(A:Piece("card").file == A.ATLAS.card.file and A:Token("background.image") == A.DEFAULTS["background.image"], "defaults back")
-    for _, k in ipairs({ "status_enabled", "status_disabled", "status_warning", "status_error", "status_info", "mod_home", "mod_bug" }) do
-        local e = A:IconEntry(k)
-        assert(e and e.coords[2] > e.coords[1] and e.coords[4] <= 1, "icon " .. k)
-    end
-    local e = A:IconEntry("status_enabled")
-    assert(math.abs(e.coords[1] - 0.007812) < 1e-4 and math.abs(e.coords[2] - 0.132812) < 1e-4, "icon coords match atlas.lua")
-    assert(math.abs(A.ATLAS.toggle_on.coords[1] - 0.570312) < 1e-4, "atlas coords match atlas.lua")
-    local f = CreateFrame("Frame")
-    local flat = f:CreateTexture()
-    local ic = A:AttachModuleIcon(flat, "ActionBars", 18)
-    assert(ic and ic:IsShown(), "rail icon art")
-    assert(A:AttachModuleIcon(flat, "NoSuchModule", 18) == nil, "no art: the flat glyph stays")
-    local G = ns.modules.General
-    G.db.chromeStyle = "flat"; A:SyncModuleIcon(ic)
-    assert(not ic:IsShown(), "Chrome icons flat hides the icon art")
-    G.db.chromeStyle = "bevel"; A:SyncModuleIcon(ic)
-    assert(A:StatusKey(ns.modules.General) == "status_enabled", "status of an enabled module")
-    local win = CreateFrame("Frame"); win:SetSize(1400, 860)
-    A:Background(win)
-    assert(win.phoenixArt and win.phoenixArt:IsShown(), "window background art")
-    G.db.artKit = false; A:FitBackground(win)
-    assert(not win.phoenixArt:IsShown(), "Phoenix art off hides it")
-    G.db.artKit = true
+    assert(math.abs(l - 0.25) < 1e-9 and math.abs(r - 0.75) < 1e-9, "a square window crops the sides evenly")
+    local was = th.windowArt
+    th.windowArt = true
+    assert(A.PanelAlpha("card") == 0.86 and A.PanelAlpha("nope") == nil and A.PanelAlpha(nil) == nil, "glass panels")
+    th.windowArt = false
+    assert(A.PanelAlpha("card") == nil, "Window art off: solid panels")
+    th.windowArt = was
     local cw = ns.Config and ns.Config.frame
-    -- design v2 "Forge": graphite under the window's own art (Media/Window); the old wings picture and logo stay off
-    if cw then assert(cw.flatBG and not cw.phoenixArt and cw.surface and not cw.phoenixLogo, "settings window: Forge art") end
+    if cw then assert(cw.surface and cw.PaintArt, "settings window: its own art") end
+    -- a plugin written for the old art kit keeps loading, and is told there is no art to draw over
     local PUI = env.PhoenixUI
-    assert(PUI:Supports(1, 1) and PUI.OverrideArt and PUI.RegisterIcon, "plugin art API 1.1")
-    assert(PUI:RegisterIcon("Test_Icon", { file = "x/i" }) and A:IconEntry("Test_Icon").file == "x/i", "plugin icon")
+    assert(PUI:Supports(1, 2) and PUI:ArtEnabled() == false, "art calls answer")
+    local h = PUI:OverrideArt("Test", { ["background.image"] = "x" })
+    h:Set("a", 1); h:Clear("a"); h:Remove()
+    assert(PUI:ArtToken("logo.image") == nil and PUI:PaintArt({}, "card") == false and PUI:PaintIcon({}, "x") == false)
+    assert(PUI:RegisterIcon("Test_Icon", { file = "x/i" }) == false and PUI:DressArt({}, "Toast.frame") == nil)
+    PUI:SetModuleIcon("Chat", "x")
 end)
 try("switch and look table", function()
     local E = ns.Widgets.EUI
@@ -11543,6 +11424,37 @@ try("group finder hides the cross-faction tip under the panel", function()
     local src = io.open("Phoenix_UI_Skins/GroupFinder.lua"):read("*a")
     for _, k in ipairs({ "SignUpButton", "BackButton" }) do assert(src:find(k, 1, true), k .. " not skinned (t146)") end
 end)
+-- 23 Dec report: a row of chips that wrapped ("Mythic+") lay over the next heading
+try("group finder filters never overlap", function()
+    local G = ns.modules.GroupFinder
+    if G.placeholder then return end -- Forever: not loaded
+    G:ShowPanel(true)
+    local p = G:Panel()
+    local oldRoot, oldW, oldH = Geo.root, Geo.rootW, Geo.rootH
+    Geo.root, Geo.rootW, Geo.rootH = env.UIParent, 1920, 1080
+    p:ClearAllPoints(); p:SetPoint("TOPLEFT", env.UIParent, "TOPLEFT", 0, 0)
+    local h0 = p:GetHeight()
+    for _, set in ipairs({ p.diffs, p.roles }) do
+        for _, c in ipairs(set.chips) do c.fullWidth = 150 end -- a long language: two chips a row
+    end
+    p:Flow()
+    local function span(r)
+        local _, b, _, h = Geo.Rect(r)
+        return b, b and b + h
+    end
+    local pairsOf = { { p.diffLabel, p.diffs }, { p.diffs, p.roleLabel }, { p.roleLabel, p.roles }, { p.roles, p.needs } }
+    for i, two in ipairs(pairsOf) do
+        assert(two[1] and two[2], "part " .. i .. " is missing")
+        local bottom = span(two[1])
+        local _, top = span(two[2])
+        assert(bottom and top, "part " .. i .. " has no place")
+        assert(top <= bottom + 0.5, ("part %d lies %.1f over the next one"):format(i, top - bottom))
+    end
+    assert(p:GetHeight() > h0, "the panel did not grow with its chips")
+    Geo.root, Geo.rootW, Geo.rootH = oldRoot, oldW, oldH
+    G:ShowPanel(false)
+end)
+
 try("bag bar skinned with the micro menu", function()
     local Sk = ns.modules.Skins
     local b = CreateFrame("Button")
@@ -11573,7 +11485,7 @@ try("game menu hides the three-slice art", function()
     end
 end)
 
--- PUI_DUMP=<file>: the feature catalogue for docs/DESIGN_SYSTEM_V3 (modules, settings tree, every row, previews)
+-- PUI_DUMP=<file>: the feature catalogue (modules, settings tree, every row, previews)
 if os.getenv("PUI_DUMP") then try("dump feature catalogue", function()
     local L = ns.L
     local function str(v) return type(v) == "string" and (L[v] ~= nil and tostring(L[v]) or v) or "" end
@@ -11749,7 +11661,7 @@ end)
 try("round shapes are drawn pixel for pixel", function()
     local W, Skin, Icons = ns.Widgets, ns.Skin, ns.Icons
     local PU = env.PixelUtil
-    local keep = { PU.GetPixelToUIUnitFactor, PU.ConvertPixelsToUIForRegion, rawget(env, "GetPhysicalScreenSize") }
+    local keep = PU.GetPixelToUIUnitFactor
     local keepCreate = frameMethods.CreateTexture
     local made
     frameMethods.CreateTexture = function(self, ...)
@@ -11769,7 +11681,6 @@ try("round shapes are drawn pixel for pixel", function()
             for _, scale in ipairs({ 0.53, 0.65, 0.71, 0.9, 1 }) do
                 local one = 768 / h / scale -- UI units in one screen pixel
                 PU.GetPixelToUIUnitFactor = function() return one end -- (the frames' own scale is 1 in this harness)
-                PU.ConvertPixelsToUIForRegion = function(n) return n * one end
                 made = {}
                 local tg = W:Toggle(env.UIParent); tg:SetValue(true)
                 W:Checkbox(env.UIParent):SetValue(true)
@@ -11802,7 +11713,7 @@ try("round shapes are drawn pixel for pixel", function()
     end)
     made = nil
     frameMethods.CreateTexture = keepCreate
-    PU.GetPixelToUIUnitFactor, PU.ConvertPixelsToUIForRegion = keep[1], keep[2]
+    PU.GetPixelToUIUnitFactor = keep
     ns.Events:Fire("UI_SCALE_CHANGED")
     assert(ok, err)
     assert(shapes > 500 and glyphs > 20, ("only %d shapes and %d glyphs looked at"):format(shapes, glyphs))
@@ -11868,6 +11779,35 @@ try("corners", function()
     assert(not worn(fill) and not worn(back) and Skin:GetRound(f) == 0, "an element's own square corners were ignored")
     Skin:BorderSpec(f, ns.Style.Border({ round = 9 }), "border.black")
     assert(worn(fill), "an element's own round corners were ignored")
+    -- the game's own icons: a whole mask, never a sliced one (blank icons on every bar, 23 Dec report)
+    local icon, masks = picture(), {}
+    local make = f.CreateMaskTexture
+    rawset(f, "CreateMaskTexture", function(self)
+        local m = make(self); masks[m] = true
+        rawset(m, "SetTextureSliceMargins", function() rawset(m, "sliced", true) end)
+        return m
+    end)
+    f:SetSize(40, 40)
+    Skin:ClipIcon(f, icon)
+    Skin:BorderSpec(f, ns.Style.Border({ round = 4 }), "border.black")
+    local mask = next(icon.on)
+    assert(mask and art[mask]:find("Icon%d+$"), "an icon wears no whole mask: " .. tostring(worn(icon)))
+    assert(not rawget(mask, "sliced"), "an icon wears a sliced mask")
+    assert(Skin:MaskKind(icon) == "whole" and Skin:MaskKind(fill) == "sliced", "the kinds of mask")
+    Skin:Unclip(icon); assert(not worn(icon), "an icon given back keeps its mask")
+    -- a mask whose own art is still being read: the picture waits, square, instead of going blank for good
+    rawset(mask, "IsObjectLoaded", function() return false end)
+    Skin:ClipIcon(f, icon); assert(not worn(icon), "an icon was cut with a mask that is not there yet")
+    rawset(mask, "IsObjectLoaded", nil)
+    -- one pixel is one pixel at every scale (it was two on a frame at scale 1 of a 1440p screen, and none on a tiny one)
+    local PU, factor = env.PixelUtil, env.PixelUtil.GetPixelToUIUnitFactor
+    PU.GetPixelToUIUnitFactor = function() return 768 / 1440 end
+    local small = env.CreateFrame("Frame")
+    for _, s in ipairs({ 0.05, 0.2, 0.64, 1, 1.4 }) do
+        rawset(small, "GetEffectiveScale", function() return s end)
+        assert(math.abs(Skin.Pixels(small, 1) * s / (768 / 1440) - 1) < 1e-6, "one pixel at scale " .. s .. " is " .. Skin.Pixels(small, 1))
+    end
+    PU.GetPixelToUIUnitFactor = factor
     -- a frame whose height is unknown (or secret) keeps the radius it asked for
     local bare = env.CreateFrame("Frame")
     rawset(bare, "GetHeight", function() return 0 end)
@@ -11878,6 +11818,25 @@ try("corners", function()
     assert(not worn(fill), "a loading picture kept its mask (it would stay blank)")
     rawset(fill, "IsObjectLoaded", nil)
     T.settings.corners = keep
+end)
+
+-- 23 Dec report: the player's Edit Mode layout had the cooldown rows where Phoenix's second bar is
+try("cooldown rows keep off the bars", function()
+    local Tr, AB = ns.modules.Tracker, ns.modules.ActionBars
+    if not (Tr.db.viewers and AB.BarAt and Tr:Viewer("essential").position.mode == "editmode") then return end
+    local at, keep = nil, AB.BarAt
+    AB.BarAt = function() return true end
+    local a = Tr:PlaceAnchor("essential", 300, 40)
+    if not a then AB.BarAt = keep; return end
+    rawset(a, "GetRect", function() return 10, 10, 300, 40 end)
+    rawset(a, "SetPoint", function(_, p, rel, rp, x, y) at = { p, rel, rp, x, y } end)
+    Tr:PlaceAnchor("essential", 300, 40)
+    assert(at and at[1] == "BOTTOM" and at[5] == 310, "the row stays under the bar")
+    AB.BarAt = function() return false end
+    Tr:PlaceAnchor("essential", 300, 40)
+    assert(at[1] ~= "BOTTOM" or at[5] ~= 310, "a row that is clear was moved")
+    AB.BarAt = keep; rawset(a, "GetRect", nil); rawset(a, "SetPoint", nil)
+    Tr:PlaceAnchor("essential", 300, 40)
 end)
 
 -- Class colours as bar fills: white text stays readable, the hue stays, and the switch gives the game's own colours back

@@ -35,6 +35,7 @@ G.HangsOn = hangsOn
 function G.Install(frameMethods)
     frameMethods.SetPoint = function(self, p, rel, rp, x, y)
         if type(rel) == "number" then rel, rp, x, y = nil, p, rel, rp end
+        if type(rp) == "number" then rp, x, y = p, rp, x end -- SetPoint(point, relativeTo, x, y)
         if rp == nil and type(rel) ~= "string" and type(rel) ~= "table" then rp = p end
         local target = rel
         if target == nil or type(target) == "string" then target = G.parent[self] end
@@ -56,6 +57,12 @@ function G.Install(frameMethods)
             { p = "BOTTOMRIGHT", rel = rel, rp = "BOTTOMRIGHT", x = 0, y = 0 } }
     end
     frameMethods.SetScale = function(self, s) G.scale[self] = s end
+    frameMethods.GetRect = function(self)
+        local l, b, w, h = G.Rect(self)
+        if not (l and b and w and h) then return nil end
+        local s = G.EffectiveScale(self)
+        return l / s, b / s, w / s, h / s
+    end
     frameMethods.GetScale = function(self) return G.scale[self] or 1 end
     frameMethods.SetParent = function(self, p) G.parent[self] = p end
 end

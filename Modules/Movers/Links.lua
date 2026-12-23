@@ -83,7 +83,6 @@ local function hold(c, cs, p, ps)
     end
     return edge, edge, best
 end
-M.HoldAxis = hold
 
 local function stamp(t, c, p) t.at = { p[1], p[2], p[3], p[4], c[1], c[2], c[3], c[4] } end
 

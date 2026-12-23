@@ -91,7 +91,7 @@ local schema = {
     { type = "preview", kind = "nameplate" },
     ------------------------------------------------------------ plates
     { type = "tab", label = "NP_TAB_PLATES" },
-    { type = "header", label = "NP_MODE", icon = "nameplates" },
+    { type = "header", label = "GENERAL", icon = "nameplates" },
     { type = "select", key = "mode", label = "NP_MODE", desc = "NP_MODE_DESC", values = MODE, reload = true,
       keywords = "own nameplate blizzard replace fallback" },
     { type = "button", label = "NP_TEST", desc = "NP_TEST_DESC", button = "NP_TEST_BUTTON", icon = "test", func = toggleTest,

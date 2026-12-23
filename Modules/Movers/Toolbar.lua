@@ -5,7 +5,7 @@ local M = ns:GetModule("Movers")
 
 --[[ Unlock-mode toolbar: which frame is selected, cycle frames, nudge, scale, opacity, reset, grid/snap,
     done. A Phoenix-owned, draggable frame; built on first unlock. ]]
-local WIDTH, HEIGHT = 940, 104 -- room between the groups of buttons (it was cramped, specs/003 T010)
+local WIDTH, HEIGHT = 940, 104 -- room between the groups of buttons (it was cramped)
 
 -- The options page that holds a frame's settings, from its mover key: the prefix ("uf.player" -> Unit Frames),
 -- or for frames placed through ns.EditMode ("em.<key>") the key itself (T1-2: every box in Layout opens its page).

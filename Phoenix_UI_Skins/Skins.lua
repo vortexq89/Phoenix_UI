@@ -16,7 +16,7 @@ local M = ns:NewModule("Skins", {
     -- strip covered the portrait: all off by default. What stays on dresses Blizzard's own window without moving
     -- anything: backdrop, border, close glyph, accent title and tabs; every replacement is still one switch away.
     defaults = {
-        gameMenu = true, microMenu = false, microStyle = "bevel", panelIcons = false, worldMap = true, popups = true, readyCheck = true,
+        gameMenu = true, microMenu = false, worldMap = true, popups = true, readyCheck = true,
         character = true, inspect = true, spellbook = true, groupFinder = true, collections = true, professions = true,
         auction = true, mail = true, merchant = true, gossip = true, loot = true, achievements = true, journal = true,
         calendar = true, communities = true, friends = true, settings = true, vault = true, keystone = true,
@@ -109,14 +109,9 @@ local function closeButton(button)
     holder:SetFrameLevel(button:GetFrameLevel() + 1)
     local glyph = W.Icon(holder, "close", 12, "text.secondary")
     glyph:SetPoint("CENTER")
-    local bevel = ns.ChromeBevel and ns.ChromeBevel:Attach(glyph, "win-close", 18, "OVERLAY")
-    extras[button] = { holder = holder, glyph = glyph, bevel = bevel }
-    button:HookScript("OnEnter", function()
-        ns.Icons:Tint(glyph, "accent.primary"); if bevel then ns.ChromeBevel:State(bevel, "hover") end
-    end)
-    button:HookScript("OnLeave", function()
-        ns.Icons:Tint(glyph, "text.secondary"); if bevel then ns.ChromeBevel:State(bevel, "normal") end
-    end)
+    extras[button] = { holder = holder, glyph = glyph }
+    button:HookScript("OnEnter", function() ns.Icons:Tint(glyph, "accent.primary") end)
+    button:HookScript("OnLeave", function() ns.Icons:Tint(glyph, "text.secondary") end)
 end
 
 local function tabsOf(frame)
@@ -178,75 +173,6 @@ end
 -- One window or dialog. dialog: a centred panel without a title strip.
 local winOn, winSeen = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" })
 local winDialog = setmetatable({}, { __mode = "k" })
--- Ember Bevel panel medallions (DESIGN_SYSTEM_V3 §5b): one per window, in its top-left corner. Skins key -> glyph.
-M.PANEL_FOR = { character = "panel-character", achievements = "panel-achievements", auction = "panel-auction",
-    calendar = "panel-calendar", collections = "panel-collections", communities = "panel-communities",
-    friends = "panel-friends", gameMenu = "panel-gamemenu", groupFinder = "panel-groupfinder", journal = "panel-journal",
-    loot = "panel-loot", mail = "panel-mail", merchant = "panel-merchant", professions = "panel-professions",
-    settings = "panel-settings", spellbook = "panel-spellbook", trade = "panel-trade", vault = "panel-vault",
-    pvpMatch = "panel-pvp" }
-M.PANEL_SIZE = 60 -- the medallion's drawn size (its 4 px glow margin included)
-function M.PanelFor(frame)
-    for _, entry in ipairs(M.WINDOWS or {}) do
-        for _, name in ipairs(entry.frames or {}) do
-            if rawget(_G, name) == frame then return M.PANEL_FOR[entry.key] end
-        end
-    end
-end
-local function paintPanel(frame, e, dialog)
-    local CB = ns.ChromeBevel
-    local glyph = CB and not dialog and M.db.panelIcons and M.PanelFor(frame)
-    if glyph and not e.panel then
-        e.panel = CB:Create(frame, "OVERLAY", 5)
-        CB:SetSize(e.panel, M.PANEL_SIZE)
-        e.panel.tex:SetPoint("TOPLEFT", -14, 14)
-    end
-    if e.panel then
-        CB:SetShown(e.panel, glyph and true or false)
-        if glyph then CB:Set(e.panel, glyph, "normal", M.PANEL_SIZE) end
-    end
-end
-M._PaintPanel = paintPanel
-
--- Medallions on windows outside the skin list (Phoenix's own bags and bank, the map, the macro and talent
--- windows, help): { global frame name, glyph, load-on-demand addon }. The shop is left alone: its frame is
--- Blizzard's secure store UI.
-M.MEDALLIONS = {
-    { "PhoenixUI_Bags", "panel-bags" }, { "ContainerFrameCombinedBags", "panel-bags" },
-    { "PhoenixUI_Bank", "panel-bank" }, { "BankFrame", "panel-bank" },
-    { "WorldMapFrame", "panel-map" }, { "HelpFrame", "panel-help" },
-    { "MacroFrame", "panel-macro", "Blizzard_MacroUI" }, { "PlayerSpellsFrame", "panel-talents", "Blizzard_PlayerSpells" },
-    -- Phoenix's own replacement windows (Replace.lua names them PhoenixUI_<Blizzard frame>)
-    { "PhoenixUI_QuestFrame", "panel-quests" }, { "PhoenixUI_CommunitiesFrame", "panel-guild" },
-    { "PhoenixUI_CharacterFrame", "panel-character" }, { "PhoenixUI_AchievementFrame", "panel-achievements" },
-    { "PhoenixUI_CollectionsJournal", "panel-collections" }, { "PhoenixUI_LootFrame", "panel-loot" },
-    { "PhoenixUI_FriendsFrame", "panel-friends" }, { "PhoenixUI_CalendarFrame", "panel-calendar" },
-    { "PhoenixUI_EncounterJournal", "panel-journal" }, { "PhoenixUI_MerchantFrame", "panel-merchant" },
-    { "PhoenixUI_WeeklyRewardsFrame", "panel-vault" }, { "PhoenixUI_MailFrame", "panel-mail" },
-}
-local medal = setmetatable({}, { __mode = "k" }) -- [frame] = extras for its medallion
-function M:Medallion(frame, glyph)
-    if not (frame and glyph and frame.CreateTexture) then return end
-    local e = medal[frame] or {}
-    medal[frame] = e
-    local on = self:IsEnabled() and self.db.panelIcons and true or false
-    local CB = ns.ChromeBevel
-    if on and not e.panel and CB then
-        e.panel = CB:Create(frame, "OVERLAY", 5)
-        CB:SetSize(e.panel, M.PANEL_SIZE)
-        e.panel.tex:SetPoint("TOPLEFT", -14, 14)
-    end
-    if e.panel then
-        CB:SetShown(e.panel, on)
-        if on then CB:Set(e.panel, glyph, "normal", M.PANEL_SIZE) end
-    end
-end
-function M:ApplyMedallions()
-    for _, entry in ipairs(self.MEDALLIONS) do
-        local f = rawget(_G, entry[1])
-        if f then self:Medallion(f, entry[2]) end
-    end
-end
 
 -- Title style "blizzard" (the default): the window keeps its own frame, metal border and portrait, tinted toward
 -- the theme, so nothing of the game's layout is covered or left with a hole; only the fill behind is Phoenix's.
@@ -254,7 +180,6 @@ local NINE = { "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRig
     "LeftEdge", "RightEdge" }
 local KEEP = { NineSlice = true, Border = true, PortraitContainer = true }
 local function keepsFrame(dialog) return not dialog and M.db.titleStyle == "blizzard" end
-M.KeepsFrame = keepsFrame
 local tinted = setmetatable({}, { __mode = "k" })
 function M.FrameTinted(frame) return tinted[frame] and true or false end
 -- keepCenter: the frame's centre stays as it is (the world map border sits over the map itself)
@@ -300,7 +225,6 @@ local function window(frame, dialog)
         e.strip:SetHeight(22)
     end
     if e.strip then e.strip:SetShown(not dialog and db.titleStyle == "phoenix") end
-    paintPanel(frame, e, dialog)
     if db.closeStyle == "phoenix" then closeButton(frame.CloseButton or frame.ClosePanelButton) end
     Skin:Register(frame, function(self)
         local now = M.db
@@ -332,7 +256,6 @@ local function unwindow(frame)
     end
     local e = extras[frame]
     if e and e.strip then e.strip:Hide() end
-    if e and e.panel then ns.ChromeBevel:SetShown(e.panel, false) end
     local close = frame.CloseButton or frame.ClosePanelButton
     if close and extras[close] then
         for _, getter in ipairs(CLOSE_ART) do
@@ -372,8 +295,7 @@ function M:Redress()
     return #list
 end
 function M:OnSettingChanged(path)
-    if path == "titleStyle" or path == "closeStyle" or path == "tabs" or path == "panelIcons" then self:Redress() end
-    if path == "panelIcons" then self:ApplyMedallions() end
+    if path == "titleStyle" or path == "closeStyle" or path == "tabs" then self:Redress() end
     self:Refresh()
 end
 function M.IsWindowOn(frame) return winOn[frame] and true or false end
@@ -446,7 +368,7 @@ function M:OnEnable()
     ns.Events:On("ADDON_LOADED", self, function(_, _, name)
         local entry = byAddon[name]
         if entry then byAddon[name] = nil; apply(entry) end
-        if name:find("^Blizzard_") then M:RunSetups(); M:ApplyMedallions() end
+        if name:find("^Blizzard_") then M:RunSetups() end
         local mv = moveByAddon[name]
         if mv then for _, f in ipairs(mv.frames) do M:HookMovable(f) end end
         -- Layout's window list (Inspect, Guild bank …): hook any that just loaded; already-hooked ones are skipped
@@ -465,10 +387,4 @@ function M:OnEnable()
     if self.SetupMoving then self:SetupMoving() end
     if self.RefreshMailAlts then self:RefreshMailAlts() end
     hookTabs()
-    self:ApplyMedallions()
-    -- windows Phoenix builds on first open (bags, bank, the replacement windows) get theirs when shown
-    if not self._medalPEW then
-        self._medalPEW = true
-        ns.Events:On("PLAYER_ENTERING_WORLD", self, function() M:ApplyMedallions() end)
-    end
 end

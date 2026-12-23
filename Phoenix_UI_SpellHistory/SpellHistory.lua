@@ -20,7 +20,7 @@ local icons = {}
 -- One history icon, real or preview: crop, the border spec, and the failed-cast cross (hidden).
 function M:StyleIcon(f)
     Skin:IconZoom(f.tex, self.db.zoom)
-    Skin:Clip(f, f.tex)
+    Skin:ClipIcon(f, f.tex)
     Skin:BorderSpec(f, self.db.border, "border.black")
     if not f.cross then
         f.cross = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")

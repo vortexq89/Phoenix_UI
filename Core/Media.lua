@@ -66,7 +66,8 @@ M.textures = {
     -- minimap rectangle masks: the percent of the map's height that stays visible
     MINIMAP_RECT50 = T .. "MinimapRect50", MINIMAP_RECT60 = T .. "MinimapRect60", MINIMAP_RECT70 = T .. "MinimapRect70",
     MINIMAP_RECT80 = T .. "MinimapRect80", MINIMAP_RECT90 = T .. "MinimapRect90",
-    ROUND = T .. "Round",            -- .. 1 to 14: a rounded box per corner size (Core/Corners.lua)
+    ROUND = T .. "Round",            -- .. 1 to 30: a rounded box per corner size, sliced (Core/Corners.lua)
+    ROUND_ICON = T .. "Icon",        -- .. 1 to 32: the same drawn whole, for the game's icons
     ROUND_SWIPE = T .. "RoundSwipe", -- a cooldown's sweep with those corners
     MAP_RING = T .. "MapRing",       -- the round minimap's frame
     SHAPES = T .. "Shapes", -- corners, corner strokes and discs, one picture per size (tools/media/gen_shapes.py)
@@ -112,7 +113,7 @@ function M:PlaySound(key, channel)
     if path then PlaySoundFile(path, channel or ns.Theme.settings.soundChannel or "Master") end
 end
 
---[[ Expressway by reference (DESIGN_SYSTEM_V3 §3a). Its licence forbids redistribution, so Phoenix never ships or
+--[[ Expressway by reference. Its licence forbids redistribution, so Phoenix never ships or
     copies it: when another installed addon already provides it (LibSharedMedia "Expressway", or EllesmereUI's / ElvUI's
     media folder), the Phoenix Font keys draw with that file instead. M.external = { regular, bold, source } or nil.
     Only when the player asks for it: General > Text "Use Expressway when installed" (theme.expressway). ]]

@@ -21,13 +21,6 @@ cp $PUI_REF/wow_std_12.1.7.lua .luacheck/
 luacheck .                                                 # uses .luacheckrc
 ```
 
-Audit-only extras (legacy code report):
-
-```bash
-luacheck --config $PUI_REF/audit.luacheckrc --formatter plain . | sed 's#^\./##' > $PUI_REF/luacheck_all.txt
-python3 tools/audit/summarize.py && python3 tools/audit/gen_api_appendix.py   # -> docs/audit/API_FINDINGS.md
-```
-
 `.luacheck/deprecated_12.1.7.json` maps 371 names that only exist in `Blizzard_Deprecated*` (not loaded by default
 since 12.1.7 / only with `loadDeprecationFallbacks`) to their replacement — treat them as **unavailable**.
 

@@ -8,10 +8,9 @@ ns.Widgets = W
 local Theme, Skin, Media = ns.Theme, ns.Skin, ns.Media
 local WHITE = Media.textures.WHITE
 
-W.ROW_HEIGHT = 30
 W.CONTROL_WIDTH = 200
 
--- Control metrics (t222, specs/001-settings-window): measured sizes and alphas, in one place. Colours are white or
+-- Control metrics (t222): measured sizes and alphas, in one place. Colours are white or
 -- black at these alphas over the theme surfaces, the accent, or a theme bg.* token named here (read with W.RGB).
 W.EUI = {
     toggle = { w = 38, h = 20, pad = 3, slide = 0.12, offA = 0.13, offBorderA = 0.16, knobOff = 0.72 },

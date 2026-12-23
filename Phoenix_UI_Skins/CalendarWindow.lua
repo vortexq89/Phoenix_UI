@@ -215,12 +215,12 @@ end
 local function build(rr)
     r = rr
     cells = {}
-    r.prev = W:IconButton(r.body, "reset", 22, PREV or "<")
+    r.prev = W:IconButton(r.body, "chevron-left", 22, PREV or "<")
     r.prev:SetPoint("TOPLEFT", 0, 0)
     r.prev.onClick = function() C_Calendar.SetMonth(-1); pickDay = nil; r:Layout() end
     r.month = W.Text(r.body, "heading", "text.primary")
     r.month:SetPoint("LEFT", r.prev, "RIGHT", 10, 0)
-    r.next = W:IconButton(r.body, "play", 22, NEXT or ">")
+    r.next = W:IconButton(r.body, "chevron-right", 22, NEXT or ">")
     r.next:SetPoint("TOPLEFT", 7 * (CELL + GAP) - 22, 0)
     r.next.onClick = function() C_Calendar.SetMonth(1); pickDay = nil; r:Layout() end
     for i = 1, 7 do

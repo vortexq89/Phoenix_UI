@@ -10,10 +10,11 @@ local DB, Profiles = ns.DB, ns.Profiles
     object. ]]
 local page = { key = "profiles", label = "PROFILES", desc = "PROFILES_DESC", icon = "profiles", locked = true, db = {} }
 local NONE = "\0none"
+local ACTION_W = 120 -- the buttons of this page: one width, so they and the boxes before them line up
 
 -- Danger buttons need a second click within 3 s.
 local function confirmButton(row, label, action, icon)
-    local b = W:Button(row, label, "danger", icon, 120)
+    local b = W:Button(row, label, "danger", icon, ACTION_W)
     b.onClick = function(self)
         if self.armed then
             self.armed = nil
@@ -36,6 +37,7 @@ local function nameAndButton(row, buttonLabel, onSubmit, icon)
     local input = W:Input(holder, W.CONTROL_WIDTH - 8, L.PROFILE_NAME)
     input:SetPoint("LEFT")
     local b = W:Button(holder, buttonLabel, "secondary", icon) -- sized to its label ("Duplicate" was cut at 96 px)
+    b:SetWidth(math.max(ACTION_W, b:GetWidth()))
     b:SetPoint("LEFT", input, "RIGHT", 8, 0)
     holder:SetWidth(W.CONTROL_WIDTH + b:GetWidth())
     local function submit()
@@ -167,7 +169,7 @@ local function sharedNow()
 end
 
 local function buildSchema()
-    -- EllesmereUI-style page tabs (specs/002 T008): your profile, which one loads automatically, share
+    -- EllesmereUI-style page tabs: your profile, which one loads automatically, share
     local schema = {
         { type = "tab", label = "PROFILES_TAB_PROFILE" },
         { type = "header", label = "ACTIVE_PROFILE", icon = "profiles" },
@@ -215,7 +217,7 @@ local function buildSchema()
     -- T2-8: modules whose settings are the same in every profile (chat, minimap, bags ... set once)
     schema[#schema + 1] = { type = "header", label = "PROFILE_SHARED", icon = "link", desc = "PROFILE_SHARED_DESC" }
     schema[#schema + 1] = { type = "custom", label = "PROFILE_SHARED_PICK", desc = "PROFILE_SHARED_PICK_DESC", fullWidth = true,
-      height = 210, keywords = "share link same every all profiles mirror sync global", build = function(row)
+      keywords = "share link same every all profiles mirror sync global", build = function(row)
         local c = W:Chips(row, moduleChips(), true)
         local function current()
             local set = {}
@@ -240,7 +242,7 @@ local function buildSchema()
     if count > 1 then
         schema[#schema + 1] = { type = "header", label = "SPEC_OWN", icon = "spec", desc = "SPEC_OWN_DESC" }
         schema[#schema + 1] = { type = "custom", label = "SPEC_OWN_PICK", desc = "SPEC_OWN_PICK_DESC", fullWidth = true,
-          height = 210, combat = true, keywords = "specialization spec talent override own separate healer tank dps", build = function(row)
+          combat = true, keywords = "specialization spec talent override own separate healer tank dps", build = function(row)
             local c = W:Chips(row, moduleChips(), true)
             local function current()
                 local set = {}
@@ -357,9 +359,10 @@ local function buildSchema()
             f.pick = c
             return f
         end },
-        { type = "custom", label = "EXPORT_MODULES", fullWidth = true, height = 210,
+        { type = "custom", label = "EXPORT_MODULES", fullWidth = true,
           keywords = "share partial", hidden = function() return shareWhat ~= "modules" end, build = function(row)
             exportChips = W:Chips(row, moduleChips(), true)
+            exportChips.natural = true
             return exportChips
         end },
         { type = "custom", label = "EXPORT_TITLE", desc = "EXPORT_TITLE_DESC", build = function(row)

@@ -92,6 +92,7 @@ function P:Create(kind, parent, m, page)
     stage:SetClipsChildren(false)
     stage.states = {}
     stage.kind = kind
+    stage.portrait = page and page.portrait
     stage.isSample = true -- the real frames at the player's own sizes (the design lint leaves their text size alone)
     -- every stage built, for the developer diagnostics' "preview fit" check (Core/DevDiag.lua)
     self.stages = self.stages or {}
@@ -152,7 +153,7 @@ function P:Create(kind, parent, m, page)
         for _, c in ipairs({ stage:GetChildren() }) do grow(c) end
         for _, g in ipairs({ stage:GetRegions() }) do if g:GetObjectType() == "FontString" and g ~= stage.emptyHint then grow(g) end end
         -- nothing drew (the sample failed or the module has nothing to show): say so instead of an empty panel,
-        -- and note it for Bugs › Diagnostics (specs/004 T001)
+        -- and note it for Bugs › Diagnostics
         if not l then
             stage.empty = true
             if not stage.emptyHint then

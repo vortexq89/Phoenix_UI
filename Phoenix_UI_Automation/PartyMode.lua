@@ -9,7 +9,6 @@ local M = ns.modules.Automation
 local PALETTE = {
     { 1, 0.35, 0.1 }, { 1, 0.8, 0.15 }, { 0.3, 1, 0.45 }, { 0.2, 0.7, 1 }, { 0.75, 0.35, 1 }, { 1, 0.3, 0.7 },
 }
-M.PARTY_PALETTE = PALETTE
 
 local overlay, ticker, stopTimer
 M.party = { on = false, manual = false, step = 0 }

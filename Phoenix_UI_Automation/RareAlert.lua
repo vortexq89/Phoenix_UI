@@ -30,7 +30,6 @@ local function rareLog()
     end
     return log
 end
-M.RareLog = rareLog
 
 function M.NoteRare(name, killed)
     if type(name) ~= "string" or Secret.IsSecret(name) or name == "" then return end

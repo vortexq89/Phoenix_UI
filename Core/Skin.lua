@@ -18,9 +18,17 @@ local function st(obj)
     return s
 end
 
+-- n pixels of the screen in region's own units. (PixelUtil.ConvertPixelsToUIForRegion sounds like it and is not: it answers
+-- with the whole number of pixels nearest to n UI units, which is two on a frame at scale 1 of a 1440p screen, and none at
+-- all on a small one: the first evening with round corners had lines twice as thick and an error.)
 local function px(region, n)
-    return PixelUtil.ConvertPixelsToUIForRegion(n or 1, region)
+    local scale, factor = region:GetEffectiveScale(), PixelUtil.GetPixelToUIUnitFactor()
+    if ns.Secret.IsSecret(scale) or type(scale) ~= "number" or scale <= 0.01 then scale = UIParent:GetEffectiveScale() end
+    if type(factor) ~= "number" or factor <= 0 or factor > 10 then factor = 1 end -- (no screen size yet, or minimised)
+    if type(scale) ~= "number" or scale <= 0.01 then scale = 1 end
+    return (n or 1) * factor / scale
 end
+Sk.Pixels = px
 
 -- Re-run fn(obj) now and whenever the theme or UI scale changes.
 function Sk:Register(obj, fn)
@@ -138,16 +146,19 @@ end
 function Sk.Snap(region, n) local px_, one = whole(region, n); return px_ * one end
 
 -- A radius in whole pixels, never more than the art holds or half the frame's height.
+local function known(v) return not ns.Secret.IsSecret(v) and type(v) == "number" and v > 1 end
 local function radiusOf(frame, radius)
-    local h = frame:GetHeight()
-    -- a height the game keeps to itself (aura buttons in restricted combat) or not known yet: the radius as asked
-    if radius ~= Sk.PILL and (ns.Secret.IsSecret(h) or not h or h <= 0) then
-        local n, one = whole(frame, radius)
-        return math.min(n, MAX_R), one
+    local w, h = frame:GetWidth(), frame:GetHeight()
+    if radius == Sk.PILL then
+        local half, one = whole(frame, math.max(1, (known(h) and h or 2) / 2))
+        return math.min(half, MAX_R), one
     end
-    local half, one = whole(frame, math.max(1, h / 2))
-    if radius == Sk.PILL then return math.min(half, MAX_R), one end
-    return math.min(whole(frame, radius), MAX_R), one
+    local n, one = whole(frame, radius)
+    n = math.min(n, MAX_R)
+    -- a side the game keeps to itself (aura buttons in restricted combat) or not known yet does not count
+    if known(h) then n = math.min(n, math.floor(h / one / 2 + 0.01)) end
+    if known(w) then n = math.min(n, math.floor(w / one / 2 + 0.01)) end
+    return math.max(1, n), one
 end
 
 Sk.Radius = radiusOf -- (frame, radius) -> whole pixels, the size of one pixel
@@ -343,7 +354,16 @@ local function hideBorder(b)
     for _, side in ipairs(SIDES) do b[side]:Hide() end
     if b.arcs then for _, t in pairs(b.arcs) do t:Hide() end end
 end
-Sk.HideBorder = function(_, frame) local s = state[frame]; if s and s.border then hideBorder(s.border) end end
+
+-- Every texture of a frame's border, for code that colours or shows them itself (the game's aura buttons).
+function Sk:BorderPieces(frame)
+    local s = state[frame]
+    local b, out = s and s.border, {}
+    if not b then return out end
+    for _, side in ipairs(SIDES) do out[#out + 1] = b[side] end
+    if s.round and b.arcs then for _, c in ipairs(CORNERS) do out[#out + 1] = b.arcs[c] end end
+    return out
+end
 
 function Sk:SetBorderColor(frame, token, ...)
     local b = state[frame] and state[frame].border
@@ -355,6 +375,16 @@ function Sk:SetBorderColor(frame, token, ...)
 end
 
 ---------------------------------------------------------------- panels
+local function shapePanel(frame, s, style, opts)
+    if opts.round ~= nil then
+        Sk:SetRound(frame, opts.round)
+    elseif opts.border ~= false and (s.ownRound or not s.round) then
+        -- a box nobody shaped: a window takes the theme's corner, a card or a cell inside one a finer one
+        s.ownRound = true
+        Sk:SetRound(frame, math.min(Sk:CornerOf(), style == "base" and math.huge or 4))
+    end
+end
+
 -- style: "base" | "raised" | "sunken" | "hover" | "overlay"; opts: { border, shadow, sheen, inset, art, alpha }
 --   Every box, dialog and group is a flat theme fill with a 1 px code border in its border token (t213 #4):
 --   the colour follows the theme live and the corners meet at any size. opts.art (the old picture frames)
@@ -370,14 +400,12 @@ function Sk:Panel(frame, style, opts)
     s.bg:ClearAllPoints()
     s.bg:SetPoint("TOPLEFT", inset, -inset)
     s.bg:SetPoint("BOTTOMRIGHT", -inset, inset)
-    local Art = ns.Art
     s.bg:SetTexture(WHITE)
     s.bg:SetTexCoord(0, 1, 0, 1)
     if s.bg.ClearTextureSlice then s.bg:ClearTextureSlice() end
     local r, g, b, a = Theme:Color("bg." .. (style or "base"))
-    local pa = opts.alpha and Art and (Art.Enabled() or (Art.WindowArt() and Art.WINDOW_PANELS[opts.alpha]))
-        and Art:Token("panel.alpha." .. opts.alpha)
-    if opts.round ~= nil then self:SetRound(frame, opts.round) end
+    local pa = ns.Art and ns.Art.PanelAlpha(opts.alpha)
+    shapePanel(frame, s, style, opts)
     s.bg:SetVertexColor(r, g, b, opts.fillA or pa or a or 1)
     s.bg:Show()
     if s.round then self:RoundFill(frame, s.bg, s.round)
@@ -417,14 +445,12 @@ function Sk:HidePanel(frame)
     if s.border then hideBorder(s.border) end
 end
 
--- alphaKey: a panel.alpha.* name (v7.1): the fill lets the background art through while the art kit is on
+-- alphaKey: a settings-window panel (UI/Art.lua): the fill lets the background through while Window art is on
 function Sk:SetPanelColor(frame, token, alphaKey)
     local s = state[frame]
     if not (s and s.bg) then return end
     local r, g, b, a = Theme:Color(token)
-    local Art = ns.Art
-    local pa = alphaKey and Art and (Art.Enabled() or (Art.WindowArt() and Art.WINDOW_PANELS[alphaKey]))
-        and Art:Token("panel.alpha." .. alphaKey)
+    local pa = ns.Art and ns.Art.PanelAlpha(alphaKey)
     s.bg:SetVertexColor(r, g, b, pa or a or 1)
 end
 
@@ -785,7 +811,7 @@ function Sk:IconFrame(owner, icon, spec, zoom, token)
         iconFrames[icon] = h
     end
     h:Show()
-    self:Clip(h, icon)
+    self:ClipIcon(h, icon)
     self:BorderSpec(h, spec, token or "border.black")
     self:ArtChanged(icon)
     return h

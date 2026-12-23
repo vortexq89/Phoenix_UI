@@ -146,7 +146,7 @@ function W:Tabs(parent, items)
         b.fill:SetAllPoints()
         b.bar = W.Texture(b, "ARTWORK", 2)
         b.bar:SetPoint("BOTTOMLEFT"); b.bar:SetPoint("BOTTOMRIGHT")
-        b.bar:SetHeight(PixelUtil.ConvertPixelsToUIForRegion(2, b))
+        b.bar:SetHeight(Skin.Pixels(b, 2))
         if item and item.icon then b.icon = W.Icon(b, item.icon, 14) end
         b.label = W.Text(b, "body", "text.secondary", "LEFT")
         b.label:SetWordWrap(false)

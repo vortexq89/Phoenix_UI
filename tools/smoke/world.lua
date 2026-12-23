@@ -40,6 +40,7 @@ function World.Before(env, fm, CreateFrame, magic)
         local r, c = math.floor((cell - 1) / cols), (cell - 1) % cols
         self:SetTexture("PICTURE:MARKS"); self:SetTexCoord(c / cols, (c + 1) / cols, r / rows, (r + 1) / rows)
     end
+    rawset(env, "GetActionTexture", function(slot) return slot <= 34 and ICON .. SPELLS[(slot * 7) % #SPELLS + 1] or nil end)
     rawset(env, "GetNumShapeshiftForms", function() return 3 end)
     rawset(env, "GetMoney", function() return 1234567 end)
     rawset(env, "AbbreviateLargeNumbers", function(v)
@@ -91,7 +92,16 @@ function World.Before(env, fm, CreateFrame, magic)
         "MultiBar5Button", "MultiBar6Button", "MultiBar7Button" }) do
         for i = 1, 12 do button(p, i, true) end
     end
+    -- the keys of the first two bars; the others are used by clicking, as most players do
+    rawset(env, "GetBindingKey", function(action)
+        local bar, i = tostring(action):match("CLICK (%a+)(%d+):")
+        i = tonumber(i)
+        if bar == "ActionButton" then return KEYS[i] elseif bar == "MultiBarBottomLeftButton" and i <= 6 then return "SHIFT-" .. i end
+    end)
     for i = 1, 10 do button("StanceButton", i, i <= 3) end
+    for i = 1, 10 do button("PetActionButton", i, i <= 7) end
+    rawset(env, "CanExitVehicle", function() return false end) -- on foot: no exit button
+    rawset(env, "UnitOnTaxi", function() return false end)
 
     -- a fight: ten players
     local list = {}
@@ -178,15 +188,17 @@ local function chat(c)
         if fs then t:SetPoint("BOTTOMLEFT", fs, "TOPLEFT", 0, 4) else t:SetPoint("BOTTOMLEFT", 2, 2) end
         fs = t
     end
+    -- the tabs of the dock, dressed by the module; the first one is open
     local x = 0
+    rawset(c.env, "FCFDock_GetSelectedWindow", function() return cf end)
     for i, name in ipairs({ "General", "Guild", "Whisper", "Loot" }) do
         local tab = CreateFrame("Button", nil, UI)
-        tab:SetSize(76, 26); tab:SetPoint("BOTTOMLEFT", cf, "TOPLEFT", x, 4); x = x + 80
+        tab:SetSize(72, 32); tab:SetPoint("BOTTOMLEFT", cf, "TOPLEFT", x - 2, 3); x = x + 73
         local t = tab:CreateFontString(nil, "OVERLAY")
-        t:SetPoint("CENTER"); t:SetText(name)
-        if M.StyleTab then pcall(M.StyleTab, M, t) end
-        local r, g, b = c.ns.Theme:Color(i == 1 and "accent.primary" or "text.secondary")
-        t:SetTextColor(r, g, b, 1)
+        t:SetPoint("CENTER", 0, -5); t:SetText(name)
+        rawset(tab, "GetFontString", function() return t end)
+        M:StyleTab(t)
+        M:StylePill(tab, i == 1 and cf or { isDocked = true })
     end
     return cf
 end
@@ -241,6 +253,48 @@ local function bags(c)
     return win
 end
 
+-- a dungeon pull: boss bars and warnings, the run timer, threat, the quick ring and floating combat text
+local function dungeon(c)
+    local mods, env = c.ns.modules, c.env
+    local E, MP, D, AB = mods.Encounters, mods.MythicPlus, mods.DamageMeter, mods.ActionBars
+    local shown = {}
+    if MP and MP.BuildTimerPreview then
+        local f, draw = MP:BuildTimerPreview(c.UI)
+        draw()
+        f:ClearAllPoints(); f:SetPoint("TOPLEFT", c.UI, "TOPLEFT", 146, -230) -- its place in the game
+        shown[#shown + 1] = f
+    end
+    if E and E.Bars then
+        for i, b in ipairs({ { "Molten Breath", 3.4, 30 }, { "Ashfall", 11, 40 }, { "Summon Embers", 24, 45 }, { "Pull", 8, 10 } }) do
+            E.Bars:StartTimer("picture" .. i, b[1], b[2], b[3], ICON .. SPELLS[i * 3])
+        end
+        if E.Bars.Draw then E.Bars:Draw() end
+    end
+    if D and c.ns:Supports("threatMeter") then
+        rawset(env, "UnitDetailedThreatSituation", function(u) return u == "player", 3, u == "player" and 100 or 62 end)
+        rawset(env, "UnitExists", function() return true end)
+        rawset(env, "UnitCanAttack", function() return true end)
+        rawset(env, "UnitAffectingCombat", function() return true end)
+        D:UpdateThreat()
+    end
+    rawset(env.C_Spell, "GetSpellInfo", function(id)
+        return { name = "Living Bomb", spellID = id, iconID = ICON .. SPELLS[id % #SPELLS + 1] }
+    end)
+    local ring = AB.db.ring
+    ring.enabled, ring.list = true, "133, 116, 30451, 2948, 11366, 12472, 1449, 122"
+    AB:RefreshRing()
+    env.PhoenixUI_Ring:ClearAllPoints()
+    env.PhoenixUI_Ring:SetPoint("CENTER", c.UI, "CENTER", 0, -40)
+    env.PhoenixUI_Ring:Show()
+    for _, f in ipairs(c.frames) do if f.name and f.disc and f == env.PhoenixUI_Ring then f.name:SetText("Living Bomb") end end
+    return function()
+        for _, f in ipairs(shown) do f:Hide() end
+        for i = 1, 4 do if E and E.Bars then E.Bars:StopTimer("picture" .. i) end end
+        ring.enabled = false
+        AB:RefreshRing()
+    end
+end
+
 function World.Scenes(c)
     local mods, ns = c.ns.modules, c.ns
     c.window:Hide()
@@ -270,6 +324,12 @@ function World.Scenes(c)
         test("GroupFrames", true)
         shoot("hud_raid")
         for _, m in ipairs({ "GroupFrames", "Tracker" }) do test(m, false) end
+    end
+    if want:find("dungeon") then
+        for _, m in ipairs({ "UnitFrames", "Auras", "CastBars" }) do test(m, true) end
+        local done = dungeon(c)
+        shoot("hud_dungeon")
+        done()
     end
     if want:find("town") then
         for _, m in ipairs({ "UnitFrames", "CastBars", "Auras" }) do test(m, false) end

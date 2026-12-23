@@ -274,4 +274,3 @@ function M:RefreshKeysWindow()
 end
 
 -- The preview of the window (same list painter, sample rows).
-K.BuildKeysWindow = buildKeysWindow

@@ -21,7 +21,6 @@ local win, holders, buttons = nil, {}, {}
 local bankType, tabID
 
 local function on() return M:IsEnabled() and M.db.bankWindow and ns:Supports("bankWindow") and true or false end
-M.BankWindowOn = on
 
 -- Purchased tabs for a bank type: { { ID, name, icon } } (empty when none is bought or the API is missing).
 function M.BankTabs(kind)
@@ -167,11 +166,6 @@ end
 
 local function build()
     win = CreateFrame("Frame", "PhoenixUI_Bank", UIParent)
-    -- the Ember Bevel medallion in the corner (Skins > Window medallions), when Skins is loaded
-    win:HookScript("OnShow", function(self)
-        local S = ns:Loaded("Skins")
-        if S and S.Medallion then S:Medallion(self, "panel-bank") end
-    end)
     win:SetFrameStrata("MEDIUM")
     win:SetToplevel(true)
     win:SetClampedToScreen(true)

@@ -55,9 +55,6 @@ local function barFor(i)
     f.Bar.name = f.Bar:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     f.Bar.name:SetPoint("LEFT", 4, 0)
     f.Bar.name:SetJustifyH("LEFT")
-    f.Bar.track = f.Bar:CreateTexture(nil, "BACKGROUND", nil, -6)
-    f.Bar.track:SetPoint("TOPLEFT", -2, 2)
-    f.Bar.track:SetPoint("BOTTOMRIGHT", 2, -2)
     bars[i] = f
     return f
 end
@@ -101,10 +98,6 @@ local function style(f, p)
     for _, t in ipairs({ f.Bar:GetStatusBarTexture(), f.Bar.puiTail, f.Bar.puiSpark }) do Skin:Clip(f.Bar, t) end
     Skin:Backdrop(f.Bar, { alpha = 0.7, color = false, style = "solid" }, "bg.sunken")
     Skin:BorderSpec(f.Bar, border, "border.black")
-    local A = ns.Art
-    local art = A and A.PaintSlot and A:PaintSlot(f.Bar.track, "DamageMeter.row.track", 0.5)
-    f.Bar.track:SetShown(art and true or false)
-    if art then A.OutlineText(f.Bar.name) end
 end
 
 -- (list of { id, aura }) for what is up now; the smoke test reads it.
@@ -169,7 +162,6 @@ local function queue()
         if M:IsEnabled() then ns.SafeCall(M.RefreshAuraBars, M) end
     end)
 end
-M.QueueAuraBars = queue
 
 function M:EnableAuraBars()
     ensureHolder()

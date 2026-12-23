@@ -23,7 +23,6 @@ local BLIZZARD = {
     boss = { "Boss1TargetFrameSpellBar", "Boss2TargetFrameSpellBar", "Boss3TargetFrameSpellBar", "Boss4TargetFrameSpellBar",
              "Boss5TargetFrameSpellBar" },
 }
-M.BLIZZARD_BARS = BLIZZARD
 
 ---------------------------------------------------------------- Blizzard parking
 local parked = {}
@@ -154,7 +153,6 @@ local function resync(key)
         if not f.sample then f.hideAt = nil; f.active = nil; M:ShowCast(f) end
     end
 end
-M.Resync = resync
 
 local function vehicleSwap()
     local p = bars.player and bars.player[1]

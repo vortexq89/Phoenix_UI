@@ -242,7 +242,7 @@ local function mirrorSchema(kind)
         { type = "custom", label = "SPECIMEN", fullWidth = true, height = def.specimen, build = specimenRow(kind, page) },
         { type = "custom", label = def.pick.label, build = applyRow(kind, page) },
     }
-    -- the global section first (specs/002 T003): General's own font or texture rows
+    -- the global section first: General's own font or texture rows
     if ns.GlobalRows and ns.GlobalRows[kind] then
         for i, item in ipairs(ns:FilterSchema(ns.GlobalRows[kind])) do table.insert(schema, i, item) end
     end
@@ -295,7 +295,7 @@ Config:RegisterPage("appearance", function(parent)
     return page
 end, { label = themes.label, icon = themes.icon, object = themes, schema = getThemes })
 
----------------------------------------------------------------- colors and glows (specs/002 T002, T004)
+---------------------------------------------------------------- colors and glows
 -- Phoenix › Colors: the accent and the class, power and dispel colours (General's settings, module = "General").
 local colors = { key = "colors", label = "APPEARANCE_COLORS", desc = "APPEARANCE_COLORS_DESC", icon = "palette",
     locked = true, db = {}, defaults = {} }

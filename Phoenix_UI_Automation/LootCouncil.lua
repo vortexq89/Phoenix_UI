@@ -20,7 +20,6 @@ local SLOTS = {
     INVTYPE_WEAPONMAINHAND = { 16 }, INVTYPE_WEAPONOFFHAND = { 17 }, INVTYPE_HOLDABLE = { 17 },
     INVTYPE_SHIELD = { 17 }, INVTYPE_RANGED = { 16 }, INVTYPE_RANGEDRIGHT = { 16 },
 }
-M.LC_SLOTS = SLOTS
 
 -- lowest equipped item level among the slots the item would go in (0 when empty or unknown)
 function M.EquippedLevelFor(itemID)

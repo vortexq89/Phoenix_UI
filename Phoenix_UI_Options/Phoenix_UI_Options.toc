@@ -27,6 +27,7 @@ Previews\DataTexts.lua
 Previews\Tooltip.lua
 Previews\MythicPlus.lua
 Previews\Combat.lua
+Previews\DamageMeter.lua
 Previews\Tracker.lua
 Previews\Encounters.lua
 Previews\Sim.lua

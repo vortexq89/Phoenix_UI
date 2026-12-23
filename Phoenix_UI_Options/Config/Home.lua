@@ -2,310 +2,245 @@ local _, ns = ...
 local L = ns.L
 local W, Theme, Skin, Media = ns.Widgets, ns.Theme, ns.Skin, ns.Media
 local Config = ns.Config
---[[ Home v4 "Flow" (DESIGN_SYSTEM_V3 §11): the hero banner with the look presets, live stats, then cards packed
-    into 3 / 2 / 1 columns with no gaps: one card per rail group listing its modules (on/off switch and how many
-    settings each has), this week (Great Vault and Mythic+ season), health (including which font is in use),
-    quick actions and what's new. The group filter narrows the module rows. ]]
-local PAD, GAP, ROW_H, WEEK_H, HERO_H = 45, 14, 34, 132, 150 -- design v3: the page margins of every page
+--[[ Home: who you are and whether all is well, your own player frame in the look you wear, and the six themes under it
+    (point at one to see it, click to wear it). Below, packed into columns without gaps: this week (Great Vault and
+    Mythic+ season), health, one card per sidebar group with a switch for each of its modules, and what's new. ]]
+local PAD, GAP, ROW_H, WEEK_H, HERO_H = 45, 14, 34, 132, 176
 local THREE_AT, TWO_AT = 980, 640
-local PRESETS = { "phoenix", "class" }
+local STAGE_SCALE = 1.25 -- the frame on Home is a portrait: a little larger than life
 
--- One module row in a group card: tile, name, settings count, the on/off switch; click opens the page.
-local function moduleCard(parent, m)
+-- One module row in a group card: icon, name, the on/off switch; click opens the page.
+local function moduleRow(parent, m)
     local c = CreateFrame("Button", nil, parent)
     c:SetHeight(ROW_H)
     c.module = m
     c.bg = W.Texture(c, "BACKGROUND", 0)
     c.bg:SetPoint("TOPLEFT", 6, 0); c.bg:SetPoint("BOTTOMRIGHT", -6, 0)
-    c.iconBg = W.Texture(c, "ARTWORK", 0)
-    c.iconBg:SetSize(22, 22)
-    c.iconBg:SetPoint("LEFT", 14, 0)
-    c.icon = W.Icon(c, m.icon, 13)
-    c.icon:SetPoint("CENTER", c.iconBg)
-    c.art = ns.Art and ns.Art:AttachModuleIcon(c.icon, m.key, 16) -- v7.1 module icon art
-    c.iconBg:Hide(); c.icon:Hide() -- design v3: text rows, like the sidebar
-    if c.art then c.art:Hide() end
+    c.icon = W.Icon(c, m.icon, 14)
+    c.icon:SetPoint("CENTER", c, "LEFT", 23, 0)
     c.label = W.Text(c, "body", "text.primary")
-    c.label:SetPoint("LEFT", 16, 0)
+    c.label:SetPoint("LEFT", 40, 0)
     c.label:SetText(L[m.label])
     c.label:SetWordWrap(false)
-    c.now, c.target = Config:Depth(m.key)
-    -- players see how many settings a module has; the plan-v2 depth target is a developer metric only
-    c.depth = W.Text(c, "small", "text.muted", "RIGHT")
-    c.depth:SetText("")
-    if not m.locked then
-        c.toggle = W:Toggle(c)
-        c.toggle:SetPoint("RIGHT", -14, 0)
-        c.toggle.onChange = function(_, v) ns:SetModuleEnabled(m.key, v) end
-        c.depth:SetPoint("RIGHT", c.toggle, "LEFT", -10, 0)
-    else
-        c.depth:SetPoint("RIGHT", -14, 0)
-    end
-    c.label:SetPoint("RIGHT", c.depth, "LEFT", -8, 0)
-    c.dot = W:Dot(c, 5)
-    c.dot:SetPoint("RIGHT", c.label, "LEFT", -5, 0)
-    c.status = W.Texture(c, "OVERLAY", 2) -- v7.1 status icon (flame / ash / warning / error)
-    c.status:SetSize(16, 16)
-    c.status:SetPoint("RIGHT", c.label, "LEFT", -6, 0)
-    c.status:Hide()
+    c.settings = Config:Depth(m.key)
+    c.toggle = W:Toggle(c)
+    c.toggle:SetPoint("RIGHT", -16, 0)
+    c.toggle.onChange = function(_, v) ns:SetModuleEnabled(m.key, v) end
+    c.label:SetPoint("RIGHT", c.toggle, "LEFT", -24, 0)
+    c.dot = W:Dot(c, 6) -- only when something is wrong
+    c.dot:SetPoint("RIGHT", c.toggle, "LEFT", -10, 0)
     c.sep = W:Separator(c)
-    c.sep:SetPoint("TOPLEFT", 14, 0); c.sep:SetPoint("TOPRIGHT", -14, 0)
+    c.sep:SetPoint("TOPLEFT", 16, 0); c.sep:SetPoint("TOPRIGHT", -16, 0)
 
     function c:Paint()
         local on = m:IsEnabled()
         W.Color(self.bg, "bg.hover", self.hover and 0.9 or 0)
-        W.TileColor(self.iconBg, self.icon, on and "accent.soft" or "bg.sunken", (not on) and 0.95 or nil)
-        self.iconBg:SetShown(false)
-        W.Color(self.icon, on and "accent.primary" or "text.muted")
-        Skin:Text(self.label, "body", on and "text.primary" or "text.secondary")
-        Skin:Text(self.depth, "small", "text.muted")
+        W.Color(self.icon, on and (self.hover and "accent.primary" or "text.secondary") or "text.muted")
+        Skin:Text(self.label, "body", on and "text.primary" or "text.muted")
         local token = (m.state == "errored" and "state.danger") or (m.needsReload and "state.warning")
-        local art = false -- design v3: a dot only when something is wrong
-        self.status:Hide()
-        self.status:SetShown(art and true or false)
-        if token and not m.locked and not art then W.Color(self.dot, token); self.dot:Show() else self.dot:Hide() end
-        if self.toggle then self.toggle:SetValue(m.db.enabled) end
+        self.dot:SetShown(token ~= nil)
+        if token then W.Color(self.dot, token) end
+        self.toggle:SetValue(m.db.enabled)
     end
     Skin:Register(c, c.Paint)
     c:SetScript("OnEnter", function(self)
         self.hover = true
         self:Paint()
-        W.ShowTooltip(self, L[m.label], L[m.desc] .. "\n\n" .. L.SETTINGS_COUNT:format(self.now or 0))
+        W.ShowTooltip(self, L[m.label], L[m.desc] .. "\n\n" .. L.SETTINGS_COUNT:format(self.settings or 0))
     end)
     c:SetScript("OnLeave", function(self) self.hover = false; self:Paint(); W.HideTooltip() end)
     c:SetScript("OnClick", function() PlaySound(SOUNDKIT.U_CHAT_SCROLL_BUTTON); Config:Show(m.key) end)
     return c
 end
 
----------------------------------------------------------------- side cards (health, quick actions, news)
+---------------------------------------------------------------- health and news
 local function sideLine(parent, icon)
     local r = CreateFrame("Frame", nil, parent)
     r:SetHeight(22)
-    r.icon = W.Icon(r, icon, 12)
-    r.icon:SetPoint("LEFT", 2, 0)
-    r.text = W.Text(r, "desc", "text.secondary")
-    r.text:SetPoint("LEFT", r.icon, "RIGHT", 8, 0)
+    r.icon = W.Icon(r, icon, 13)
+    r.icon:SetPoint("LEFT", 0, 0)
+    r.text = W.Text(r, "body", "text.secondary")
+    r.text:SetPoint("LEFT", r.icon, "RIGHT", 10, 0)
     r.text:SetPoint("RIGHT")
     r.text:SetWordWrap(false)
     function r:Set(text, token)
         self.text:SetText(text)
         W.Color(self.icon, token or "text.muted")
-        Skin:Text(self.text, "desc", "text.secondary")
+        Skin:Text(self.text, "body", "text.secondary")
     end
     return r
 end
 
-local function quickAction(parent, label, icon, func)
-    local b = W:Button(parent, label, "secondary", icon)
-    b:SetHeight(28)
-    b.onClick = func
-    return b
+-- What is wrong, worst first: { text, token } lines; the banner says the first one, the card all of them.
+local function healthReport()
+    local errored, reload, on, total = 0, 0, 0, 0
+    for _, m in ipairs(ns.moduleList) do
+        if m.state == "errored" then errored = errored + 1 end
+        if m.needsReload then reload = reload + 1 end
+        if not m.locked and not m.hidden then
+            total = total + 1
+            if m:IsEnabled() then on = on + 1 end
+        end
+    end
+    local bugs = ns.modules.Bugs
+    local unique = bugs and bugs:IsEnabled() and bugs:Counts() or 0
+    return {
+        running = errored > 0 and { L.HOME_HEALTH_ERRORED:format(errored), "state.danger" } or { L.HOME_HEALTH_OK, "state.success" },
+        reload = reload > 0 and { L.HOME_HEALTH_RELOAD:format(reload), "state.warning" } or { L.HOME_HEALTH_NO_RELOAD, "state.success" },
+        bugs = unique > 0 and { unique == 1 and L.HOME_HEALTH_BUG1 or L.HOME_HEALTH_BUGS:format(unique), "state.warning" }
+            or { L.HOME_HEALTH_NO_BUGS, "state.success" },
+        combat = InCombatLockdown() and { L.STATUS_COMBAT, "state.warning" } or { L.HOME_HEALTH_COMBAT_OK, "state.success" },
+        count = L.MODULES_ON_COUNT:format(on, total),
+    }
 end
 
-local NEWS = { L.HOME_NEW_1, L.HOME_NEW_2, L.HOME_NEW_3, L.HOME_NEW_4 }
+local HEALTH = { { "running", "success" }, { "reload", "reload" }, { "bugs", "bugs" }, { "combat", "lock" } }
+local LINE_H, CARD_TOP = 24, 46
 
-local function buildSide(parent)
-    local sd = CreateFrame("Frame", nil, parent)
-    sd.health = W:Card(sd, L.HOME_HEALTH, "success")
-    sd.health.lines = { sideLine(sd.health, "success"), sideLine(sd.health, "reload"), sideLine(sd.health, "bugs"),
-        sideLine(sd.health, "lock"), sideLine(sd.health, "fonts") }
-    sd.actions = W:Card(sd, L.HOME_QUICK, "presets")
-    sd.actions.buttons = {
-        quickAction(sd.actions, L.LAYOUT_MODE, "layout", function() Config.frame.header.layout.onClick() end),
-        quickAction(sd.actions, L.TEST_FRAMES, "test", function() Config.frame.header.test.onClick() end),
-        quickAction(sd.actions, L.PROFILES, "profiles", function() Config:Show("profiles") end),
-        quickAction(sd.actions, L.APPEARANCE, "theme", function() Config:ShowLooks() end),
-        -- resource bars have their own section on the Unit Frames page; one click lands on it (specs/004 T011)
-        quickAction(sd.actions, L.UF_RESOURCES, "speed", function()
-            local page = Config:Show("UnitFrames")
-            if page and page.FocusKey then page:FocusKey("resources.enabled") end
-        end),
-    }
-    sd.news = W:Card(sd, L.HOME_NEW, "bell")
-    sd.news.lines = {}
-    for i, key in ipairs(NEWS) do
-        local fs = W.Text(sd.news, "desc", "text.secondary")
+local function healthCard(parent)
+    local c = W:Card(parent, L.HOME_HEALTH, "success")
+    c.lines = {}
+    for i, h in ipairs(HEALTH) do
+        local line = sideLine(c, h[2])
+        line:SetPoint("TOPLEFT", 16, -(CARD_TOP + (i - 1) * LINE_H)); line:SetPoint("TOPRIGHT", -16, -(CARD_TOP + (i - 1) * LINE_H))
+        c.lines[i] = line
+    end
+    c:SetHeight(CARD_TOP + #HEALTH * LINE_H + 12)
+    function c:Update(report)
+        for i, h in ipairs(HEALTH) do self.lines[i]:Set(unpack(report[h[1]])) end
+    end
+    return c
+end
+
+local function newsCard(parent)
+    local c = W:Card(parent, L.HOME_NEW, "bell")
+    c.lines = {}
+    for line in L.WHATS_NEW_BODY:gmatch("[^\n]+") do
+        local fs = W.Text(c, "body", "text.secondary")
         fs:SetWordWrap(true)
         fs:SetJustifyH("LEFT")
-        fs:SetText("·  " .. key)
-        sd.news.lines[i] = fs
-        Skin:Register(fs, function(t) Skin:Text(t, "desc", "text.secondary") end)
+        fs:SetText((line:gsub("^%- ", "")))
+        fs.dot = W:Dot(c, 5)
+        c.lines[#c.lines + 1] = fs
+        Skin:Register(fs, function(t) Skin:Text(t, "body", "text.secondary"); W.Color(t.dot, "accent.primary") end)
     end
-
-    function sd:Refresh()
-        local errored, reload = 0, 0
-        for _, m in ipairs(ns.moduleList) do
-            if m.state == "errored" then errored = errored + 1 end
-            if m.needsReload then reload = reload + 1 end
-        end
-        local h = self.health.lines
-        if errored > 0 then h[1]:Set(L.HOME_HEALTH_ERRORED:format(errored), "state.danger")
-        else h[1]:Set(L.HOME_HEALTH_OK, "state.success") end
-        if reload > 0 then h[2]:Set(L.HOME_HEALTH_RELOAD:format(reload), "state.warning")
-        else h[2]:Set(L.HOME_HEALTH_NO_RELOAD, "state.success") end
-        local bugs = ns.modules.Bugs
-        local unique = bugs and bugs:IsEnabled() and bugs:Counts() or 0
-        if unique > 0 then h[3]:Set(unique == 1 and L.HOME_HEALTH_BUG1 or L.HOME_HEALTH_BUGS:format(unique), "state.warning")
-        else h[3]:Set(L.HOME_HEALTH_NO_BUGS, "state.success") end
-        if InCombatLockdown() then h[4]:Set(L.STATUS_COMBAT, "state.warning")
-        else h[4]:Set(L.HOME_HEALTH_COMBAT_OK, "state.success") end
-        -- which font the UI uses: Expressway when the player asked for it, Phoenix Font, or the game font
-        local src, from = Media:DefaultFontSource()
-        local name = (src == "expressway" and L.FONT_SRC_EXPRESSWAY:format(from or "?"))
-            or (src == "game" and L.FONT_SRC_GAME) or L.FONT_SRC_PHOENIX
-        h[5]:Set(L.HOME_HEALTH_FONT:format(name), "accent.primary")
-    end
-
-
-    -- lays each card out for `width` (the column width) and sets its height
-    function sd:Arrange(width)
-        local inner = width - 32
-        local hy = 40
-        for _, line in ipairs(self.health.lines) do
-            line:ClearAllPoints()
-            line:SetPoint("TOPLEFT", 16, -hy); line:SetPoint("TOPRIGHT", -16, -hy)
-            hy = hy + 24
-        end
-        self.health:SetHeight(hy + 10)
-        local bw = (inner - 8) / 2
-        for i, b in ipairs(self.actions.buttons) do
-            local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
-            b:ClearAllPoints()
-            b:SetPoint("TOPLEFT", 16 + col * (bw + 8), -(40 + row * 36))
-            b:SetWidth(bw)
-        end
-        self.actions:SetHeight(40 + math.ceil(#self.actions.buttons / 2) * 36 + 8)
-        local ny = 40
-        for _, fs in ipairs(self.news.lines) do
+    c.all = W:Button(c, L.WHATS_NEW_ALL, "ghost", "bell")
+    c.all:SetPoint("BOTTOMLEFT", 6, 8)
+    c.all.onClick = function() ns.ShowChangelog() end
+    function c:Arrange(width)
+        local y = CARD_TOP
+        for _, fs in ipairs(self.lines) do
             fs:ClearAllPoints()
-            fs:SetPoint("TOPLEFT", 16, -ny)
-            fs:SetWidth(inner)
-            ny = ny + math.max(16, fs:GetStringHeight()) + 8
+            fs:SetPoint("TOPLEFT", 34, -y)
+            fs:SetWidth(width - 50)
+            fs.dot:ClearAllPoints()
+            fs.dot:SetPoint("CENTER", self, "TOPLEFT", 21, -(y + 8))
+            y = y + math.max(16, fs:GetStringHeight()) + 8
         end
-        self.news:SetHeight(ny + 6)
+        self:SetHeight(y + 40)
     end
-    return sd
+    return c
 end
 
-
-local function statChip(parent, icon)
-    local s = CreateFrame("Frame", nil, parent)
-    s:SetSize(10, 54)
-    s.icon = W.Icon(s, icon, 18)
-    s.icon:SetPoint("LEFT", 16, 0)
-    s.value = W.Text(s, "number", "text.primary")
-    s.value:SetPoint("TOPLEFT", s.icon, "TOPRIGHT", 12, 6)
-    s.label = W.Text(s, "small", "text.muted")
-    s.label:SetPoint("TOPLEFT", s.value, "BOTTOMLEFT", 0, -3)
-    Skin:Register(s, function(self)
-        Skin:Panel(self, "raised", { border = false, round = 8 })
-        W.Color(self.icon, "accent.primary")
-        Skin:Text(self.value, "number", "text.primary", 16)
-        Skin:Text(self.label, "small", "text.muted")
-    end)
-    function s:Set(value, label) self.value:SetText(value); self.label:SetText(label) end
-    return s
-end
-
-local function presetSwatch(parent, key)
+---------------------------------------------------------------- banner
+-- A theme as a dot in its own colours: point at it to see the window in it, click to wear it.
+local function themeDot(parent, p)
     local b = CreateFrame("Button", nil, parent)
-    b:SetSize(22, 22)
-    b.ring = Skin:Disc(W.Texture(b, "BACKGROUND", 0), 22)
-    b.gap = Skin:Disc(W.Texture(b, "BACKGROUND", 1), 18)
-    b.fill = Skin:Disc(W.Texture(b, "ARTWORK", 0), 14)
+    b:SetSize(28, 28)
+    b.ring = Skin:Disc(W.Texture(b, "BACKGROUND", 0), 26)
+    b.gap = Skin:Disc(W.Texture(b, "BACKGROUND", 1), 22)
+    b.fill = Skin:Disc(W.Texture(b, "ARTWORK", 0), 18)
     for _, t in ipairs({ b.ring, b.gap, b.fill }) do t:SetPoint("CENTER") end
     function b:Paint()
-        local p = Theme:PresetColors(key)
+        local c = Theme:PresetColors(p.general.preset)
+        local top, bottom = c.secondary, c.primary
         self.fill:SetVertexColor(1, 1, 1, 1)
-        local top, bottom = p.secondary, p.primary
         self.fill:SetGradient("VERTICAL", CreateColor(bottom[1], bottom[2], bottom[3], 1), CreateColor(top[1], top[2], top[3], 1))
-        local active = Theme.settings.preset == key
-        W.Color(self.ring, "text.primary", active and 1 or (self.hover and 0.4 or 0))
-        W.Color(self.gap, "bg.raised", 1)
+        self.inUse = Config:CurrentTheme() == p.key
+        W.Color(self.ring, "text.primary", self.inUse and 1 or (self.hover and 0.45 or 0))
+        W.Color(self.gap, "bg.base", 1)
     end
     Skin:Register(b, b.Paint)
-    W.AttachTooltip(b, L["THEME_" .. key:upper()], L.THEME_SWATCH_TIP)
-    b:HookScript("OnEnter", function(self) self.hover = true; self:Paint() end)
-    b:HookScript("OnLeave", function(self) self.hover = false; self:Paint() end)
+    W.AttachTooltip(b, L[p.label], function(self) return L[p.desc] .. (self.inUse and "" or "\n" .. L.THEME_CARD_TIP) end)
+    b:HookScript("OnEnter", function(self) self.hover = true; self:Paint(); Config.Fade:Look(p.general.preset) end)
+    b:HookScript("OnLeave", function(self) self.hover = false; self:Paint(); Config.Fade:Look(nil) end)
     b:SetScript("OnClick", function()
         PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
-        ns.DB:Set(ns:GetModule("General"), "theme.preset", key)
+        Config:ApplyPreset(p.key)
+        Config:SetStatus(L.THEME_IN_USE:format(L[p.label]), "state.success", "presets")
     end)
     return b
+end
+
+-- The player's own frame, drawn by the module itself (Previews/UnitFrames.lua) on the light the page previews stand on.
+local function buildStage(h)
+    local s = CreateFrame("Frame", nil, h)
+    s:SetPoint("TOPRIGHT"); s:SetPoint("BOTTOMRIGHT")
+    s:SetPoint("LEFT", h, "CENTER", -30, 0)
+    s.pool = W.Texture(s, "BACKGROUND", 2, Media.textures.SOFT_GLOW)
+    s.pool:SetBlendMode("ADD")
+    s.pool:SetPoint("CENTER", 0, -14); s.pool:SetSize(460, 60)
+    local m = ns.modules.UnitFrames
+    if m and m:IsEnabled() and ns.Previews.kinds.unitframe then
+        local box = CreateFrame("Frame", nil, s)
+        box:SetScale(STAGE_SCALE)
+        box:SetPoint("TOPLEFT", 0, -6); box:SetPoint("BOTTOMRIGHT", 0, 48)
+        local pane = ns.Previews:Create("unitframe", box, m, { scope = { unit = "player" }, portrait = true })
+        pane:SetPoint("LEFT"); pane:SetPoint("RIGHT")
+        s.frame = pane
+        -- a click on the frame opens its page
+        local hit = CreateFrame("Button", nil, s)
+        hit:SetAllPoints(box)
+        hit:SetFrameLevel(pane:GetFrameLevel() + 40)
+        hit:SetScript("OnClick", function() Config:Show("UnitFrames") end)
+        W.AttachTooltip(hit, L[m.label], L.HOME_FRAME_TIP)
+    end
+    s.dots = {}
+    local n = #Config.PRESETS
+    for i, p in ipairs(Config.PRESETS) do
+        local d = themeDot(s, p)
+        d:SetPoint("BOTTOM", s, "BOTTOM", (i - (n + 1) / 2) * 34, 16)
+        s.dots[i] = d
+    end
+    return s
 end
 
 local function buildHero(parent)
     local h = CreateFrame("Frame", nil, parent)
     h:SetHeight(HERO_H)
-    h.glow = W.Texture(h, "BACKGROUND", 1)
-    h.glow:SetAllPoints()
-    Skin:RoundFill(h, h.glow, 12)
-    -- design v2: the accent line along the foot of the banner (the page headers' flare, Media/Window)
-    h.flare = W.Texture(h, "OVERLAY", 0, Media.window.HEADER_GLOW)
-    h.flare:SetBlendMode("ADD")
-    h.flare:SetPoint("BOTTOMLEFT", 12, -12); h.flare:SetPoint("BOTTOMRIGHT", -12, -12)
-    h.flare:SetHeight(32)
-    h.emblem = W.Texture(h, "BORDER", 0)
-    -- the emblem sits in the top-right corner above the buttons; it used to hang past the card's edge and
-    -- its glow covered "Open Edit Mode" (specs/003 T003)
-    local EMBLEM = 96
-    h.emblem:SetSize(EMBLEM, EMBLEM)
-    h.emblem:SetPoint("TOPRIGHT", -24, -6)
-    ns.Icons:Brand(h.emblem, "emblem", EMBLEM)
-    ns.EmblemFX:Attach(h.emblem, EMBLEM)
-    h:SetClipsChildren(true)
-    h.emblemSize = EMBLEM
-    h.logo = W.Texture(h, "ARTWORK", 0)
-    h.logo:SetSize(300, 75)
-    ns.Icons:Brand(h.logo, "logo", 300)
-    h.logo:SetPoint("TOPLEFT", 14, -12)
-    h.fireLogo = W.Texture(h, "ARTWORK", 1) -- v7.1 fire logo (PhoenixUILogo, cropped to the lettering)
-    h.fireLogo:SetSize(300, 86)
-    h.fireLogo:SetPoint("TOPLEFT", 14, -8)
-    h.fireLogo:Hide()
-    h.tagline = W.Text(h, "desc", "text.secondary")
-    h.tagline:SetPoint("TOPLEFT", 26, -86)
-    h.tagline:SetText(L.TAGLINE)
-    h.accentLabel = W.Text(h, "heading", "text.muted")
-    h.accentLabel:SetPoint("BOTTOMLEFT", 26, 20)
-    h.accentLabel:SetText(L.ACCENT)
-    local prev
-    h.swatches = {}
-    for i, key in ipairs(PRESETS) do
-        local s = presetSwatch(h, key)
-        s:SetPoint("LEFT", prev or h.accentLabel, "RIGHT", i == 1 and 12 or 6, 0)
-        h.swatches[i], prev = s, s
-    end
-    -- Phoenix's own Layout mode: Blizzard's Edit Mode, which this used to open, cannot move one Phoenix frame
+    h.stage = buildStage(h)
+    h.hello = W.Text(h, "title", "text.primary")
+    h.hello:SetPoint("TOPLEFT", 24, -28); h.hello:SetPoint("RIGHT", h.stage, "LEFT", 0, 0)
+    h.hello:SetWordWrap(false)
+    h.lamp = W:Dot(h, 8)
+    h.lamp:SetPoint("TOPLEFT", 25, -71)
+    h.state = W.Text(h, "body", "text.secondary")
+    h.state:SetPoint("LEFT", h.lamp, "RIGHT", 9, 0); h.state:SetPoint("RIGHT", h.stage, "LEFT", 0, 0)
+    h.state:SetWordWrap(false)
     h.edit = W:Button(h, L.AB_LAYOUT_MODE_BUTTON, "primary", "editmode")
-    h.edit:SetPoint("BOTTOMRIGHT", -20, 18)
-    h.edit.onClick = function() Config.frame:Hide(); ns.OpenLayoutMode() end
-    h.profiles = W:Button(h, L.PROFILES, "secondary", "profiles")
-    h.profiles:SetPoint("RIGHT", h.edit, "LEFT", -8, 0)
-    h.profiles.onClick = function() Config:Show("profiles") end
+    h.edit:SetPoint("BOTTOMLEFT", 24, 22)
+    h.edit.onClick = function() Config:OpenLayout() end
+    h.themes = W:Button(h, L.APPEARANCE, "secondary", "theme")
+    h.themes:SetPoint("LEFT", h.edit, "RIGHT", 8, 0)
+    h.themes.onClick = function() Config:ShowLooks() end
     Skin:Register(h, function(self)
-        Skin:HidePanel(self) -- design v3: the brand sits on the page, not in a banner box
-        -- v7.1: the fire logo (baked) in place of the flat wordmark; flat look keeps the wordmark
-        local Art = ns.Art
-        local fire = Art and Art.Enabled() and Art:Token("logo.enabled")
-        if fire then
-            self.fireLogo:SetTexture(Art:Token("logo.image"))
-            self.fireLogo:SetTexCoord(0.03, 0.97, 0.27, 0.81)
-            self.fireLogo:SetVertexColor(1, 1, 1, Art:Token("logo.alpha"))
-        end
-        self.fireLogo:SetShown(fire and true or false)
-        self.logo:SetAlpha(fire and 0 or 1)
+        Skin:Panel(self, "raised", { border = "border.subtle", round = W.EUI.radius.card, alpha = "section" })
+        Skin:Text(self.hello, "title", "text.primary", 24)
+        Skin:Text(self.state, "body", "text.secondary")
         local r, g, b = Theme:Color("accent.primary")
-        self.glow:SetVertexColor(1, 1, 1, 1)
-        -- a cool graphite banner lit from the emblem side, no longer a brown wash (design v2)
-        local lit = Art and Art.WindowArt()
-        self.glow:SetGradient("HORIZONTAL", CreateColor(r, g, b, lit and 0.015 or 0), CreateColor(r, g, b, lit and 0.09 or 0))
-        self.flare:SetVertexColor(r, g, b, 0.7)
-        self.flare:SetShown(Art and Art.WindowArt() and true or false)
-        W.Color(self.emblem, "accent.primary", (Art and Art.WindowArt()) and 0.10 or 0)
-        Skin:Text(self.tagline, "desc", "text.secondary", 12)
-        Skin:Text(self.accentLabel, "heading", "text.muted")
+        self.stage.pool:SetVertexColor(r, g, b, 0.5)
     end)
+    function h:Update(report)
+        self.hello:SetText(L.HOME_HELLO:format(UnitName("player") or ""))
+        local line = report.running
+        for _, key in ipairs({ "running", "reload", "bugs" }) do
+            if report[key][2] ~= "state.success" then line = report[key]; break end
+        end
+        W.Color(self.lamp, line[2])
+        self.state:SetText(line[1] .. "  \194\183  " .. report.count)
+        self.said = line
+        for _, d in ipairs(self.stage.dots) do d:Paint() end
+    end
     return h
 end
 
@@ -319,7 +254,7 @@ local function weekCard(parent)
     for i, track in ipairs(ns.Weekly.TRACKS) do
         local r = CreateFrame("Frame", nil, c)
         r:SetSize(10, 22)
-        r:SetPoint("TOPLEFT", 16, -40 - (i - 1) * 26)
+        r:SetPoint("TOPLEFT", 16, -(CARD_TOP + (i - 1) * 26))
         r:SetPoint("RIGHT", c, "CENTER", 0, 0)
         r.label = W.Text(r, "body", "text.secondary")
         r.label:SetPoint("LEFT")
@@ -327,8 +262,7 @@ local function weekCard(parent)
         r.label:SetText(L[track.label])
         r.pips = {}
         for p = 1, 3 do
-            local t = W.Texture(r, "ARTWORK")
-            t:SetSize(PIP, PIP)
+            local t = Skin:Disc(W.Texture(r, "ARTWORK"), PIP)
             t:SetPoint("LEFT", r.label, "RIGHT", (p - 1) * (PIP + 6), 0)
             r.pips[p] = t
         end
@@ -340,7 +274,7 @@ local function weekCard(parent)
         c.tracks[i] = r
     end
     c.rating = W.Text(c, "number", "text.primary", "RIGHT")
-    c.rating:SetPoint("TOPRIGHT", -20, -40)
+    c.rating:SetPoint("TOPRIGHT", -16, -CARD_TOP)
     c.ratingLabel = W.Text(c, "small", "text.muted", "RIGHT")
     c.ratingLabel:SetPoint("TOPRIGHT", c.rating, "BOTTOMRIGHT", 0, -4)
     c.ratingLabel:SetText(L.HOME_SEASON_RATING)
@@ -414,6 +348,7 @@ local function weekCard(parent)
 end
 
 
+---------------------------------------------------------------- page
 local function build(parent)
     local page = CreateFrame("Frame", nil, parent)
     page.scroll = W:Scroll(page)
@@ -424,7 +359,6 @@ local function build(parent)
     page.hero = buildHero(child)
     page.hero:SetPoint("TOPLEFT", PAD, -PAD)
     page.hero:SetPoint("TOPRIGHT", -PAD, -PAD)
-    page.stats = { statChip(child, "addon"), statChip(child, "profiles"), statChip(child, "theme"), statChip(child, "fonts") }
     -- Great Vault and Mythic+ only exist on retail (ns.FEATURES)
     if ns:Supports("vault") then
         page.week = weekCard(child)
@@ -432,12 +366,10 @@ local function build(parent)
         ns.Events:On("WEEKLY_REWARDS_UPDATE", page.week, weekly)
         ns.Events:On("CHALLENGE_MODE_MAPS_UPDATE", page.week, weekly)
     end
-    page.side = buildSide(child)
-    page.side:SetSize(1, 1)
-    page.side:SetPoint("TOPLEFT")
-    for _, k in ipairs({ "health", "actions", "news" }) do page.side[k]:SetParent(child) end
+    page.health = healthCard(child)
+    page.news = newsCard(child)
 
-    -- one card per rail group, its module rows inside
+    -- one card per sidebar group, its module rows inside
     page.groupCards, page.cards = {}, {}
     for _, g in ipairs(Config:Groups()) do
         local gc
@@ -446,87 +378,35 @@ local function build(parent)
             if m and not m.hidden and not m.locked then
                 if not gc then
                     gc = W:Card(child, L[g.label] or g.label, g.icon)
-                    gc.group, gc.rows = g.key, {}
-                    gc.count = W:Badge(gc, "", "text.muted")
-                    gc.count:SetPoint("LEFT", gc.header, "RIGHT", 8, 0)
-                    gc.open = W:IconButton(gc, "chevron-right", 20, L[g.label] or g.label, L.HOME_OPEN_GROUP)
-                    gc.open:SetPoint("TOPRIGHT", -10, -10)
-                    local gk = g.key
-                    gc.open.onClick = function() Config:OpenGroup(gk) end
+                    gc.rows = {}
                     page.groupCards[#page.groupCards + 1] = gc
                 end
-                local c = moduleCard(gc, m)
-                c.group = g.key
-                gc.rows[#gc.rows + 1] = c
+                local c = moduleRow(gc, m)
+                local n = #gc.rows
+                c:SetPoint("TOPLEFT", gc, "TOPLEFT", 0, -(40 + n * ROW_H)); c:SetPoint("TOPRIGHT", gc, "TOPRIGHT", 0, -(40 + n * ROW_H))
+                c.sep:SetShown(n > 0)
+                gc.rows[n + 1] = c
+                gc:SetHeight(40 + (n + 1) * ROW_H + 8)
                 page.cards[#page.cards + 1] = c
             end
         end
     end
-    -- filter: every rail group that has a module, plus "Off" (modules switched off)
-    local filters = { { value = "all", label = L.FILTER_ALL } }
-    for _, gc in ipairs(page.groupCards) do
-        for _, g in ipairs(Config:Groups()) do
-            if g.key == gc.group then filters[#filters + 1] = { value = g.key, label = L[g.label], icon = g.icon } end
-        end
-    end
-    filters[#filters + 1] = { value = "off", label = L.FILTER_OFF }
-    page.filter = W:Chips(child, filters)
-    page.filter:SetValue("all")
-    page.filter.onChange = function() page:Layout() end
-    page.filter:Hide() -- design v3: kept for callers; the sidebar already groups the pages
-
-    local function passes(c)
-        local f = page.filter:GetValue()
-        if f == "off" then return not c.module:IsEnabled() end
-        return f == "all" or c.group == f
-    end
-
-    -- v4 has no dock: the side cards are part of the columns
-    function page:SetDocked() self.docked = false; self:Layout() end
 
     function page:Layout()
         local w = self.scroll:GetWidth() - PAD * 2
         if w <= 0 then return end
         local y = PAD + HERO_H + GAP
-        local n = #self.stats
-        local sw = (w - GAP * (n - 1)) / n
-        for i, s in ipairs(self.stats) do
-            s:ClearAllPoints()
-            s:SetPoint("TOPLEFT", child, "TOPLEFT", PAD + (i - 1) * (sw + GAP), -y)
-            s:SetWidth(sw)
-        end
-        y = y + 54 + GAP + 10
         local cols = w >= THREE_AT + 160 and 3 or (w >= TWO_AT and 2 or 1) -- two calm columns at the usual size
         local cw = math.floor((w - (cols - 1) * GAP) / cols)
-        self.side:Arrange(cw)
-        -- the cards, in order; each goes into the shortest column (masonry: no gaps under short cards)
-        -- design v3 order: the modules first, then health, the week and what's new (quick actions are the
-        -- header, footer and sidebar now)
-        local blocks = {}
-        for _, gc in ipairs(self.groupCards) do
-            local ry, k = 40, 0
-            for _, c in ipairs(gc.rows) do
-                if passes(c) then
-                    c:ClearAllPoints()
-                    c:SetPoint("TOPLEFT", gc, "TOPLEFT", 0, -ry)
-                    c:SetPoint("TOPRIGHT", gc, "TOPRIGHT", 0, -ry)
-                    c.sep:SetShown(k > 0)
-                    c:Show()
-                    ry, k = ry + ROW_H, k + 1
-                else
-                    c:Hide()
-                end
-            end
-            gc.count:Set(tostring(#gc.rows), "text.muted")
-            gc.count:Hide()
-            gc:SetHeight(ry + 8)
-            gc:SetShown(k > 0)
-            if k > 0 then blocks[#blocks + 1] = gc end
+        self.news:Arrange(cw)
+        local blocks = { self.health }
+        if self.week then
+            self.week:SetHeight(cols > 1 and self.health:GetHeight() or WEEK_H) -- side by side, they end on one line
+            table.insert(blocks, 1, self.week)
         end
-        blocks[#blocks + 1] = self.side.health
-        if self.week then blocks[#blocks + 1] = self.week end
-        blocks[#blocks + 1] = self.side.news
-        self.side.actions:Hide()
+        for _, gc in ipairs(self.groupCards) do blocks[#blocks + 1] = gc end
+        blocks[#blocks + 1] = self.news
+        -- in order, each into the shortest column: no gaps under short cards
         local colY = {}
         for i = 1, cols do colY[i] = y end
         for _, b in ipairs(blocks) do
@@ -534,54 +414,30 @@ local function build(parent)
             for i = 2, cols do if colY[i] < colY[col] then col = i end end
             b:ClearAllPoints()
             b:SetPoint("TOPLEFT", child, "TOPLEFT", PAD + (col - 1) * (cw + GAP), -colY[col])
-            b:SetWidth(cw)
-            b:Show()
+            if col == cols then b:SetPoint("TOPRIGHT", child, "TOPRIGHT", -PAD, -colY[col]) else b:SetWidth(cw) end
             colY[col] = colY[col] + b:GetHeight() + GAP
         end
         local bottom = y
         for i = 1, cols do bottom = math.max(bottom, colY[i]) end
-        child:SetHeight(bottom - GAP + 2 * PAD) -- room under the last card above the footer (specs/003 T003)
+        child:SetHeight(bottom - GAP + PAD) -- room under the last card above the footer
         self.scroll:UpdateBar()
     end
 
     function page:Refresh()
-        local on, total = 0, 0
-        for _, m in ipairs(ns.moduleList) do
-            if not m.locked and not m.hidden then
-                total = total + 1
-                if m:IsEnabled() then on = on + 1 end
-            end
-        end
-        self.stats[1]:Set(L.MODULES_ON_COUNT:format(on, total), L.MODULES_ENABLED)
-        self.stats[2]:Set(ns.DB:GetProfileName(), L.ACTIVE_PROFILE)
-        self.stats[3]:Set(L["THEME_" .. Theme.settings.preset:upper()], L.THEME)
-        local src = Media:DefaultFontSource()
-        self.stats[4]:Set(src == "expressway" and "Expressway" or (src == "phoenix" and "Phoenix Font")
-            or L.FONT_SRC_GAME, L.HOME_FONT_STAT)
+        local report = healthReport()
+        self.hero:Update(report)
+        self.health:Update(report)
         for _, c in ipairs(self.cards) do c:Paint() end
         if self.week then
             ns.Weekly:Request()
             self.week:Update()
         end
-        for _, s in ipairs(self.hero.swatches) do s:Paint() end
-        self.side:Refresh()
         self:Layout()
+        local frame = self.hero.stage.frame
+        if frame then frame:Fit(frame:GetWidth()); frame:Redraw() end
     end
     ns.Events:Listen("PUI_THEME_CHANGED", page, function() if page:IsShown() then page:Refresh() end end)
     page.scroll:HookScript("OnSizeChanged", function() page:Layout() end)
-    -- v7.1: the fire logo in the dark band below the phoenix's wings, behind everything on the page (baked art)
-    page.logoBack = W.Texture(page, "BACKGROUND", -6)
-    page.logoBack:SetPoint("BOTTOM", 0, 24)
-    Skin:Register(page, function(self)
-        local Art = ns.Art
-        local on = Art and Art.Enabled() and Art:Token("logo.enabled")
-        if on then
-            self.logoBack:SetTexture(Art:Token("logo.image"))
-            self.logoBack:SetSize(520, 260)
-            self.logoBack:SetVertexColor(1, 1, 1, Art:Token("logo.alpha"))
-        end
-        self.logoBack:SetShown(on and true or false)
-    end)
     return page
 end
 

@@ -12,7 +12,7 @@ local M = ns:NewModule("Bugs", {
     defaults = {
         chat = true, sound = "none", flash = true, indicator = "errors",
         warnings = true, taint = true, scope = "all",
-        -- BugSack parity (specs/006): auto popup (out of combat, at most once per popupGap s), mute in combat,
+        -- BugSack parity: auto popup (out of combat, at most once per popupGap s), mute in combat,
         -- sound on the Master channel, viewer font size, Alt+click on the indicator clears the session
         autoPopup = false, popupGap = 30, muteCombat = false, soundMaster = false, fontSize = 12, altWipe = false,
         soundGap = 10, -- seconds of quiet before the sound can play again (a burst of errors keeps it quiet)

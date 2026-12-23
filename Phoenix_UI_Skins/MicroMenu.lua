@@ -11,15 +11,15 @@ local M = ns:GetModule("Skins")
 
 -- global button name -> Phoenix glyph
 M.MICRO = {
-    -- { button, flat glyph, Ember Bevel glyph }
-    { "CharacterMicroButton", "user", "micro-character" }, { "ProfessionMicroButton", "items", "micro-professions" },
-    { "PlayerSpellsMicroButton", "spec", "micro-spells" }, { "SpellbookMicroButton", "spec", "micro-spells" },
-    { "TalentMicroButton", "spec", "micro-talents" }, { "AchievementMicroButton", "success", "micro-achievements" },
-    { "QuestLogMicroButton", "tracker", "micro-quests" }, { "HousingMicroButton", "home", "micro-housing" },
-    { "GuildMicroButton", "guild", "micro-guild" }, { "LFDMicroButton", "friends", "micro-groupfinder" },
-    { "CollectionsMicroButton", "palette", "micro-collections" }, { "EJMicroButton", "encounters", "micro-journal" },
-    { "StoreMicroButton", "gold", "micro-shop" }, { "MainMenuMicroButton", "cog", "micro-menu" },
-    { "HelpMicroButton", "question", "micro-help" },
+    -- { button, glyph }
+    { "CharacterMicroButton", "user" }, { "ProfessionMicroButton", "items" },
+    { "PlayerSpellsMicroButton", "spec" }, { "SpellbookMicroButton", "spec" },
+    { "TalentMicroButton", "spec" }, { "AchievementMicroButton", "success" },
+    { "QuestLogMicroButton", "tracker" }, { "HousingMicroButton", "home" },
+    { "GuildMicroButton", "guild" }, { "LFDMicroButton", "friends" },
+    { "CollectionsMicroButton", "palette" }, { "EJMicroButton", "encounters" },
+    { "StoreMicroButton", "gold" }, { "MainMenuMicroButton", "cog" },
+    { "HelpMicroButton", "question" },
 }
 local ART = { "GetNormalTexture", "GetPushedTexture", "GetDisabledTexture", "GetHighlightTexture" }
 local REGIONS = { "Background", "PushedBackground", "Portrait", "PortraitMask", "Shadow", "PushedShadow" }
@@ -34,28 +34,10 @@ function M.MicroState(button, hover)
     return "idle"
 end
 
--- Ember Bevel (Skins > Micro menu style): the framed icon fills the button, its 4 px glow margin included.
--- Returns true when the bevel is drawn (the flat tile is hidden).
-local function paintBevel(button, t, s)
-    local CB = ns.ChromeBevel
-    local bevel = M.db and M.db.microStyle ~= "flat" and t.bevelName and CB and true or false
-    t.bg:SetShown(not bevel)
-    t.glyph:SetShown(not bevel)
-    if t.bevel then CB:SetShown(t.bevel, bevel) end
-    if not bevel then return false end
-    local w, h = button:GetWidth() or 32, button:GetHeight() or 40
-    CB:SetSize(t.bevel, math.min(w, h))
-    local state = s == "disabled" and "disabled" or ((s == "hover" or s == "active") and "hover" or "normal")
-    if not t.bevel.flashing then CB:Set(t.bevel, t.bevelName, state) end
-    Skin:SetBorderColor(t, 0, 0, 0, 0) -- the bevel is the border
-    return true
-end
-
 local function paintTile(button)
     local t = tiles[button]
     if not t then return end
     local s = M.MicroState(button, t.hover)
-    if paintBevel(button, t, s) then return end
     W.Color(t.bg, s == "active" and "accent.primary" or "bg.raised", s == "active" and 0.22 or (s == "hover" and 1 or 0.92))
     Skin:SetBorderColor(t, (s == "hover" or s == "active") and "accent.primary" or "border.subtle")
     ns.Icons:Tint(t.glyph, (s == "hover" or s == "active") and "accent.primary" or "text.secondary", s == "disabled" and 0.4 or 1)
@@ -82,10 +64,9 @@ local function fade(button)
     if not live[button] then return end
     for _, r in ipairs(artOf(button)) do Skin:HideRegion(r) end
 end
-M._MicroFade = fade
 local REFADE = { "SetPushed", "SetNormal", "SetHighlightAtlas", "SetNormalAtlas", "SetPushedAtlas", "SetButtonState" }
 
-function M.SkinMicroButton(button, glyph, bevelName)
+function M.SkinMicroButton(button, glyph)
     if not button or tiles[button] then
         if button then live[button] = true; fade(button) end
         return button and tiles[button]
@@ -100,17 +81,6 @@ function M.SkinMicroButton(button, glyph, bevelName)
     Skin:Border(t, "border.subtle")
     t.glyph = W.Icon(t, glyph, 16, "text.secondary", "ARTWORK")
     t.glyph:SetPoint("CENTER")
-    t.bevelName = bevelName and ns.ChromeBevel and ns.ChromeBevel.Has(bevelName) and bevelName or nil
-    if t.bevelName then
-        t.bevel = ns.ChromeBevel:Create(t, "ARTWORK", 1)
-        t.bevel.tex:SetPoint("CENTER")
-        ns.ChromeBevel:SetShown(t.bevel, false)
-    end
-    -- pressed: the light burst as a 0.25 s flash
-    button:HookScript("OnMouseDown", function(self)
-        local tt = tiles[self]
-        if tt and tt.bevel and tt.bevel.shown then ns.ChromeBevel:Flash(tt.bevel, function() paintTile(self) end) end
-    end)
     tiles[button] = t
     button:HookScript("OnEnter", function(self) tiles[self].hover = true; fade(self); paintTile(self) end)
     button:HookScript("OnLeave", function(self) tiles[self].hover = false; fade(self); paintTile(self) end)
@@ -161,7 +131,7 @@ function M:SkinMicroMenu()
         local b = _G[entry[1]]
         if b then
             if on then
-                M.SkinMicroButton(b, entry[2], entry[3])
+                M.SkinMicroButton(b, entry[2])
                 M.PaintMicro(b)
             elseif live[b] then
                 live[b] = nil -- switched off: Blizzard's art back, not blank buttons until a reload

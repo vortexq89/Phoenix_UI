@@ -201,7 +201,6 @@ local function placeDividers(buttons)
         d:Show()
     end
 end
-M.menuDividers = dividers
 
 function M:SkinGameMenu(menu)
     menu = menu or _G.GameMenuFrame

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generates Phoenix_UI's procedural surface textures (bars, shadow, pill, circle, rounded, vertical fade)
 as power-of-two TGA. All art here is original and procedurally drawn, so it is reproducible and license-clean.
-Icons, the emblem and the logo are built by tools/media/gen_icons.py.
+Icons: tools/media/gen_icons.py. Emblem and logo: tools/media/gen_brand.py.
 Usage: python3 tools/media/gen_textures.py   (repo root)"""
 import os
 from PIL import Image, ImageDraw, ImageFilter

@@ -94,11 +94,10 @@ function M:LayoutParts(b, p)
     hl.fill:SetAlpha(d.alpha or 0.3)
     hl.grad:SetShown(d.mode == "gradient")
     hl.grad:SetAlpha(math.min(1, (d.alpha or 0.3) * 2))
-    -- phase icon in the middle
-    local s = p.icons.size + 4
+    -- phase icon
     b.Phase:ClearAllPoints()
-    b.Phase:SetPoint("CENTER", b.Health, "CENTER", 0, -8) -- under the name, never on it
-    ns.Icons:Apply(b.Phase, "maps", s)
+    b.Phase:SetPoint("CENTER", b, "CENTER", 0, UF.STATE_Y) -- on the status line under the name, never on it
+    ns.Icons:Apply(b.Phase, "maps", p.icons.size + 2)
     -- HoTs / buffs: the four corners or a row from the bottom right
     local bu = ga.buffs
     b.HoTs:SetShown(bu.mode ~= "off")
@@ -424,4 +423,3 @@ function M:ShowPhoenixTest(show)
     self:Layout() -- the real headers come back (out of combat)
     return true
 end
-M.TEST_SIZES = { 5, 20, 40 }

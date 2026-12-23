@@ -304,7 +304,6 @@ function M:StyleWindow()
     win:SetScale(ns.Util.SafeScale(db.scale))
     Skin:Backdrop(win, db.backdrop, "bg.base")
     Skin:BorderSpec(win, db.border, "border.strong")
-    if ns.Art and ns.Art.DressBags then ns.Art:DressBags(win) end -- phoenix-wings panel and clasp
     Skin:TextSpec(win.title, db.title, "heading", "accent.primary")
     win.search:SetShown(db.search)
     win.sort:SetShown(db.sortButton)
@@ -327,11 +326,6 @@ M.IconButton = iconButton
 
 local function build()
     win = CreateFrame("Frame", "PhoenixUI_Bags", UIParent)
-    -- the Ember Bevel medallion in the corner (Skins > Window medallions), when Skins is loaded
-    win:HookScript("OnShow", function(self)
-        local S = ns:Loaded("Skins")
-        if S and S.Medallion then S:Medallion(self, "panel-bags") end
-    end)
     win:SetFrameStrata("MEDIUM")
     win:SetToplevel(true)
     win:SetClampedToScreen(true)

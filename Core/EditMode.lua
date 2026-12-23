@@ -1,7 +1,7 @@
 local _, ns = ...
 
 --[[ ns.EditMode — puts Phoenix-owned frames into Phoenix's Layout mode (Movers). They were also in Blizzard Edit
-    Mode via LibEditMode until specs/005 made Layout the one way to move them; LibEditMode is still used for the
+    Mode via LibEditMode until Layout became the one way to move them; LibEditMode is still used for the
     active Edit Mode layout name, so saved spots follow Blizzard's layout switch as before (review 28: the encounter bars and
     warnings, M+ timer, spell history, XP bar and data text panels were only in Edit Mode).
     Positions are stored per Edit Mode layout in PhoenixUIDB.global.layouts[layout][key]; a place set in Layout
@@ -75,7 +75,7 @@ function EM:Register(frame, opts)
     local entry = { key = opts.key, frame = frame, default = opts.default }
     registered[opts.key] = entry
     frame.editModeName = opts.name
-    -- Layout only (specs/005, owner t227): Phoenix frames are no longer added to Blizzard Edit Mode, so each frame
+    -- Layout only (owner t227): Phoenix frames are no longer added to Blizzard Edit Mode, so each frame
     -- has one way to move. Saved spots stay where they were (per Edit Mode layout name, read by apply()).
     local movers = ns.GetModule and ns:GetModule("Movers")
     if movers and movers.Register then
@@ -117,7 +117,7 @@ function EM:Open()
     end)
 end
 
--- Layout profiles (specs/005 T008): Phoenix frame spots are kept per Blizzard Edit Mode layout, so switching
+-- Layout profiles: Phoenix frame spots are kept per Blizzard Edit Mode layout, so switching
 -- layouts there switches them here. These let the Layout page show the set in use and copy one set to another.
 function EM:ActiveLayout() return LEM:GetActiveLayoutName() or "Default" end
 

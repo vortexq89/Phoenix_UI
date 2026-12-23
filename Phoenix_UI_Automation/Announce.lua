@@ -60,7 +60,6 @@ local function resetPattern()
     if type(s) ~= "string" then return nil end
     return "^" .. s:gsub("([%(%)%.%+%-%*%?%[%]%^%$])", "%%%1"):gsub("%%%%s", "(.+)") .. "$"
 end
-M.ResetPattern = resetPattern
 
 local function onSystem(_, _, msg)
     if not M.db.announceReset or type(msg) ~= "string" or ns.Secret.IsSecret(msg) then return end

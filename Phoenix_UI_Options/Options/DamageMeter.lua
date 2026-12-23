@@ -42,8 +42,9 @@ local rows = {}
 local function add(list) for _, r in ipairs(list) do rows[#rows + 1] = r end end
 -- audit 5 Dec: 18 sections in one list became tabs (Meter, Appearance, Blizzard meter, Threat and group, Behaviour)
 add({
+    { type = "preview", kind = "damagemeter" },
     { type = "tab", label = "DM_TAB_METER" },
-    { type = "header", label = "DM_ENGINE", icon = "damagemeter" },
+    { type = "header", label = "GENERAL", icon = "damagemeter" },
     { type = "select", key = "engine", label = "DM_ENGINE", desc = "DM_ENGINE_DESC", values = {
         { value = "phoenix", label = "DM_ENGINE_PHOENIX" }, { value = "blizzard", label = "DM_ENGINE_BLIZZARD" },
     }, keywords = "dps meter details skada recount" },
@@ -102,8 +103,6 @@ add({
     meter({ type = "range", key = "meter.barAlpha", label = "DM_BAR_ALPHA", min = 0.2, max = 1, step = 0.05 }),
     meter({ type = "range", key = "meter.trackAlpha", label = "DM_TRACK_ALPHA", min = 0, max = 1, step = 0.05 }),
     meter({ type = "toggle", key = "meter.sheen", label = "DM_SHEEN" }),
-    meter({ type = "toggle", key = "meter.artBG", label = "DM_ART_BG", desc = "DM_ART_BG_DESC",
-      keywords = "phoenix wing background art" }),
     Opt.Text("name", "DM_NAME_FONT", { min = 8, max = 24 }),
     Opt.Text("value", "DM_VALUE_FONT", { min = 8, max = 24 }),
     meter({ type = "toggle", key = "meter.nameClassColor", label = "DM_NAME_CLASS" }),
@@ -137,7 +136,7 @@ add({
     meter({ type = "toggle", key = "meter.clock", label = "DM_CLOCK", desc = "DM_CLOCK_DESC" }),
 })
 add({
-    { type = "tab", label = "DM_TAB_BLIZZARD" },
+    { type = "tab", label = "DM_TAB_BLIZZARD", preview = false },
     { type = "header", label = "BLIZZARD_FEATURES", icon = "general" },
     { type = "toggle", label = "DM_ENABLE", desc = "DM_ENABLE_DESC", get = dmGet, set = dmSet, combat = true, keywords = "dps meter",
       disabled = function(m) return not blizzard(m) end },
@@ -157,7 +156,7 @@ add({
     { type = "button", label = "DM_EDIT_MODE_OPEN", desc = "DM_EDIT_MODE_OPEN_DESC", button = "OPEN_EDIT_MODE", icon = "editmode",
       combat = true, func = openEditMode,
       keywords = "bar height spacing class colours number format spec icons visibility combat group second window" },
-    { type = "tab", label = "DM_TAB_EXTRA" },
+    { type = "tab", label = "DM_TAB_EXTRA", preview = false },
     { type = "header", label = "DM_THREAT", icon = "damagemeter", feature = "threatMeter" },
     { type = "toggle", key = "threat.enabled", label = "DM_THREAT_SHOW", desc = "DM_THREAT_DESC", feature = "threatMeter",
       keywords = "threat aggro tank pull meter" },
@@ -180,7 +179,7 @@ add({
           local ok, count = m:ApplyDetails()
           ns.Config:SetStatus(ok and L.DM_DETAILS_DONE:format(count) or L.DM_DETAILS_MISSING, ok and "state.success" or "state.danger")
       end },
-    { type = "tab", label = "TAB_BEHAVIOUR" },
+    { type = "tab", label = "TAB_BEHAVIOUR", preview = false },
     { type = "header", label = "DM_BEHAVIOUR", icon = "general" },
     meter({ type = "select", key = "meter.visibility", label = "DM_VISIBILITY", values = {
         { value = "always", label = "DM_VIS_ALWAYS" }, { value = "combat", label = "DM_VIS_COMBAT" },

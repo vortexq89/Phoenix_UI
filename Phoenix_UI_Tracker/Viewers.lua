@@ -46,19 +46,8 @@ end
 function M:StyleIcon(key, icon, holder, timer, count, keybind)
     local v = self:Viewer(key)
     Skin:IconZoom(icon, v.square and v.zoom or 0)
-    Skin:Clip(holder, icon)
+    Skin:ClipIcon(holder, icon)
     Skin:BorderSpec(holder, v.square and v.border or { style = "none", round = 0 }, "border.black")
-    -- v8.1 Cooldowns.icon frame (cdm_icon, 40 px around a 32 px icon) on square icons; the icon itself is untouched
-    local A = ns.Art
-    if A and A.DressSlot and holder then
-        if v.square then
-            local w = holder:GetWidth() or 0
-            if w < 8 then w = 32 end
-            A:DressSlot(holder, "Cooldowns.icon", { out = math.floor(w / 8 + 0.5), scale = math.max(0.25, w / 48), level = 3 })
-        else
-            A:Undress(holder, "Cooldowns.icon")
-        end
-    end
     if timer then Skin:TextSpec(timer, v.timer, "number", "text.primary") end
     if count then Skin:TextSpec(count, v.count, "number", "text.primary") end
     if keybind then
@@ -347,7 +336,6 @@ local function queueAuraGlows()
     auraQueued = true
     C_Timer.After(0, function() M:UpdateAuraGlows() end)
 end
-M.QueueAuraGlows = queueAuraGlows
 
 ---------------------------------------------------------------- layout on Phoenix's grid
 local function sorted(viewer, key)
@@ -363,6 +351,17 @@ local function sorted(viewer, key)
 end
 
 local EDGE = { DOWN = "TOP", UP = "BOTTOM", RIGHT = "LEFT", LEFT = "RIGHT" }
+
+-- The game's own default places, clear of Phoenix's bars. A row whose Edit Mode place lies under one of those bars (a
+-- layout made for other bars: 23 Dec report) stands there instead, until it is moved in Edit Mode or given its own place.
+local CLEAR = { essential = { 0, 310 }, utility = { 0, 240 }, buffs = { 0, 370 }, bars = { 420, 430 } }
+local function underBars(a)
+    local AB = ns:GetModule("ActionBars")
+    local x, y, w, h = a:GetRect()
+    if not (AB and AB.BarAt and x) or Secret.IsSecret(x) then return false end
+    local s = a:GetEffectiveScale()
+    return AB:BarAt(x * s, y * s, (x + w) * s, (y + h) * s)
+end
 
 -- Where the anchor sits: on the Blizzard viewer (Edit Mode moves it) or at the saved mover position.
 function M:PlaceAnchor(key, w, h)
@@ -385,6 +384,11 @@ function M:PlaceAnchor(key, w, h)
     if v.position.mode == "editmode" and viewer then
         local edge = EDGE[M.WrapFor(v.layout.growth or "RIGHT", v.layout.wrap or "DOWN")] or "TOP"
         a:SetPoint(edge, viewer, edge, 0, 0)
+        local clear = CLEAR[key]
+        if clear and underBars(a) then
+            a:ClearAllPoints()
+            a:SetPoint("BOTTOM", UIParent, "BOTTOM", clear[1], clear[2])
+        end
     else
         a:SetPoint(v.position.point, UIParent, v.position.point, v.position.x, v.position.y)
     end

@@ -27,7 +27,7 @@ function W:Card(parent, title, icon, flat)
     Skin:Register(c, function(self)
         if self.flat then
             -- design v2: with Window art on, a section is a smooth-cornered glass card over the window art
-            local art = ns.Art and ns.Art.WindowArt()
+            local art = ns.Art.WindowArt()
             if art then
                 Skin:Panel(self, "raised", { border = "border.subtle", round = W.EUI.radius.card, alpha = "section" })
                 Skin:Shadow(self, 14, nil, 0.35) -- the card stands a little off the window
@@ -40,17 +40,16 @@ function W:Card(parent, title, icon, flat)
                 self.rule:ClearAllPoints()
                 self.rule:SetPoint("TOPLEFT", inset, -(self.headH or 40))
                 self.rule:SetPoint("TOPRIGHT", -inset, -(self.headH or 40))
-                self.rule:SetHeight(PixelUtil.ConvertPixelsToUIForRegion(1, self))
+                self.rule:SetHeight(Skin.Pixels(self, 1))
                 self.rule:SetColorTexture(1, 1, 1, 0.06)
             end
         else
-            local art = ns.Art and ns.Art.Enabled()
-            Skin:Panel(self, "raised", { border = "border.subtle", sheen = not art and 28 or nil, art = "card", alpha = "card",
-                round = ns.Art and ns.Art.WindowArt() and W.EUI.radius.card or 0 })
+            Skin:Panel(self, "raised", { border = "border.subtle", sheen = 28, alpha = "card",
+                round = ns.Art.WindowArt() and W.EUI.radius.card or 0 })
         end
         Skin:Text(self.header, "heading", "text.primary", W.TITLE_SIZE)
         -- design v3: on the flat window a section title is plain small caps, without the accent icon or tick
-        local plain = self.flat and not (ns.Art and ns.Art.WindowArt())
+        local plain = self.flat and not ns.Art.WindowArt()
         if self.icon then self.icon:SetShown(not plain) end
         if self.tick then self.tick:SetShown(self.hasHeader and not plain) end
         self.header:SetTextColor(1, 1, 1, 0.92)
@@ -65,7 +64,7 @@ end
 -- 1px separator line.
 function W:Separator(parent, token)
     local t = W.Texture(parent, "ARTWORK")
-    t:SetHeight(PixelUtil.ConvertPixelsToUIForRegion(1, parent))
+    t:SetHeight(Skin.Pixels(parent, 1))
     W.Color(t, token or "border.subtle") -- the token's own alpha: a fixed 0.6 drew hard white lines on Home
     return t
 end

@@ -1,0 +1,8 @@
+Fixed: icons on action bars, buffs, cooldowns and the character window show again
+Fixed: white boxes around buffs, thick lines, and cooldown rows lying over the bars
+New Home page: your own frame, live, and six themes to try on with one click
+Raid and party frames: names and status icons on one clean line
+Merchant, mail, character, friends and other Phoenix windows redrawn, nothing on top of each other
+Chat tabs, damage meter, Mythic+ timer and quick ring in the new round look
+Fixed: who pinged on the minimap, banner reminders and data bar dividers now work
+Smaller download: 22 MB of old art removed

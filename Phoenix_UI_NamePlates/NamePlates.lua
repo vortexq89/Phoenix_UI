@@ -366,7 +366,6 @@ local function applyContext()
     ns.Combat.HoldCVar("nameplateShowFriendlyPlayers", c.friendly == "hide" and "0" or "1")
     ns.Combat.HoldCVar("nameplateShowEnemyMinions", c.minions and "1" or "0")
 end
-M.ApplyContext = applyContext
 
 function M:UpdateContext()
     self.context = self:CurrentContext()

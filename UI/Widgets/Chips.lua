@@ -9,6 +9,7 @@ local W, Skin, Media = ns.Widgets, ns.Skin, ns.Media
     :SetWidth(w) re-wraps; the height follows the rows (:GetHeight()). onChange(self, value, shift). ]]
 local H, GAP, PADX, R = 26, 6, 12, 7
 local LABEL_SIZE = 13
+local ICON, ICON_GAP = 12, 7
 
 --[[ A chip is a rounded key (Skin:RoundFill and a rounded 1 px border). Idle: a faint fill; hover: brighter; picked: the
     accent as a tint with an accent border and white text; Shift-picked ("also edit"): the second accent, fainter.
@@ -121,17 +122,17 @@ function W:Chips(parent, items, multi, opts)
         return c
     end
 
-    -- Lays the chips out in rows. When they would wrap, the chips first tighten (less padding and gap) so a
-    -- row of elements (Bar 1 … Item bar) stays one line on narrow pages; only what still does not fit wraps.
+    -- Lays the chips out in rows. A row that is a little too long tightens (less padding and gap) to stay one line on
+    -- narrow pages (Bar 1 … Item bar); a longer one wraps at its full padding. room: the width it is about to get.
     local TIGHT = 10 -- px saved per chip in tight mode
-    function s:Arrange()
-        local width = self:GetWidth()
+    function s:Arrange(room)
+        local width = room or self:GetWidth()
         if not width or width < 40 then width = 10000 end
         local total, n = 0, 0
         for _, c in ipairs(self.chips) do
             if c:IsShown() then total, n = total + (c.fullWidth or c:GetWidth()), n + 1 end
         end
-        local tight = n > 1 and total + chipGap * (n - 1) > width
+        local tight = n > 1 and total + chipGap * (n - 1) > width and total + 4 * (n - 1) - TIGHT * n <= width
         local gap = tight and (self.segmented and 2 or 4) or chipGap
         local inset = self.segmented and 2 or 0
         self.tight = tight
@@ -167,17 +168,17 @@ function W:Chips(parent, items, multi, opts)
             Skin:Text(c.label, "body", "text.primary", LABEL_SIZE) -- measured in the size it is drawn in
             c.label:SetText(item.label or tostring(item.value))
             if item.icon then
-                c.icon = c.icon or W.Icon(c, item.icon, 11)
-                ns.Icons:Apply(c.icon, item.icon, 11)
+                c.icon = c.icon or W.Icon(c, item.icon, ICON)
+                ns.Icons:Apply(c.icon, item.icon, ICON)
                 c.icon:ClearAllPoints()
-                c.icon:SetPoint("LEFT", PADX - 2, 0)
+                c.icon:SetPoint("RIGHT", c.label, "LEFT", -ICON_GAP, 0) -- beside its word, however tight the row is
                 c.icon:Show()
-                c.label:SetPoint("CENTER", 7, 0)
+                c.label:SetPoint("CENTER", (ICON + ICON_GAP) / 2 - 1, 0)
             else
                 if c.icon then c.icon:Hide(); c.icon = nil end
                 c.label:SetPoint("CENTER", 0, 0)
             end
-            c.fullWidth = math.floor(c.label:GetUnboundedStringWidth() + PADX * 2 + (item.icon and 14 or 0) + 0.5)
+            c.fullWidth = math.floor(c.label:GetUnboundedStringWidth() + PADX * 2 + (item.icon and ICON + ICON_GAP - 2 or 0) + 0.5)
             c:SetWidth(c.fullWidth)
             c:Show()
         end
@@ -291,7 +292,7 @@ function W:OrderChips(parent, spec)
     function holder:BeginDrag(c)
         self.dragging = c
         c:SetAlpha(0.6)
-        -- the drop marker follows the cursor on a C_Timer ticker (no OnUpdate, specs/001 T015)
+        -- the drop marker follows the cursor on a C_Timer ticker (no OnUpdate)
         if self.dragTicker then self.dragTicker:Cancel() end
         self.dragTicker = C_Timer.NewTicker(0.02, function()
             local i = dropIndex()

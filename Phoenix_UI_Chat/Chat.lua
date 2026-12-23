@@ -68,6 +68,7 @@ function M:StyleTab(fs)
 end
 
 local WHISPER = { WHISPER = true, BN_WHISPER = true }
+function M.IsWhisper(cf) return cf ~= nil and WHISPER[cf.chatType] == true end
 
 -- Tab label colour: whisper windows take their channel colour (the game's chat colour settings).
 function M:WhisperColor(chatType)
@@ -102,7 +103,6 @@ local function showURL(url)
     urlPopup.input:HighlightText()
 end
 
-M.ShowURL = showURL
 
 ---------------------------------------------------------------- armory link in unit menus
 -- The official armory address for a player: worldofwarcraft.blizzard.com/<locale>/character/<region>/<realm>/<name>.
@@ -226,7 +226,6 @@ local function tabState(tab)
     M:StyleSelectedTab(tab, chatFrame)
     if M.StylePill then M:StylePill(tab, chatFrame) end -- Pills.lua
 end
-M.TabState = tabState
 
 local function onAlert(chatFrame)
     if chatFrame and chatFrame.GetName then tabState(_G[chatFrame:GetName() .. "Tab"]) end
@@ -261,7 +260,6 @@ end
 local function onLinkLeave(chatFrame)
     if GameTooltip:GetOwner() == chatFrame then GameTooltip:Hide() end
 end
-M._onLinkEnter = onLinkEnter
 
 local function onLink(_, link)
     if type(link) ~= "string" then return end

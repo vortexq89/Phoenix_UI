@@ -76,4 +76,3 @@ ns.Events:On("PLAYER_LOGIN", owner, function()
     if M:IsEnabled() then M:RefreshMailAlts() end
 end)
 ns.Events:On("PLAYER_LEVEL_UP", owner, function() M:RememberCharacter() end)
-M.MailAltsButton = function() return button end

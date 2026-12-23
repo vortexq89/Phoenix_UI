@@ -462,13 +462,11 @@ local function arm(f, act)
     if act.type == "macro" then f:SetAttribute("macrotext", act.macrotext) end
     if act.unit then f:SetAttribute("unit", act.unit) end
 end
-M.ArmReminder = arm
 
 local LABELS = { flask = "TRACKER_R_FLASK", food = "TRACKER_R_FOOD", rune = "TRACKER_R_RUNE", oil = "TRACKER_R_OIL",
     raidBuff = "TRACKER_R_RAIDBUFF", pet = "TRACKER_R_PET", healthstone = "TRACKER_R_HEALTHSTONE",
     readyMana = "TRACKER_R_MANA", classBuff = "TRACKER_R_CLASSBUFF" }
 local CLASS_ICON = { poison = POISON_LETHAL[2], poison2 = POISON_UTILITY[1], shield = SHIELDS[1], beacon = BEACONS[1] }
-M.REMINDER_LABELS = LABELS
 
 local function iconAndLabel(name)
     local id = tonumber(name:match("^custom:(%d+)$") or "")
@@ -495,22 +493,27 @@ local function iconAndLabel(name)
 end
 M.ReminderIconAndLabel = iconAndLabel
 
--- Banner style: the v9 reminder banner behind the row, each icon in the reminder_icon frame.
-local function dressBanner(r, w, size)
-    local A = ns.Art
-    if not (A and A.DressSlot) then return end
-    if r.style == "banner" then
-        holder.banner = holder.banner or CreateFrame("Frame", nil, holder)
-        holder.banner:ClearAllPoints()
-        holder.banner:SetPoint("CENTER")
-        holder.banner:SetSize(w + size * 1.5, size * 1.6)
-        holder.banner:SetFrameLevel(math.max(0, holder:GetFrameLevel() - 1))
-        A:DressSlot(holder.banner, "Reminders.banner")
-        holder.banner:Show()
-    elseif holder.banner then
-        if A.Undress then A:Undress(holder.banner) end
-        holder.banner:Hide()
+-- Banner style: one dark plate behind the row, as tall as the icons and their labels.
+local LABELS_H = 28 -- two short lines under an icon
+local function drawBanner(r, w, size)
+    if r.style ~= "banner" then
+        if holder.banner then holder.banner:Hide() end
+        return
     end
+    local b = holder.banner
+    if not b then
+        b = CreateFrame("Frame", nil, holder)
+        b:SetFrameLevel(math.max(0, holder:GetFrameLevel() - 1))
+        holder.banner = b
+        Skin:Register(b, function(self)
+            Skin:Panel(self, "base", { border = "border.subtle", round = 8, fillA = 0.82 })
+            Skin:Shadow(self, 12, nil, 0.4)
+        end)
+    end
+    b:ClearAllPoints()
+    b:SetPoint("TOPLEFT", holder, "TOPLEFT", -14, 10)
+    b:SetSize(w + 28, size + 20 + (r.labels ~= false and LABELS_H or 0))
+    b:Show()
 end
 
 local function draw(list)
@@ -543,10 +546,6 @@ local function draw(list)
         else
             ns.Glow:Hide(f, "reminder")
         end
-        local A = ns.Art
-        if A and A.DressSlot then
-            if r.style == "banner" then A:DressSlot(f.holder, "Reminders.icon") elseif A.Undress then A:Undress(f.holder) end
-        end
         Skin:TextSpec(f.Label, { size = 10, outline = "OUTLINE" }, "small", "text.primary")
         f.Label:SetWidth(size + gap - 4)
         f.Label:SetWordWrap(true)
@@ -560,7 +559,7 @@ local function draw(list)
         arm(icons[i], nil)
         icons[i].reminder, icons[i].action = nil, nil
     end
-    dressBanner(r, #list * (size + gap), size)
+    drawBanner(r, math.max(1, #list * (size + gap) - gap), size)
     holder:SetShown(#list > 0)
 end
 

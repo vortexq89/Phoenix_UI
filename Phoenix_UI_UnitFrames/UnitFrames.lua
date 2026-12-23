@@ -97,7 +97,7 @@ local function unit(o)
             leader = o.leader ~= false, marker = true, pvp = false, markerSize = 16, markerAnchor = "TOP",
             role = o.role or false, combat = o.combat or false, resting = o.resting or false,
             elite = o.elite or false, threat = o.threat or false, ready = o.ready ~= false, size = 14,
-            happiness = true, -- Forever hunter pets only (specs/026)
+            happiness = true, -- Forever hunter pets only
         },
         auras = {
             buffs = o.buffs or "off", debuffs = o.debuffs or "off", size = o.auraSize or 20, perRow = 8, max = o.auraMax or 8,
@@ -130,7 +130,7 @@ local function arenaExtras(u)
              border = Style.Border({ shadow = "none" }),
              text = Style.Text(10, { anchor = "CENTER", outline = "OUTLINE", shadow = false }) }
     u.widgets = { healer = true, focus = true, targets = true }
-    -- sArena parity (specs/029): the arena dampening line, and in / out of range icons (retail; Forever has no arenas)
+    -- sArena parity: the arena dampening line, and in / out of range icons (retail; Forever has no arenas)
     u.dampening = { show = true, text = Style.Text(12, { anchor = "BOTTOM", outline = "OUTLINE", shadow = false, y = 4 }) }
     u.rangeIcon = { show = false, mode = "both", size = 16, anchor = "RIGHT", x = 18, y = 0,
                     inAtlas = "common-icon-checkmark-yellow", outAtlas = "common-icon-redx" }
@@ -350,7 +350,7 @@ tag("threat", "%P", function(f, s) return s:ThreatPercent(f) end)
 tag("level:color", "%s", function(f, s) return s:LevelColored(f) end)
 tag("spec", "%s", function(f, s) return s:SpecName(f) end)
 tag("target", "%s", function(f, s) return s:TargetName(f) end)
--- the arena opponent's number (arena3 -> 3), as sArena's arena numbers (specs/029)
+-- the arena opponent's number (arena3 -> 3), as sArena's arena numbers
 tag("arena:number", "%s", function(f)
     local n = tostring(f.token or unitOf(f) or ""):match("^arena(%d)$")
     return n or (f.sample and tostring(f.index or 1)) or ""

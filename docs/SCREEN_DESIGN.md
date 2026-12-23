@@ -40,6 +40,10 @@ themes differ in shape as well as colour.
 ## Rules for new parts of the screen
 
 - Name every texture that reaches a frame's edge once with `Skin:Clip` when it is built; `Skin:BorderSpec` does the rest.
+- The game's own pictures (spell, item and class icons, atlases) go through `Skin:ClipIcon(frame, icon)`, never `Skin:Clip`:
+  under a sliced mask the game draws them blank or as one small tile. `tools/screen.py` fails on one.
+- One pixel is `Skin.Pixels(region, 1)`. `PixelUtil.ConvertPixelsToUIForRegion` rounds UI units to whole pixels: it gives two
+  pixels at scale 1 on a 1440p screen and none on a very small frame.
 - After giving a clipped icon a new picture call `Skin:ArtChanged(icon)`: a masked picture still loading stays blank.
 - A mark laid over a frame (target line, focus line) passes `round = Skin:CornerOf(border)`.
 - A colour name must exist in Core/Theme.lua (`tools/check_api.py` fails on an unknown one).

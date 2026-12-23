@@ -101,7 +101,7 @@ function J.Install(ctx)
     rawset(env, "CopyTable", deep)
     -- the game reloads only straight from a click, and changing its layout uses the click up (report of 23 Dec)
     rawset(env, "ReloadUI", function()
-        assert(not J.clickUsed, "[ADDON_ACTION_BLOCKED] ReloadUI in the click that changed the game's layout")
+        assert(not J.clickUsed, "[ADDON_ACTION_BLOCKED] ReloadUI in a click that is used up")
         J.reloaded = (J.reloaded or 0) + 1
     end)
     -- Edit Mode: three presets, then what the player saved (kept in the settings file, as the server keeps it)

@@ -3,9 +3,9 @@ local P, Skin, Media = ns.Previews, ns.Skin, ns.Media
 
 --[[ The bar picked in the scope bar shows the spells really on that bar (GetActionTexture, the pet and
     stance info) at its real size; it is only scaled down to fit the panel, and the label says by how much.
-    The bar picked in the scope bar, laid out by ActionBars.Layout (the function the real bars use) and dressed
+    The bar is laid out by ActionBars.Layout (the function the real bars use) and dressed
     by the module's own Dress/StyleButton, with sample states: out of range, not enough power, unusable, on
-    cooldown, a proc glow and the assisted-combat highlight. Slots past the samples are empty slots. ]]
+    cooldown, a proc glow and the assisted-combat highlight. A bar with nothing on it shows sample spells and says so. ]]
 local STAGE_W, STAGE_H = 440, 132
 
 -- Retail has these in C_ActionBar, Forever as globals; looked up by name so both flavors lint clean.
@@ -39,6 +39,16 @@ local function actionSlot(def, i)
     local hk = real and real.HotKey and real.HotKey:GetText()
     if hk == RANGE_INDICATOR then hk = nil end
     return { tex = tex, real = true, keyText = hk }
+end
+
+-- An empty bar still shows its shape, with sample spells on it (and a few empty slots when those are asked for).
+local function sampleSlot(i, n, empty)
+    if empty and i > math.max(1, math.floor(n * 2 / 3)) then return nil end
+    return { tex = P.SAMPLE.icons[(i - 1) % #P.SAMPLE.icons + 1] }
+end
+local function barIsEmpty(def, n)
+    for i = 1, n do if actionSlot(def, i) then return false end end
+    return true
 end
 
 local function button(parent, i)
@@ -138,6 +148,9 @@ P:Register("actionbar", {
         end
         local scaleText = ns.Widgets.Text(stage, "small", "text.muted", "RIGHT")
         scaleText:SetPoint("BOTTOMRIGHT", -60, 4)
+        local note = ns.Widgets.Text(stage, "small", "text.muted", "LEFT")
+        note:SetPoint("BOTTOMLEFT", 16, 4)
+        note:SetText(ns.L.AB_PREVIEW_SAMPLE)
         -- one bar into one holder: its real layout and dress; returns the holder's unscaled size
         local function drawBar(self, holder, bar)
             local db = m.db
@@ -152,8 +165,10 @@ P:Register("actionbar", {
                 style = b.backdrop.style }, "bg.sunken")
             Skin:BorderSpec(holder, b.border, "border.black")
             holder:SetAlpha(b.vis.alpha)
+            local bare = barIsEmpty(def, n)
+            self.sampled = self.sampled or bare
             for i, btn in ipairs(holder.buttons) do
-                local sample = actionSlot(def, i)
+                local sample = bare and sampleSlot(i, n, showEmpty) or actionSlot(def, i)
                 local p = points[i]
                 btn:SetShown(p ~= nil and (sample ~= nil or showEmpty))
                 if p then
@@ -186,6 +201,7 @@ P:Register("actionbar", {
             end
             if #list == 0 then list[1] = "bar1" end
             local sizes, totalH, maxW, GAP = {}, 0, 0, 8
+            self.sampled = false
             for k, holder in ipairs(holders) do
                 if list[k] then
                     local w, h = drawBar(self, holder, list[k])
@@ -208,6 +224,7 @@ P:Register("actionbar", {
             end
             local pct = fit < 1 and string.format("%d%%", math.floor(fit * 100 + 0.5)) or "1:1"
             scaleText:SetText((#list > 1 and (#list .. " x  ") or "") .. pct)
+            note:SetShown(self.sampled)
         end
     end,
 })

@@ -42,6 +42,8 @@ local function row(i)
     local r = CreateFrame("StatusBar", nil, win)
     r:SetMinMaxValues(0, 100)
     r.bg = r:CreateTexture(nil, "BACKGROUND")
+    r.tail = r:CreateTexture(nil, "ARTWORK", nil, 2) -- the shade that runs up to the live edge
+    r.tail:SetTexture(ns.Media.textures.WHITE)
     r.bg:SetAllPoints()
     r.name = W.Text(r, "small", "text.primary", "LEFT")
     r.name:SetPoint("LEFT", 4, 0)
@@ -58,7 +60,7 @@ local function build()
     win.title = W.Text(win, "small", "text.secondary", "LEFT")
     win.title:SetPoint("TOPLEFT", 6, -5)
     win.title:SetText(L.DM_THREAT)
-    Skin:Register(win, function(self) Skin:Panel(self, "base", { border = "border.subtle" }) end)
+    Skin:Register(win, function(self) Skin:Panel(self, "base", { border = "border.subtle", round = Skin:CornerOf({}) }) end)
     local movers = ns:GetModule("Movers")
     if movers then
         movers:Register("dm.threat", win, L.DM_THREAT, {
@@ -113,6 +115,10 @@ function M:UpdateThreat()
                 local c = e.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[e.class]
                 if c then r:SetStatusBarColor(ns.Util.BarColor(c.r, c.g, c.b)) else r:SetStatusBarColor(Theme:Color("accent.primary")) end
                 r.bg:SetColorTexture(0, 0, 0, 0.35)
+                Skin:Clip(r, r.bg)
+                Skin:Clip(r, r:GetStatusBarTexture())
+                Skin:SetCorners(r, { round = 3 })
+                Skin:LiveEdge(r, r.tail, 0.45, {})
                 r.name:SetText(e.tank and L.DM_THREAT_TANK:format(e.name or "?") or (e.name or "?"))
                 r.value:SetFormattedText("%d%%", e.pct)
             end

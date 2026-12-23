@@ -36,7 +36,6 @@ local function paintRow(row)
     d.edge:SetShown(sel or d.bar or false)
     if d.barColor then d.edge:SetVertexColor(d.barColor.r, d.barColor.g, d.barColor.b, 1) else W.Color(d.edge, "accent.primary", 1) end
 end
-M.PaintKitRow = paintRow
 
 -- opts: alpha (stripe strength), bar = true (always show the left bar), barColor = { r, g, b } (e.g. quality),
 -- selected = true (outline the row in the accent when the list has no selection art of its own, e.g. "you")

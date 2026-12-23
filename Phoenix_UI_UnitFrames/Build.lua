@@ -1,7 +1,6 @@
 local _, ns = ...
 local Theme, Skin, Media = ns.Theme, ns.Skin, ns.Media
 local M = ns.modules.UnitFrames
-local unitOf = M.UnitOf
 
 --[[ One unit frame's widgets (M:Build) and their layout from the saved settings (M:Layout). The real frames, the
     Test frames and the options preview are all built here, so what the preview shows is the frame itself:
@@ -50,7 +49,7 @@ local function auraButton(container, index)
     b.Over:SetFrameLevel(b.Cooldown:GetFrameLevel() + 2)
     b.Count = b.Over:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     b.index = index
-    Skin:Clip(b, b.Icon)
+    Skin:ClipIcon(b, b.Icon)
     b.DispelShape = CreateFrame("Frame", nil, b) -- the coloured edge around the icon has the icon's corners too
     b.DispelShape:SetAllPoints(b.Dispel)
     Skin:Clip(b.DispelShape, b.Dispel, true)
@@ -94,6 +93,7 @@ function M:Build(parent, key, opts)
     f.secure = (opts.secure or opts.frame) and true or nil
     -- header children: the header owns their size and place (protected), so Layout leaves both alone and may run in combat
     f.headerChild = opts.frame and true or nil
+    f.box = type(key) == "string" and key:find("^group%.") ~= nil -- a party or raid button (a test one too)
 
     -- a bar texture under everything (the background's texture: any LibSharedMedia statusbar)
     f.BgTex = texture(f, "BACKGROUND", 2)
@@ -153,6 +153,7 @@ function M:Build(parent, key, opts)
     f.PortraitFade = f.PortraitHolder:CreateTexture(nil, "ARTWORK") -- its inner part, fading out over the health bar
     f.PortraitFade:Hide()
     f.TextArea = CreateFrame("Frame", nil, f) -- the health bar without that part: names and numbers keep to it
+    f.PowerArea = CreateFrame("Frame", nil, f) -- the same for the power bar, so both numbers end on one line
     f.Model = CreateFrame("PlayerModel", nil, f.PortraitHolder)
     f.Model:SetAllPoints()
     f.Model:Hide()
@@ -573,6 +574,12 @@ local function layoutBlend(f, u, g)
     area:SetPoint("TOPLEFT", f.Health, "TOPLEFT", right and 0 or inset, 0)
     area:SetPoint("BOTTOMRIGHT", f.Health, "BOTTOMRIGHT", right and -inset or 0, 0)
     f.textWidth = g.health[3] - inset
+    if g.power then
+        local a = f.PowerArea
+        a:ClearAllPoints()
+        a:SetPoint("LEFT", area); a:SetPoint("RIGHT", area)
+        a:SetPoint("TOP", f.Power); a:SetPoint("BOTTOM", f.Power)
+    end
 end
 
 local function layoutPortrait(f, u, g)
@@ -611,9 +618,11 @@ local function layoutTexts(self, f, u, g)
         Skin:Place(fs, anchorTo, spec)
         fs:SetShown(spec.show ~= false)
     end
-    text(f.NameText, u.name, f.TextArea)
-    text(f.HealthText, u.health, f.TextArea)
-    text(f.PowerText, u.power, g.power and f.Power or f.Health)
+    -- a party or raid button is one box: its words sit at the same height with and without a power bar
+    local area = f.box and f or f.TextArea
+    text(f.NameText, u.name, area)
+    text(f.HealthText, u.health, area)
+    text(f.PowerText, u.power, g.power and f.PowerArea or area)
     -- t146: the level ([level], anchored above the bar's top edge) sat on the attached class power segments;
     -- with class power attached above the frame, text placed above the top edge goes above the segments
     local cp, infoTo = g.classPower, f.Health
@@ -629,6 +638,7 @@ local function layoutTexts(self, f, u, g)
         power = M.CompileTags(u.tags.power, d), info = M.CompileTags(u.tags.info, d) }
 end
 
+M.STATE_Y = -10 -- a group button's status line: dead, offline, ready, summoned, another phase
 local function layoutIndicators(f, u)
     local ic = u.icons
     local s = ic.size
@@ -641,8 +651,12 @@ local function layoutIndicators(f, u)
     f.Resting:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 2, 1)
     Skin:Text(f.Resting, "small", "accent.primary")
     indicator(f.PvP, f, right and "TOPRIGHT" or "TOPLEFT", s + 4, 0, 0)
-    indicator(f.Elite, f, right and "BOTTOMRIGHT" or "BOTTOMLEFT", s + 2, 0, 0)
-    indicator(f.Ready, f.Health, "CENTER", s + 6, 0, f.headerChild and -8 or 0)
+    indicator(f.Elite, f, "TOPRIGHT", s + 2, -8, 0) -- where a player's role is; lower it lay on the cast bar
+    if f.box then
+        indicator(f.Ready, f, "CENTER", s + 2, 0, M.STATE_Y) -- on the status line, under the name
+    else
+        indicator(f.Ready, f.Health, "CENTER", s + 6, 0, 0)
+    end
     indicator(f.Happiness, f, right and "LEFT" or "RIGHT", s + 4, right and -(s + 6) or (s + 6), 0)
     Skin:BorderSpec(f.ThreatGlow, { style = "glow", size = 2, color = false }, "state.danger")
     Skin:BorderSpec(f.TargetMark, { style = "solid", size = 1, color = u.targetBorderColor or false, shadow = "none",
@@ -692,7 +706,7 @@ local function layoutArena(self, f, u)
     add(f.Trinket, u.trinket)
     add(f.Racial, u.racial)
     for _, r in ipairs({ f.ClassIcon, f.Trinket, f.Racial }) do
-        Skin:Clip(r, r.Icon)
+        Skin:ClipIcon(r, r.Icon)
         Skin:IconZoom(r.Icon, zoom)
         Skin:BorderSpec(r, u.border, "border.black")
     end
@@ -707,7 +721,7 @@ local function layoutArena(self, f, u)
     else
         add(f.Spec, u.spec, small)
     end
-    Skin:Clip(f.Spec, f.Spec.Icon)
+    Skin:ClipIcon(f.Spec, f.Spec.Icon)
     Skin:IconZoom(f.Spec.Icon, zoom)
     Skin:BorderSpec(f.Spec, u.border, "border.black")
     -- the DR tray: the other side, past that side's auras
@@ -763,19 +777,7 @@ function M:Layout(f)
     layoutAuras(f, u, f.Buffs, u.auras.buffs, u.auras.debuffs)
     layoutAuras(f, u, f.Debuffs, u.auras.debuffs, u.auras.buffs)
     layoutExtras(self, f, u, g, key)
-    M.DressArt(f)
     f.layoutDone = true
-end
-
--- phoenix-wings look (UI/ArtKit.lua): bar frames and the portrait ring, or the party / raid frame for group buttons
-function M.DressArt(f)
-    local A = ns.Art
-    if not (A and A.DressUnit) then return end
-    if f.headerChild then
-        A:DressGroup(f, tostring(f.unitKey or ""):find("raid") ~= nil)
-    else
-        A:DressUnit(f, unitOf(f))
-    end
 end
 
 -- Where S9's cast bar goes: under or over the frame, sized to it (none = no anchor in use).

@@ -11,6 +11,8 @@ Outputs (run from the repo root: python3 tools/media/gen_shapes.py):
   Core/ShapeData.lua          where each one sits: fill[r], ring[thickness][r] (top-left corners), disc[d]
   Media/Textures/Round<r>.tga a whole rounded box with r px corners, for the masks that cut bars and icons to shape
                               (sliced by the game: the corners keep their pixels, the middle stretches)
+  Media/Textures/Icon<k>.tga  a whole rounded box of 64 texels with k texel corners, for game icons, which must not wear a
+                              sliced mask (Core/Corners.lua)
   Media/Textures/MapRing.tga  the round minimap's frame
   Media/Textures/RoundSwipe.tga  the same for a cooldown's sweep, which the game can only stretch whole"""
 import pathlib
@@ -20,7 +22,7 @@ from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SHEET, HEIGHT, SS, GUTTER = 512, 256, 16, 1
-MAX_R, MAX_D, MAX_MASK = 32, 48, 14
+MAX_R, MAX_D, MAX_MASK, MAX_ICON = 32, 48, 30, 32
 
 
 def coverage(w, h, inside):
@@ -95,7 +97,9 @@ def main():
     Image.merge("RGBA", (white, white, white, alpha)).save(ROOT / "Media" / "Textures" / "Shapes.tga", compression=None)
 
     for r in range(1, MAX_MASK + 1):
-        save_box(32, r, "Round%d" % r)
+        save_box(32 if r <= 14 else 64, r, "Round%d" % r)  # (sizes are powers of two, as the game wants them)
+    for k in range(1, MAX_ICON + 1):
+        save_box(64, k, "Icon%d" % k)
     save_box(64, 7, "RoundSwipe")
     map_ring()
 
@@ -113,7 +117,8 @@ def main():
                 line = "       "
             line += part
         out += [line, "    },"]
-    out += ["    mask = %d, -- Media/Textures/Round1 .. Round%d" % (MAX_MASK, MAX_MASK), "}", ""]
+    out += ["    mask = %d, -- Media/Textures/Round1 .. Round%d" % (MAX_MASK, MAX_MASK),
+            "    icon = %d, -- Media/Textures/Icon1 .. Icon%d" % (MAX_ICON, MAX_ICON), "}", ""]
     (ROOT / "Core" / "ShapeData.lua").write_text("\n".join(out), encoding="utf-8")
     print("used %d of %d rows" % (y + shelf, HEIGHT))
 

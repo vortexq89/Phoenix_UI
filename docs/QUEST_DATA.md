@@ -78,7 +78,7 @@ list (and one generated `_Forever.toc`) serves both games.
 2. Dungeon and raid quests (`01 - Dungeons Raids`) for both clients.
 3. Flight masters and points of interest from `TaxiNodes` / `AreaPOI` (DB2) for the arrow's route hints.
 4. ~~The opt-in contribution collector~~ — shipped in S17 as a **local** collector (no upload): see
-   "NPC locations (S17)" below and `docs/plan_v2/research/NPC_DATA.md`.
+   "NPC locations (S17)" below and `docs/research/NPC_DATA.md`.
 
 Each slice is one more entry in `SLICES` in the generator and one line in `Phoenix_UI_Data.toc`; the module
 reads whatever slices the manifest lists and adds an expansion filter row per slice.

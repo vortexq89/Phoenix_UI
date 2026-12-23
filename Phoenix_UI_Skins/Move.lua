@@ -2,7 +2,7 @@ local _, ns = ...
 local M = ns.modules.Skins
 
 --[[ Move Blizzard windows (option "moveWindows", off by default, applies live; its row is on the Layout page).
-    The drag code is Layout's (Modules/Movers/Windows.lua, specs/005 T002); Skins keeps the switch and the saved
+    The drag code is Layout's (Modules/Movers/Windows.lua); Skins keeps the switch and the saved
     spots (db.movedWindows) where they always were, and hooks its window list plus Layout's (M.WINDOWS). ]]
 local D = ns.WindowDrag
 D:Configure({

@@ -204,6 +204,28 @@ function partHots(view, f)
     end
 end
 
+-- Player and Target stand side by side as in the game (scope pairs): the one being edited is bright, the other dimmed,
+-- and a click on any of its parts switches the page to it. The rest stand alone at true size.
+local function drawUnits(m, view, built, key, st)
+    local other = view.pairUnits and view.pairUnits[key]
+    if other and not m.TOKENS[other] then other = nil end
+    local scale
+    if other then
+        scale = drawPair(m, view, built, key, other, st)
+    else
+        local u = m:Unit(key)
+        scale = fit(u.width or 1, u.height or 1)
+        drawOne(m, view, built, key, st, scale, 0, nil)
+    end
+    if view.portrait then -- Home's picture of the player: the frame alone, without marks and labels
+        for _, f in pairs(built) do if type(f) == "table" and f.Marker then f.Marker:Hide() end end
+        return
+    end
+    built.scaleText = built.scaleText or P.ScaleLabel(view)
+    built.scaleText:Set(scale)
+    built.scaleText:Show()
+end
+
 P:Register("unitframe", {
     module = "UnitFrames",
     width = W,
@@ -247,22 +269,7 @@ P:Register("unitframe", {
             end
             for _, b in ipairs(built.totems or {}) do b:Hide() end
             if stack then drawArena(m, view, built, key, st); return end
-            -- design v4: Player and Target stand side by side as in the game (scope pairs); the one being edited is
-            -- bright, the other dimmed, and a click on any of its parts switches the page to it
-            local other = view.pairUnits and view.pairUnits[key]
-            if other and not m.TOKENS[other] then other = nil end
-            local scale
-            if other then
-                scale = drawPair(m, view, built, key, other, st)
-            else
-                -- true size; only scaled down when the frame is wider or taller than the panel
-                local u = m:Unit(key)
-                scale = fit(u.width or 1, u.height or 1)
-                drawOne(m, view, built, key, st, scale, 0, nil)
-            end
-            built.scaleText = built.scaleText or P.ScaleLabel(view)
-            built.scaleText:Set(scale)
-            built.scaleText:Show()
+            drawUnits(m, view, built, key, st)
         end
     end,
 })

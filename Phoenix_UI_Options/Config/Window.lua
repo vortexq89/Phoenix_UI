@@ -2,21 +2,18 @@ local _, ns = ...
 local L = ns.L
 local W, Theme, Skin, Media = ns.Widgets, ns.Theme, ns.Skin, ns.Media
 
---[[ The Phoenix UI settings window v4 "Flow" (DESIGN_SYSTEM_V3 §11, concept A).
+--[[ The Phoenix UI settings window.
 
-      ┌ rail (236) ─────────┬ page: header that stays put (tile · crumb · title · N changed · Reset · Move · on/off) ┐
-      │ brand · search      │       element chips                                                                │
-      │ ▾ Bars              │       cards packed into 3 / 2 / 1 columns, each folds to a line of summary chips    │
-      │   Action Bars       │                                                                    (close, top right)│
-      │     › Layout …      │                                                                                     │
-      │ ▸ Frames  Unit …    │                                                                                     │
-      └ footer: profile · Layout · Test frames · auto-saved · status ······ pixel-perfect · window scale · reload ─┘
+      ┌ sidebar ────────┬ page header: title, one line about the page ·· Reset · Layout · on/off   scale · close ┐
+      │ brand · search  │ tabs                                                                                   │
+      │ Home …          │ live preview (stays while the settings scroll)                                         │
+      │ HUD             │ cards of settings                                                                      │
+      │   Action Bars … │                                                                                        │
+      └ profile · Undo · Simple view ···· a warning, when there is one ······················ Reload UI · Close ─┘
 
-    The rail holds the seven groups of Config.GROUPS (Groups.lua) as heads: the open group lists its pages (with
-    their on/off dots) and the open page lists its sub-pages under it; a closed group names its pages on one line.
-    Pages are built lazily: one per module key, plus the built-in pages registered with Config:RegisterPage
-    (home, fonts, textures, sounds, presets, profiles, diagnostics, about). The window is resizable (its size is
-    kept); a page's live preview sits at the top of the page and stays there while the settings scroll. ]]
+    The sidebar lists every page of Config.GROUPS (Groups.lua). Pages are built the first time they open: one per module
+    key, plus those registered with Config:RegisterPage (home, appearance, profiles, diagnostics, about …). The window
+    moves by its top and bottom edges and resizes by its corner; size, place and scale are kept for the account. ]]
 local Config = ns.Config or {} -- the front door from Phoenix_UI/UI/Launcher.lua; its methods are replaced here
 ns.Config = Config
 Config.loaded = true
@@ -24,8 +21,8 @@ Config.pages, Config.builders, Config.navRows = {}, {}, {}
 
 local TOP_H, RAIL_W, LIST_W, FOOTER_H = 0, 264, 0, 56 -- design v3 (4 Dec): slimmer rail and footer
 local HEAD_H = 122 -- the rail head: brand and search
-local NAV_ROW, NAV_HEAD, NAV_GROUP = 30, 32, 34
-local DOCK_MIN, DOCK_MAX = 380, 460
+local NAV_ROW, NAV_HEAD = 30, 32
+local ROUND = 12 -- the window's own corners
 local MIN_SCALE, MAX_SCALE = 0.7, 1.4
 local DEFAULT_W, DEFAULT_H = 1300, 946
 local MIN_W, MIN_H = 1100, 700
@@ -110,7 +107,7 @@ Config.SCREEN_W, Config.SCREEN_H = SCREEN_W, SCREEN_H
 function snapPosition(f)
     local left, top = f:GetLeft(), f:GetTop()
     if type(left) ~= "number" or type(top) ~= "number" then return end
-    local unit = PixelUtil.ConvertPixelsToUIForRegion(1, f)
+    local unit = ns.Skin.Pixels(f, 1)
     if not unit or unit <= 0 then return end
     local x = math.floor(left / unit + 0.5) * unit
     local y = math.floor((top - UIParent:GetHeight() / f:GetScale()) / unit + 0.5) * unit
@@ -149,26 +146,6 @@ local function profileItems()
     return out
 end
 
--- Test frames: unit frames, cast bars, auras and the Cooldown Manager together; the unit frames' state leads (one button, one state).
-local TEST_MODULES = { "UnitFrames", "CastBars", "Auras", "Tracker" }
-local function toggleTestFrames()
-    local live = {}
-    for _, name in ipairs(TEST_MODULES) do
-        local m = ns.modules[name]
-        if m and m:IsEnabled() and m.ShowTest then live[#live + 1] = m end
-    end
-    if #live == 0 then
-        Config:SetStatus(L.TEST_FRAMES_OFF, "state.warning", "warning")
-        return
-    end
-    local show = not live[1].testShown
-    local ok = true
-    for _, m in ipairs(live) do
-        if (m.testShown and true or false) ~= show and not m:ShowTest(show) then ok = false end
-    end
-    if not ok then Config:SetStatus(L.UF_TEST_COMBAT, "state.warning", "warning") end
-end
-
 -- One way into Layout mode for the window, the installer and the setup wizard. Phoenix's movers when the module
 -- runs, Blizzard's Edit Mode otherwise; in combat it says so instead of closing windows and doing nothing.
 function Config:OpenLayout()
@@ -181,11 +158,6 @@ function Config:OpenLayout()
     end
     ns.EditMode:Open()
     return true
-end
-
-local function layoutMode(f)
-    f:Hide()
-    Config:OpenLayout()
 end
 
 
@@ -235,14 +207,6 @@ local function buildTopBar(f)
     h.close:SetPoint("RIGHT", -5, 0)
     h.close:SetFrameLevel(f:GetFrameLevel() + 60)
     h.close.onClick = function() f:Hide() end
-    h.close.bevel = ns.ChromeBevel and ns.ChromeBevel:Attach(h.close.icon, "win-close", 22)
-    if h.close.bevel then
-        h.close:HookScript("OnEnter", function(b) ns.ChromeBevel:State(b.bevel, "hover") end)
-        h.close:HookScript("OnLeave", function(b) ns.ChromeBevel:State(b.bevel, "normal") end)
-        h.close:HookScript("OnMouseDown", function(b)
-            ns.ChromeBevel:Flash(b.bevel, function() ns.ChromeBevel:State(b.bevel, "normal") end)
-        end)
-    end
 
     h.search = W:Input(h, RAIL_W - 28, L.SEARCH_PLACEHOLDER)
     h.search:SetHeight(34)
@@ -288,105 +252,14 @@ local function buildTopBar(f)
     end)
 end
 
----------------------------------------------------------------- rail: group heads, pages, sub-pages
--- A group head: icon, name, the number of pages; closed, a muted line under it names the pages.
-local function groupHead(parent, g)
-    local b = CreateFrame("Button", nil, parent)
-    b:SetHeight(NAV_GROUP)
-    b.group = g
-    b.bg = W.Texture(b, "BACKGROUND", 0)
-    b.bg:SetPoint("TOPLEFT", 6, -1); b.bg:SetPoint("BOTTOMRIGHT", -6, 1)
-    b.icon = W.Icon(b, g.icon, 16)
-    b.icon:SetPoint("TOPLEFT", 14, -9)
-    b.bevel = ns.ChromeBevel and ns.ChromeBevel:Attach(b.icon, "nav-" .. g.key, 18)
-    b.label = W.Text(b, "heading", "text.secondary")
-    b.label:SetPoint("LEFT", b.icon, "RIGHT", 9, 0)
-    b.label:SetText(L[g.label] or g.label)
-    b.chev = W.Icon(b, "chevron-right", 11, "text.muted")
-    b.chev:SetPoint("TOPRIGHT", -14, -12)
-    b.count = W.Text(b, "small", "text.muted", "RIGHT")
-    b.count:SetPoint("RIGHT", b.chev, "LEFT", -6, 0)
-    b.line = W.Text(b, "small", "text.muted")
-    b.line:SetPoint("TOPLEFT", b.label, "BOTTOMLEFT", 0, -3)
-    b.line:SetPoint("RIGHT", -14, 0)
-    -- the closed group's page list wraps to a second line instead of being cut off (specs/003 T002)
-    b.line:SetWordWrap(true)
-    b.line:SetMaxLines(2)
-    b.line:SetJustifyH("LEFT")
-    function b:Paint()
-        local open = Config.group == self.group.key
-        W.Color(self.bg, "bg.hover", self.hover and 0.9 or 0)
-        W.Color(self.icon, open and "accent.primary" or (self.hover and "text.primary" or "text.secondary"))
-        if self.bevel then ns.ChromeBevel:State(self.bevel, (open or self.hover) and "hover" or "normal") end
-        Skin:Text(self.label, "heading", open and "text.primary" or (self.hover and "text.primary" or "text.secondary"))
-        Skin:Text(self.count, "small", "text.muted")
-        Skin:Text(self.line, "small", "text.muted", 11)
-        ns.Icons:Apply(self.chev, open and "chevron-down" or "chevron-right", 11)
-        W.Color(self.chev, "text.muted")
-    end
-    b:SetScript("OnEnter", function(self)
-        self.hover = true; self:Paint()
-        if Config.group ~= self.group.key and self.pages then W.ShowTooltip(self, self.label:GetText(), self.pages) end
-    end)
-    b:SetScript("OnLeave", function(self) self.hover = false; self:Paint(); W.HideTooltip() end)
-    b:SetScript("OnClick", function(self)
-        PlaySound(SOUNDKIT.U_CHAT_SCROLL_BUTTON)
-        if Config.group == self.group.key and Config:GroupOf(Config.current) == self.group then
-            -- the open group's head folds it (the page stays open)
-            Config.group = nil
-            Config:LayoutSidebar()
-        else
-            Config:OpenGroup(self.group.key)
-        end
-    end)
-    Skin:Register(b, function(self) self:Paint() end)
-    return b
-end
-
--- The Ember Bevel tab glyph for a sub-page, by what its name says (the tick stays when nothing fits).
-local TAB_WORDS = {
-    { "tab-text", { "text", "font", "label", "name" } }, { "tab-colours", { "colo" } },
-    { "tab-layout", { "layout", "position", "size", "bars", "buttons", "frames", "grid", "anchor" } },
-    { "tab-behaviour", { "behav", "visib", "fade", "auto", "rule", "filter", "alert", "when" } },
-    { "tab-appearance", { "look", "appear", "style", "skin", "icon", "texture", "glow", "border", "extra" } },
-}
-function Config.TabGlyph(label)
-    local l = tostring(label or ""):lower()
-    for _, e in ipairs(TAB_WORDS) do
-        for _, w in ipairs(e[2]) do if l:find(w, 1, true) then return e[1] end end
-    end
-end
-
-local function buildRail(f)
-    -- kept for callers that know the v2 rail; the group heads live in the list now
-    local r = CreateFrame("Frame", nil, f)
-    r:SetSize(1, 1)
-    r:SetPoint("TOPLEFT")
-    r.buttons = {}
-    f.rail = r
-end
-
-function Config:BuildRail()
-    local r = self.frame.rail
-    local c = self.frame.sidebar.scroll.child
-    for _, b in ipairs(r.buttons) do b:Hide() end
-    wipe(r.buttons)
-    for _, g in ipairs(self:Groups()) do
-        -- Home is the fixed rows at the top (Home, Layout mode, Profiles): no head, no heading
-        if g.key ~= "home" then r.buttons[#r.buttons + 1] = groupHead(c, g) end
-    end
-end
-
 ---------------------------------------------------------------- page rows
--- the row's on/off mark: the v7.1 status icon (flame / ash / warning / error), or the dot in the flat look
 -- design v3: a module that runs needs no mark; one that is off says Off, one in trouble shows a coloured dot
 local function paintStatus(self, m)
-    self.status:Hide()
     if not (m and not m.locked) then self.dot:Hide(); self.off:Hide(); return end
     local token = (m.state == "errored" and "state.danger") or (m.needsReload and "state.warning")
     self.dot:SetShown(token ~= nil)
     if token then W.Color(self.dot, token, 1) end
-    self.off:SetShown(not token and not m:IsEnabled())
+    self.off:SetShown(not token and not self.near and not m:IsEnabled())
 end
 
 -- a sidebar row's icon and name: fixed rows 20 px, module rows an indented 16 px
@@ -420,10 +293,6 @@ local function navRow(parent, key)
     r.label:SetWordWrap(false)
     r.dot = W:Dot(r, 6)
     r.dot:SetPoint("RIGHT", -16, 0)
-    r.status = W.Texture(r, "OVERLAY", 2) -- v7.1 status icon (flame / ash / warning / error) in place of the dot
-    r.status:SetSize(16, 16)
-    r.status:SetPoint("CENTER", r.dot, "CENTER")
-    r.status:Hide()
     r.off = W.Text(r, "small", "text.muted", "RIGHT")
     r.off:SetPoint("RIGHT", -16, 0)
     r.off:SetText(L.OFF)
@@ -468,15 +337,14 @@ local function navRow(parent, key)
         self.label:SetAlpha((off and not self.active and not self.hover) and 0.5 or 1)
         W.Color(self.icon, self.active and "accent.primary" or (self.hover and "text.primary" or "text.secondary"))
         if self.switch then
-            -- a module that runs needs no lamp: its switch stays quiet until the row is looked at
-            local near = self.hover or self.switch.hover
-            W.Color(self.switch.icon, self.switch.hover and "accent.primary" or "text.primary",
-                self.switch.hover and 1 or (near and 0.7 or (off and 0.45 or 0.22)))
+            -- a module that runs needs no lamp, and one that is off says so; the switch shows on the row you point at
+            self.near = self.hover or self.switch.hover
+            self.switch.icon:SetShown(self.near and true or false)
+            W.Color(self.switch.icon, self.switch.hover and "accent.primary" or "text.primary", self.switch.hover and 1 or 0.7)
         end
         Skin:Text(self.off, "small", "text.muted", 11)
         self.now, self.target = Config:Depth(self.key)
         paintStatus(self, m)
-        self.off:Hide() -- design v4: a module that is off shows a dim name and a dim power button instead
     end
     r:SetScript("OnEnter", function(self) self.hover = true; self:Paint() end)
     r:SetScript("OnLeave", function(self) self.hover = false; self:Paint(); W.HideTooltip() end)
@@ -510,7 +378,7 @@ local function buildList(f)
     sb.edge:SetPoint("TOPRIGHT"); sb.edge:SetPoint("BOTTOMRIGHT")
     sb.edge:SetWidth(1)
     Skin:Register(sb, function(self)
-        Skin:Panel(self, "base", { border = false })
+        Skin:Clip(f, Skin:Panel(self, "base", { border = false }))
         Skin:SetPanelColor(self, "bg.sunken", "rail")
         W.Color(self.edge, "border.subtle")
     end)
@@ -537,8 +405,6 @@ function Config:LayoutSidebar()
     local c = sb.scroll.child
     for _, row in pairs(self.navRows) do row:Hide() end
     for _, fs in ipairs(sb.headings) do fs:Hide(); fs.line:Hide() end
-    local heads = {}
-    for _, b in ipairs(self.frame.rail.buttons) do heads[b.group.key] = b; b:Hide() end
     local y, n = 4, 0
     local function place(frame, h, x)
         frame:ClearAllPoints()
@@ -558,9 +424,8 @@ function Config:LayoutSidebar()
         y = y + NAV_HEAD
     end
     for _, g in ipairs(self:Groups()) do
-        local b = heads[g.key]
-        if not b then
-            -- Home: a plain page row at the top
+        if g.key == "home" then
+            -- the fixed rows at the top (Home, Layout, Profiles)
             for _, key in ipairs(g.entries) do
                 local row = self.navRows[key]
                 if row then row.active = key == self.current; row.fixed = true; place(row, NAV_ROW + 8); row:Paint() end
@@ -568,9 +433,6 @@ function Config:LayoutSidebar()
             y = y + 2
         else
             -- design v3: every group is open under its heading (one list to scan, as in EllesmereUI)
-            local names = {}
-            for _, key in ipairs(g.entries) do names[#names + 1] = (self:EntryInfo(key)) end
-            b.pages = table.concat(names, "\n")
             head(g.label)
             for _, key in ipairs(g.entries) do
                 local row = self.navRows[key]
@@ -584,54 +446,6 @@ function Config:LayoutSidebar()
     end
     c:SetHeight(y + 8)
     sb.scroll:UpdateBar()
-end
-
--- A group head: open the group (its last page, or its first).
-function Config:OpenGroup(key)
-    local g
-    for _, group in ipairs(self:Groups()) do if group.key == key then g = group end end
-    if not g then return end
-    local last = uiStore().lastPage
-    local target = type(last) == "table" and last[key]
-    if not (target and self:EntryExists(target) and self:GroupOf(target) == g) then target = g.entries[1] end
-    self:Show(target)
-end
-
--- Kept for callers from the 13-group layout: "expand" a group = open it.
-function Config:ToggleGroup(key, expand)
-    if expand == false then return end
-    self:OpenGroup(key)
-end
-
--- Opens the group that holds key (used when a page is shown from search, a link or /pui).
-function Config:RevealEntry(key)
-    local g = self:GroupOf(key)
-    self.group = g and g.key or self.group
-    self:LayoutSidebar()
-end
-
----------------------------------------------------------------- preview dock
--- v4 has no dock: previews sit at the top of the page, and Home's side cards are part of its columns. The frame
--- stays (hidden) for callers that ask about it.
-local function buildDock(f)
-    local d = CreateFrame("Frame", nil, f)
-    d:SetPoint("TOPRIGHT", 0, 0)
-    d:SetPoint("BOTTOMRIGHT", 0, FOOTER_H)
-    d:SetWidth(DOCK_MIN)
-    d:Hide()
-    f.dock = d
-end
-
-function Config:LayoutShell()
-    local f = self.frame
-    if not f then return end
-    local page = self.current and self.pages[self.current]
-    f.dock:Hide()
-    f.dock:SetWidth(DOCK_MIN + 0 * DOCK_MAX)
-    -- (f.content keeps the anchors it got when the window was built: the window art and its regions hang on it, and
-    -- re-anchoring it to the window made the game refuse with "anchor family connection" and leave pages blank,
-    -- seen on Forever)
-    if page and page.SetDocked and page.docked then page:SetDocked(nil) end
 end
 
 ---------------------------------------------------------------- window art (design v2 "Forge")
@@ -653,6 +467,7 @@ local function buildArt(f)
     sb.glow = W.Texture(sb, "BACKGROUND", -6)
     sb.glow:SetBlendMode("ADD")
     sb.glow:SetPoint("TOPLEFT"); sb.glow:SetSize(RAIL_W, RAIL_W)
+    for _, t in ipairs({ f.surface, sb.art, sb.glow }) do Skin:Clip(f, t) end
     f.corners = {}
     for i, side in ipairs({ "BOTTOMLEFT", "BOTTOMRIGHT" }) do
         local t = W.Texture(c, "BACKGROUND", 2)
@@ -663,15 +478,14 @@ local function buildArt(f)
     end
 
     local function fit()
-        local on = Art and Art.WindowArt()
-        if not on then return end
+        if not Art.WindowArt() then return end
         f.surface:SetTexCoord(Art.CoverCoords(c:GetWidth(), c:GetHeight(), SURFACE_ASPECT, "TOP"))
         sb.art:SetTexCoord(Art.CoverCoords(sb:GetWidth(), sb:GetHeight(), RAIL_ASPECT, "TOP"))
     end
     function f:PaintArt()
-        local on = Art and Art.WindowArt()
+        local on = Art.WindowArt()
         local regions = { f.surface, sb.art, sb.glow, f.corners[1], f.corners[2] }
-        for _, t in ipairs(regions) do t:SetShown(on and true or false) end
+        for _, t in ipairs(regions) do t:SetShown(on) end
         if not on then return end
         f.surface:SetTexture(WIN.SURFACE)
         sb.art:SetTexture(WIN.RAIL)
@@ -701,30 +515,19 @@ end
 local function buildFooter(f)
     local ft = CreateFrame("Frame", nil, f)
     ft:SetPoint("BOTTOMLEFT"); ft:SetPoint("BOTTOMRIGHT"); ft:SetHeight(FOOTER_H)
+    ft.line = W.Texture(ft, "BORDER")
+    ft.line:SetPoint("TOPLEFT"); ft.line:SetPoint("TOPRIGHT"); ft.line:SetHeight(1)
     ft:EnableMouse(true)
     ft:RegisterForDrag("LeftButton")
     ft:SetScript("OnDragStart", function() f:StartMoving() end)
     ft:SetScript("OnDragStop", function() f:StopMovingOrSizing(); savePosition(f) end)
     local h = f.header
-    -- the tools: profile, Layout mode, Test frames (the header fields stay for callers)
     ft.profileDD = W:Dropdown(ft, profileItems, nil, 172)
     ft.profileDD:SetPoint("LEFT", 16, 0)
     ft.profileDD:SetHeight(30)
     ft.profileDD.onChange = function(d, name) ns.DB:SetProfile(name); d:SetValue(name) end
     ft.profileDD:SetValue(ns.DB:GetProfileName())
     W.AttachTooltip(ft.profileDD, L.PROFILE, L.PROFILE_SWITCH_DESC)
-    ft.layout = W:Button(ft, L.LAYOUT_MODE, "secondary", "layout")
-    ft.layout:SetHeight(26)
-    ft.layout:SetPoint("LEFT", ft.profileDD, "RIGHT", 8, 0)
-    ft.layout:Hide()
-    ft.layout.onClick = function() layoutMode(f) end
-    W.AttachTooltip(ft.layout, L.LAYOUT_MODE, L.LAYOUT_MODE_DESC)
-    ft.test = W:Button(ft, L.TEST_FRAMES, "secondary", "test")
-    ft.test:SetHeight(26)
-    ft.test:SetPoint("LEFT", ft.layout, "RIGHT", 6, 0)
-    ft.test:Hide()
-    ft.test.onClick = toggleTestFrames
-    W.AttachTooltip(ft.test, L.TEST_FRAMES, L.TEST_FRAMES_DESC)
     -- Undo: takes back the last change made in this window (Renderer.lua keeps the steps)
     ft.undo = W:Button(ft, L.UNDO, "ghost", "reset")
     ft.undo:SetHeight(30)
@@ -752,28 +555,12 @@ local function buildFooter(f)
     end
     ft.simple.onClick = function() Config:SetSimple(not ns.DB.sv.global.ui.simple) end
     if ns.DB.sv.global.ui.simple then ft.simple:SetText(L.SIMPLE_VIEW_ALL) end
-    h.profile, h.layout, h.test = ft.profileDD, ft.layout, ft.test
-    h.editmode = ft.layout -- older callers (and the slash help) know it by this name
-
-    ft.savedIcon = W.Icon(ft, "success", 12, "state.success")
-    ft.savedIcon:SetPoint("LEFT", ft.simple, "RIGHT", 18, 0)
-    ft.savedArt = W.Texture(ft, "OVERLAY", 2) -- v7.1 status art over the flat glyphs (flame, warning, error, info)
-    ft.savedArt:SetSize(14, 14)
-    ft.savedArt:SetPoint("CENTER", ft.savedIcon, "CENTER")
-    ft.savedArt:Hide()
-    ft.saved = W.Text(ft, "small", "text.secondary")
-    ft.saved:SetPoint("LEFT", ft.savedIcon, "RIGHT", 6, 0)
-    ft.saved:SetText(L.AUTO_SAVED)
+    h.profile = ft.profileDD
     ft.statusIcon = W.Icon(ft, "preview", 12, "text.muted")
     ft.statusIcon:SetPoint("LEFT", ft.simple, "RIGHT", 18, 0)
-    ft.statusArt = W.Texture(ft, "OVERLAY", 2)
-    ft.statusArt:SetSize(14, 14)
-    ft.statusArt:SetPoint("CENTER", ft.statusIcon, "CENTER")
-    ft.statusArt:Hide()
     ft.status = W.Text(ft, "small", "text.muted")
     ft.status:SetPoint("LEFT", ft.statusIcon, "RIGHT", 6, 0)
     ft.status:SetWordWrap(false)
-    ft.profile = ft.saved
     -- Window scale: applied when the drag ends, so the slider does not move away under the cursor.
     ft.scale = W:Slider(f.winTray, MIN_SCALE, MAX_SCALE, 0.05, true)
     ft.scale:SetWidth(130)
@@ -787,8 +574,6 @@ local function buildFooter(f)
     ft.scaleLabel = W.Text(f.winTray, "small", "text.muted", "RIGHT")
     ft.scaleLabel:SetPoint("RIGHT", ft.scale, "LEFT", -8, 0)
     ft.scaleLabel:SetText(L.SCALE)
-    ft.pixel = W.Text(ft, "small", "text.muted", "RIGHT")
-    ft.pixel:SetPoint("RIGHT", -230, 0)
     -- design v4: Reload UI and Close at the right of the bar, as in EllesmereUI
     ft.closeBtn = W:Button(ft, L.CLOSE, "primary", nil, 96)
     ft.closeBtn:SetHeight(30)
@@ -821,39 +606,24 @@ local function buildFooter(f)
     ft.grip:SetScript("OnEnter", function(self) W.Color(self.icon, "text.primary") end)
     ft.grip:SetScript("OnLeave", function(self) W.Color(self.icon, "text.muted") end)
     function ft:Arrange()
-        -- no "reload to apply" button: every setting applies live (specs/001 T011)
+        -- no "reload to apply" button: every setting applies live
         self.scale:ClearAllPoints()
         self.scale:SetPoint("RIGHT", f.header.close, "LEFT", -10, 0)
-        -- the pixel-perfect hint lives in the scale tooltip; as footer text it crowded the bar (specs/003 T007)
-        self.pixel:SetText("")
-        -- design v3: changes always save, so the bar does not say so; the tick's tooltip still does
-        self.saved:SetText("")
-        self.savedShort = true
         -- the status line speaks only for a warning (combat) or an error, and only where it has room
         local quiet = (self.statusToken or "text.muted") == "text.muted"
         self.status:SetShown(not quiet); self.statusIcon:SetShown(not quiet)
     end
-    ft.savedHit = CreateFrame("Frame", nil, ft)
-    ft.savedHit:SetAllPoints(ft.savedIcon)
-    ft.savedHit:EnableMouse(true)
-    W.AttachTooltip(ft.savedHit, L.AUTO_SAVED)
     f.footer = ft
     Skin:Register(ft, function(self)
-        Skin:Panel(self, "sunken", { border = "border.subtle", alpha = "footer" })
-        self.savedIcon:Hide(); self.savedArt:Hide() -- design v3: no "saved" mark in the bar
-        Skin:Text(self.saved, "small", "text.secondary")
+        Skin:Clip(f, Skin:Panel(self, "sunken", { border = false, alpha = "footer" }))
+        W.Color(self.line, "border.subtle")
         Skin:Text(self.status, "small", self.statusToken or "text.muted")
         W.Color(self.statusIcon, self.statusToken or "text.muted")
         Skin:Text(self.scaleLabel, "small", "text.muted")
-        Skin:Text(self.pixel, "small", "text.muted")
         W.Color(self.grip.icon, "text.muted")
     end)
 end
 
-
--- v7.1: the footer status line's art icon by token (icon.status.* tokens)
-local ART_STATUS = { ["state.success"] = "enabled", ["state.warning"] = "warning", ["state.danger"] = "error",
-    ["state.info"] = "info" }
 local STATUS_ICON = {
     ["state.success"] = "success", ["state.warning"] = "warning", ["state.danger"] = "error", ["state.info"] = "about",
 }
@@ -867,10 +637,6 @@ function Config:SetStatus(text, token, icon)
     ft.status:SetTextColor(Theme:Color(ft.statusToken))
     ns.Icons:Apply(ft.statusIcon, icon or STATUS_ICON[ft.statusToken] or "preview", 12)
     W.Color(ft.statusIcon, ft.statusToken)
-    local artKey = ns.Art and ns.Art.IconsEnabled() and ART_STATUS[ft.statusToken]
-    local art = artKey and (text or "") ~= "" and ns.Art:Icon(ft.statusArt, ns.Art:Token("icon.status." .. artKey))
-    ft.statusArt:SetShown(art and true or false)
-    ft.statusIcon:SetAlpha(art and 0 or 1)
     ft.statusIcon:SetShown((text or "") ~= "")
     ft:Arrange() -- design v3: the line shows only for a warning or an error
 end
@@ -901,13 +667,15 @@ function Config:Build()
     f:SetPoint(s.point or "CENTER", UIParent, s.rel or "CENTER", s.x or 0, s.y or 0)
     setScale(f, math.max(MIN_SCALE, math.min(MAX_SCALE, tonumber(s.scale) or 1)))
     Skin:Register(f, function(self)
-        Skin:Panel(self, "base", { border = "border.strong", shadow = 18 })
+        Skin:Panel(self, "base", { border = "border.strong", shadow = 18, round = ROUND })
         -- design v2 "Forge" (7 Nov): graphite under everything (never pure black), the window art on top of it
         -- (buildArt); General > Window art off leaves the plain graphite.
         if not self.flatBG then
             self.flatBG = W.Texture(self, "BACKGROUND", -7, Media.textures.WHITE)
             self.flatBG:SetPoint("TOPLEFT", 1, -1); self.flatBG:SetPoint("BOTTOMRIGHT", -1, 1)
+            Skin:Clip(self, self.flatBG)
         end
+        Skin:SetCorners(self, { round = ROUND }, 1) -- what fills the window's edge keeps its round corners (Config.ClipToWindow)
         W.Color(self.flatBG, "bg.base", 1)
         -- design v4: the window's edge carries a soft ember light, so it reads as an object over the world
         local r, g, b = Theme:Color("accent.primary")
@@ -922,8 +690,6 @@ function Config:Build()
 
     buildList(f)
     buildTopBar(f)
-    buildRail(f)
-    buildDock(f)
     buildFooter(f)
 
     local content = CreateFrame("Frame", nil, f)
@@ -933,11 +699,11 @@ function Config:Build()
     f.content = content
     f.ambient = W.Texture(content, "BACKGROUND", 1, Media.textures.FADE_V)
     f.ambient:SetPoint("TOPLEFT"); f.ambient:SetPoint("TOPRIGHT"); f.ambient:SetHeight(160)
-    Skin:Register(f.ambient, function(t) W.Color(t, "accent.primary", ns.Art and ns.Art.WindowArt() and 0.04 or 0) end)
+    Skin:Clip(f, f.ambient)
+    Skin:Register(f.ambient, function(t) W.Color(t, "accent.primary", ns.Art.WindowArt() and 0.04 or 0) end)
     buildArt(f)
     f:PaintArt()
 
-    self:BuildRail()
     self:BuildList()
     f.header:Arrange()
 
@@ -958,8 +724,7 @@ function Config:Build()
     f:SetScript("OnSizeChanged", function()
         f.header:Arrange()
         f.footer:Arrange()
-        self:LayoutShell()
-        local page = self.current and self.pages[self.current]
+            local page = self.current and self.pages[self.current]
         if page and page.Layout and f:IsShown() then page:Layout() end
     end)
 
@@ -1001,7 +766,6 @@ function Config:Show(key)
     if not self:EntryExists(key) then key = "home" end
     if self.current and self.pages[self.current] then
         local old = self.pages[self.current]
-        if old.SetDocked and old.docked then old:SetDocked(nil) end
         old:Hide()
     end
     local page = self.pages[key]
@@ -1012,15 +776,8 @@ function Config:Show(key)
     end
     local previous = self.current
     self.current = key
-    local g = self:GroupOf(key)
-    if g then
-        local last = uiStore().lastPage
-        if type(last) ~= "table" then last = {}; uiStore().lastPage = last end
-        last[g.key] = key
-    end
-    self:RevealEntry(key)
+    self:LayoutSidebar()
     if page.Refresh then page:Refresh() end
-    self:LayoutShell()
     if page.Layout then page:Layout() end
     if self.results then self.results:Hide() end
     if not f:IsShown() then
@@ -1028,7 +785,6 @@ function Config:Show(key)
     end
     if previous ~= key then
         ns.Anim:FadeIn(page, 0.14)
-        if page.pinned and page.docked then ns.Anim:FadeIn(page.pinned, 0.14) end
     else
         page:Show()
     end

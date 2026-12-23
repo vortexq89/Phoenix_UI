@@ -1,6 +1,5 @@
 local _, ns = ...
 -- per Blizzard button: its art state and whether our press hooks are on (side tables, nothing written on the button)
-local artState, artHooked = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" })
 local Skin, Theme, Media, Secret = ns.Skin, ns.Theme, ns.Media, ns.Secret
 local M = ns:GetModule("ActionBars")
 
@@ -112,37 +111,16 @@ function M:Dress(frame, icon, cooldown, extra)
     else
         if p.mask then unmask(p) end
         if p.ring then p.ring:Hide() end
-        Skin:Clip(frame, icon)
+        Skin:ClipIcon(frame, icon)
         Skin:Clip(frame, p.slot, true)
-        for _, region in ipairs(extra or {}) do Skin:Clip(frame, region) end
+        for _, region in ipairs(extra or {}) do Skin:ClipIcon(frame, region) end -- (may show the game's own art)
         Skin:BorderSpec(frame, db.border, "border.black")
         if cooldown then
             Skin:Swipe(cooldown, db.border)
             cooldown:SetUseCircularEdge(false)
         end
     end
-    M.ArtBorder(frame, not shape.mask)
     return p
-end
-
--- phoenix-wings look (UI/ArtKit.lua): the ember frame on square buttons, stance / pet buttons get the small set.
--- States swap the art once on the event (pressed on mouse down, proc while the alert shows); the icon is never touched.
-local function small(frame)
-    local n = frame.GetName and frame:GetName()
-    n = type(n) == "string" and n or ""
-    return n:find("Stance") ~= nil or n:find("PetAction") ~= nil
-end
-function M.ArtBorder(frame, on, state)
-    local A = ns.Art
-    if not (A and A.DressAction) then return end
-    if not on then return A:Undress(frame, "border") end
-    artState[frame] = state or artState[frame] or "normal"
-    A:DressAction(frame, artState[frame], small(frame))
-    if not artHooked[frame] and frame.HookScript then
-        artHooked[frame] = true
-        frame:HookScript("OnMouseDown", function(b) if artState[b] then A:DressAction(b, "pressed", small(b)) end end)
-        frame:HookScript("OnMouseUp", function(b) if artState[b] then A:DressAction(b, artState[b], small(b)) end end)
-    end
 end
 
 -- The 2.0 entry point, kept for the preview: art plus texts.
@@ -303,7 +281,6 @@ local function onAlert(_, button)
             alert:SetSize((tonumber((button:GetWidth())) or 45) * 1.4, (tonumber((button:GetHeight())) or 45) * 1.4)
         end
     end
-    if artState[button] then M.ArtBorder(button, true, has and "proc" or "normal") end
     if has and style ~= "blizzard" and style ~= "none" then
         ns.Glow:Show(button, style, glowColor(M.db.feedback.procColor, "accent.glow"))
     else

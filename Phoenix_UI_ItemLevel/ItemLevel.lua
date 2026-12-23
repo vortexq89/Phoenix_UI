@@ -281,7 +281,6 @@ local function unstyleStats(pane)
         Skin:Restore(row.Background); Skin:Restore(row.Label); Skin:Restore(row.Value)
     end
 end
-M.UnstyleStats = unstyleStats
 
 function M.StyleStats()
     local pane = CharacterStatsPane

@@ -126,7 +126,6 @@ function M:StyleWindow(cf)
         s.bg:SetFrameLevel(math.max(0, cf:GetFrameLevel() - 1))
         Skin:Backdrop(s.bg, db.background, "bg.sunken")
         Skin:BorderSpec(s.bg, db.border, "border.strong")
-        if ns.Art and ns.Art.DressChat then ns.Art:DressChat(s.bg) end -- phoenix-wings panel (UI/ArtKit.lua)
         s.bg:Show()
         windowTextures(cf, false)
     else
@@ -175,7 +174,6 @@ local function tabAlpha(cf)
     ChatFrameUtil.SetTabAlphas(tab, over, over)
     tab:SetAlpha(over)
 end
-M.TabAlpha = tabAlpha
 
 ---------------------------------------------------------------- hide in combat
 local hiddenForCombat = false
@@ -188,7 +186,6 @@ local function combatAlpha(hide)
         if tab then tab:SetAlpha(hide and 0 or 1) end
     end)
 end
-M.CombatAlpha = combatAlpha
 
 local function onCombat(_, event)
     if not (M:IsEnabled() and M.db.hideInCombat) then

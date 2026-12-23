@@ -18,7 +18,7 @@ local U = ns.Util
     Keys may contain "@": it stands for the element picked in the page's chips; such rows get a ⇄ button
     that copies their value to every element.
 
-    Layout v4 "Flow" (DESIGN_SYSTEM_V3 §11): a header that stays put (module tile, breadcrumb, title, summary,
+    Layout v4 "Flow" (docs/WINDOW_DESIGN.md): a header that stays put (module tile, breadcrumb, title, summary,
     changed-from-default count, Reset page, Move on screen, the Enabled switch, Live preview) with the element chips
     under it; the page's sub-pages are listed in the window's rail, not as tabs. Cards pack into 3 / 2 / 1 columns
     by width (each goes into the shortest column, so there are no gaps); every card folds to its header, and a
@@ -42,6 +42,10 @@ local COMPACT = { toggle = true, range = true, select = true, font = true, textu
     color = true, input = true, key = true }
 -- controls that stretch to the cell's width in paired layout
 local STRETCH = { range = true, select = true, font = true, texture = true, sound = true, style = true, input = true, key = true }
+-- a control gets about two fifths of its line, so the label keeps its words; COLUMN_STEP: how a box on a whole line grows
+local COLUMN_STEP, DESC_MIN = 60, 130
+local BUTTON_MIN = 120 -- the buttons under each other share one width while their words fit
+local function controlWidth(width) return math.max(112, math.floor(width * 0.42)) end
 
 -- a locale key, or a text as it stands (a key's name, a font)
 local function text(key) return key and (ns.LocaleHas(key) and L[key] or key) or "" end
@@ -217,7 +221,7 @@ local function resettable(page, m, item)
     return defaultOf(page, m, item) ~= nil
 end
 
--- A row's owner (specs/002 T001): a row on a global page may belong to another module (module = "General");
+-- A row's owner: a row on a global page may belong to another module (module = "General");
 -- it then reads, writes, resets and counts on that module, so no saved key moves.
 local function ownerOf(m, item)
     local o = item.module and ns.modules[item.module]
@@ -372,6 +376,7 @@ local function makeControl(row, page, m, item)
         return item.build(row, m, page)
     elseif t == "button" then
         c = W:Button(row, text(item.button or item.label), item.variant or "secondary", item.icon)
+        c:SetWidth(math.max(BUTTON_MIN, c:GetWidth()))
         c.onClick = function() item.func(m, page) end
         return c
     end
@@ -486,7 +491,7 @@ local function applyToAll(page, m, item)
 end
 Config.ApplyRowToAll = applyToAll
 
--- Sync to all (specs/001 T014, EllesmereUI's sync icon): a row with sync = { "other.path", ... } outside the
+-- Sync to all (EllesmereUI's sync icon): a row with sync = { "other.path", ... } outside the
 -- element chips copies its value to every listed setting of the same module. Returns how many it set.
 local function syncToAll(m, item)
     local v = U.GetPath(m.db, item.key)
@@ -506,7 +511,6 @@ Config.SyncRowToAll = syncToAll
 local function isInline(item)
     return item.cog ~= nil and (item.inline or item.textRow) and Config.Dense() and true or false
 end
-Config.IsInline = isInline
 
 -- Buttons beside the control: the cog (sub-options) or, on mirror rows, an arrow to the original row;
 -- on element pages the ⇄ apply-to-all button.
@@ -583,7 +587,7 @@ function buildRow(card, page, m, item)
         row.desc:SetWordWrap(true)
         row.desc:SetText(text(item.desc))
     end
-    -- no badge at rest (specs/003 T009): a row that hands Blizzard frames over says so in its tooltip, and only
+    -- no badge at rest: a row that hands Blizzard frames over says so in its tooltip, and only
     -- after it is changed does a "Reload needed" button appear next to its label (one click applies it)
     if item.reload then
         row.badge = W:Badge(row, L.RELOAD_NEEDED, "accent.primary", "reload")
@@ -662,15 +666,21 @@ function buildRow(card, page, m, item)
         self:SetHeight(item.height or CELL_H)
     end
 
-    -- a full line (or a toggle cell): label and description left, the control right
-    local function controlWidth(r, width)
-        return math.min(r.controlW, math.max(112, math.floor((width or 400) * 0.42)))
+    -- the control's width on a line: the column's on a half; a whole line starts at the column too and steps out
+    -- only as far as its choices need, so the boxes under each other line up
+    local function lineWidth(r, width)
+        local most = controlWidth(width or 400)
+        local w = card.column
+        if not (w and w < most) then return math.min(r.controlW, most) end
+        while w < (r.needW or 0) and w < most do w = w + COLUMN_STEP end
+        return math.min(w, most)
     end
 
     -- A full-width control sits under its label. One with its own height (c.natural) keeps it and the row grows
     -- to fit it, instead of being squeezed into the row (the Textures specimen ran past its panel: layout_lint).
-    local function placeFullWidth(c)
+    local function placeFullWidth(c, width)
         local topY = item.label == "" and -10 or hasDesc and -48 or -32
+        if width and c.Arrange then c:Arrange(width - 32) end -- wrapped chips know their height once they know their width
         c:SetPoint("TOPLEFT", 16, topY)
         if c.natural then
             c:SetPoint("TOPRIGHT", -16, topY)
@@ -684,10 +694,10 @@ function buildRow(card, page, m, item)
         if c then
             c:ClearAllPoints()
             -- a narrow card (3 columns) gives the control about two fifths of the row, so the label keeps its words
-            if STRETCH[item.type] then c:SetWidth(controlWidth(row, width)) end
+            if STRETCH[item.type] then c:SetWidth(lineWidth(row, width)) end
         end
         if c and item.fullWidth then
-            placeFullWidth(c)
+            placeFullWidth(c, width)
         elseif c then
             c:SetPoint("RIGHT", mode == "cell" and -14 or -16, 0)
         end
@@ -853,7 +863,7 @@ local function buildDescription(card, item)
     end
     function row:Flash() end
     -- the height follows the wrapped text at the new width; measured before the width was set, a long help
-    -- line (Unit Frames tags) kept a one-line height and ran over the rows under it (specs/003)
+    -- line (Unit Frames tags) kept a one-line height and ran over the rows under it
     function row:Arrange(_, width)
         if width then self.text:SetWidth(math.max(60, width - 32)) end
         self:Measure()
@@ -935,20 +945,13 @@ local function buildPageHeader(page, m, schema)
     -- a faint accent wash from the module tile, so the header reads as the page's banner
     h.glow = W.Texture(h, "BACKGROUND", 1)
     h.glow:SetPoint("TOPLEFT"); h.glow:SetPoint("BOTTOMLEFT"); h.glow:SetWidth(520)
+    Skin:Clip(Config.frame, h.bg) -- it reaches the window's round corner
     h.iconBg = W.Texture(h, "ARTWORK", 0)
     h.iconBg:SetSize(52, 52)
     h.iconBg:SetPoint("TOPLEFT", PAD, -14)
     h.icon = W.Icon(h, m.icon, 26, "accent.primary")
     h.icon:SetPoint("CENTER", h.iconBg)
-    -- the module tile in Ember Bevel: the framed module icon fills the 52 px tile (the flat tile and glyph fade)
-    h.bevel = ns.ChromeBevel and ns.ChromeBevel:Attach(h.icon, "module-" .. tostring(m.key):lower(), 52)
-    if h.bevel then
-        local function tile() h.iconBg:SetAlpha(ns.ChromeBevel.Enabled() and 0 or 1) end
-        tile()
-        h.bevel.onSync = tile
-    end
     h.iconBg:Hide(); h.icon:Hide() -- design v3: no tile; the sidebar already says where you are
-    if h.bevel then h.bevel.onSync = nil end
     h.crumb = W.Text(h, "small", "text.muted")
     h.crumb:SetPoint("TOPLEFT", h.iconBg, "TOPRIGHT", 14, 2)
     h.crumb:SetWordWrap(false)
@@ -997,10 +1000,7 @@ local function buildPageHeader(page, m, schema)
         anchor = h.toggleLabel
     end
     h.move = W:IconButton(h, "movers", 30, L.LAYOUT_MODE, L.LAYOUT_MODE_DESC)
-    h.move.onClick = function()
-        local f = Config.frame
-        if f and f.footer and f.footer.layout then f.footer.layout.onClick() end
-    end
+    h.move.onClick = function() Config:OpenLayout() end
     if anchor then h.move:SetPoint("RIGHT", anchor, "LEFT", -16, 0) else h.move:SetPoint("TOPRIGHT", -40, -54) end
     if m.locked then
         h.move:Hide() -- design v3: built-in pages (Profiles, Fonts …) move nothing
@@ -1075,13 +1075,13 @@ local function buildPageHeader(page, m, schema)
     h.flare:SetPoint("TOPLEFT", h, "BOTTOMLEFT", 0, 20); h.flare:SetPoint("TOPRIGHT", h, "BOTTOMRIGHT", 0, 20)
     h.flare:SetHeight(32)
     Skin:Register(h, function(self)
-        local Art = ns.Art
-        W.Color(self.bg, "bg.base", Art and (Art.Enabled() or Art.WindowArt()) and Art:Token("panel.alpha.header") or nil)
+        local lit = ns.Art.WindowArt()
+        W.Color(self.bg, "bg.base", ns.Art.PanelAlpha("header"))
         local r, g, b = ns.Theme:Color("accent.primary")
         self.glow:SetVertexColor(1, 1, 1, 1)
-        local wash = Art and Art.WindowArt() and 0.06 or 0 -- design v3: no accent wash on the flat window
+        local wash = lit and 0.06 or 0 -- design v3: no accent wash on the flat window
         self.glow:SetGradient("HORIZONTAL", CreateColor(r, g, b, wash), CreateColor(r, g, b, 0))
-        self.flare:SetShown(Art and Art.WindowArt() and true or false)
+        self.flare:SetShown(lit)
         self.flare:SetVertexColor(r, g, b, 0.85)
         W.TileColor(self.iconBg, self.icon, "accent.soft")
         W.Color(self.icon, "accent.primary")
@@ -1358,8 +1358,7 @@ local function buildScope(page, m, item)
 end
 
 ---------------------------------------------------------------- live preview
---[[ The preview card: docked in the window's right column when there is room (Config:LayoutShell), otherwise
-    pinned at the top of the page, where it sticks once the header scrolls away. State chips force sample
+--[[ The preview card, pinned at the top of the page, where it sticks once the header scrolls away. State chips force sample
     states (low health, casting …), the eye folds it, and "Show in world" opens the module's test frames. ]]
 local function previewStore()
     local ui = ns.DB.sv.global.ui
@@ -1445,7 +1444,6 @@ local function namedItems(page, m, quick)
     table.sort(items, function(a, b) return want[a.key] < want[b.key] end)
     return items
 end
-Config.QuickItems = namedItems
 
 -- the bar itself: up to eight controls under each other in a popover on the part
 local function quickPopover(page, m, items, anchor)
@@ -1489,7 +1487,7 @@ local function buildPreview(page, m, item)
     card:SetFrameLevel(page.scroll:GetFrameLevel() + 10)
     card:EnableMouseWheel(true)
     card:SetScript("OnMouseWheel", function(_, delta)
-        if not page.docked then page.scroll:GetScript("OnMouseWheel")(page.scroll, delta) end
+        page.scroll:GetScript("OnMouseWheel")(page.scroll, delta)
     end)
     card.pane = ns.Previews:Create(item.kind, card, m, page)
     -- a click on a part of the preview jumps to that part's setting and flashes it
@@ -1517,7 +1515,7 @@ local function buildPreview(page, m, item)
     card.fold = W:IconButton(card, "hide", 22, L.PREVIEW_FOLD, L.PREVIEW_FOLD_DESC)
     card.fold:SetPoint("TOPRIGHT", -10, -9)
     -- Keep on screen: by default the preview scrolls away with the page, so the fixed chrome (header, chips,
-    -- footer) stays within the 20% height budget (DESIGN_SYSTEM_V3 principle 2). Pinned, it sticks to the top.
+    -- footer) stays within the 20% height budget (docs/WINDOW_DESIGN.md). Pinned, it sticks to the top.
     card.keepBtn = W:IconButton(card, "lock", 22, L.PREVIEW_KEEP, L.PREVIEW_KEEP_DESC)
     card.keepBtn:SetPoint("RIGHT", card.fold, "LEFT", -4, 0)
     card.keep = previewStore()[m.key .. ":keep"] == true
@@ -1553,7 +1551,6 @@ local function buildPreview(page, m, item)
         card.collapsed = not card.collapsed
         previewStore()[m.key] = not card.collapsed and nil or false
         page:Layout()
-        Config:LayoutShell()
     end
     local states = ns.Previews:States(item.kind)
     if states then
@@ -1599,7 +1596,7 @@ local function buildPreview(page, m, item)
         local r, g, b = ns.Theme:Color("accent.primary")
         self.pool:SetVertexColor(r, g, b, 0.22)
         self.dropShadow:SetVertexColor(0, 0, 0, 0.7)
-        self.rule:SetHeight(PixelUtil.ConvertPixelsToUIForRegion(1, self))
+        self.rule:SetHeight(ns.Skin.Pixels(self, 1))
     end)
     Skin:Register(card.shade, function(t)
         t:SetTexCoord(0, 1, 0, 1)
@@ -1729,13 +1726,15 @@ local function fitsHalf(row, cellW)
     local c, item = row.control, row.item
     if not c then return true end
     local ctrl = c:GetWidth() or 0
-    if STRETCH[item.type] then ctrl = math.min(row.controlW, math.max(112, math.floor(cellW * 0.42))) end
+    if STRETCH[item.type] then ctrl = math.min(row.controlW, controlWidth(cellW)) end
     if item.type == "select" or item.type == "style" then
         local need = choiceWidth(row) + (item.type == "style" and 66 or 38) -- (a style shows its sample before the name)
-        row.controlW = math.max(row.controlW, need) -- on a line of its own the box is as wide as its choices need
+        row.needW, row.controlW = need, math.max(row.controlW, need) -- on a line of its own the box holds its choices
         if need > ctrl then return false end
     end
     local label = tonumber(row.label:GetUnboundedStringWidth()) or 0
+    -- a description needs room for a few words on each of its lines, or it runs down the side of a wide control
+    if row.desc and cellW - ctrl - #sideIcons(row) * 24 - 48 < DESC_MIN then return false end
     return (row.icon and 38 or 16) + label + ctrl + #sideIcons(row) * 24 + 32 <= cellW
 end
 
@@ -1750,10 +1749,11 @@ end
 
 local function layoutRows(c, width)
     local cy = c.hasHeader and (CARD_HEAD + 1) or 0
-    -- EllesmereUI two-up lines (specs/001 T012): two 350 wide halves 42 apart, every line at least 50 high
+    -- EllesmereUI two-up lines: two 350 wide halves 42 apart, every line at least 50 high
     local R = W.EUI.row
     local pair = width >= math.max(PAIR_AT, 2 * R.dualW + R.dualGap)
-    local cellW = math.floor((width - 2 - R.dualGap) / 2)
+    local cellW = math.floor((width - R.dualGap) / 2)
+    c.column = pair and controlWidth(cellW) or nil
     local visible = {}
     for _, row in ipairs(c.rows) do
         if row == c.gateRow then
@@ -1780,7 +1780,8 @@ local function layoutRows(c, width)
             r.paired = together and true or false
             r:Arrange((together and not dense) and "cell" or "line", w)
             r:Measure()
-            r:SetPoint("TOPLEFT", c, "TOPLEFT", (j - 1) * (cellW + R.dualGap), -cy)
+            -- the right half ends where a whole line does, so every control of a page shares one right edge
+            r:SetPoint("TOPLEFT", c, "TOPLEFT", j == 1 and 0 or width - cellW, -cy)
             lineLook(r, first)
             h = math.max(h, r:GetHeight())
         end
@@ -1850,7 +1851,7 @@ local function decorateCard(page, m, card)
     card.count = W:Badge(card, tostring(0), "text.muted")
     card.count:SetPoint("LEFT", card.header, "RIGHT", 8, 0)
     card.chev = W.Icon(card, "chevron-down", 12, "text.muted")
-    card.chev:SetPoint("TOPRIGHT", -18, -20) -- on the title line, in line with the controls under it
+    card.chev:SetPoint("TOPRIGHT", -15, -16) -- on the title line, in line with the controls under it
     card.fold = CreateFrame("Button", nil, card)
     card.fold:SetPoint("TOPLEFT", 0, 0); card.fold:SetPoint("TOPRIGHT", -36, 0); card.fold:SetHeight(CARD_HEAD - 2)
     card.fold:SetFrameLevel(card:GetFrameLevel() + 1)
@@ -1908,7 +1909,7 @@ local function newCard(page, m, child, item, tab)
     card.header:ClearAllPoints()
     -- titles start at the rows' inset (16); with Window art their 14 px icon and its gap do (at 22 the icon sat on
     -- the card's edge, out of line with every row under it)
-    local iconGap = item.icon and isHead and ns.Art and ns.Art.WindowArt() and 36 or 16
+    local iconGap = item.icon and isHead and ns.Art.WindowArt() and 36 or 16
     card.header:SetPoint("BOTTOMLEFT", card, "TOPLEFT", iconGap, -(CARD_HEAD - 8))
     card.rows = {}
     card.tab = tab or 1
@@ -1935,7 +1936,7 @@ local function countCards(page)
     end
 end
 
-local TAB_BAR_H = 40 -- EllesmereUI's tab bar under the page header (specs/001 T010)
+local TAB_BAR_H = 40 -- EllesmereUI's tab bar under the page header
 Config.TAB_BAR_H = TAB_BAR_H
 
 -- Pages that belong together (Config.FAMILIES): the tab strip leads from one to the next. Each stays a page of its own,
@@ -1960,7 +1961,7 @@ local function makeFamily(page, key)
 end
 
 local function makeRouter(page, key)
-    -- sub-pages: tabs along the bottom of the page header, EllesmereUI style (specs/001 T010); the router keeps
+    -- sub-pages: tabs along the bottom of the page header, EllesmereUI style; the router keeps
     -- the tabs API (SetValue / onChange) that search, links and the smoke tests use
     if #page.tabList > 1 then
         page.tabs = { value = 1 }
@@ -2123,7 +2124,7 @@ function Config.BuildSchemaPage(parent, m, schema)
         c:SetWidth(width)
         local cy, any = layoutRows(c, width)
         -- a glass section (Window art) keeps a little room under its last row, clear of the rounded corners
-        local foot = (ns.Art and ns.Art.WindowArt() and not c.collapsed and cy > CARD_HEAD + 1) and 8 or 0
+        local foot = (ns.Art.WindowArt() and not c.collapsed and cy > CARD_HEAD + 1) and 8 or 0
         c:SetHeight(c.collapsed and (CARD_HEAD + 1) or (cy + foot))
         if c.chev then
             ns.Icons:Apply(c.chev, c.collapsed and "chevron-right" or "chevron-down", 12)
@@ -2147,7 +2148,7 @@ function Config.BuildSchemaPage(parent, m, schema)
         return 1
     end
     Config.Columns = Config.Columns or columns
-    -- EllesmereUI pages are one column of sections (specs/001 T012); a page may ask for columns (columnsOK)
+    -- EllesmereUI pages are one column of sections; a page may ask for columns (columnsOK)
     local function pageColumns(pg, width, n) return pg.columnsOK and columns(width, n) or 1 end
 
     -- the live preview band sits in the fixed area too, across the whole content width; returns the new top
@@ -2197,7 +2198,7 @@ function Config.BuildSchemaPage(parent, m, schema)
 
     function page:PlaceBand(top, width)
         local pc = self.pinned
-        if not pc or self.docked then return top end
+        if not pc then return top end
         -- a tab that styles nothing on the sample (zones, sounds, behaviour) shows no preview, as in EllesmereUI
         local tl = self.tabList and self.tabList[self.tab or 1]
         self.bandHidden = tl and tl.noPreview or false
@@ -2240,7 +2241,7 @@ function Config.BuildSchemaPage(parent, m, schema)
         for _, c in ipairs(self.cards) do
             if self:OnTab(c) then onPage = onPage + 1 end
         end
-        -- EllesmereUI pages are one column of sections (specs/001 T012); Home keeps its own columns
+        -- EllesmereUI pages are one column of sections; Home keeps its own columns
         local cols = pageColumns(self, width, onPage)
         local colW, colX, colWs = pixelColumns(width, cols)
         local colY = {}
@@ -2277,18 +2278,18 @@ function Config.BuildSchemaPage(parent, m, schema)
                 c:Hide()
             end
         end
-        -- a full PAD of room under the last card, so the last row clears the footer edge at full scroll (specs/003 T004)
+        -- a full PAD of room under the last card, so the last row clears the footer edge at full scroll
         child:SetHeight(lowest() + PAD) -- one PAD under the last row: clears the footer, no empty band (t228)
         self.scroll:UpdateBar()
         self.header:Changed()
         self:Stick()
     end
 
-    -- keeps the pinned preview card in its slot, or at the top once its slot scrolls past (not when docked)
+    -- keeps the pinned preview card in its slot, or at the top once its slot scrolls past
     local STICK_TOP = 6
     function page:Stick()
         local pc = self.pinned
-        if not pc or not self.pinnedY or self.docked then
+        if not pc or not self.pinnedY then
             if pc then pc.shade:Hide() end
             return
         end
@@ -2309,29 +2310,12 @@ function Config.BuildSchemaPage(parent, m, schema)
         self.stuck = stuck
     end
 
-    -- Config:LayoutShell moves the preview between the dock and the page
-    function page:SetDocked(dock)
-        local pc = self.pinned
-        if not pc then return end
-        self.docked = dock ~= nil
-        pc:SetParent(dock or self)
-        pc:SetFrameLevel((dock or self.scroll):GetFrameLevel() + 10)
-        pc:ClearAllPoints()
-        if dock then
-            pc:SetPoint("TOPLEFT", dock, "TOPLEFT", 14, -14)
-            pc:SetPoint("TOPRIGHT", dock, "TOPRIGHT", -14, -14)
-            pc:Apply(true)
-        end
-        self:Layout()
-    end
-
     function page:Refresh()
         self.header:Refresh()
         if self.header.PaintDesc then self.header:PaintDesc() end
         for _, row in ipairs(self.rows) do row:Refresh() end
         for _, row in ipairs(self.cogRows or {}) do row:Refresh() end
         self:Layout()
-        if self.docked and self.pinned then self.pinned:Apply(true) end
     end
 
     local function owns(row, item)

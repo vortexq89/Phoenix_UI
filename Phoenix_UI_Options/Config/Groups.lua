@@ -1,13 +1,13 @@
 local _, ns = ...
 local Config = ns.Config
 
---[[ The options layout v2 (docs/plan_v2/PLAN_V2.md §4): seven groups on the icon rail, each a list of pages
+--[[ The sidebar: four groups under the fixed rows, each a list of pages
     (module keys or page keys registered with Config:RegisterPage), optionally split by sub-headings
     (heading entries naming a locale key). Every module and page sits in exactly one group. This is menu-only: it
     never touches saved settings, and a module that is missing here (a new one, or a third-party plug-in)
     falls into the group for its category, so every page stays reachable. Pages a client lacks (Mythic+ and
     Sim on WoW Forever) simply drop out of their group. ]]
--- specs/001 T009: EllesmereUI's sidebar order (ELLESMERE_REBUILD_MAP.md §7): Home, Core, QoL, UI Reskin, Phoenix.
+-- EllesmereUI's sidebar order (ELLESMERE_REBUILD_MAP.md §7): Home, Core, QoL, UI Reskin, Phoenix.
 Config.GROUPS = {
     -- design v3 (4 Dec): fixed rows at the top, then four plain groups, every page listed (EllesmereUI's sidebar)
     { key = "home", label = "HOME", icon = "home", entries = { "home", "Movers", "profiles" } },
@@ -130,7 +130,7 @@ end
 -- now, target: settings a page has, and how many plan v2 gives it (nil when it has no target).
 function Config:Depth(key)
     local now = self.CountSettings and self.CountSettings(self:SchemaOf(key) or {}) or 0
-    -- settings a module keeps on the global pages (specs/002: General's colours, fonts and texture) still count
+    -- settings a module keeps on the global pages (General's colours, fonts and texture) still count
     for _, list in pairs(ns.GlobalRows or {}) do
         local mine = {}
         for _, item in ipairs(list) do if item.module == key then mine[#mine + 1] = item end end

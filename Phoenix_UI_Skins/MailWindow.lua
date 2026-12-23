@@ -19,7 +19,6 @@ local win, selected, offset, codArmed, tab = nil, nil, 0, nil, "inbox"
 local visitBlizzard, openingAll
 
 local function on() return M:IsEnabled() and M.db.ownMail and true or false end
-M.MailWindowOn = on
 
 local function count() return GetInboxNumItems and tonumber((GetInboxNumItems())) or 0 end
 
@@ -166,9 +165,7 @@ function M:LayoutMail()
     win.inbox:SetShown(tab == "inbox")
     win.send:SetShown(tab == "send")
     for key, t in pairs(win.tabBtns) do
-        t.variant = key == tab and "primary" or "secondary"
-        local idle = t:GetScript("OnLeave")
-        if idle then idle(t) end
+        t:SetOn(key == tab)
     end
     if tab == "send" then self:LayoutSend(); return end
     local n = count()
@@ -267,23 +264,16 @@ local function build()
     win:EnableMouse(true)
     win:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 40, -110)
     win:Hide()
-    win.title = W.Text(win, "heading", "accent.primary")
-    win.title:SetPoint("TOPLEFT", PAD, -PAD - 2)
-    win.title:SetText(L.MAILW_TITLE)
+    M.WindowHead(win, L.MAILW_TITLE)
     win.tabBtns = {}
     local prev
     for _, key in ipairs({ "inbox", "send" }) do
-        local b = W:Button(win, key == "inbox" and L.MAILW_INBOX or L.MAILW_SEND, "secondary", nil, 90)
-        b:SetHeight(22)
+        local b = W:TabButton(win, key == "inbox" and L.MAILW_INBOX or L.MAILW_SEND, 90)
         b:SetPoint("LEFT", prev or win.title, "RIGHT", prev and 6 or 16, 0)
         b.onClick = function() tab = key; syncBlizzardTab(); M:LayoutMail() end
         win.tabBtns[key], prev = b, b
     end
-    win.close = W:IconButton(win, "close", 22, CLOSE)
-    win.close:SetPoint("TOPRIGHT", -PAD + 4, -PAD + 4)
     win.close.onClick = function() if CloseMail then CloseMail() end end
-    win.blizz = W:IconButton(win, "link", 22, L.MAILW_BLIZZARD)
-    win.blizz:SetPoint("RIGHT", win.close, "LEFT", -4, 0)
     win.blizz.onClick = function() visitBlizzard = true; M:SyncMail() end
 
     -- inbox: list + reading pane
@@ -297,7 +287,8 @@ local function build()
         r:SetSize(W_LIST, ROW_H - 2)
         r:SetPoint("TOPLEFT", 0, -(i - 1) * ROW_H)
         r.bg = W.Texture(r, "BACKGROUND", 0); r.bg:SetAllPoints()
-        r.bar = W.Texture(r, "ARTWORK", 1); r.bar:SetPoint("TOPLEFT"); r.bar:SetPoint("BOTTOMLEFT"); r.bar:SetWidth(2)
+        r.bar = W.Texture(r, "ARTWORK", 1); r.bar:SetPoint("TOPLEFT"); r.bar:SetPoint("BOTTOMLEFT"); r.bar:SetWidth(3)
+        M.RoundRow(r, r.bg, r.bar)
         r.sender = W.Text(r, "body", "text.primary"); r.sender:SetPoint("TOPLEFT", 8, -5)
         r.sender:SetPoint("TOPRIGHT", -8, -5); r.sender:SetJustifyH("LEFT")
         r.subject = W.Text(r, "small", "text.secondary"); r.subject:SetPoint("BOTTOMLEFT", 8, 5)
@@ -351,8 +342,8 @@ local function build()
     local toL = label(send, L.MAILW_TO); toL:SetPoint("TOPLEFT", 0, -4)
     send.to = W:Input(send, 220); send.to:SetPoint("TOPLEFT", 0, -20)
     local subL = label(send, L.MAILW_SUBJECT); subL:SetPoint("TOPLEFT", 236, -4)
-    send.subject = W:Input(send, 360); send.subject:SetPoint("TOPLEFT", 236, -20)
-    send.body = W:TextArea(send, W_LIST + W_READ - 0, 150); send.body:SetPoint("TOPLEFT", 0, -56)
+    send.subject = W:Input(send, 374); send.subject:SetPoint("TOPLEFT", 236, -20)
+    send.body = W:TextArea(send, W_LIST + W_READ + 10, 150); send.body:SetPoint("TOPLEFT", 0, -56)
     send.slots = {}
     for i = 1, (tonumber(ATTACHMENTS_MAX_SEND) or 12) do
         local b = sendSlot(i)
@@ -368,7 +359,7 @@ local function build()
 
     win:SetScript("OnShow", function() M:LayoutMail() end)
     Skin:Register(win, function(self)
-        Skin:Panel(self, "base", { border = "border.strong" })
+        M.PaintWindow(self)
         Skin:Panel(read, "sunken", { border = "border.subtle" })
         M:LayoutMail()
     end)

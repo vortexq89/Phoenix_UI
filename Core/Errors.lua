@@ -345,7 +345,6 @@ local function fromBugGrabber(err)
     if r then seenBG[err] = r end
     return r
 end
-E.FromBugGrabber = fromBugGrabber -- smoke tests
 
 -- BugGrabber 12.x: the payload is tostring(errorTable); BugGrabber:GetErrorByID finds the table again.
 local function onBugGrabbed(_, id)
@@ -357,7 +356,6 @@ local function onBugGrabbed(_, id)
     if ok then pcall(fromBugGrabber, err) end
     capturing = false
 end
-E.OnBugGrabbed = onBugGrabbed -- smoke tests
 
 local function importBugGrabber()
     local BG = BugGrabber

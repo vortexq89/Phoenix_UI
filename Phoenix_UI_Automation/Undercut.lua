@@ -113,7 +113,6 @@ function refreshCancel()
         button.label:SetText(L.AUTO_UNDERCUT_NONE)
     end
 end
-M.RefreshCancel = function() refreshCancel() end
 
 -- One step per hardware click of the user.
 function M.CancelStep()

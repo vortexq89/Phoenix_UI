@@ -38,7 +38,7 @@ end
 
 local function section(stage, m, title, defs, hotKey, quick)
     local s = CreateFrame("Frame", nil, stage)
-    s.title = W.Text(s, "small", "text.muted", "LEFT")
+    s.title = W.Text(s, "small", "text.secondary", "LEFT")
     s.title:SetPoint("TOPLEFT")
     s.title:SetText(title)
     s.list = CreateFrame("Frame", nil, s)

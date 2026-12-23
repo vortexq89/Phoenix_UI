@@ -47,5 +47,6 @@ ns.ShapeData = {
         [40] = { 373, 1 }, [41] = { 330, 1 }, [42] = { 286, 1 }, [43] = { 241, 1 }, [44] = { 195, 1 }, [45] = { 148, 1 },
         [46] = { 100, 1 }, [47] = { 51, 1 }, [48] = { 1, 1 },
     },
-    mask = 14, -- Media/Textures/Round1 .. Round14
+    mask = 30, -- Media/Textures/Round1 .. Round30
+    icon = 32, -- Media/Textures/Icon1 .. Icon32
 }

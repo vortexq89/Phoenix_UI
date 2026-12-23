@@ -104,7 +104,6 @@ local function setEvents(frame, events, off)
         muted[frame] = nil
     end
 end
-M.MutedEvents = muted
 
 function M:ApplyBanners()
     local on = self:IsEnabled() and M.QuietHere()

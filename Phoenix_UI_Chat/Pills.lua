@@ -1,12 +1,11 @@
 local _, ns = ...
-local Skin, W = ns.Skin, ns.Widgets
+local Skin, Theme, W = ns.Skin, ns.Theme, ns.Widgets
 local M = ns:GetModule("Chat")
 
---[[ Chat skin, plan window 3: tabs as Phoenix pills (the selected one outlined and tinted in the accent, an
-    accent dot while a tab has unread messages) and a left bar on the edit box in the colour of the channel you
-    are typing in. Blizzard's tab art is faded with alpha and our pill sits on a child frame of the tab, so tab
-    dragging, docking, renaming and fading stay Blizzard's (our pill fades with the tab). Repainted live on theme
-    change and on the Chat > Pill tabs switch; switching it off brings Blizzard's tab art back at once. ]]
+--[[ Chat skin: tabs that belong to the chat panel. The open one stands on it as a rounded key with an accent line at its
+    foot, the others are quiet words that light up under the pointer, and a dot marks unread messages. The edit box
+    carries a bar in the colour of the channel you are typing in. Blizzard's tab art is faded with alpha and ours sits
+    on a child frame of the tab, so dragging, docking, renaming and fading stay Blizzard's. ]]
 
 local TAB_ART = { "Left", "Middle", "Right", "ActiveLeft", "ActiveMiddle", "ActiveRight",
     "HighlightLeft", "HighlightMiddle", "HighlightRight", "leftSelectedTexture", "middleSelectedTexture",
@@ -50,22 +49,40 @@ function M:StylePill(tab, cf)
     end
     if not p then
         p = CreateFrame("Frame", nil, tab)
-        p:SetPoint("TOPLEFT", 2, -6); p:SetPoint("BOTTOMRIGHT", -2, 2)
+        p:SetPoint("TOPLEFT", 1, -9); p:SetPoint("BOTTOMRIGHT", -1, 1)
         p:SetFrameLevel(math.max(0, tab:GetFrameLevel() - 1))
+        p.line = W.Texture(p, "ARTWORK", 1)
+        p.line:SetPoint("BOTTOMLEFT", 8, 0); p.line:SetPoint("BOTTOMRIGHT", -8, 0)
+        p.line:SetHeight(2)
         p.dot = Skin:Disc(W.Texture(p, "OVERLAY", 2), 6)
         p.dot:SetPoint("TOPRIGHT", -3, -3)
         pills[tab] = p
         Skin:Register(p, function() M:StylePill(tab, cf) end)
+        tab:HookScript("OnEnter", function() p.hover = true; M:StylePill(tab, cf) end)
+        tab:HookScript("OnLeave", function() p.hover = false; M:StylePill(tab, cf) end)
     end
     for _, r in ipairs(artOf(tab)) do Skin:HideRegion(r) end
     p:Show()
     local alerting = ChatFrameUtil and ChatFrameUtil.IsTabAlerting and ChatFrameUtil.IsTabAlerting(tab)
     local s = M.PillState(selectedOf(cf), alerting)
-    Skin:Panel(p, s == "selected" and "raised" or "sunken",
-        { border = s == "selected" and "accent.primary" or "border.subtle", inset = 1 })
-    if s == "selected" then Skin:SetPanelColor(p, "accent.soft") end
+    local open = s == "selected"
+    if open or p.hover then
+        local round = math.min(6, Skin:CornerOf({}))
+        Skin:Panel(p, open and "sunken" or "hover", { border = false, round = round, fillA = open and 0.7 or 0.35 })
+    else
+        Skin:HidePanel(p)
+    end
+    p.line:SetShown(open)
+    W.Color(p.line, "accent.primary")
     W.Color(p.dot, "accent.primary", 1)
     p.dot:SetShown(s == "alert")
+    -- a tab with a colour of its own (a whisper, or one the player gave it) keeps it
+    local fs = tab.GetFontString and tab:GetFontString()
+    if fs and not tab.selectedColorTable and not (self.db.whisperTabs and M.IsWhisper(cf)) then
+        if not (open and type(self.db.selectedTabColor) == "table") then
+            fs:SetTextColor(Theme:Color((open or p.hover) and "text.primary" or "text.secondary"))
+        end
+    end
 end
 
 -- Channel colour of an edit box's current chat type (ChatTypeInfo, the game's own colours).

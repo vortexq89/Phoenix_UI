@@ -60,7 +60,7 @@ ns:RegisterOptions("Auras", {
     { type = "preview", kind = "auras" },
     ------------------------------------------------------------ layout
     { type = "tab", label = "TRACKER_TAB_LAYOUT" },
-    { type = "header", label = "AURAS_MODE", icon = "auras" },
+    { type = "header", label = "GENERAL", icon = "auras" },
     { type = "select", key = "mode", label = "AURAS_MODE", desc = "AURAS_MODE_DESC", values = MODE, reload = true,
       keywords = "buffs debuffs secure header blizzard edit mode" },
     { type = "button", label = "AURAS_TEST", desc = "AURAS_TEST_DESC", button = "AURAS_TEST_BUTTON", icon = "test",
@@ -146,7 +146,7 @@ ns:RegisterOptions("Auras", {
     { type = "description", text = "AURAS_LAYOUT_NOTE", hidden = blizzard },
     { type = "description", text = "AURAS_NOTE", hidden = phoenix },
     -- missing flask / food / rune / class buff reminders live with the Cooldown Manager; this row finds them
-    -- from the Buffs page, where players look for them (specs/004 US2)
+    -- from the Buffs page, where players look for them
     { type = "header", label = "AURAS_REMINDERS", icon = "bell" },
     { type = "button", label = "AURAS_REMINDERS_LINK",
       labelWithout = { feature = "cdmReminders", label = "AURAS_REMINDERS_LINK_PLAIN" },

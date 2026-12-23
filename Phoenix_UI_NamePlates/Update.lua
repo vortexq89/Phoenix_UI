@@ -136,7 +136,6 @@ local function paintHealth(p, src)
     end
     p.color = r and { r, g, b } or nil
 end
-M.PaintHealth = paintHealth
 
 function M:UpdateHealth(p, src)
     src = src or sourceOf(p)
@@ -439,7 +438,7 @@ local function onAdded(_, _, unit)
     p.unit = unit
     active[unit] = p
     local kind = M.KindOf(unit)
-    if kind ~= p.kind or not p.layoutDone then M:LayoutPlate(p, kind) else M.DressArt(p) end
+    if kind ~= p.kind or not p.layoutDone then M:LayoutPlate(p, kind) end
     local uf = blizzardFrame(base)
     if uf then fade(uf, true) end
     watch(unit)
@@ -453,7 +452,6 @@ local function onRemoved(_, _, unit)
 end
 
 local function eachPlate(fn) for _, p in pairs(active) do ns.SafeCall(fn, p) end end
-M.EachPlate = eachPlate
 
 local function highlightAll() eachPlate(function(p) M:UpdateHighlight(p); paintHealth(p, UF.Live) end) end
 

@@ -80,7 +80,6 @@ end
 
 ---------------------------------------------------------------- Blizzard CVars
 local OWNED = { timeline = "encounterTimelineEnabled", warnings = "encounterWarningsEnabled" }
-M.OWNED_CVARS = OWNED
 
 local function setCVar(name, value) ns.Combat.SetCVar(name, value) end
 
@@ -132,7 +131,6 @@ local ticker
 local function stopCountdown()
     if ticker then ticker:Cancel(); ticker = nil end
 end
-M.StopCountdown = stopCountdown
 -- The pull / start voice is speaking (the bars' ability countdown waits for it).
 function M.CountdownRunning() return ticker ~= nil end
 

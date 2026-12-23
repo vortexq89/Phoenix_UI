@@ -331,7 +331,7 @@ local function footer(f)
         view.index, view.offset = 1, 0
         M:Refresh()
     end
-    -- export (specs/006): every report in the list as one text with the client header, selected for Ctrl+C;
+    -- export: every report in the list as one text with the client header, selected for Ctrl+C;
     -- the companion app saves it as PhoenixBugs_<date>.txt (an addon cannot write files)
     b.export = W:Button(b, L.BUGS_EXPORT, "ghost", "copy", 120)
     b.export:SetPoint("RIGHT", -520, 0)

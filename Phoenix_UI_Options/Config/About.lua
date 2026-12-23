@@ -22,7 +22,7 @@ function Config.TurnOffPhoenix()
             n = n + 1
         end
     end
-    if n > 0 and C_UI and C_UI.Reload then C_UI.Reload() end
+    if n > 0 then ns.Widgets:AskReload() end -- (the game takes a reload only straight from a click)
     return n
 end
 
@@ -33,7 +33,7 @@ local LINKS = {
 }
 
 local function linkBox(row, link)
-    -- wide enough for the whole address (they were cut at the default field width, specs/003)
+    -- wide enough for the whole address (they were cut at the default field width)
     local box = W:CopyField(row, link.url, link.icon)
     box.edit:SetWidth(420)
     box:SetWidth(420 + 70)

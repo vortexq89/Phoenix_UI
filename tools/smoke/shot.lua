@@ -210,9 +210,10 @@ function S.Run(ctx)
         rawset(UI, "GetEffectiveScale", scale)
         rawset(env, "GetPhysicalScreenSize", function() return gw, gh end)
         env.PixelUtil.GetPixelToUIUnitFactor = function() return 768 / gh end
-        env.PixelUtil.ConvertPixelsToUIForRegion = function(n, o) return n * 768 / gh / scale(o) end
-        ns.Events:Fire("UI_SCALE_CHANGED")
+    else
+        env.PixelUtil.GetPixelToUIUnitFactor = function() return 1 end -- (one unit, one pixel of the picture)
     end
+    ns.Events:Fire("UI_SCALE_CHANGED")
     rawset(env, "SetRaidTargetIconTexture", function(tex, i)
         local r, c = math.floor((i - 1) / 4), (i - 1) % 4
         tex:SetTexCoord(c / 4, (c + 1) / 4, r / 4, (r + 1) / 4)
@@ -340,8 +341,19 @@ function S.Run(ctx)
         return box
     end
 
+    -- The game's own pictures under a sliced mask draw blank or as one small tile (Core/Corners.lua). The renderer cannot
+    -- show that, so it is an error here (tools/screen.py stops on it).
+    local function gameArt(r)
+        local t = rawget(r, "__tex")
+        return (t == nil and rawget(r, "__atlas") ~= nil) or (t ~= nil and (t:find("^Interface\\Icons") or t:find("^%d+$")) ~= nil)
+    end
     local function dump(name)
         local items = {}
+        for r in pairs(regions) do
+            if rawget(r, "__kind") == "tex" and gameArt(r) and ns.Skin:MaskKind(r) == "sliced" and shown(r) then
+                print(("  error: %s: game art under a sliced mask: %s"):format(name, tostring(rawget(r, "__tex"))))
+            end
+        end
         local function level(o) return o.GetFrameLevel and o:GetFrameLevel() or 1 end
         local function alpha(o)
             local a = rawget(o, "__alpha") or 1
@@ -368,7 +380,7 @@ function S.Run(ctx)
         end
         for r in pairs(regions) do
             local kind = rawget(r, "__kind")
-            if kind and kind ~= "mask" and kind ~= "fill" and shown(r) then
+            if kind and kind ~= "mask" and kind ~= "fill" and rawget(r, "__layer") ~= "HIGHLIGHT" and shown(r) then -- (drawn under the pointer only)
                 local parent = Geo.parent[r]
                 local item = { kind = kind, lvl = level(parent), layer = LAYER[rawget(r, "__layer")] or 2,
                     sub = rawget(r, "__sub") or 0, seq = rawget(r, "__seq") or 0, alpha = alpha(r), clip = clipOf(r) }
@@ -403,7 +415,7 @@ function S.Run(ctx)
                 local l, b, w, h = Geo.Rect(fr)
                 local lo, hi = rawget(fr, "__min") or 0, rawget(fr, "__max") or 1
                 local v = rawget(fr, "__sbval")
-                if l and w > 0 and h > 0 and type(v) == "number" and hi > lo then
+                if l and b and w > 0 and h > 0 and type(v) == "number" and hi > lo then
                     local p = math.max(0, math.min(1, (v - lo) / (hi - lo)))
                     local fw = w * p
                     local x = rawget(fr, "__rev") and (l + w - fw) or l
@@ -417,7 +429,7 @@ function S.Run(ctx)
             local t = rawget(fr, "__text")
             if rawget(fr, "__type") == "EditBox" and t and t ~= "" and shown(fr) then
                 local l, b, w, h = Geo.Rect(fr)
-                if l and w > 0 then
+                if l and b and w > 0 then
                     local ins = rawget(fr, "__ins") or { 0, 0 }
                     local jh = rawget(fr, "__jh") or "LEFT"
                     items[#items + 1] = { kind = "text", text = t, lvl = level(fr) + 1, layer = 3, sub = 0, seq = 0, alpha = alpha(fr),
@@ -529,6 +541,42 @@ function S.Run(ctx)
         ctx.World.Scenes({ ns = ns, env = env, ctx = ctx, UI = UI, frames = frames,
             scripts = scripts, Geo = Geo, settle = function() for _ = 1, 2 do sizeTexts(); settle() end end,
             dump = function(name) f = UI; dump(name) end, window = f })
+        return
+    end
+    -- PUI_SHOT_WINDOWS=1: Phoenix's versions of Blizzard's windows, each taken as its own test leaves it on the screen
+    if os.getenv("PUI_SHOT_WINDOWS") then
+        if os.getenv("PUI_SHOT_THEME") then C:ApplyPreset(os.getenv("PUI_SHOT_THEME")) end
+        C:Toggle()
+        local fm = ctx.frameMethods
+        local hide, setShown = fm.Hide, fm.SetShown
+        function S.Watch(label, fn)
+            local name = "win_" .. label:gsub("^phoenix ", ""):gsub(" window$", ""):gsub(" ", "_")
+            return function(...)
+                local best = 0
+                -- the fullest picture of the window wins: a test opens it, fills it and closes it, often more than once
+                local function take(frame)
+                    if Geo.parent[frame] ~= UI or rawget(frame, "__shown") == false or (frame:GetWidth() or 0) < 220 then return end
+                    f = frame
+                    local _, b = Geo.Rect(frame)
+                    if not b then Geo.points[frame] = { { p = "CENTER", rel = UI, rp = "CENTER", x = 0, y = 0 } } end -- (hung on a stand-in)
+                    for _ = 1, 2 do
+                        sizeTexts(); settle()
+                        for _, fr in ipairs(frames) do
+                            local sc = scripts[fr] and scripts[fr].OnSizeChanged
+                            if sc and shown(fr) then pcall(sc, fr, rawget(fr, "__w"), rawget(fr, "__h")) end
+                        end
+                    end
+                    local n = 0
+                    for r in pairs(regions) do if rawget(r, "__kind") and shown(r) then n = n + 1 end end
+                    if n > best then best = n; dump(name) end
+                end
+                fm.Hide = function(self) take(self); return hide(self) end
+                fm.SetShown = function(self, on) if not on then take(self) end; return setShown(self, on) end
+                local ok, e = pcall(fn, ...)
+                fm.Hide, fm.SetShown = hide, setShown
+                if not ok then error(e, 0) end
+            end
+        end
         return
     end
     -- PUI_SHOT_THEME="moonlight": the pages in that theme

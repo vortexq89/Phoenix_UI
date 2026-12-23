@@ -1,6 +1,6 @@
 local _, ns = ...
 
---[[ ns.WindowDrag — Layout's window dragging (specs/005 T002: the drag code lives in Layout now; Skins only owns
+--[[ ns.WindowDrag — Layout's window dragging (the drag code lives in Layout now; Skins only owns
     the saved switch and spots, so nothing saved moved). Shift+drag a window moves it and remembers the spot (per
     profile); Ctrl+drag moves it for this session only. Windows go back to the spot whenever Blizzard's panel
     manager lays them out again.

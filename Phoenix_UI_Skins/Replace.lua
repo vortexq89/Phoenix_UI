@@ -16,6 +16,34 @@ local M = ns:GetModule("Skins")
 
 local PAD, HEAD = 10, 34
 
+-- The head every Phoenix window of the game wears: a lighter band across the top with the title in it, a hairline
+-- under it, and the window's own rounded corners.
+function M.WindowHead(win, title)
+    win.band = W.Texture(win, "BACKGROUND", 2)
+    win.band:SetPoint("TOPLEFT"); win.band:SetPoint("TOPRIGHT")
+    win.band:SetHeight(PAD + HEAD - 8)
+    win.rule = W.Texture(win, "BORDER", 2)
+    win.rule:SetPoint("TOPLEFT", win.band, "BOTTOMLEFT"); win.rule:SetPoint("TOPRIGHT", win.band, "BOTTOMRIGHT")
+    win.rule:SetHeight(1)
+    win.title = W.Text(win, "title", "text.primary")
+    win.title:SetPoint("LEFT", win.band, "LEFT", PAD + 4, 0)
+    win.title:SetText(title)
+    win.close = W:IconButton(win, "close", 22, CLOSE)
+    win.close:SetPoint("RIGHT", win.band, "RIGHT", -PAD + 2, 0)
+    win.blizz = W:IconButton(win, "link", 22, ns.L.SKINS_OWN_BLIZZARD)
+    win.blizz:SetPoint("RIGHT", win.close, "LEFT", -4, 0)
+end
+
+function M.PaintWindow(win)
+    local round = Skin:CornerOf()
+    Skin:Panel(win, "base", { border = "border.strong", round = round })
+    Skin:Clip(win, win.band)
+    Skin:SetCorners(win, { round = round }, 1)
+    W.Color(win.band, "bg.raised", 0.75)
+    W.Color(win.rule, "border.subtle")
+    Skin:Text(win.title, "title", "text.primary", 15)
+end
+
 function M.Replacement(opts)
     local r = { opts = opts, visit = false }
 
@@ -37,23 +65,10 @@ function M.Replacement(opts)
         win:EnableMouse(true)
         win:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 40, -110)
         win:Hide()
-        win.title = W.Text(win, "heading", "accent.primary")
-        win.title:SetPoint("TOPLEFT", PAD, -PAD - 2)
-        win.title:SetText(opts.title)
-        win.close = W:IconButton(win, "close", 22, CLOSE)
-        win.close:SetPoint("TOPRIGHT", -PAD + 4, -PAD + 4)
+        M.WindowHead(win, opts.title)
         win.close.onClick = function()
             if r.standalone then r.standalone = false; r:Sync() else opts.close() end
         end
-        win.close.bevel = ns.ChromeBevel and ns.ChromeBevel:Attach(win.close.icon, "win-close", 16)
-        -- the window's medallion (Skins > Window medallions)
-        for _, entry in ipairs(M.MEDALLIONS or {}) do
-            if entry[1] == "PhoenixUI_" .. opts.frame then
-                win:HookScript("OnShow", function(self) M:Medallion(self, entry[2]) end)
-            end
-        end
-        win.blizz = W:IconButton(win, "link", 22, ns.L.SKINS_OWN_BLIZZARD)
-        win.blizz:SetPoint("RIGHT", win.close, "LEFT", -4, 0)
         win.blizz.onClick = function() r.visit = true; r:Sync() end
         win.body = CreateFrame("Frame", nil, win)
         win.body:SetPoint("TOPLEFT", PAD, -PAD - HEAD)
@@ -62,7 +77,7 @@ function M.Replacement(opts)
         opts.build(r)
         win:SetScript("OnShow", function() r:Layout() end)
         Skin:Register(win, function(self)
-            Skin:Panel(self, "base", { border = "border.strong" })
+            M.PaintWindow(self)
             r:Layout()
         end)
         local movers = ns:GetModule("Movers")
@@ -145,6 +160,15 @@ function M.ReplacementHook(r)
     return true
 end
 
+-- A list row's shape: soft corners on its own textures, and a light that comes up under the pointer.
+function M.RoundRow(b, ...)
+    b.lit = W.Texture(b, "HIGHLIGHT", 0)
+    b.lit:SetAllPoints()
+    b.lit:SetVertexColor(1, 1, 1, 0.05)
+    for _, t in ipairs({ b.lit, ... }) do Skin:Clip(b, t) end
+    Skin:SetCorners(b, { round = math.min(4, Skin:CornerOf()) })
+end
+
 -- A scrolling list of Phoenix rows (icon, title, sub line, right text, status bar, progress fill).
 -- list.Set(items, paint, onClick): items any array; paint(row, item) fills the row; offset kept by wheel.
 function M.ReplaceList(parent, rows, rowH, width, iconSize)
@@ -159,6 +183,7 @@ function M.ReplaceList(parent, rows, rowH, width, iconSize)
         b.bg = W.Texture(b, "BACKGROUND", 0); b.bg:SetAllPoints()
         b.fill = W.Texture(b, "BACKGROUND", 1); b.fill:SetPoint("TOPLEFT"); b.fill:SetPoint("BOTTOMLEFT"); b.fill:SetWidth(1)
         b.bar = W.Texture(b, "ARTWORK", 1); b.bar:SetPoint("TOPLEFT"); b.bar:SetPoint("BOTTOMLEFT"); b.bar:SetWidth(3)
+        M.RoundRow(b, b.bg, b.fill, b.bar)
         local x = 10
         if iconSize then
             b.icon = b:CreateTexture(nil, "ARTWORK")
@@ -166,11 +191,10 @@ function M.ReplaceList(parent, rows, rowH, width, iconSize)
             b.icon:SetPoint("LEFT", 8, 0)
             x = iconSize + 16
         end
-        b.right = W.Text(b, "small", "text.secondary"); b.right:SetPoint("TOPRIGHT", -8, -5)
-        b.title = W.Text(b, "body", "text.primary"); b.title:SetPoint("TOPLEFT", x, -5)
-        b.title:SetPoint("RIGHT", b.right, "LEFT", -6, 0); b.title:SetJustifyH("LEFT")
-        b.sub = W.Text(b, "small", "text.muted"); b.sub:SetPoint("BOTTOMLEFT", x, 5)
-        b.sub:SetPoint("BOTTOMRIGHT", -8, 5); b.sub:SetJustifyH("LEFT")
+        b.textX = x
+        b.right = W.Text(b, "small", "text.secondary")
+        b.title = W.Text(b, "body", "text.primary"); b.title:SetJustifyH("LEFT")
+        b.sub = W.Text(b, "small", "text.muted")
         b:SetScript("OnClick", function(self, button) if list.onClick and self.item then list.onClick(self.item, button, self) end end)
         b:SetScript("OnEnter", function(self) if list.onEnter and self.item then list.onEnter(self.item, self) end end)
         b:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -182,6 +206,24 @@ function M.ReplaceList(parent, rows, rowH, width, iconSize)
         self.offset = self.offset - d * 2
         if self.items then self.Set(self.items, self.paint) end
     end)
+    -- One line of text sits in the middle of its row. A second line goes under the first where the row is tall enough
+    -- for two, and beside the text on the right where it is not (they lay on top of each other in low rows).
+    local function place(b)
+        local two = (b.sub:GetText() or "") ~= ""
+        local tall, x = rowH >= 40, b.textX
+        b.title:ClearAllPoints(); b.sub:ClearAllPoints(); b.right:ClearAllPoints()
+        b.right:SetPoint("RIGHT", -8, (two and tall) and 7 or 0)
+        b.title:SetPoint("LEFT", x, (two and tall) and 7 or 0)
+        if two and not tall then
+            b.sub:SetPoint("RIGHT", b.right, "LEFT", (b.right:GetText() or "") ~= "" and -10 or 0, 0)
+            b.sub:SetJustifyH("RIGHT")
+            b.title:SetPoint("RIGHT", b.sub, "LEFT", -8, 0)
+        else
+            b.sub:SetPoint("LEFT", x, -8); b.sub:SetPoint("RIGHT", -8, -8)
+            b.sub:SetJustifyH("LEFT")
+            b.title:SetPoint("RIGHT", b.right, "LEFT", -6, 0)
+        end
+    end
     function list.Set(items, paint)
         list.items, list.paint = items, paint
         list.offset = math.max(0, math.min(list.offset, #items - rows))
@@ -193,6 +235,7 @@ function M.ReplaceList(parent, rows, rowH, width, iconSize)
                 if b.icon then b.icon:SetDesaturated(false) end
                 W.Color(b.bg, "bg.raised", 0.6)
                 paint(b, item)
+                place(b)
                 b:Show()
             else
                 b:Hide()
@@ -233,12 +276,11 @@ function M.QuestIcon(tex, active, q)
     if isAtlas then tex:SetAtlas(asset) else tex:SetTexture(asset) end
 end
 
--- A row of Phoenix buttons acting as tabs: defs = { { key, label } }; returns t with t.Paint(current).
+-- A row of tabs: defs = { { key, label } }; returns t with t.Paint(current).
 function M.ReplaceTabs(parent, defs, width, onPick)
     local t, prev = { buttons = {} }, nil
     for _, d in ipairs(defs) do
-        local b = W:Button(parent, d.label, "secondary", nil, width)
-        b:SetHeight(22)
+        local b = W:TabButton(parent, d.label, width)
         -- never cut a label ("Reputati..." in the t146 character window; longer still in other locales)
         b:SetWidth(math.max(width or 0, math.ceil(b.label:GetStringWidth() + 20)))
         if prev then b:SetPoint("LEFT", prev, "RIGHT", 4, 0) else b:SetPoint("TOPLEFT", 0, 0) end
@@ -246,11 +288,7 @@ function M.ReplaceTabs(parent, defs, width, onPick)
         t.buttons[d.key], prev = b, b
     end
     function t.Paint(current)
-        for key, b in pairs(t.buttons) do
-            b.variant = key == current and "primary" or "secondary"
-            local idle = b:GetScript("OnLeave")
-            if idle then idle(b) end
-        end
+        for key, b in pairs(t.buttons) do b:SetOn(key == current) end
     end
     return t
 end

@@ -1,6 +1,5 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/">
     <Script file="Art.lua"/>
-    <Script file="ArtKit.lua"/>
     <Script file="Anim.lua"/>
     <Script file="Glow.lua"/>
     <Script file="EmblemFX.lua"/>
@@ -17,8 +16,6 @@
     <Script file="Widgets\Section.lua"/>
     <Script file="Widgets\ItemCard.lua"/>
     <Script file="SpecIcon.lua"/>
-    <Script file="ChromeBevelData.lua"/>
-    <Script file="ChromeBevel.lua"/>
     <Script file="Widgets\Controls.lua"/>
     <Script file="Widgets\Chips.lua"/>
     <Script file="Widgets\StylePicker.lua"/>

@@ -12,7 +12,6 @@ local Secret = ns.Secret
 M.COLLECT_CAP = 5000 -- NPC x map entries kept; further positions only refine existing ones
 local KIND = { GOSSIP_SHOW = 0, QUEST_DETAIL = 1, QUEST_GREETING = 1, QUEST_PROGRESS = 1, QUEST_COMPLETE = 1,
     MERCHANT_SHOW = 2, TRAINER_SHOW = 3, TAXIMAP_OPENED = 5 }
-M.COLLECT_EVENTS = KIND
 
 local function secret(v) return Secret.IsSecret ~= nil and Secret.IsSecret(v) end
 

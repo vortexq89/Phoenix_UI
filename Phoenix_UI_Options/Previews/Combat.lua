@@ -139,7 +139,7 @@ P:Register("combattext", {
                 end
             end
         end
-        -- the sample numbers move on a C_Timer ticker while the preview shows (no OnUpdate, specs/001 T015)
+        -- the sample numbers move on a C_Timer ticker while the preview shows (no OnUpdate)
         local STEP = 1 / 30
         stage:HookScript("OnShow", function(self)
             if self.anim then self.anim:Cancel() end

@@ -23,8 +23,6 @@ M.privateAnchors = privateAnchors
 local parking, spawned
 local tests = {}
 
-local WHITE = ns.Media.textures.WHITE
-local SIDES = { "top", "bottom", "left", "right" }
 local TEXT_PROP = (Enum and Enum.DurationTextBindingProperty) or {}
 local ENCHANT_SLOTS = { "MainHand", "OffHand" }
 
@@ -47,26 +45,10 @@ local function parkBlizzard()
 end
 
 ---------------------------------------------------------------- button look
-local function lines(parent)
-    local t = {}
-    for _, side in ipairs(SIDES) do
-        local tex = parent:CreateTexture(nil, "OVERLAY", nil, 6)
-        tex:SetTexture(WHITE)
-        t[side] = tex
-    end
-    t.top:SetPoint("TOPLEFT"); t.top:SetPoint("TOPRIGHT"); t.top:SetHeight(1)
-    t.bottom:SetPoint("BOTTOMLEFT"); t.bottom:SetPoint("BOTTOMRIGHT"); t.bottom:SetHeight(1)
-    t.left:SetPoint("TOPLEFT"); t.left:SetPoint("BOTTOMLEFT"); t.left:SetWidth(1)
-    t.right:SetPoint("TOPRIGHT"); t.right:SetPoint("BOTTOMRIGHT"); t.right:SetWidth(1)
-    return t
-end
-
-local function typeColor(b, r, g, bl, a)
-    for _, side in ipairs(SIDES) do b.TypeLines[side]:SetVertexColor(r, g, bl, a or 1) end
-end
-
+-- The dispel-type border: Phoenix's own border on a frame above the icon, coloured per aura.
+local function typeColor(b, r, g, bl, a) Skin:SetBorderColor(b.TypeEdge, r, g, bl, a or 1) end
 local function showType(b, on)
-    for _, side in ipairs(SIDES) do b.TypeLines[side]:SetShown(on) end
+    for _, t in ipairs(Skin:BorderPieces(b.TypeEdge)) do t:SetShown(on) end
 end
 
 -- Builds the widgets on a button (an aura container button, or a plain test/preview button).
@@ -87,7 +69,8 @@ function M:Dress(b, kind, native)
     over:SetAllPoints()
     over:SetFrameLevel(b.Cooldown:GetFrameLevel() + 2)
     b.Over = over
-    b.TypeLines = lines(over)
+    b.TypeEdge = CreateFrame("Frame", nil, over)
+    b.TypeEdge:SetAllPoints()
     b.Duration = over:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     b.Count = over:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     if not native then
@@ -109,13 +92,12 @@ function M:Style(b)
         local crop = (1 - 2 * z) * 0.15
         b.Icon:SetTexCoord(z, 1 - z, z + crop, 1 - z - crop)
     end
-    Skin:Clip(b.Edge, b.Icon)
-    for _, side in ipairs(SIDES) do Skin:Clip(b.Edge, b.TypeLines[side], true) end
+    Skin:ClipIcon(b.Edge, b.Icon)
     Skin:BorderSpec(b.Edge, db.border, "border.black")
     Skin:Swipe(b.Cooldown, db.border)
-    local size = math.max(1, (db.border.size or 1))
-    for _, side in ipairs({ "top", "bottom" }) do b.TypeLines[side]:SetHeight(size) end
-    for _, side in ipairs({ "left", "right" }) do b.TypeLines[side]:SetWidth(size) end
+    Skin:SetRound(b.TypeEdge, Skin:GetRound(b.Edge))
+    Skin:Border(b.TypeEdge, "border.black", math.max(1, db.border.size or 1), "OVERLAY")
+    showType(b, false) -- the aura on the button decides
     b.Cooldown:SetDrawSwipe(db.swipe)
     b.Cooldown:SetReverse(db.reverseSwipe)
     Skin:TextSpec(b.Duration, db.duration, "number", "text.primary")
@@ -151,7 +133,7 @@ local function hookUp(b, kind)
     b:ClearDispelTypeTextures()
     if db.typeBorder and kind ~= "enchant" and (kind == "debuffs" or db.buffTypes) then
         local o = dispelOptions(kind)
-        for _, side in ipairs(SIDES) do b:AddDispelTypeTexture(b.TypeLines[side], o) end
+        for _, t in ipairs(Skin:BorderPieces(b.TypeEdge)) do b:AddDispelTypeTexture(t, o) end
     end
     b:SetCancelAuraButtons((db.cancel and kind ~= "debuffs") and "RightButtonUp" or nil)
     b:SetHideTooltipInCombat(db.tooltips == "ooc")

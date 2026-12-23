@@ -562,6 +562,7 @@ function M:UpdateTexts(f, src)
             f.HealthText:SetAlpha(1)
         end
     end
+    if f.box and f.Ready:IsShown() then f.HealthText:SetAlpha(0) end -- the icon takes the status line while it shows
     M.ApplyTags(f.PowerText, c.power, f, src)
     M.ApplyTags(f.InfoText, c.info, f, src)
     if f.Strip:IsShown() and f.compiledStrip then M.ApplyTags(f.Strip.text, f.compiledStrip, f, src) end
@@ -594,6 +595,9 @@ function M:UpdatePortrait(f, src)
     end
     local tex = f.Portrait
     local z = u.portraitZoom or 0
+    -- a class icon is art from the game's own sheet, which the frame's sliced mask would blank (Core/Corners.lua)
+    local icon = (mode == "class" and src:ClassFile(f)) or (f.sample and f.sample.class and not M.IsBlended(u))
+    if icon then Skin:Unclip(tex) else Skin:Clip(f, tex) end
     if mode == "class" and src:ClassFile(f) then
         tex:SetTexCoord(0, 1, 0, 1)
         local atlas = GetClassAtlas(src:ClassFile(f))
@@ -681,7 +685,7 @@ end
 
 local READY = { ready = "READY_CHECK_READY_TEXTURE", notready = "READY_CHECK_NOT_READY_TEXTURE",
     waiting = "READY_CHECK_WAITING_TEXTURE" }
-local function threatAndReady(f, src, ic)
+local function threatAndReady(self, f, src, ic)
     local threat = ic.threat and src:Threat(f)
     if threat and threat > 0 then
         local r, g, b = GetThreatStatusColor(threat)
@@ -689,14 +693,17 @@ local function threatAndReady(f, src, ic)
     end
     f.ThreatGlow:SetShown(threat and threat > 0 or false)
     local ready = ic.ready and src:ReadyCheck(f)
+    local size = ic.size + (f.box and 2 or 6)
     if READY[ready] then
         f.Ready:SetTexture(_G[READY[ready]])
     elseif ready == "summon" then
-        ns.Icons:Apply(f.Ready, "arrow-down", ic.size + 6)
+        ns.Icons:Apply(f.Ready, "arrow-down", size)
     elseif ready == "res" then
-        ns.Icons:Apply(f.Ready, "heart", ic.size + 6)
+        ns.Icons:Apply(f.Ready, "heart", size)
     end
+    local was = f.Ready:IsShown()
     f.Ready:SetShown(ready and true or false)
+    if f.box and was ~= f.Ready:IsShown() then self:UpdateTexts(f, src) end
 end
 
 function M:UpdateIndicators(f, src)
@@ -705,12 +712,12 @@ function M:UpdateIndicators(f, src)
     marker(f, src, ic)
     roleAndStates(f, src, ic, u)
     elite(f, src, ic)
-    threatAndReady(f, src, ic)
+    threatAndReady(self, f, src, ic)
     f.TargetMark:SetShown(u.targetBorder and src:IsTarget(f))
     M.UpdateHappiness(f, ic)
 end
 
--- Forever hunter pet happiness (1 unhappy, 2 content, 3 happy): the classic pet happiness icon (specs/026).
+-- Forever hunter pet happiness (1 unhappy, 2 content, 3 happy): the classic pet happiness icon.
 local HAPPY_X = { [1] = 0.375, [2] = 0.1875, [3] = 0 }
 local getHappiness = rawget(_G, "GetPetHappiness") or (C_PetInfo and rawget(C_PetInfo, "GetPetHappiness"))
 M.HasHappiness = getHappiness ~= nil
@@ -755,7 +762,6 @@ local FILTERS = {
     buffs = { all = "HELPFUL", player = "HELPFUL|PLAYER", raid = "HELPFUL|RAID" },
     debuffs = { all = "HARMFUL", player = "HARMFUL|PLAYER", raid = "HARMFUL|RAID" },
 }
-M.AURA_FILTERS = FILTERS
 
 local dispelCurve
 local function dispelColors()
@@ -1008,7 +1014,6 @@ local function separators(cp, n, show)
     end
     for i = used + 1, #cp.seps do cp.seps[i]:Hide() end
 end
-M.ClassPowerSeparators = separators
 
 -- The count over the resource (plain or secret: it only reaches the format string).
 local function countText(cp, info)
@@ -1117,7 +1122,6 @@ local function drawPips(cp, info)
         local value = pipValue(info, i, order, now)
         p:SetValue(value)
         p:SetAlpha(value >= 1 and 1 or (value > 0 and 0.6 or db.emptyAlpha))
-        if ns.Art and ns.Art.DressPip then ns.Art:DressPip(p, info.kind, value >= 1, r, g, b) end
         p:Show()
     end
     for i = n + 1, #cp.pips do cp.pips[i]:Hide() end

@@ -166,7 +166,7 @@ local schema = {
     scroll({ type = "toggle", key = "scroll.areas.@.useColor", label = "FCT_AREA_COLOR", desc = "FCT_AREA_COLOR_DESC",
       cog = { { type = "color", key = "scroll.areas.@.color", label = "FCT_EV_COLOR" } } }),
     { type = "header", label = "FCT_ICON", icon = "auras" },
-    scroll({ type = "select", key = "scroll.areas.@.iconSide", label = "FCT_ICON", desc = "FCT_ICON_DESC", values = ICON,
+    scroll({ type = "select", key = "scroll.areas.@.iconSide", label = "AB_POSITION", desc = "FCT_ICON_DESC", values = ICON,
       keywords = "spell icon msbt" }),
     scroll({ type = "range", key = "scroll.areas.@.iconSize", label = "FCT_ICON_SIZE", min = 10, max = 48, step = 1 }),
     scroll({ type = "toggle", key = "scroll.castIcons", label = "FCT_CAST_ICONS", desc = "FCT_CAST_ICONS_DESC" }),

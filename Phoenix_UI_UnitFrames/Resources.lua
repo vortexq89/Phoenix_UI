@@ -48,7 +48,6 @@ local function playerSpec()
     local id = plain(index) and index and api.GetSpecializationInfo and api.GetSpecializationInfo(index) or nil
     return plain(id) and id or nil
 end
-M.PlayerSpecID = playerSpec
 
 ---------------------------------------------------------------- rows (pure)
 --[[ Which rows a block shows, top to bottom, and where: { { key, y, h }, … }, total height. `active` says which rows
@@ -111,7 +110,6 @@ local function bar(parent, absorbs)
 end
 
 -- Visibility rules (pure, smoke-tested): state = { combat, target, group, instance, mounted }.
-M.RESOURCE_VIS = { "always", "combat", "target", "combatTarget", "group", "instance" }
 function M.ResourceVisible(r, st)
     if r.hideMounted and st.mounted and not st.combat then return false end
     local v = r.visibility or "always"
@@ -161,7 +159,6 @@ local function paint(b, r, g, bl, gradient)
         b:SetStatusBarColor(r, g, bl)
     end
 end
-M.PaintResourceBar = paint
 
 -- The block's widgets: built once, the preview builds its own with the same function.
 function M:BuildResources(parent, opts)
@@ -254,20 +251,17 @@ local function drawTicks(f, b, r, max)
     for i, x in ipairs(offs) do
         local t = b.ticks[i] or b:CreateTexture(nil, "OVERLAY", nil, 2)
         b.ticks[i] = t
-        -- the v8.1 tick piece (2 px, tinted) on the phoenix-wings look; else a 1 px line
-        local art = ns.Art and ns.Art.PaintSlot and ns.Art:PaintSlot(t, "Resources.tick")
-        if not art then t:SetTexture(Media.textures.WHITE); t:SetTexCoord(0, 1, 0, 1) end
+        t:SetTexture(Media.textures.WHITE)
         t:SetVertexColor(c.r, c.g, c.b, c.a or 0.8)
         t:ClearAllPoints()
-        t:SetPoint("TOPLEFT", b, "TOPLEFT", x - (art and 1 or 0), 0)
-        t:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", x - (art and 1 or 0), 0)
-        t:SetWidth(art and 2 or 1)
+        t:SetPoint("TOPLEFT", b, "TOPLEFT", x, 0)
+        t:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", x, 0)
+        t:SetWidth(1)
         t:Show()
     end
     for i = #offs + 1, #b.ticks do b.ticks[i]:Hide() end
     f.tickSig = r.power.ticks
 end
-M.DrawResourceTicks = drawTicks
 
 local SMOOTH = Enum_.StatusBarInterpolation and Enum_.StatusBarInterpolation.ExponentialEaseOut
 local function setValue(b, v, smooth)
@@ -590,7 +584,7 @@ function M:StyleTotemButton(b)
     local t = self.db.totems
     b:SetSize(t.size, t.size)
     Skin:IconZoom(b.Icon, t.zoom)
-    Skin:Clip(b, b.Icon)
+    Skin:ClipIcon(b, b.Icon)
     Skin:BorderSpec(b, t.border, "border.black")
     local fs = b.Cooldown.GetCountdownFontString and b.Cooldown:GetCountdownFontString()
     if fs then

@@ -130,7 +130,7 @@ local function headerArt(h, on)
         t:SetPoint("BOTTOMRIGHT", 0, 1)
         rules[h] = t
     end
-    t:SetHeight(PixelUtil.ConvertPixelsToUIForRegion(1, t)) -- one physical pixel
+    t:SetHeight(ns.Skin.Pixels(t, 1)) -- one physical pixel
     t:SetVertexColor(Theme:Color("accent.primary"))
     t:SetAlpha(0.45)
     t:Show()

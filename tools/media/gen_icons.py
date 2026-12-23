@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rasterizes the Phoenix icon set (Phosphor, MIT) and, with --brand, the first Phoenix emblem and logo.
+"""Rasterizes the Phoenix icon set (Phosphor, MIT). The emblem and logo come from gen_brand.py.
 
 Outputs (run from the repo root: python3 tools/media/gen_icons.py):
   Media/Icons/IconsSmall.tga, IconsMedium.tga, IconsLarge.tga   the glyphs, white, one block per size
@@ -16,7 +16,7 @@ import shutil
 import sys
 
 import cairosvg
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -24,8 +24,6 @@ from icon_map import ICONS  # noqa: E402
 
 SRC = ROOT / "tools" / "media" / "phosphor"
 ICON_OUT = ROOT / "Media" / "Icons"
-TEX_OUT = ROOT / "Media" / "Textures"
-DOC_OUT = ROOT / "docs" / "screenshots" / "assets"
 COLS = 16  # glyphs per row of a block
 MAX_EDGE = 1024
 DUOTONE_ALPHA = 0.3  # Phosphor ships 0.2; slightly stronger so the fill reads at 16 px on dark panels
@@ -36,7 +34,6 @@ SHEETS = [("IconsSmall", 1024, (20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9)),
           ("IconsMedium", 1024, (32, 28, 24, 22)), ("IconsLarge", 1024, (62, 44))]
 GUTTER = 1
 BOLD_UP_TO = 20
-DOC_COLS, DOC_CELL, DOC_GUTTER = 10, 96, 3  # docs/screenshots/assets/icons96.png (mockups only, not shipped)
 
 
 def pow2(n):
@@ -107,8 +104,6 @@ def atlases():
         for tier in tiers:
             if tier["file"] == file:
                 tier["height"] = height
-    DOC_OUT.mkdir(parents=True, exist_ok=True)
-    block(DOC_COLS, DOC_CELL - 2 * DOC_GUTTER, DOC_GUTTER, False).save(DOC_OUT / "icons96.png")
     return sorted(tiers, key=lambda tier: tier["px"])
 
 
@@ -134,94 +129,10 @@ def write_manifest(tiers):
     (ROOT / "Core" / "IconData.lua").write_text("\n".join(lines), encoding="utf-8")
 
 
-def fire_paths():
-    svg = (SRC / "fire-duotone.svg").read_text(encoding="utf-8")
-    return re.findall(r'<path d="([^"]+)"( opacity="0\.2")?/>', svg)
-
-
-def emblem_svg():
-    duo, line = [p for p, _ in fire_paths()]
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
-<defs>
-  <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stop-color="#FFE0A0"/><stop offset="0.35" stop-color="#FFB23F"/>
-    <stop offset="0.7" stop-color="#FF6A1A"/><stop offset="1" stop-color="#D93500"/></linearGradient>
-  <radialGradient id="core" cx="0.5" cy="0.62" r="0.62">
-    <stop offset="0" stop-color="#4A1E0C"/><stop offset="0.55" stop-color="#1D1013"/><stop offset="1" stop-color="#0E0F13"/></radialGradient>
-  <linearGradient id="flame" x1="0" y1="1" x2="0" y2="0">
-    <stop offset="0" stop-color="#FF4A0A"/><stop offset="0.5" stop-color="#FF8A2A"/><stop offset="1" stop-color="#FFE2A6"/></linearGradient>
-</defs>
-<rect x="53" y="53" width="150" height="150" rx="20" transform="rotate(45 128 128)" fill="url(#core)"/>
-<rect x="53" y="53" width="150" height="150" rx="20" transform="rotate(45 128 128)" fill="none" stroke="url(#rim)" stroke-width="11"/>
-<rect x="64" y="64" width="128" height="128" rx="13" transform="rotate(45 128 128)" fill="none"
-      stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="2"/>
-<g transform="translate(128 134) scale(0.52) translate(-128 -128)">
-  <path d="{duo}" fill="url(#flame)" opacity="0.55"/>
-  <path d="{line}" fill="url(#flame)"/>
-</g>
-</svg>'''
-
-
-def emblem(size):
-    hi = size * 4
-    png = cairosvg.svg2png(bytestring=emblem_svg().encode(), output_width=hi, output_height=hi)
-    art = Image.open(io.BytesIO(png)).convert("RGBA")
-    # soft ember glow behind the badge
-    glow_mask = art.getchannel("A").filter(ImageFilter.GaussianBlur(hi / 32))
-    glow = Image.new("RGBA", art.size, (255, 90, 16, 0))
-    glow.putalpha(glow_mask.point(lambda a: int(a * 0.55)))
-    out = Image.alpha_composite(glow, art)
-    return out.resize((size, size), Image.LANCZOS)
-
-
-def logo(width):
-    h = width // 4
-    im = Image.new("RGBA", (width * 2, h * 2), (0, 0, 0, 0))
-    em = emblem(int(h * 2 * 0.94))
-    im.alpha_composite(em, (int(h * 0.06), int(h * 0.06)))
-    x0 = int(h * 2 * 1.1)
-    fsize = int(h * 2 * 0.6)
-    font_path = str(ROOT / "Media" / "Fonts" / "Cinzel-Bold.ttf")
-    font = ImageFont.truetype(font_path, fsize)
-    room = im.size[0] - x0 - int(h * 0.4)
-    while font.getlength("PHOENIX") > room:  # fit the wordmark with a right margin
-        fsize -= 2
-        font = ImageFont.truetype(font_path, fsize)
-    mask = Image.new("L", im.size, 0)
-    ImageDraw.Draw(mask).text((x0, h * 2 * 0.5), "PHOENIX", font=font, fill=255, anchor="lm")
-    grad = Image.new("RGBA", im.size)
-    px = grad.load()
-    for x in range(im.size[0]):
-        t = max(0.0, min(1.0, (x - x0) / (im.size[0] - x0)))
-        col = (255, int(122 + (196 - 122) * t), int(38 + (92 - 38) * t), 255)
-        for y in range(im.size[1]):
-            px[x, y] = col
-    shadow = Image.new("RGBA", im.size, (0, 0, 0, 0))
-    shadow.putalpha(mask.filter(ImageFilter.GaussianBlur(4)).point(lambda a: int(a * 0.6)))
-    im = Image.alpha_composite(im, shadow)
-    text = Image.new("RGBA", im.size, (0, 0, 0, 0))
-    text.paste(grad, (0, 0), mask)
-    im = Image.alpha_composite(im, text)
-    return im.resize((width, h), Image.LANCZOS)
-
-
-def brand():
-    for size in (64, 128, 256):
-        save_tga(emblem(size), TEX_OUT / f"Emblem{size}.tga")
-    emblem(256).save(DOC_OUT / "emblem.png")
-    for width in (512, 1024):
-        save_tga(logo(width), TEX_OUT / f"Logo{width}.tga")
-    logo(1024).save(DOC_OUT / "logo.png")
-
-
 if __name__ == "__main__":
-    DOC_OUT.mkdir(parents=True, exist_ok=True)
     ICON_OUT.mkdir(parents=True, exist_ok=True)
     shutil.copy(SRC / "LICENSE", ICON_OUT / "LICENSE")
     tiers = atlases()
     write_manifest(tiers)
-    if "--brand" in sys.argv:  # the first emblem; the shipped one comes from gen_brand.py
-        brand()
-    total = sum(p.stat().st_size for p in list(ICON_OUT.glob("*.tga")) + list(TEX_OUT.glob("Emblem*.tga"))
-                + list(TEX_OUT.glob("Logo*.tga")))
+    total = sum(p.stat().st_size for p in ICON_OUT.glob("*.tga"))
     print(f"{len(ICONS)} icons, sizes {[t['px'] for t in tiers]}, {total / 1024:.0f} KiB of TGA")

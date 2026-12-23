@@ -3,6 +3,17 @@
 ## 2.0.0-beta2 (in progress, 30–31 Oct 2026)
 
 ### Fixed
+- **Blank icons on action bars, buffs, cooldowns and the character window** (23 Dec): the last build cut the game's icons to round corners in a way the game answers with an empty or tiny picture. Every icon shows again, rounded.
+- **White boxes around buffs and lines twice as thick** (23 Dec): buffs have no white frame, and a line is exactly one pixel at every UI scale.
+- **Cooldown rows over the action bars** (23 Dec): if your Edit Mode layout has the cooldown rows where Phoenix's bars are, they stand above the bars instead of on top of them.
+- **Group Finder filters** (23 Dec): "Mythic+" no longer lies over the next heading.
+- **Three settings that did nothing** (23 Dec): "Who pinged" on the minimap, the Banner style of reminders and the dividers of the data bar work now.
+- **Raid and party frames** (23 Dec): names stand at one height with or without a power bar, and ready checks, summons and phases have their own line under them. The crown of an elite target no longer lies on its cast bar.
+- **Texts on top of each other** (23 Dec) in Phoenix's own calendar, reputation, friends, achievements, collections and Adventure Guide windows.
+- **Debuff borders** (23 Dec): the coloured border follows the round corners instead of stopping before them.
+- **Very round corners** (23 Dec): pictures and bars are cut to the same corner as their outline, up to the roundest setting.
+- **Shared looks** (23 Dec): a friend's Moonlight or Crimson arrives exactly as they wear it.
+- **Damage meter "Reset" and "..."** (23 Dec) are icons with a tooltip now, so long mode names have room.
 - **Frames no longer lie on top of each other on a new install** (23 Dec): the focus cast bar over your own frame, the target's debuffs over the action bars and the damage meter, and levels over buffs. Checked with every frame shown, from the smallest screens up.
 - **White boxes** (23 Dec): chat windows, bag slots and two small lists had a hard white border, and dead or offline players a white bar. Both were colours that did not exist.
 - **Damage meter title** (23 Dec): it stayed orange when you picked another theme.
@@ -13,7 +24,7 @@
 - **Slider knobs** (23 Dec): the track was painted over the knob.
 - **Layout mode's toolbar** (23 Dec): Redo and "Show hidden frames" sat on top of each other. The boxes over your frames are now see-through glass, so you can see what you are moving.
 - **Hard white lines** (23 Dec): the ones under page titles and between the setup's rows are soft hairlines now.
-- **Finish in the setup** (23 Dec): the game blocked the reload after the new game layout was made. Phoenix now asks for one more click, here and in General > Display.
+- **Finish in the setup** (23 Dec): the game blocked the reload after the new settings were written. Phoenix now always asks for one more click: at the end of the setup, after picking modules, in General > Display and when you turn Phoenix off.
 - **Cut-off names in the settings** (23 Dec): a setting whose name or choices do not fit in half a line now gets the whole line, so nothing ends in "…". The Fonts, Textures and Glows pages have a section per module with short names.
 - **Bars 4 and 5 and the second meter** (23 Dec): they stand a little higher, clear of the game's bags.
 - **Layout mode** (23 Dec): small boxes show only their name instead of a name and a cut-off position.
@@ -34,6 +45,15 @@
 - **Phoenix no longer damages the game's own interface** (6 Dec, owner): the world map and quest log are no longer covered by a backdrop; talent borders keep their colours; the calendar, premade group finder and currency tab are no longer overlapped by Phoenix additions; the objective tracker, Blizzard's fonts, the tooltip fonts, the micro menu and the minimap stay as the game draws them unless you turn Phoenix's restyle on; Blizzard nameplates no longer show through under Phoenix's; totems show in combat; the player cast bar can no longer disappear; turning a Phoenix unit frame or action bar off gives Blizzard's back; settings Phoenix changes (damage meter, boss timeline, cooldown text) are restored exactly.
 
 ### New
+- **Home** (23 Dec) greets you with your own frame, live, and all six themes: point at one to see it, click to wear it. Under it: your week, the health of the addon and what is new.
+- **Phoenix's versions of the game's windows** (23 Dec): merchant, mail, character, friends, guild, collections, achievements, calendar and the others share one new head, quiet tabs and clean rows. Skins > pick the ones you want.
+- **Chat tabs** (23 Dec) stand on the chat window: the open one is lit with a line in your colour, the others are quiet words.
+- **Quick ring** (23 Dec): a dark plate behind it, the name of the spell under your pointer in the middle, cooldowns on the icons, and your action bars' own button shape.
+- **Damage Meter page** (23 Dec) has a live preview like the other pages.
+- **Crimson and Moonlight** (23 Dec) got a shape of their own: Crimson tight with a glowing edge, Moonlight round with a soft shine.
+- **Rounded everywhere** (23 Dec): damage meter, Mythic+ timer, threat list, interrupt icons, flight timer, pickers and small windows follow Appearance > Corners.
+- **Settings read easier** (23 Dec): every page says what it does in one short line, controls end on one edge, and buttons are one size.
+- **A smaller download** (23 Dec): 22 MB of old pictures are gone. "Window medallions" and "Micro menu style" went with them.
 - **The whole game screen, redrawn** (23 Dec): unit frames, raid frames, nameplates, cast bars, action bars, buffs, damage meter, timers, bags, chat and tooltips are one design now: the same soft corners, the same fine edge and shadow, the same light. Appearance > Themes sets all of it at once.
 - **Ember edge** (23 Dec): every bar runs from a deep tone to full colour at its moving end, with a fine line of light there. A switch under Appearance > Colours turns it off.
 - **Round corners everywhere** (23 Dec): from square to very round for the whole screen with one choice, and each element can have its own. The six themes now differ in shape too.

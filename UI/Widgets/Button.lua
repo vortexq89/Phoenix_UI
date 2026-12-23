@@ -56,6 +56,18 @@ function PAINT.danger(b, hover)
     tintIcon(b, "state.danger")
 end
 
+-- A tab of a window: quiet words, a soft key under the pointer; the open one is lit and stands on an accent line.
+function PAINT.tab(b, hover)
+    b.fill:SetVertexColor(1, 1, 1, b.on and 0.09 or hover and 0.05 or 0)
+    Skin:SetBorderColor(b, 0, 0, 0, 0)
+    Skin:Text(b.label, "body", "text.primary", 14)
+    b.label:SetTextColor(1, 1, 1, (b.on or hover) and 1 or 0.6)
+    if b.line then
+        b.line:SetShown(b.on == true)
+        W.Color(b.line, "accent.primary")
+    end
+end
+
 -- Buttons. variant: "secondary" (one step above its card, white text), "primary" (the accent, dark text), "ghost" (text
 -- only until it is hovered), "danger" (red text and border).
 function W:Button(parent, text, variant, icon, width)
@@ -108,6 +120,21 @@ function W:Button(parent, text, variant, icon, width)
     end)
     b.SetEnabledState = W.SetEnabledState
     function b:SetText(t) self.label:SetText(t) end
+    return b
+end
+
+-- One tab of a Phoenix window; b:SetOn(true) marks the open one.
+function W:TabButton(parent, text, width)
+    local b = W:Button(parent, text, "tab", nil, width)
+    b:SetHeight(26)
+    b.line = W.Texture(b, "ARTWORK", 2)
+    b.line:SetPoint("BOTTOMLEFT", 8, 0); b.line:SetPoint("BOTTOMRIGHT", -8, 0)
+    b.line:SetHeight(2)
+    function b:SetOn(on)
+        self.on = on and true or false
+        PAINT.tab(self, false)
+    end
+    b:SetOn(false)
     return b
 end
 

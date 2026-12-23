@@ -147,9 +147,7 @@ end
 local function layout()
     local cols, per = fitColumns()
     for key, t in pairs(r.tabs) do
-        t.variant = key == tab and "primary" or "secondary"
-        local idle = t:GetScript("OnLeave")
-        if idle then idle(t) end
+        t:SetOn(key == tab)
     end
     local n = tab == "buyback" and (tonumber(GetNumBuybackItems and GetNumBuybackItems()) or 0)
         or (tonumber(GetMerchantNumItems and GetMerchantNumItems()) or 0)
@@ -194,8 +192,7 @@ local function build(rr)
     r.cards, r.tabs = {}, {}
     local prev
     for _, key in ipairs({ "buy", "buyback" }) do
-        local b = W:Button(r.body, key == "buy" and L.MERCHW_BUY or L.MERCHW_BUYBACK, "secondary", nil, 100)
-        b:SetHeight(24)
+        local b = W:TabButton(r.body, key == "buy" and L.MERCHW_BUY or L.MERCHW_BUYBACK, 100)
         if prev then b:SetPoint("LEFT", prev, "RIGHT", 6, 0) else b:SetPoint("TOPLEFT", 0, 0) end
         b.onClick = function() tab, page, armed = key, 1, nil; r:Layout() end
         r.tabs[key], prev = b, b
@@ -205,12 +202,12 @@ local function build(rr)
     r.junk:SetPoint("TOPRIGHT", 0, 0)
     r.junk.onClick = function() if C_MerchantFrame.SellAllJunkItems then C_MerchantFrame.SellAllJunkItems() end end
     local foot = -40 - ROWS * (CARD_H + GAP) - 6
-    r.prev = W:IconButton(r.body, "reset", 22, PREV or "<")
+    r.prev = W:IconButton(r.body, "chevron-left", 22, PREV or "<")
     r.prev:SetPoint("TOPLEFT", 0, foot)
     r.prev.onClick = function() page = page - 1; r:Layout() end
     r.page = W.Text(r.body, "small", "text.secondary")
     r.page:SetPoint("LEFT", r.prev, "RIGHT", 8, 0)
-    r.next = W:IconButton(r.body, "play", 22, NEXT or ">")
+    r.next = W:IconButton(r.body, "chevron-right", 22, NEXT or ">")
     r.next:SetPoint("LEFT", r.page, "RIGHT", 8, 0)
     r.next.onClick = function() page = page + 1; r:Layout() end
     r.repair = W:Button(r.body, "", "primary", "durability", 170)

@@ -2,7 +2,7 @@
 local _, ns = ...
 local M = ns:GetModule("Automation")
 
---[[ Quickdraw (specs/004 T012): macros without the game's windows. Drop a spell or item on the Quickdraw button
+--[[ Quickdraw: macros without the game's windows. Drop a spell or item on the Quickdraw button
     and a character macro for it is made ("#showtooltip" + /cast or /use); pick any macro and press a key to bind
     it. Out of combat only, through the game's macro and binding API; bindings are saved to the set in use. ]]
 

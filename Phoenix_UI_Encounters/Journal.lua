@@ -8,7 +8,6 @@ local M = ns:GetModule("Encounters")
     stored per spell ID in timeline.abilities; data defaults come from ns.EncounterData (Data.lua). ]]
 
 local J = ns.Journal
-M.HasJournal = J.Has
 
 -- Option lists ({ value, label }) over the core reader.
 function M.JournalTiers()

@@ -221,7 +221,7 @@ function M:RefreshArena()
     for _, tray in pairs(trays) do ns.SafeCall(relayoutTray, tray) end
 end
 
----------------------------------------------------------------- dampening and range icons (specs/029)
+---------------------------------------------------------------- dampening and range icons
 --[[ Dampening: the game's commentator API gives the arena's dampening percent (plain); a one-second ticker shows
     "Dampening: N%" over the arena frames while a match runs, as sArena does on 12.x. ]]
 local DAMPENING_ID = 110310
@@ -266,7 +266,6 @@ function M:LayoutDampening()
     elseif not want and dampTicker then dampTicker:Cancel(); dampTicker = nil end
     updateDampening()
 end
-M.UpdateDampening = updateDampening
 
 --[[ Range icons: a check mark when the enemy is in range, a red cross when not (either or both). The in-range
     flag may be secret, so the two icons only ever take it through SetAlphaFromBoolean. ]]

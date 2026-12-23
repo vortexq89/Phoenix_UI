@@ -19,10 +19,9 @@ local PRESETS = {
     { key = "grove", label = "PRESET_GROVE", desc = "PRESET_GROVE_DESC",
       general = { preset = "emerald", barTexture = "Soft", uiFont = "", unitFont = "", borderStyle = "phoenix", corners = 11 } },
     { key = "crimson", label = "PRESET_CRIMSON", desc = "PRESET_CRIMSON_DESC",
-      general = { preset = "crimson", barTexture = "Gradient", uiFont = "", unitFont = "BarlowCondBold",
-          borderStyle = "ember", corners = 0 } },
+      general = { preset = "crimson", barTexture = "Gradient", uiFont = "", unitFont = "", borderStyle = "ember", corners = 2 } },
     { key = "moonlight", label = "PRESET_MOONLIGHT", desc = "PRESET_MOONLIGHT_DESC",
-      general = { preset = "silver", barTexture = "Glass", uiFont = "", unitFont = "", borderStyle = "pixel", corners = 0 } },
+      general = { preset = "silver", barTexture = "Satin", uiFont = "", unitFont = "", borderStyle = "phoenix", corners = 7 } },
 }
 Config.PRESETS = PRESETS
 
@@ -253,7 +252,7 @@ Config.ThemeRows = schema
 
 -- General › Behaviour: the setup again, and the module chooser (Options/General.lua adds these rows).
 Config.SetupRows = {
-    { type = "header", label = "SETUP_WIZARD", icon = "presets" },
+    { type = "header", label = "SETUP_HEADER", icon = "presets" },
     { type = "button", label = "SETUP_WIZARD", desc = "SETUP_WIZARD_DESC", button = "SETUP_WIZARD_BUTTON", icon = "presets",
       keywords = "first install setup wizard start welcome", func = function() Config:RunSetupWizard() end },
     { type = "button", label = "MODPICK_OPEN", desc = "MODPICK_OPEN_DESC", button = "MODPICK_OPEN_BUTTON", icon = "addon",
@@ -352,7 +351,7 @@ function Config:ShowModulePicker(force)
         end
         ui.modulesPicked = true
         modPicker:Hide()
-        if reload then ReloadUI() return end -- the last step opens after the reload (UI/Launcher.lua)
+        if reload then W:AskReload() return end -- the last step opens after the reload (UI/Launcher.lua)
         Config:SetStatus(L.MODPICK_DONE:format(n), "state.success", "addon")
         refreshPage()
         Config:ShowSetupFinish(Config.wizardForce)

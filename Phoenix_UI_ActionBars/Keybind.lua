@@ -15,7 +15,6 @@ local function setMode(on)
         for _, h in pairs(B.Headers()) do ns.SafeCall(B.Fade, h, true) end
     end
 end
-M.SetKeybindMode = setMode
 
 -- Opens the game's Quick Keybind mode. -> true, or false and a locale key for why not.
 function M:OpenQuickKeybind()

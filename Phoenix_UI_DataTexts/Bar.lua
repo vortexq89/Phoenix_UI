@@ -128,7 +128,6 @@ local function update()
     bar:SetShown(M.db.xpBar and d ~= nil)
     if d then M:PaintDataBar(bar, d, bar:IsMouseOver()) end
 end
-M.UpdateDataBar = update
 
 function M:EnableBar()
     if not self.db.xpBar then return end

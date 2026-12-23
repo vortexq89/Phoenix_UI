@@ -187,7 +187,7 @@ ns:RegisterOptions("UnitFrames", arenaRows({
       pairs = { player = "target", target = "player" } },
     { type = "preview", kind = "unitframe" },
     ------------------------------------------------------------ frames
-    { type = "header", label = "UF_MODE", icon = "unitframes" },
+    { type = "header", label = "GENERAL", icon = "unitframes" },
     { type = "select", key = "mode", label = "UF_MODE", desc = "UF_MODE_DESC", values = MODE, reload = true,
       keywords = "own frames blizzard edit mode fallback replace" },
     { type = "button", label = "UF_TEST", desc = "UF_TEST_DESC", button = "UF_TEST_BUTTON", icon = "test", func = toggleTest,
@@ -412,9 +412,9 @@ ns:RegisterOptions("UnitFrames", arenaRows({
     px({ type = "range", key = "percentDecimals", label = "UF_PERCENT_DECIMALS", min = 0, max = 2, step = 1 }),
     ------------------------------------------------------------ portrait & auras
     { type = "header", label = "UF_PORTRAIT", icon = "user" },
-    px({ type = "select", key = "units.@.portrait", label = "UF_PORTRAIT", desc = "UF_PORTRAIT_DESC2", values = PORTRAIT,
+    px({ type = "select", key = "units.@.portrait", label = "GF_STYLE", desc = "UF_PORTRAIT_DESC2", values = PORTRAIT,
       keywords = "portrait class icon face 3d model" }),
-    bz({ type = "select", key = "units.@.portrait", label = "UF_PORTRAIT", desc = "UF_PORTRAIT_DESC", values = LEGACY_PORTRAIT }),
+    bz({ type = "select", key = "units.@.portrait", label = "GF_STYLE", desc = "UF_PORTRAIT_DESC", values = LEGACY_PORTRAIT }),
     px({ type = "select", key = "units.@.portraitPos", label = "UF_PORTRAIT_POS", values = PORTRAIT_POS, combat = true }),
     px({ type = "select", key = "units.@.portraitShape", label = "UF_PORTRAIT_SHAPE", values = SHAPE }),
     px({ type = "range", key = "units.@.portraitSize", label = "UF_PORTRAIT_SIZE", desc = "UF_PORTRAIT_SIZE_DESC", min = 0.5,
@@ -475,10 +475,9 @@ ns:RegisterOptions("UnitFrames", arenaRows({
     px({ type = "toggle", key = "units.@.auras.swipe", label = "UF_SWIPE", disabled = auraOff }),
     px({ type = "toggle", key = "units.@.auras.tooltips", label = "UF_AURA_TIPS", desc = "UF_AURA_TIPS_DESC", disabled = auraOff }),
     px(Opt.Border("units.@.auras.border", "UF_AURA_BORDER", nil, true)),
-    { type = "header", label = "UF_AURA_DURATION_FONT", icon = "clock" },
+    { type = "header", label = "AURAS_TEXT", icon = "fonts" },
     px(Opt.Text("units.@.auras.duration", "UF_AURA_DURATION_FONT", { place = true, show = true, max = 20, inline = true,
         row = { disabled = auraOff } })),
-    { type = "header", label = "UF_AURA_COUNT_FONT", icon = "grid" },
     px(Opt.Text("units.@.auras.count", "UF_AURA_COUNT_FONT", { place = true, max = 20, inline = true, row = { disabled = auraOff } })),
     ------------------------------------------------------------ indicators
     { type = "header", label = "UF_CAST", icon = "castbars" },

@@ -3,11 +3,8 @@ local _, ns = ...
 -- English (base) strings. Every key used by the addon lives here; tools/check_locales.py enforces it.
 ns.RegisterLocale("enUS", {
     ---------------------------------------------------------------- shell & common
-    TAGLINE = "Your whole interface, made yours: point at anything and change it.",
     HOME = "Home",
-    MODULES_ENABLED = "Modules enabled",
     ACTIVE_PROFILE = "Active profile",
-    ACCENT = "Accent",
     SEARCH_PLACEHOLDER = "Search settings…",
     SEARCH_RESULT = "1 result",
     SEARCH_RESULTS = "%d results",
@@ -69,15 +66,10 @@ ns.RegisterLocale("enUS", {
     APPEARANCE = "Appearance",
     THEME = "Theme",
     THEME_DESC = "Accent colour used across the settings window and skinned elements.",
-    THEME_EMBER = "Phoenix Ember",
-    THEME_FROST = "Frost",
-    THEME_FEL = "Fel",
-    THEME_ARCANE = "Arcane",
     THEME_PHOENIX = "Default (orange)",
     THEME_CLASS = "Class colour",
     THEME_CUSTOM = "Custom",
     THEME_CUSTOM_COLOR = "Custom accent",
-    THEME_SWATCH_TIP = "Click to use this accent.",
     BAR_TEXTURE = "Bar texture",
     BAR_TEXTURE_DESC = "Status bar texture for unit frames, cast bars, nameplates and meters.",
     TYPOGRAPHY = "Typography",
@@ -107,7 +99,7 @@ ns.RegisterLocale("enUS", {
 
     ---------------------------------------------------------------- Skins
     SKINS = "Skins",
-    SKINS_DESC = "The Phoenix look for Blizzard's windows and dialogs, one switch per window, in your background, border and accent.",
+    SKINS_DESC = "The Phoenix look for Blizzard's windows and dialogs, with a switch for each one.",
     SKINS_WINDOWS = "Windows",
     SKINS_GAMEMENU = "Game menu",
     SKINS_GAMEMENU_DESC = "Skin the Escape menu.",
@@ -254,7 +246,7 @@ ns.RegisterLocale("enUS", {
 
     ---------------------------------------------------------------- Tooltip
     TOOLTIP = "Tooltip",
-    TOOLTIP_DESC = "A cleaner tooltip with class borders and names, health bar, cursor or mover anchoring, inspect, mount, guild rank, targeted-by lines and IDs.",
+    TOOLTIP_DESC = "A cleaner tooltip with class colours, a health bar and the details you choose.",
     TOOLTIP_STYLE = "Style",
     TOOLTIP_SKIN = "Phoenix style",
     TOOLTIP_SKIN_DESC = "Dark background and thin border.",
@@ -285,7 +277,7 @@ ns.RegisterLocale("enUS", {
 
     ---------------------------------------------------------------- Item level
     ITEMLEVEL = "Item Level",
-    ITEMLEVEL_DESC = "Item levels on your character sheet, inspect, loot, merchants and flyouts, with upgrade tracks and enchants.",
+    ITEMLEVEL_DESC = "Item levels, upgrade tracks and enchants on your character, inspect, loot and more.",
     ITEMLEVEL_DESC_PLAIN = "Item levels on your character sheet, inspect, loot, merchants and flyouts, with enchants.",
     ITEMLEVEL_WHERE = "Where",
     ITEMLEVEL_CHARACTER = "Character sheet",
@@ -298,7 +290,7 @@ ns.RegisterLocale("enUS", {
 
     ---------------------------------------------------------------- Minimap
     MINIMAP = "Minimap",
-    MINIMAP_DESC = "Round, square or rectangular minimap with your border, styled zone, clock and coordinates, tidy Blizzard buttons and a bin for addon buttons.",
+    MINIMAP_DESC = "A round, square or wide minimap with zone, clock, coordinates and tidy buttons.",
     MINIMAP_SHAPE = "Shape",
     MINIMAP_SIZE = "Size",
     MINIMAP_SIZE_DESC = "Set in Edit Mode (Minimap > Size, 50–200 %) so it follows your layouts. Shown here for reference.",
@@ -309,7 +301,7 @@ ns.RegisterLocale("enUS", {
 
     ---------------------------------------------------------------- Data texts
     DATATEXTS = "Data Bar",
-    DATATEXTS_DESC = "Live info panels — FPS, latency, gold, durability, spec, keystone, coordinates and more — with tooltips, a second panel and an experience bar.",
+    DATATEXTS_DESC = "Small info panels: FPS, latency, gold, durability, keystone, coordinates and more.",
     DATATEXTS_DESC_PLAIN = "Live info panels — FPS, latency, gold, durability, spec, coordinates and more — with tooltips, a second panel and an experience bar.",
     DT_SEGMENTS = "Segments",
     DT_FPS = "Frame rate",
@@ -334,7 +326,7 @@ ns.RegisterLocale("enUS", {
 
     ---------------------------------------------------------------- Bugs
     BUGS = "Bugs",
-    BUGS_DESC = "Catches Lua errors, blocked actions and warnings from every addon, with a viewer to read and copy them.",
+    BUGS_DESC = "Collects errors from every addon so you can read and copy them.",
     BUGS_VIEWER = "Bug reports",
     BUGS_BADGE = "%d this session · %d hits",
     BUGS_SEARCH = "Search",
@@ -437,7 +429,7 @@ ns.RegisterLocale("enUS", {
 
     ---------------------------------------------------------------- Movers
     MOVERS = "Layout",
-    MOVERS_DESC = "One place to move frames: every Phoenix frame, Blizzard windows and the HUD elements Edit Mode does not manage (zone text, alerts, boss banner). Blizzard's own Edit Mode frames stay in Edit Mode.",
+    MOVERS_DESC = "Drag any frame where you want it: Phoenix frames, Blizzard windows and alerts.",
     MOVERS_UNLOCK_HEADER = "Unlock",
     MOVERS_INTRO = "Unlock to show a handle over every supported frame. Drag to move, mouse wheel to scale (Shift: opacity), arrow keys to nudge by 1 px (Shift: 10 px) while hovering, right-click to reset, double-click to open its settings. Positions are saved per profile. Movers locks itself when combat starts and never touches protected frames in combat.",
     MOVERS_UNLOCK = "Unlock movers",
@@ -536,7 +528,7 @@ ns.RegisterLocale("enUS", {
     WHATS_NEW_ALL_DESC = "Every Phoenix version and what it added, newest first.",
     WHATS_NEW_AUTO = "Show What's new after updates",
     WHATS_NEW_AUTO_DESC = "Opens the What's new window once after Phoenix updates.",
-    WHATS_NEW_BODY = "- The settings window keeps one size, never covers your screen, and Home groups modules like the sidebar.\n- Click any part of a preview to change its size and layout right there; \"Size & position\" sits on every preview.\n- Layout mode: the cog on a frame now has Anchor and X / Y.\n- New: move Blizzard windows (Shift+drag), quest XP on the XP bar, alt list in mail.\n- Clearer text sizes; small samples fill their preview.",
+    WHATS_NEW_BODY = "- One look for the whole screen: soft corners, calm colours and bars with a lit edge.\n- Home shows your own frame and six complete themes: point at one to see it, click to wear it.\n- Every setting lines up now, and every preview shows your own look.\n- The settings window itself is new: rounder, calmer, with less clutter in the sidebar.",
     MOVERS_COMBAT_LOCKED = "Combat started – movers locked. Your positions are saved.",
 
     ---------------------------------------------------------------- Cooldown text
@@ -548,7 +540,7 @@ ns.RegisterLocale("enUS", {
 
     ---------------------------------------------------------------- Combat text
     COMBATTEXT = "Combat Text",
-    COMBATTEXT_DESC = "The game's floating combat text options, plus Phoenix scroll areas for what hits you and your target.",
+    COMBATTEXT_DESC = "Floating numbers for what hits you and your target, in areas you place yourself.",
     FCT_INTRO = "These are Blizzard's own floating combat text settings, which replace combat-log scrolling text in 12.x.",
     FCT_OUTGOING = "Outgoing",
     FCT_DAMAGE = "Damage",
@@ -590,7 +582,7 @@ ns.RegisterLocale("enUS", {
 
     ---------------------------------------------------------------- Damage meter
     DAMAGEMETER = "Damage Meter",
-    DAMAGEMETER_DESC = "Phoenix's own damage meter on Blizzard's meter data: windows, breakdowns, targets, compare, reports and graphs; or Blizzard's meter, skinned.",
+    DAMAGEMETER_DESC = "Damage, healing and more in your own windows, with breakdowns, reports and graphs.",
     DM_ENABLE = "Damage meter",
     DM_ENABLE_DESC = "Turn on Blizzard's built-in damage meter.",
     DM_STYLE = "Style",
@@ -636,7 +628,7 @@ ns.RegisterLocale("enUS", {
 
     ---------------------------------------------------------------- Chat
     CHAT = "Chat",
-    CHAT_DESC = "Styled windows and tabs, timestamps, class colours, short channels, keywords, item levels on links, copy and links, a chat bar and an edit box history that survives a reload.",
+    CHAT_DESC = "Clean chat windows with timestamps, class colours, keywords, links and copy.",
     CHAT_URLS = "Clickable URLs",
     CHAT_URLS_DESC = "Turn web addresses in chat into links you can copy.",
     CHAT_ARMORY_LINK = "Copy armory link",
@@ -669,7 +661,7 @@ ns.RegisterLocale("enUS", {
 
     ---------------------------------------------------------------- Quality of life
     QUALITY = "Quality of Life",
-    QUALITY_DESC = "Small fixes for the default UI: hidden banners, a raid markers bar, cursor ring, combat alerts and safe game options.",
+    QUALITY_DESC = "Small helpers: raid marker bar, cursor ring, combat alerts and hidden banners.",
     QUALITY_INTERFACE = "Interface",
     HIDE_TALKING_HEAD = "Hide talking heads",
     HIDE_TALKING_HEAD_DESC = "Close the talking-head popup as soon as it appears.",
@@ -1188,6 +1180,7 @@ ns.RegisterLocale("enUS", {
     AB_VIS_VEHICLE = "Hide in vehicles",
     AB_VIS_VEHICLE_DESC = "While Blizzard's vehicle or override bar is up. Pet battles always hide the bars.",
     AB_WIDTH = "Button width",
+    AB_PREVIEW_SAMPLE = "This bar is empty, so sample spells are shown.",
     AB_WRAP = "Wrap direction",
     AB_WRAP_DESC = "Where the next row goes. It must cross the grow direction.",
     CD_BY_REMAINING = "Colour numbers by time left",
@@ -1401,7 +1394,7 @@ ns.RegisterLocale("enUS", {
     PREVIEW_STATE_INTERRUPTED = "Interrupted",
     ---------------------------------------------------------------- tracker (Auras & Cooldowns)
     TRACKER = "Cooldown Manager",
-    TRACKER_DESC = "Blizzard's Cooldown Manager in Phoenix style and layout, three custom bars for spells, items and trinkets, glows, keybinds, visibility rules and pre-pull reminders.",
+    TRACKER_DESC = "Blizzard's Cooldown Manager restyled, plus your own bars, glows and reminders.",
     TRACKER_VIEWER = "Viewer",
     TRACKER_ESSENTIAL = "Essential",
     TRACKER_UTILITY = "Utility",
@@ -2008,9 +2001,9 @@ ns.RegisterLocale("enUS", {
     PRESET_GROVE = "Grove",
     PRESET_GROVE_DESC = "Forest green with very round, soft bars. Easy on the eyes.",
     PRESET_CRIMSON = "Crimson",
-    PRESET_CRIMSON_DESC = "Deep red, square corners, lit edges and bold condensed numbers.",
+    PRESET_CRIMSON_DESC = "Deep red with tight corners and a glowing edge on every frame.",
     PRESET_MOONLIGHT = "Moonlight",
-    PRESET_MOONLIGHT_DESC = "Silver on graphite, square glass bars and hairline borders. The quietest one.",
+    PRESET_MOONLIGHT_DESC = "Silver on graphite: soft corners, calm light and thin dark edges. The quietest one.",
     THEME_IN_USE = "%s (in use)",
     THEME_CARD_TIP = "Click to use this theme.",
     GEN_EDGES = "Edges and shadows",
@@ -2031,6 +2024,7 @@ ns.RegisterLocale("enUS", {
     SETUP_ARRANGE = "Arrange my UI",
     SETUP_DONE = "Finish",
     SETUP_WIZARD = "Setup wizard",
+    SETUP_HEADER = "Setup",
     SETUP_WIZARD_DESC = "Walk through style, modules, UI scale and layout again, step by step.",
     SETUP_WIZARD_BUTTON = "Start",
     ---------------------------------------------------------------- aura rows on unit frames and nameplates
@@ -2077,7 +2071,7 @@ ns.RegisterLocale("enUS", {
     MINIMAP_BIN_SHOW = "Show",
     ---------------------------------------------------------------- Bags
     BAGS = "Bags",
-    BAGS_DESC = "One Phoenix bag window (combined or by category) or Blizzard's restyled, with search, sort, quality borders, junk, new and upgrade marks.",
+    BAGS_DESC = "All your bags in one window, sorted by category, with search and item marks.",
     BAGS_SKIN = "Phoenix look",
     BAGS_SKIN_DESC = "Style-library background and border on the bag and bank windows, cropped icons and a dark slot background.",
     BAGS_QUALITY = "Quality borders",
@@ -2105,7 +2099,7 @@ ns.RegisterLocale("enUS", {
     DIAG_OPTIONS_MISMATCH = "Phoenix_UI_Options %s, but Phoenix UI is %s",
     ---------------------------------------------------------------- encounters (2.0 Stage 1) and the module picker
     ENCOUNTERS = "Encounters",
-    ENCOUNTERS_DESC = "Boss timers and warnings in Phoenix style, pull and break timers, the countdown voice and a BigWigs bar style.",
+    ENCOUNTERS_DESC = "Boss timers and warnings, pull and break timers, and a countdown voice.",
     ENCOUNTERS_DESC_TIMERS = "Pull and break timers with Phoenix bars, the countdown voice and a BigWigs bar style.",
     ENC_START = "Overview",
     ENC_MASTER = "Boss warnings and timeline",
@@ -2449,20 +2443,15 @@ ns.RegisterLocale("enUS", {
     PREVIEW_DRAG_SIZE_DESC = "Hold and drag to change the width and height (or size). Applies live, within the slider limits.",
     PREVIEW_DRAG_MOVE = "Drag to move",
     PREVIEW_DRAG_MOVE_DESC = "Hold and drag to change the X and Y offset. You can also drag a highlighted part of the preview.",
-    PREVIEW_DRAG_NONE = "Nothing to drag here: this page has no size or position settings, or the feature that owns them is off.",
     MIXED_VALUES = "Mixed",
     EDITING_SEVERAL = "Editing %d",
     PREVIEW_WORLD = "Show in world",
     PREVIEW_WORLD_OFF = "Turn the module on to test it in the world.",
     PREVIEW_WORLD_ON = "Test frames shown in the world.",
-    TEST_FRAMES = "Test frames",
-    TEST_FRAMES_DESC = "Shows sample unit frames so you can style them without a group.",
-    TEST_FRAMES_OFF = "Turn Unit Frames on to show test frames.",
     LAYOUT_MODE = "Layout",
     LAYOUT_MODE_DESC = "Unlock every frame to move it. The settings window closes while you place things.",
     PROFILE_SWITCH_DESC = "Switch the profile this character uses.",
     SEARCH_PLACEHOLDER_N = "Search %d settings…",
-    AUTO_SAVED = "Changes save automatically",
     PIXEL_PERFECT = "Pixel-perfect UI scale: %.2f",
     CHARACTERS = "Characters",
     CHARACTERS_DESC = "The profile each of your characters loads. Others switch at their next login.",
@@ -2476,8 +2465,6 @@ ns.RegisterLocale("enUS", {
     IMPORT_MERGE_DESC = "Writes only the modules in the string into the active profile and keeps everything else.",
     IMPORT_MERGE_BUTTON = "Merge",
     IMPORT_MERGED = "%d modules merged into %s.",
-    FILTER_ALL = "All",
-    FILTER_OFF = "Off",
     HOME_HEALTH = "Health checks",
     HOME_HEALTH_OK = "Every module is running",
     HOME_HEALTH_ERRORED = "%d modules stopped after an error",
@@ -2487,12 +2474,9 @@ ns.RegisterLocale("enUS", {
     HOME_HEALTH_BUGS = "%d errors caught this session",
     HOME_HEALTH_NO_BUGS = "No errors this session",
     HOME_HEALTH_COMBAT_OK = "Out of combat: changes apply now",
-    HOME_QUICK = "Quick actions",
     HOME_NEW = "What's new",
-    HOME_NEW_1 = "A new settings window: icon rail, page list and a pinned live preview.",
-    HOME_NEW_2 = "Borders, shadows and glow are set once under Appearance for every module.",
-    HOME_NEW_3 = "Colours can follow your class or the theme.",
-    HOME_NEW_4 = "Export single modules and preview what an import changes.",
+    HOME_FRAME_TIP = "Your own frame, as it looks right now. Click to change it.",
+    HOME_HELLO = "Welcome back, %s",
     -- S9: cast bars and auras v2
     UF_INFO_FONT = "Info text",
     CB_MODE = "Bars drawn by",
@@ -2999,8 +2983,8 @@ ns.RegisterLocale("enUS", {
     CHAT_ROLE_ICONS = "Role icons on names",
     CHAT_ROLE_ICONS_DESC = "Group members' names get their tank, healer or damage icon.",
     CHAT_SELECTED_TAB = "Selected tab colour",
-    CHAT_PILLS = "Pill tabs",
-    CHAT_PILLS_DESC = "Tabs as Phoenix pills (selected in the accent, a dot for unread messages) and a channel-coloured bar on the edit box.",
+    CHAT_PILLS = "Phoenix tabs",
+    CHAT_PILLS_DESC = "Tabs that stand on the chat panel, with an accent line under the open one and a dot for unread messages. The edit box shows the channel colour.",
     CHAT_SELECTED_TAB_DESC = "Colour the open tab's name so you can see which window you are in.",
     CHAT_SHORT_CHANNELS = "Short channel names",
     CHAT_SHORT_CHANNELS_DESC = "Numbered channels show only their number: [2. Trade] becomes [2]. Guild, party and raid keep the game's labels.",
@@ -3301,7 +3285,6 @@ ns.RegisterLocale("enUS", {
     MAILW_REPLY = "Reply",
     MAILW_RETURN = "Return to sender",
     MAILW_DELETE = "Delete",
-    MAILW_BLIZZARD = "Blizzard's mailbox for this visit",
     MAILW_OWN = "Phoenix mail window",
     MAILW_OWN_DESC = "Phoenix's own mailbox: inbox, reading pane and send form. Off: Blizzard's mailbox, restyled. Applies live.",
     SKINS_OWN_BLIZZARD = "Blizzard's window for this visit",
@@ -3486,7 +3469,7 @@ ns.RegisterLocale("enUS", {
     CALW_EDIT = "Edit",
     CALW_SAVE = "Save event",
     RELOAD_NEEDED = "Reload needed",
-    RELOAD_ASK = "The new layout is ready. Reload the interface to use it.",
+    RELOAD_ASK = "One last click: reload the interface to use the changes.",
     RELOAD_NEEDED_TIP = "This switch hands whole Blizzard frames over, which the game only allows at load. Click to reload the interface now.",
     AUTO_FISHING = "Fishing",
     AUTO_FISHING_ON = "Fishing helper",
@@ -3935,7 +3918,7 @@ ns.RegisterLocale("enUS", {
     QUESTS_TIP_CLICK = "Click: point the arrow here",
     ---------------------------------------------------------------- group finder (S15)
     GROUPFINDER = "Group Finder",
-    GROUPFINDER_DESC = "Filters, sorting, highlights and sign-up helpers for the premade group list, and applicant details for leaders.",
+    GROUPFINDER_DESC = "Filters, sorting and quick sign-up for premade groups, and details on applicants.",
     LFG_TAB_FILTERS = "Filters",
     LFG_TAB_HELPERS = "Helpers",
     LFG_PANEL = "Filter panel",
@@ -4936,12 +4919,6 @@ ns.RegisterLocale("enUS", {
     CHANGED_TITLE = "Changed from default",
     CHANGED_DESC = "Settings on this page that are not at their default. Each changed row has its own reset button; Reset page puts them all back.",
     CARD_FOLD_TIP = "Click to fold or unfold this card. A folded card shows its current values as chips.",
-    HOME_OPEN_GROUP = "Open this group in the menu.",
-    HOME_FONT_STAT = "Font",
-    HOME_HEALTH_FONT = "Font: %s",
-    FONT_SRC_PHOENIX = "Phoenix Font",
-    FONT_SRC_EXPRESSWAY = "Expressway (from %s)",
-    FONT_SRC_GAME = "Game font",
     BORDER_PHOENIX = "Phoenix",
     CORNERS = "Corners",
     CORNERS_DESC = "How round bars, frames, icons and windows are, on the whole screen. An element can have its own under its border.",
@@ -4999,6 +4976,7 @@ ns.RegisterLocale("enUS", {
     DM_RATE = "Update delay",
     DM_RATE_DESC = "Seconds the meter waits to gather updates before it repaints (lower is livelier, higher is lighter).",
     DM_RESET = "Reset",
+    DM_WINDOW_MENU = "Window options",
     DM_RESET_ALL = "Reset all data",
     DM_RESET_ALL_DESC = "Clears every recorded fight.",
     DM_WIN_1 = "Window 1",
@@ -5175,12 +5153,6 @@ ns.RegisterLocale("enUS", {
     DM_VALUE_FADE_DESC = "A soft dark fade behind the value, so it stays readable over the end of the bar.",
     PREVIEW_KEEP = "Keep on screen",
     PREVIEW_KEEP_DESC = "Keep the preview at the top while you scroll. Off: it scrolls away with the page, leaving more room for settings.",
-    SKINS_MICRO_STYLE = "Micro menu style",
-    SKINS_MICRO_STYLE_DESC = "Ember Bevel: Phoenix's framed ember icons, with a glow on hover and a light burst on click. Flat: the plain bordered tiles.",
-    SKINS_MICRO_BEVEL = "Ember Bevel",
-    SKINS_MICRO_FLAT = "Flat",
-    SKINS_PANEL_ICONS = "Window medallions",
-    SKINS_PANEL_ICONS_DESC = "A Phoenix ember medallion in the top-left corner of each skinned window, showing what the window is for.",
     GF_INDICATORS = "Aura indicators",
     GF_INDICATORS_DESC = "Six placeable indicators per layout. Each tracks one kind of aura and sits anywhere on a 3×3 grid of the health bar, as the icon or as a coloured square. Open a slot's cog for its place, size, count, growth and look.",
     GF_IND_SLOT_1 = "Indicator 1",
@@ -5207,6 +5179,4 @@ ns.RegisterLocale("enUS", {
     UF_RES_TICKS = "Power ticks",
     UF_RES_TICKS_DESC = "Thin lines on the power bar at these amounts, e.g. 40, 80 (up to five). Empty: none.",
     UF_RES_TICK_COLOR = "Tick colour",
-    DM_ART_BG = "Phoenix wing background",
-    DM_ART_BG_DESC = "A darkened phoenix wing behind the rows (needs General > Phoenix art).",
 })

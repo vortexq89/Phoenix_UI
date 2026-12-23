@@ -166,12 +166,15 @@ local function grip(parent, icon, title, desc, size)
     b.bg = b:CreateTexture(nil, "BACKGROUND")
     b.bg:SetAllPoints()
     Skin:Register(b, function(self)
-        W.Color(self.bg, "bg.raised", ns.Art and ns.Art.Enabled() and ns.Art:Token("panel.alpha.preview") or 0.85)
-        W.Color(self.icon, "accent.text", 1)
+        W.Color(self.bg, "bg.raised", 0)
+        W.Color(self.icon, "text.secondary", 1)
     end)
     b.tipTitle, b.tipDesc = title, desc
-    b:SetScript("OnEnter", function(self) W.ShowTooltip(self, self.tipTitle, self.tipDesc) end)
-    b:SetScript("OnLeave", function() W.HideTooltip() end)
+    b:SetScript("OnEnter", function(self)
+        W.Color(self.icon, "accent.text", 1)
+        W.ShowTooltip(self, self.tipTitle, self.tipDesc)
+    end)
+    b:SetScript("OnLeave", function(self) W.Color(self.icon, "text.secondary", 1); W.HideTooltip() end)
     return b
 end
 
@@ -198,18 +201,15 @@ function D:Attach(stage, page, m)
     wire(size, page, m, "size")
     wire(move, page, m, "move")
     stage.puiGrips = { size = size, move = move }
-    -- always shown, so every preview reads the same; a grip with nothing to drive is dimmed and says why
-    -- (no size settings on this page, or the feature that owns them is switched off)
-    local function state(b, live, title, desc)
+    -- a grip with nothing to drive (no size settings on this tab, or their feature is off) is not there
+    local function state(b, live)
         b.live = live
-        b:SetAlpha(live and 1 or 0.35)
-        b.tipTitle, b.tipDesc = title, live and desc or ns.L.PREVIEW_DRAG_NONE
+        b:SetShown(live)
     end
     function stage.puiGrips:Sync()
         local pick = D.Pick(page, m)
-        state(self.size, pick and (pick.w or pick.h or pick.s) and true or false, ns.L.PREVIEW_DRAG_SIZE, ns.L.PREVIEW_DRAG_SIZE_DESC)
-        state(self.move, pick and (pick.x or pick.y) and true or false, ns.L.PREVIEW_DRAG_MOVE, ns.L.PREVIEW_DRAG_MOVE_DESC)
-        self.size:Show(); self.move:Show()
+        state(self.size, pick and (pick.w or pick.h or pick.s) and true or false)
+        state(self.move, pick and (pick.x or pick.y) and true or false)
     end
     stage.puiGrips:Sync()
     ns.Events:Listen("PUI_SETTING_CHANGED", stage.puiGrips, function(_, _, key)

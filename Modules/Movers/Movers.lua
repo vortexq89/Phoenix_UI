@@ -45,10 +45,10 @@ M.BLIZZARD = {
 M.WINDOWS = { "CharacterFrame", "PVEFrame", "FriendsFrame", "MerchantFrame", "MailFrame", "GossipFrame", "QuestFrame",
     "BankFrame", "PlayerSpellsFrame", "CollectionsJournal", "EncounterJournal", "AchievementFrame", "ProfessionsFrame",
     "AuctionHouseFrame", "WeeklyRewardsFrame", "CommunitiesFrame", "PlayerChoiceFrame",
-    -- more of MoveAny's window list (specs/005 T005): presence-checked, load-on-demand ones scale when shown
+    -- more of MoveAny's window list: presence-checked, load-on-demand ones scale when shown
     "InspectFrame", "TradeFrame", "LootFrame", "ClassTrainerFrame", "FlightMapFrame", "GuildBankFrame", "DressUpFrame",
     "AddonList",
-    -- the rest of MoveAny's list (specs/005 T005)
+    -- the rest of MoveAny's list
     "MacroFrame", "TimeManagerFrame", "CalendarFrame", "ItemSocketingFrame", "ItemUpgradeFrame",
     "ChallengesKeystoneFrame", "ArchaeologyFrame", "ScrappingMachineFrame", "ExpansionLandingPage",
     "ProfessionsBookFrame", "ProfessionsCustomerOrdersFrame", "PetStableFrame", "TabardFrame", "BlackMarketFrame",
@@ -258,7 +258,7 @@ function M:GetEntries() return entries end
 function M:GetEntry(key) return byKey[key] end
 
 -- Opens Layout with one frame selected: every "Move" row in the options comes here, so there is one place to
--- move a frame (specs/005 T001, T004). Closes the settings window while you place it.
+-- move a frame. Closes the settings window while you place it.
 function M:Focus(key)
     if ns.Config and ns.Config.frame then ns.Config.frame:Hide() end
     self:SetUnlocked(true)
@@ -359,7 +359,7 @@ local function paintOverlay(o)
         fillA = o.big and 0.35 or 0.66 })
     o.linkIcon:SetShown(M.LinkTarget(o.entry.key) ~= nil)
     -- big boxes (combat text areas, banners) are mostly empty space: a faint fill keeps the frames under them
-    -- readable (they covered half the screen, specs/003 T010)
+    -- readable (they covered half the screen)
     W.Color(o.fill, "accent.primary", sel and 0.22 or (o.big and 0.04 or 0.1))
     Skin:Text(o.label, o.role or "body", sel and "text.primary" or "text.secondary")
 end

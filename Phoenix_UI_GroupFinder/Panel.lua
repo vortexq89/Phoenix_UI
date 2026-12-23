@@ -108,10 +108,22 @@ local function build()
     panel:SetFrameStrata("HIGH")
     panel:EnableMouse(true)
     panel:Hide()
-    local y = -PAD
-    local function place(region, h, gap)
-        region:SetPoint("TOPLEFT", PAD, y)
-        y = y - h - (gap or 6)
+    -- everything stands under the one before it; a set of chips is as high as its rows (longer words, another font)
+    local flow = {}
+    local function place(region, h, gap) flow[#flow + 1] = { region, h, gap or 6 } end
+    function panel:Flow()
+        local y = -PAD
+        for _, f in ipairs(flow) do
+            local region, h = f[1], f[2]
+            region:ClearAllPoints()
+            region:SetPoint("TOPLEFT", PAD, y)
+            if region.Arrange then
+                region:Arrange(WIDTH - 2 * PAD)
+                h = math.max(h, region:GetHeight())
+            end
+            y = y - h - f[3]
+        end
+        self:SetHeight(-y + PAD)
     end
     panel.title = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     panel.title:SetText(L.LFG_PANEL_TITLE)
@@ -128,15 +140,15 @@ local function build()
     place(panel.diffLabel, 12, 4)
     panel.diffs = boolChips(panel, DIFFS)
     panel.diffs:SetWidth(WIDTH - 2 * PAD)
-    place(panel.diffs, 22)
+    place(panel.diffs, 22, 10)
     panel.roleLabel = label(panel, L.LFG_FREE_FOR)
     place(panel.roleLabel, 12, 4)
     panel.roles = boolChips(panel, ROLES)
     panel.roles:SetWidth(WIDTH - 2 * PAD)
-    place(panel.roles, 22)
+    place(panel.roles, 22, 6)
     panel.needs = boolChips(panel, NEEDS)
     panel.needs:SetWidth(WIDTH - 2 * PAD)
-    place(panel.needs, 22 * 2 + 6)
+    place(panel.needs, 22, 10)
     panel.sliders = {}
     for _, s in ipairs({ { "minScore", "LFG_MIN_SCORE", 0, 4000, 50 }, { "keyMin", "LFG_KEY_MIN", 0, 30, 1 },
         { "keyMax", "LFG_KEY_MAX", 0, 30, 1 }, { "maxAge", "LFG_MAX_AGE", 0, 180, 5 } }) do
@@ -173,7 +185,6 @@ local function build()
     end
     panel.empty = label(panel, L.LFG_NO_MATCHES)
     panel.empty:SetPoint("TOPLEFT", panel.rows[1], "TOPLEFT", 6, -4)
-    panel:SetHeight(-y + PAD)
     Skin:Register(panel, function() M:StylePanel() end)
 end
 
@@ -192,6 +203,7 @@ function M:StylePanel()
         Skin:Text(row.info, "small", "text.secondary", 10)
         W.Color(row.fill, "bg.hover", i % 2 == 0 and 0.35 or 0)
     end
+    panel:Flow()
 end
 
 function M:ResetFilters()

@@ -5,7 +5,7 @@ local W, Theme, Skin, Media = ns.Widgets, ns.Theme, ns.Skin, ns.Media
 --[[ Dropdown with a shared popup. Long lists get a type-to-filter search box, items may carry a
     group heading (item.group), and the "font" / "bar" previews draw every entry as a live sample:
     font names in their own face, statusbar textures as tinted strips. ]]
--- EllesmereUI dropdown (specs/001 FR-004): rows 26 high, a menu at most ~200 px tall (7 rows) with a 4 px bar,
+-- EllesmereUI dropdown: rows 26 high, a menu at most ~200 px tall (7 rows) with a 4 px bar,
 -- white highlights at 0.08 (hover) and 0.04 (chosen); the box is warm grey with a white 0.20 border.
 local ROW, HEAD, MAX_ROWS, SEARCH_AT, SEARCH_H = 26, 20, 7, 12, 34
 local popup

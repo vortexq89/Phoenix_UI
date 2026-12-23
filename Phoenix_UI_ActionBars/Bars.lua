@@ -174,6 +174,19 @@ end
 function B.Header(key) return headers[key] end
 function B.Headers() return headers end
 
+-- Whether a rectangle (screen pixels: left, bottom, right, top) lies over one of the bars.
+function M:BarAt(l, b, r, t)
+    if not (self:IsEnabled() and self:IsPhoenix()) then return false end
+    for _, h in pairs(headers) do
+        local x, y, w, hh = h:GetRect()
+        if h:IsShown() and x and not ns.Secret.IsSecret(x) then
+            local s = h:GetEffectiveScale()
+            if l < (x + w) * s and r > x * s and b < (y + hh) * s and t > y * s then return true end
+        end
+    end
+    return false
+end
+
 -- Bars 6-8 the player uses in the game's own settings are switched on in Phoenix once, so no bar is lost and none
 -- is left behind as Blizzard's row of empty boxes in the middle of the screen (in-game screenshot, 8 Dec).
 local GAME_TOGGLE = { bar6 = 5, bar7 = 6, bar8 = 7 } -- place in GetActionBarToggles()

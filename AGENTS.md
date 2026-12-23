@@ -1,7 +1,7 @@
-# AGENTS.md — Phoenix_UI 2.0
+# AGENTS.md: working on Phoenix UI
 
 Instructions for any AI agent or contributor working in this repository. Read this first, then
-`docs/ARCHITECTURE.md` (the contract) and `docs/AUDIT.md` (what the legacy code did and why it is being replaced).
+`docs/ARCHITECTURE.md` (the contract), `docs/WINDOW_DESIGN.md` and `docs/SCREEN_DESIGN.md` (how it looks).
 Scoped rules live in `.cursor/rules/*.mdc`.
 Then `docs/BUILD_LOOP.md`: the standing brief for GUI and feature work (mission, the loop to follow each
 session, the page checklist, the backlog and the log). Do one turn of that loop and log it.
@@ -17,7 +17,7 @@ session, the page checklist, the backlog and the log). Do one turn of that loop 
 | Not targeted | Classic (Era, Anniversary, Mists …), PTR (`wowt` — do not use PTR-only API) |
 
 When a new patch ships: update the TOC number, regenerate the std (`tools/audit/README.md`), run luacheck, read the
-wiki "Patch X API changes" page, and use `docs/PROMPTS.md` → *API update*.
+wiki "Patch X API changes" page, and check every changed name against the code (`python3 tools/check_api.py`).
 
 ## 2. How to verify an API (never from memory)
 
@@ -166,5 +166,5 @@ load order and boot path, not in-game behaviour.
 ## 8. Git
 
 * Work on feature branches off `rework` (until 2.0 ships), with small focused commits: `module: imperative summary`.
-* Never commit generated noise outside `.luacheck/` and `docs/audit/`.
+* Never commit generated noise outside `.luacheck/`.
 * Do not push or open PRs unless the user asked for it explicitly.

@@ -77,7 +77,6 @@ local function giveTiming(cd)
     cd:SetCountdownMillisecondsThreshold(t[1])
     cd:SetMinimumCountdownDuration(t[2])
 end
-M.GiveTiming = giveTiming
 
 local function style(cd)
     if not cd or claimed[cd] or cd:IsForbidden() or not cd.GetCountdownFontString then return end

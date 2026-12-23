@@ -141,7 +141,6 @@ local function linkInfo(kind, id, link)
         return { icon = select(10, GetAchievementInfo(id)) }
     end
 end
-M.LinkInfo = linkInfo
 
 ---------------------------------------------------------------- the filter
 local throttle = M.NewThrottle()

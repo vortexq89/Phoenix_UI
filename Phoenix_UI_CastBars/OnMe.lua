@@ -84,4 +84,3 @@ function M:RefreshOnMe()
         if not b.enabled or i > (b.count or 4) then f.active = nil; f:Hide(); release(f) end
     end
 end
-M.ONME_KEY = KEY

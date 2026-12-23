@@ -16,7 +16,7 @@ Pinstripe, Rain, Dots and Segments. They are designed to look clearly different 
 
 ## Button shapes (2.0 S7)
 
-`Round1` to `Round14` are 32×32 boxes with corners of that many pixels: the masks that cut bars, icons and portraits to shape
+`Round1` to `Round30` are 32×32 (from 15 on 64×64) boxes with corners of that many pixels: the masks that cut bars, icons and portraits to shape
 (`Core/Corners.lua`). `RoundSwipe` is the same for a cooldown's sweep, `MapRing` the round minimap's frame. All come from
 `tools/media/gen_shapes.py`.
 

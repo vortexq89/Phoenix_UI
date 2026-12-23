@@ -77,7 +77,6 @@ local function scan()
     end
     if win and win:IsShown() then M:LayoutTraining() end
 end
-M.TrainingScan = scan
 
 local function row(i)
     local r = CreateFrame("Frame", nil, win)

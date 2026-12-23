@@ -145,7 +145,6 @@ local function updateDifficulty()
     diff:SetText(text)
     diff:SetShown(text ~= "")
 end
-M.UpdateDifficultyText = updateDifficulty
 
 ---------------------------------------------------------------- vault button
 local vault
@@ -181,7 +180,6 @@ local function updateVault()
     ns.Icons:SetState(vault.icon, vault.active and "active" or nil)
     vault:Show()
 end
-M.UpdateVaultButton = updateVault
 
 ---------------------------------------------------------------- tracking menu and clicks
 -- Phoenix's own tracking menu: every tracking type the game lists, ticked when on (works with the button hidden).
@@ -246,7 +244,6 @@ local function applyFade()
     local c = M.CoordsText and M.CoordsText()
     if c then c:SetAlpha((on and M.db.coordsMouseover and not hover) and 0 or 1) end
 end
-M.ApplyFade = applyFade
 
 local hooked = false
 function M:SetupExtras()

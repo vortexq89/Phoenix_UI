@@ -254,7 +254,7 @@ local function build(rr)
             r:Layout()
         end)
     r.search = W:Input(r.body, 200, SEARCH or "")
-    r.search:SetPoint("TOPLEFT", 0, -28)
+    r.search:SetPoint("TOPLEFT", 0, -32)
     r.search.onTextChanged = function(_, text) MODES[mode].search(text or ""); r:Soon() end
     local prev = r.search
     for _, key in ipairs({ "all", "collected", "missing" }) do
@@ -265,10 +265,10 @@ local function build(rr)
         b.onClick = function() MODES[mode].filter(M.MountChipFilters(key)); r:Soon() end
         prev = b
     end
-    r.count = W.Text(r.body, "small", "text.muted")
-    r.count:SetPoint("TOPRIGHT", 0, -34)
+    r.count = W.Text(r.win, "small", "text.secondary") -- in the window's head: the filter buttons need the row
+    r.count:SetPoint("RIGHT", r.win.blizz, "LEFT", -12, 0)
     list = M.ReplaceList(r.body, ROWS, ROW_H, W_LIST, 30)
-    list:SetPoint("TOPLEFT", 0, -58)
+    list:SetPoint("TOPLEFT", 0, -64)
     list.onClick = function(e, button)
         local m = MODES[mode]
         if IsModifiedClick("CHATLINK") and m.link then

@@ -65,7 +65,6 @@ local function queue()
         ns.SafeCall(M.UpdateAutoLog, M)
     end)
 end
-M.QueueAutoLog = queue
 
 function M:EnableAutoLog()
     for _, ev in ipairs({ "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "CHALLENGE_MODE_START",

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the Phoenix_UI_Data addon's quest slices (docs/plan_v2/research/NPC_DATA.md, docs/QUEST_DATA.md).
+"""Builds the Phoenix_UI_Data addon's quest slices (docs/research/NPC_DATA.md, docs/QUEST_DATA.md).
 
 Sources (facts only, see Phoenix_UI_Data/LICENSE-ATT.txt and docs/QUEST_DATA.md):
   * AllTheThings source DB (github.com/ATTWoWAddon/AllTheThings, MIT): quest -> giver NPC, giver coordinates,

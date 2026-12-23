@@ -396,7 +396,6 @@ local function onGatherShow(tt)
         end
     end
 end
-M.OnGatherShow = onGatherShow
 
 function M:EnableExtras()
     ensureHealth()

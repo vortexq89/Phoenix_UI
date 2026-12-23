@@ -53,7 +53,7 @@ local schema = {
     { type = "key", key = "unlockKey", label = "MOVERS_KEY", desc = "MOVERS_KEY_DESC", combat = true,
       keywords = "keybind hotkey shortcut unlock" },
     { type = "header", label = "MOVERS_WINDOWS", icon = "skins" },
-    -- drag and place Blizzard windows (saved by Skins: module = "Skins", so no saved setting moved; specs/005 T002)
+    -- drag and place Blizzard windows (saved by Skins: module = "Skins", so no saved setting moved)
     { type = "toggle", key = "moveWindows", module = "Skins", label = "SKINS_MOVE_WINDOWS", desc = "SKINS_MOVE_WINDOWS_DESC",
       keywords = "move drag reposition blizzard windows shifter" },
     { type = "button", label = "SKINS_MOVE_RESET", desc = "SKINS_MOVE_RESET_DESC", button = "SKINS_MOVE_RESET_BUTTON", icon = "reset",
@@ -78,7 +78,7 @@ for _, e in ipairs(ns:GetModule("Movers").BLIZZARD) do
 end
 schema[#schema + 1] = { type = "custom", label = "BUGS_INDICATOR", get = function() return true end,
     build = function(row, m) return frameRow(row, m, "BugIndicator") end }
--- Find a frame (specs/005 T007): every Layout entry in one searchable list, grouped Phoenix / Blizzard / added.
+-- Find a frame: every Layout entry in one searchable list, grouped Phoenix / Blizzard / added.
 local found
 local function entryLabel(e)
     local t = e.text or (e.label and L[e.label]) or e.key
@@ -108,7 +108,7 @@ schema[#schema + 1] = { type = "button", label = "MOVERS_FIND_GO", desc = "MOVER
         local k = found or (FRAMES(m)[1] or {}).value
         if k then m:Focus(k) end
     end }
--- Layout profiles (specs/005 T008): Phoenix spots per Edit Mode layout, and copying one set into the one in use.
+-- Layout profiles: Phoenix spots per Edit Mode layout, and copying one set into the one in use.
 local copyFrom
 local function LAYOUTS()
     local out = {}

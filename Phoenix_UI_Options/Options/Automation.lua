@@ -56,7 +56,7 @@ ns:RegisterOptions("Automation", {
     { type = "button", label = "MACRO_EDITOR", desc = "MACRO_EDITOR_DESC", button = "AUTO_OPEN_PAGE", icon = "terminal",
       combat = true, keywords = "macro editor create edit icon conditionals account character",
       func = function(m) m:ShowMacroEditor() end },
-    -- Quickdraw (specs/004 T012): make a macro from a dropped spell or item, bind any macro with one key press
+    -- Quickdraw: make a macro from a dropped spell or item, bind any macro with one key press
     { type = "header", label = "AUTO_PET", icon = "heart" },
     { type = "toggle", key = "petSummon", label = "AUTO_PET_SUMMON", desc = "AUTO_PET_SUMMON_DESC",
       keywords = "companion pet summon critter battle pet favourite favorite" },

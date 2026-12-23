@@ -177,12 +177,13 @@ local function affixButton(f, i)
     b.tex = b:CreateTexture(nil, "ARTWORK")
     b.tex:SetAllPoints()
     Skin:Icon(b.tex)
+    Skin:ClipIcon(b, b.tex)
+    Skin:SetCorners(b, { round = 3 }, 1)
     Skin:Border(b, "border.black")
     b:EnableMouse(true)
     b:SetScript("OnEnter", function(self) if self.info then W.ShowTooltip(self, self.info.name, self.info.desc) end end)
     b:SetScript("OnLeave", function() W.HideTooltip() end)
     f.affixIcons[i] = b
-    if ns.Art and ns.Art.DressSlot then ns.Art:DressSlot(b, "MythicPlus.affix") end
     return b
 end
 
@@ -258,7 +259,7 @@ function M:StyleTimer(f)
     local db = self.db
     local width = db.width
     f:SetWidth(width)
-    Skin:Panel(f, "base", { border = "border.subtle", shadow = 10, sheen = 24 })
+    Skin:Panel(f, "base", { border = "border.subtle", round = Skin:CornerOf({}) })
     Skin:Text(f.level, "number", "accent.primary", 16)
     Skin:Text(f.name, "title", "text.primary", 14)
     Skin:Text(f.deaths, "number", "text.secondary", 12)
@@ -270,6 +271,7 @@ function M:StyleTimer(f)
     local texture = db.bar.texture ~= "" and ns.Media:Bar(db.bar.texture) or nil
     for _, bar in ipairs({ f.bar, f.forcesBar }) do
         Skin:StatusBar(bar, { border = true, texture = texture })
+        Skin:FillSpark(bar, true, db.bar.reverse, 0.8)
         bar:SetReverseFill(db.bar.reverse and true or false)
     end
     f.shade:SetAllPoints(f.bar:GetStatusBarTexture())
@@ -287,30 +289,6 @@ function M:StyleTimer(f)
     end
     styleLine(f.forces)
     for _, r in ipairs(f.bosses) do styleLine(r) end
-    M.TimerArt(f)
-end
-
--- v9 art (THEME_API §7.04 MythicPlus.*): the bar frame, chest marks, the skull, affix frames and the forces track.
--- With the flat look every piece is hidden again and the skull goes back to its icon.
-function M.TimerArt(f)
-    local A = ns.Art
-    if not (A and A.DressSlot) then return end
-    A:DressSlot(f.bar, "MythicPlus.bar")
-    if not A:PaintSlot(f.skull, "MythicPlus.deaths", 0.4) then ns.Icons:Apply(f.skull, "deaths", 14) end
-    f.chestArt = f.chestArt or {}
-    for i, fs in ipairs(f.chests) do
-        local t = f.chestArt[i] or f:CreateTexture(nil, "ARTWORK")
-        f.chestArt[i] = t
-        t:ClearAllPoints()
-        t:SetPoint("TOP", fs, "BOTTOM", 0, -2)
-        local ok = A:PaintSlot(t, "MythicPlus.chest" .. i, 0.6)
-        t:SetShown(ok and M.db.timerChests and true or false)
-    end
-    f.forcesTrack = f.forcesTrack or f.forcesBar:CreateTexture(nil, "BACKGROUND", nil, -6)
-    f.forcesTrack:SetPoint("TOPLEFT", -2, 2)
-    f.forcesTrack:SetPoint("BOTTOMRIGHT", 2, -2)
-    f.forcesTrack:SetShown(A:PaintSlot(f.forcesTrack, "MythicPlus.forces", 0.5) and true or false)
-    for _, b in ipairs(f.affixIcons) do A:DressSlot(b, "MythicPlus.affix") end
 end
 
 local function bossLine(f, i)
@@ -634,7 +612,7 @@ end
 local LEM = LibStub("LibEditMode")
 LEM:RegisterCallback("enter", function() editing = true; update() end)
 LEM:RegisterCallback("exit", function() editing = false; update() end)
--- Phoenix Layout shows the sample run too, so the timer can be placed there (specs/005 T004)
+-- Phoenix Layout shows the sample run too, so the timer can be placed there
 ns.Events:On("PUI_MOVERS", M, function()
     local movers = ns:GetModule("Movers")
     local on = movers and movers.IsUnlocked and movers:IsUnlocked() or false

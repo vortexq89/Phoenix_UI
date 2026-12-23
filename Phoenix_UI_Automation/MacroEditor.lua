@@ -78,9 +78,6 @@ function M:DeleteMacroEntry(entry)
 end
 
 local win
-local function editor() return win end
-M.MacroEditorFrame = editor
-
 local function fill(sel)
     local list = M.MacroList(win.perChar)
     win.list = list

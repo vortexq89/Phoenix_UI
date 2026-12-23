@@ -64,9 +64,6 @@ local function barPart(f)
     b.name = b:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     b.name:SetPoint("LEFT", 4, 0)
     b.name:SetJustifyH("LEFT")
-    b.track = b:CreateTexture(nil, "BACKGROUND", nil, -6)
-    b.track:SetPoint("TOPLEFT", -2, 2)
-    b.track:SetPoint("BOTTOMRIGHT", 2, -2)
     f.Bar = b
     return b
 end
@@ -80,11 +77,6 @@ local function layoutBar(key, f, e, size)
     b:SetPoint("TOPLEFT", f, "TOPRIGHT", 4, 0)
     b:SetSize(v.barWidth or 180, size)
     M:StyleBar(key, b, b.name)
-    -- v8.1 track (THEME_API §7.04 MythicPlus.forces / DamageMeter.row.track); the flat look keeps the backdrop
-    local A = ns.Art
-    local art = A and A.PaintSlot and A:PaintSlot(b.track, "DamageMeter.row.track", 0.5)
-    b.track:SetShown(art and true or false)
-    if art then ns.Art.OutlineText(b.name) end
     local name = e.kind == "spell" and C_Spell.GetSpellName and C_Spell.GetSpellName(e.id)
         or (C_Item.GetItemNameByID and C_Item.GetItemNameByID(e.id))
     b.name:SetText(name or "")

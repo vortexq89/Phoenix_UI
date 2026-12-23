@@ -165,10 +165,10 @@ local function build(rr)
         { key = "guild", label = L.ACHW_GUILD }, { key = "stats", label = L.ACHW_STATS } }, 100,
         function(key) mode, category, parentOpen, list.offset, rail.offset = key, nil, nil, 0, 0; r:Layout() end)
     r.search = W:Input(r.body, 180, SEARCH or "")
-    r.search:SetPoint("TOPLEFT", 4 * 104 + 10, 0)
+    r.search:SetPoint("TOPRIGHT", 0, 0)
     r.search.onTextChanged = function(_, text) search = text or ""; list.offset = 0; r:Layout() end
-    r.points = W.Text(r.body, "body", "accent.primary")
-    r.points:SetPoint("TOPRIGHT", 0, -4)
+    r.points = W.Text(r.win, "body", "accent.primary") -- in the window's head, clear of the search box
+    r.points:SetPoint("RIGHT", r.win.blizz, "LEFT", -12, 0)
 end
 
 local ach = M.Replacement({ key = "ownAchievements", frame = "AchievementFrame", title = L.ACHW_TITLE,

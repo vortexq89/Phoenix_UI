@@ -30,11 +30,6 @@ local M = ns:NewModule("General", {
         },
         -- (6 Dec: re-fonting ~50 Blizzard font objects changed every menu and cut text: off by default)
         blizzardFonts = false, mute = "",
-        artPreset = "phoenix-wings", -- look: "phoenix-wings" (v8.1 game-frame art) or "settings" (v7.1 settings art only)
-        artKit = false, -- one theme (t213 #5): the picture art kit is off; flat EllesmereUI-style surfaces
-        -- v11 game-frame art (UI/ArtKitHQ_*.lua): version "v11" | "v10.3" | "v8" (the v8.1 pieces only)
-        art = { version = "v11", elite = { mode = "auto", classFrames = true }, resource = { style = "auto_power", tint = "preset" } },
-        chromeStyle = "flat", -- Phoenix chrome icons: flat line glyphs (the one theme, t213 #5)
         specIconStyle = "zoomed", -- the shared spec icon look (UI/SpecIcon.lua); sites may override it
         -- Phoenix's UI scale (UIParent), below the game's 64 % floor too. Off: the game's own setting rules.
         scale = { enabled = false, auto = true, value = 0.71 },
@@ -306,11 +301,6 @@ end
 
 function M:OnSettingChanged(path)
     if path == "specIconStyle" then return ns.Events:Fire("PUI_SPECICON_STYLE") end
-    if path == "chromeStyle" or path == "artKit" or path == "artPreset" or tostring(path):find("^art%.") then
-        if ns.ChromeBevel then ns.ChromeBevel:Refresh() end
-        if ns.EmblemFX then ns.EmblemFX:UpdateAll() end
-        return ns.Events:Fire("PUI_THEME_CHANGED")
-    end
     self:Refresh()
 end
 

@@ -10,9 +10,8 @@ No part may be copied, redistributed, modified, sold or used outside the Phoenix
 
 ## Scope
 
-This licence covers Phoenix UI's original art only: `Media/Art/` (the phoenix background, meter background, logo,
-UI atlas, meter bar and icon atlas), the Ember Bevel chrome icons (`Media/Icons/Chrome/`) and the other original
-Phoenix textures and icons credited as original in `CREDITS.md`. It does not cover:
+This licence covers Phoenix UI's original art only: the logo, the emblem, the window backgrounds, the bar textures, the shapes
+and masks and the other textures credited as original in `CREDITS.md`. It does not cover:
 
 - **Phoenix Font** (`Media/Fonts/PhoenixFont-*.ttf`): SIL Open Font License 1.1, see its licence file in
   `Media/Fonts/Licenses/`.

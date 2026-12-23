@@ -1,8 +1,8 @@
 local _, ns = ...
 local Config = ns.Config
 
---[[ Social (specs/004 T010): friends, guild and group rules in one page instead of three. Every row is owned by
-    the module it always belonged to (module = "<key>", the specs/002 row owner), so no saved key moved; rows of
+--[[ Social: friends, guild and group rules in one page instead of three. Every row is owned by
+    the module it always belonged to (module = "<key>", the row owner), so no saved key moved; rows of
     a module that is not loaded drop out. ]]
 local social = { key = "social", label = "SOCIAL", desc = "SOCIAL_DESC", icon = "user", locked = true, db = {}, defaults = {} }
 local ROWS = {

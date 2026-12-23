@@ -5,7 +5,7 @@
   python3 tools/screen.py retail|forever              check: the scenes build without an error and no text lies on another
   python3 tools/screen.py retail --out /tmp/pictures  the same, and a picture of each scene
      --theme moonlight    in that theme              --scene dusk|dungeon|snow   the landscape behind it
-     --scenes solo,raid,town                          --game 2560x1440@0.65       screen and UI scale
+     --scenes solo,raid,dungeon,town                    --game 2560x1440@0.65       screen and UI scale
 
 tools/test.py runs the check at two screens for both games. Pictures need Pillow, numpy and fontTools."""
 import argparse
@@ -17,7 +17,7 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SCREENS = ("2560x1440@0.65", "1920x1080@0.71")
-SCENES = "solo,raid,town"
+SCENES = "solo,raid,dungeon,town"
 
 
 def run(cmd, env=None):

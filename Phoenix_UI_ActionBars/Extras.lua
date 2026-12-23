@@ -13,7 +13,7 @@ local function skinExtraButton(button, icon)
     local db = M.db
     if db.extra.skin then
         Skin:IconZoom(icon, db.iconZoom)
-        Skin:Clip(button, icon)
+        Skin:ClipIcon(button, icon)
         Skin:BorderSpec(button, db.border, "border.black")
         Skin:HideRegion(button.NormalTexture)
     end
@@ -68,7 +68,6 @@ local function exitShown()
     local ab = C_ActionBar
     return not (ab and ((ab.HasOverrideActionBar and ab.HasOverrideActionBar()) or (ab.HasVehicleActionBar and ab.HasVehicleActionBar())))
 end
-M.VehicleExitShown = exitShown
 
 local function updateExit()
     if not exit then return end

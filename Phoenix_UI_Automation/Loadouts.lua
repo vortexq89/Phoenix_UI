@@ -7,7 +7,6 @@ local M = ns.modules.Automation
     dungeon, arena, battleground, open world). Entering that content offers the switch in a small window with an
     Apply button (or applies it at once when Auto apply is on). Never in combat; event driven. ]]
 
-M.LOADOUT_CONTEXTS = { "raid", "dungeon", "arena", "pvp", "world" }
 
 function M.LoadoutContext()
     local inside, kind = IsInInstance()

@@ -19,37 +19,19 @@ folders named).
 
 - Phosphor icons (MIT) - `Media/Icons/LICENSE`.
 
-## Spec icon styles (t163)
+## Spec icon styles
 
 The spec icon styles (UI/SpecIcon.lua) use the game's own spec icons as the client draws them; nothing is
 redistributed. Every mask, ring, frame and effect on top (diamond, shield, octagon, squircle masks and rings, gloss,
 inner shade, ember frame) is Phoenix's own, procedurally drawn by tools/media/gen_spec_icons.py (MIT). No third-party
 icon set is used: none of the WoW class/spec icon sets we found is CC0 or permissively licensed.
 
-## Ember Bevel chrome icons (t169)
-`Media/Icons/Chrome/*.tga` (the Ember Bevel sets for the ember, frost, fel, arcane and neutral themes, and their glow and burst overlays) are **original Phoenix art** (Phoenix UI
-licence), generated procedurally by `tools/media/gen_chrome_bevel.py` and `tools/media/ember_bevel.py` from
-Phoenix's own 24-grid glyphs. Nothing is traced, copied or recoloured from Blizzard or any addon. They are used
-for Phoenix's UI chrome only, never for class, spec, ability, spell, item, mount, pet or toy icons.
+## Phoenix's own art
 
-## Phoenix art kit v7.1 (t169)
-`Media/Art/` (PhoenixWingsBG, PhoenixMeterBG, PhoenixUILogo, PhoenixUI_Atlas, PhoenixMeterBar, PhoenixUI_Icons; BLP2,
-converted with `tools/media/to_blp.py`) is **original Phoenix art**: Copyright (c) 2026 VortexQ8 (ABDULRAHMAN
-ALYOUSEF), all rights reserved, under `Media/LICENSE.md`. That licence covers Phoenix's original art only. Phoenix
-Font stays under the SIL Open Font License 1.1 (its own licence file in `Media/Fonts/Licenses/`), and every
-third-party font, texture or sound listed above keeps its own licence.
+The logo, the emblem, the window backgrounds, the bar textures, the corner, ring and disc shapes and every mask are original
+Phoenix art, drawn by the scripts in `tools/media/` or by VortexQ8, under `Media/LICENSE.md`.
 
-## Phoenix art kit v8.1 ("phoenix-wings" look)
-Media/Art/PhoenixUI_{Portraits,Actions,Bars,Frames,Panels,Modules}.blp, PhoenixBarFill.blp and PhoenixCastFill.blp are original
-Phoenix UI art, © 2026 VortexQ8 (ABDULRAHMAN ALYOUSEF), all rights reserved (Media/LICENSE.md). Baked textures only; they frame
-class, spec and ability icons but never replace them.
-
-## Phoenix art kit v9.1
-Media/Art/PhoenixUI_V9.blp (loot and roll icons with the gold-coin greed roll, queue pop, ready check, talents, map border,
-XP bar, debuff marks ...) and the v9.1 PhoenixUI_Portraits.blp (adds the compact boss ring) are original Phoenix UI art,
-© 2026 VortexQ8 (ABDULRAHMAN ALYOUSEF), all rights reserved (Media/LICENSE.md).
-
-## Combat text fonts (v9.1)
+## Combat text fonts
 - Grenze Black (Media/Fonts/Grenze-Black.ttf): © 2019 The Grenze Project Authors, SIL OFL 1.1, no Reserved Font Name;
   a static wght 900 instance, subset by tools/media/gen_fonts.py. Licence: Media/Fonts/Licenses/OFL-Grenze.txt.
 - Metamorphous (Media/Fonts/Metamorphous-Regular.ttf): © 2011-2012 Sorkin Type Co, SIL OFL 1.1 with the Reserved Font

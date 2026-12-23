@@ -1,8 +1,8 @@
-# Phoenix_UI 2.0 — Architecture
+# Phoenix UI: architecture
 
-Target: **WoW Retail 12.1.5 (Midnight), `## Interface: 120105`, build 12.1.5.70448**, and **WoW Forever 1.60.1
-(`## Interface: 16001`)**, which shares Mainline's UI (§17). No Classic code paths.
-This describes the code as it is. If code and this document disagree, fix one of them in the same change.
+Target: **WoW Retail 12.1.7** (`## Interface: 120107`) and **WoW Forever 1.60.1** (`## Interface: 16001`), which share the same
+interface code (§17). No Classic code paths. This page is the contract: if the code and this page disagree, fix one of them in the
+same change. How things look is in [WINDOW_DESIGN.md](WINDOW_DESIGN.md) and [SCREEN_DESIGN.md](SCREEN_DESIGN.md).
 
 ---
 
@@ -23,63 +23,27 @@ This describes the code as it is. If code and this document disagree, fix one of
 
 ## 2. Folder layout
 
-
 ```
-Phoenix_UI/
-├─ Phoenix_UI.toc               -- only file list; order = Libs → Locales → Core → UI → Modules → Core/Init.lua
-├─ Phoenix_UI_Forever.toc       -- WoW Forever (16001); GENERATED from Phoenix_UI.toc by tools/gen_tocs.py (§17)
-├─ Libs/
-│  ├─ Libs.xml
-│  ├─ LibStub/  CallbackHandler-1.0/  LibSharedMedia-3.0/  LibEditMode/
-├─ Locales/
-│  ├─ Locales.xml  Locales.lua (fallback table, ns.RegisterLocale)  enUS.lua
-│  │  deDE frFR esES(+esMX) ptBR ruRU itIT koKR zhCN zhTW .lua  (complete; checked by check_locales.py + harness)
-├─ Core/
-│  ├─ Core.xml
-│  ├─ Namespace.lua     -- ns tables, version, constants, ns:Print / ns:Debug, SafeCall
-│  ├─ Flavor.lua        -- ns.flavor (retail | forever), ns:Supports(feature), ns.FEATURES, ns:FilterSchema (§17)
-│  ├─ Util.lua          -- pure helpers (tables, strings, colour maths on *non-secret* data)
-│  ├─ Events.lua        -- ns.Events: game-event dispatcher + internal message bus (combat-log guard)
-│  ├─ Secret.lua        -- ns.Secret.IsSecret: the one secret-value gate
-│  ├─ Errors.lua        -- ns.Errors: error catcher installed at load (§15), owns PhoenixUIBugsDB
-│  ├─ Combat.lua        -- ns.Combat: lockdown queue (run after combat), CVar option accessors
-│  ├─ Media.lua         -- fonts/bar/surface texture registry (+ LSM registration)
-│  ├─ IconData.lua      -- GENERATED icon manifest (names, one block per size)
-│  ├─ ShapeData.lua     -- GENERATED corners, strokes and discs, one per size
-│  ├─ Icons.lua         -- ns.Icons: named icons, tint/states, tier pick by physical px, markup, brand art
-│  ├─ Theme.lua         -- design tokens, presets, font roles
-│  ├─ Skin.lua          -- skin primitives (panel, border, shadow, text, statusbar, icon, hide/restore)
-│  ├─ DB.lua            -- ns.DB: SavedVariables, profiles, defaults merge/strip, change notifications
-│  ├─ Migrations.lua    -- ordered schema migrations + legacy Phoenix_UIDB importer
-│  ├─ Modules.lua       -- ns:NewModule, lifecycle, enable/disable
-│  ├─ EditMode.lua      -- LibEditMode wrapper for Phoenix-owned frames
-│  ├─ Profiles.lua      -- export/import strings (C_EncodingUtil CBOR + deflate + base64)
-│  └─ Init.lua          -- boot sequence + slash commands (loaded last, from the TOC)
-├─ UI/
-│  ├─ UI.xml
-│  ├─ Anim.lua
-│  ├─ Widgets/          -- Core, Button, Toggle, Slider, Dropdown, ColorSwatch, Input, Scroll, Section, Popup
-│  └─ Launcher.lua      -- ns.Config front door (loads Phoenix_UI_Options), Blizzard landing + compartment, welcome picker
-├─ Modules/
-│  ├─ Modules.xml       -- lists every module file directly (no per-module XML)
-│  └─ <ModuleName>/
-│     └─ <ModuleName>.lua   -- module object, defaults, lifecycle
-├─ Phoenix_UI_Options/  -- SECOND ADDON (## LoadOnDemand: 1, ## Dependencies: Phoenix_UI); .pkgmeta move-folders ships it
-│  ├─ Phoenix_UI_Options.toc  (+ Phoenix_UI_Options_Forever.toc, generated)
-│  ├─ Bridge.lua        -- proxies this addon's private table to Phoenix_UI's ns (bridge global lives only during LoadAddOn)
-│  ├─ Previews/         -- live previews built from each module's own styling code
-│  ├─ Config/           -- Window, Groups, Renderer (schema → widgets), Search, Home, Profiles, Appearance, Diagnostics, Presets, About
-│  └─ Options/<ModuleName>.lua -- options schema per module (no UI code)
-├─ Media/ Fonts/ Textures/ (surfaces, Emblem64/128/256, Logo512/1024)  Icons/ (IconsSmall/Medium/Large sheets + LICENSE)
-├─ tools/ check_api.py  check_ids.py  check_locales.py  check_flavors.py  gen_tocs.py  smoke/harness.lua
-│         audit/ (reference generators, PUI_FLAVOR=retail|forever)  ids/  media/
-├─ .luacheck/ wow_std_12.1.5.lua  reference_12.1.5.json  deprecated_12.1.5.json
-│             wow_std_forever_1.60.1.lua  reference_forever_1.60.1.json
-├─ docs/  AUDIT.md  ARCHITECTURE.md  ROADMAP.md  PROMPTS.md  audit/  screenshots/
-├─ .github/workflows/luacheck.yml   .pkgmeta   AGENTS.md   .cursor/rules/*.mdc   .luacheckrc
+Phoenix_UI/                     the main addon: loads at login
+├─ Phoenix_UI.toc               the file list; order = Libs, Locales, Core, UI, Modules, Core/Init.lua
+├─ Phoenix_UI_Forever.toc       GENERATED for WoW Forever by tools/gen_tocs.py (§17); so is every other *_Forever.toc
+├─ Core/                        namespace, events, combat queue, secrets, saved settings, profiles, theme, skin primitives,
+│                               corners, icons, media, error catcher, plugins and the public API
+├─ UI/                          widgets (UI/Widgets), animation, glows, portraits, spec icons, the launcher
+├─ Modules/                     the five that are always there: General, CombatText, Quality, Bugs, Movers
+├─ Locales/                     ten languages, every text in each
+├─ Media/                       fonts, bar textures, shapes and masks, icons, window backgrounds, logo
+├─ Libs/                        LibStub, CallbackHandler, LibSharedMedia, LibEditMode
+├─ Phoenix_UI_<System>/         one addon folder per system (action bars, unit frames, chat ...), loaded only while it is on
+├─ Phoenix_UI_Options/          the settings window, loaded when it is first opened: Config (window, pages, search, Home,
+│                               profiles), Options (one list of settings per module), Previews (drawn by the modules' own code)
+├─ Phoenix_UI_Data/             quest and NPC facts, loaded on demand
+├─ tools/                       checks, picture tools, generators; docs/; uploader/ (the Phoenix app for Windows)
 ```
 
-File and include names are **case-exact** (the audit found 52 Windows-only includes).
+Every `Phoenix_UI_<System>` folder starts with `Bridge.lua`, which hands it Phoenix's private table; the bridge global lives only
+while the folder loads. File names are **case-exact**. Picture files are never edited by hand: each comes from a script in
+`tools/media/`.
 
 ### 2.1 Modules
 
@@ -293,55 +257,24 @@ Presets change the accent family over one shared dark surface palette: **Phoenix
 
 ---
 
-## 9. Standalone config window
+## 9. The settings window
 
-Settings window v2 (plan v2 stage S6, `Phoenix_UI_Options/Config/Window.lua`). Movable and resizable (900×560 to
-1800×1200, default 1280×800; sizes saved by the 13-group layout reset once). Built on first open, closes with Esc
-(`UISpecialFrames`, frame `PhoenixUI_Config`), position and size saved in `global.ui` (`/pui reset` clears them).
+`Phoenix_UI_Options`, frame `PhoenixUI_Config`, built on first open, closes with Escape. Position, size and scale are saved in
+`global.ui` (`/pui reset` clears them). Look and measures: [WINDOW_DESIGN.md](WINDOW_DESIGN.md).
 
-* **Shell:** top bar 52 (brand, search centred and narrowing before it overlaps, profile switch, Layout, Test
-  frames, close), icon rail 64, page list 212, content, preview dock (30 % of the width, 380–460, only from 1100 px;
-  `Config:LayoutShell`), footer 34 (auto-saved, status, pixel-perfect UI scale from `GetPhysicalScreenSize`,
-  window scale 0.7–1.4 applied on mouse-up and saved in `global.ui.scale`, Reload when a module needs it).
-* **Navigation** (`Groups.lua`): seven rail groups (Home, Frames, Bars, Combat, Interface, Content, Phoenix), each a
-  list of module or page keys with optional `{ heading = KEY }` sub-headings. Every module and page sits in exactly
-  one group; unlisted modules fall into the group for their category. `Config.DEPTH` holds the plan v2 target per
-  page and `Config:Depth(key)` returns now/target for the page-list and Home meters. Menu only: saved settings
-  never move.
-* **Search** (`Search.lua`): indexes every schema entry (`label`, `desc`, `keywords`, module name, rail group and
-  sub-heading) and the rows inside cogs, with a synonym table for players' words (hp, cd, colour, bg, np, m+, ilvl…).
-  Picking a result opens the page, switches to its tab, scrolls to the row and flashes it. The placeholder counts
-  the settings it reaches (`Config:SearchCount`). No global key capture: `SetPropagateKeyboardInput` is
-  restricted in combat, so there is no Ctrl+F.
-* **Live updates:** controls write through `ns.DB:Set(module, path, value)`, which calls
-  `module:OnSettingChanged()` and fires `PUI_SETTING_CHANGED`.
-* **Schema → widgets** (`Phoenix_UI_Options/Config/Renderer.lua`): `header`, `description`, `toggle`, `range`, `select`, `font`,
-  `texture`, `color`, `input`, `button`, `custom` (`build(row, module)`). Per entry: `key` or `get`/`set`, `desc`,
-  `keywords`, `disabled = fn(m)`, `hidden = fn(m)`, `reload` (Reload badge) and `combat` (applies after combat).
-* **2.1 additions:** `tab` (splits a page; cards belong to the last tab), `preview` (`kind` registered in
-  `Phoenix_UI_Options/Previews`), `scope` (element chips; keys containing `@` resolve to the picked element),
-  `colors` (several token swatches in one row) and `cog = { … }` on any row (a popover with the sub-options; cogs do
-  not nest, `Opt.Flat` flattens rows for them). `color` rows take `token`, `reset`, `alpha` and `classToken`
-  (Class / Theme chips; `{ token = "class" }` follows the class colour). `texture` and `font` pickers draw live
-  samples, filter as you type and group by family or style.
-* **S6 widget kit:** `style` rows (`kind` border / shadow / backdrop, `W:StylePicker`, cards drawn by
-  `Skin:BorderSpec`/`Backdrop`); `gate = true` on the first toggle under a header makes it the card's header switch
-  and disables the card's other rows while off; rows without a description pair two per line on cards of 400 px
-  or more (`Renderer.lua` `CELL_H` 60, `TOGGLE_CELL_H` 38); the scope bar is `W:Chips` (Shift-click edits several,
-  **All** edits every element, "Apply all settings from" copies one element), and each `@` row has ⇄
-  (`Config.ApplyRowToAll`). Page header 96: icon, title, description, setting count, state, Reset module, switch.
-* **Preview dock:** the page's preview card (or Home's side panel, `page.side`) moves into the dock on wide windows
-  (`page:SetDocked`); stages wider than the dock scale down (`stage:Fit(width)`, `width` per preview kind).
-* **Previews** (`Phoenix_UI_Options/Previews/*.lua`): `ns.Previews:Register(kind, { module, height, build(stage, m) })`. The build
-  creates plain frames with fixed sample data and returns a redraw function that calls the module's own style
-  methods (for example `NamePlates:StyleBar`, `UnitFrames:StyleTexts`, `CastBars:FillColor`). Redraws on
-  `PUI_SETTING_CHANGED` for the module or General, on `PUI_THEME_CHANGED` and on show. No secure templates, no
-  unit tokens, nothing that can taint. Kinds: theme, nameplate, unitframe, groupframe, castbar, actionbar, aura, datatext,
-  tooltip, chat.
-* **Layout:** page padding 24, card gap 16, card header 42, rows 46 (more with a description), cells 60 / 38,
-  controls 26–28 high.
-  From 760 px of content width cards flow into two columns (each card goes to the shorter column; `wide`
-  headers and a lone card span both).
+* **Sidebar** (`Config/Groups.lua`): every module and page sits in exactly one group.
+* **Search** (`Config/Search.lua`): indexes every row (label, description, keywords, module, group) and the rows inside cogs, with a
+  list of players' words (hp, cd, np, m+, ilvl). A result opens its page and tab, scrolls to the row and lights it.
+* **Rows** (`Config/Renderer.lua`): a page is a list of rows, no interface code. Types: `tab`, `header`, `preview`, `scope`, `toggle`,
+  `range`, `select`, `font`, `texture`, `style`, `color`, `colors`, `chips`, `key`, `input`, `button`, `description`, `custom`.
+  Per row: `key` or `get`/`set`, `label`, `desc`, `keywords`, `disabled = fn(m)`, `hidden = fn(m)`, `reload`, `combat` (applies after
+  combat), `feature`, `cog = { ... }`. Keys with `@` belong to the element picked in the `scope` row and can be copied to all.
+  `gate = true` on the first toggle under a header makes it the card's switch.
+* **Live updates:** controls write through `ns.DB:Set(module, path, value)`, which calls `module:OnSettingChanged()` and fires
+  `PUI_SETTING_CHANGED`.
+* **Previews** (`Previews/*.lua`): `ns.Previews:Register(kind, { module, height, build(stage, m) })`. Plain frames with sample data,
+  dressed by the module's own style methods; no secure templates and no unit tokens. `P.Hot` makes a part clickable: it opens the
+  settings of that part.
 
 ## 10. Edit Mode support
 
@@ -356,61 +289,11 @@ Settings window v2 (plan v2 stage S6, `Phoenix_UI_Options/Config/Window.lua`). M
 
 ---
 
-## 11. Visual design language — "Phoenix Ember"
+## 11. Visual design
 
-### 11.1 Palette (tokens)
-
-| Token | Hex | Use |
-|---|---|---|
-| `bg.base` | `#0E0F13` α 0.94 | window/panel background |
-| `bg.raised` | `#16181E` α 0.96 | cards, sections, sidebar |
-| `bg.sunken` | `#0A0B0E` α 0.90 | inputs, slider tracks, status-bar backgrounds |
-| `bg.hover` | `#1F222A` | row/button hover |
-| `border.subtle` | `#262A33` | 1-px separators, idle borders |
-| `border.strong` | `#3A3F4B` | focused input border |
-| `accent.primary` | `#FF6A1A` | ember orange: active nav, toggles on, sliders, focus ring |
-| `accent.secondary` | `#FFB23F` | flame gold: gradient end, highlights |
-| `accent.glow` | `#FF3D00` α 0.35 | glow/pulse overlays |
-| `text.primary` | `#ECEEF2` | main text |
-| `text.secondary` | `#A3A9B6` | descriptions, labels |
-| `text.muted` | `#6B7180` | hints, disabled |
-| `state.success` | `#3DDC97` | enabled dots, success toasts |
-| `state.warning` | `#FFC24B` | reload/after-combat badges |
-| `state.danger` | `#FF4D5E` | errors, destructive buttons |
-| `state.info` | `#4DA3FF` | info badges |
-
-Combat colours (class, power, reaction) are not re-invented; they come from Blizzard (`C_ClassColor`, `PowerBarColor`, read only).
-
-### 11.2 Typography (bundled fonts, curated)
-
-Roles live in `Theme.fontRoles`; users can override the interface font (body/desc) and the unit font (unit/combat) and scale every UI role.
-
-| Role | Font file (Media/Fonts) | Size | Flags |
-|---|---|---:|---|
-| `brand` (logo/wordmark) | `Cinzel-Bold.ttf` (`CinzelBold`) | 20 | — |
-| `title` (page titles) | `Inter-Bold.ttf` (`InterBold`) | 17 | — |
-| `heading` (section headers, uppercase) | `Roboto_Condensed-Bold.ttf` | 11 | — |
-| `body` (labels, controls) | `Roboto-Medium.ttf` | 12 | — |
-| `desc` (descriptions) | `Roboto-Regular.ttf` | 11 | — |
-| `number` (values, timers) | `Roboto_Condensed-SemiBold.ttf` | 12 | — |
-| `small` (badges, footer) | `Roboto_Condensed-Medium.ttf` | 10 | — |
-| `unit` (in-world frames, nameplates, bars) | `Roboto_Condensed-SemiBold.ttf` | per element | shadow 1,-1 or `OUTLINE` |
-| `combat` (big timers, CDs) | `Roboto_Condensed-Bold.ttf` | per element | `OUTLINE` |
-
-Shipped font set: 89 files in 36 families, listed with their licences in `Media/Fonts/FONTS.md`. Roboto and Roboto Condensed (Apache 2.0) are hand-listed in `Core/Media.lua`; the rest is generated by `tools/media/gen_fonts.py` into `Core/FontData.lua` (fonts with a Reserved Font Name are shipped unmodified, the others are subset to Latin/Greek/Cyrillic). The keys `Inter` and `Cinzel` saved by 2.0 builds alias `InterBold` and `CinzelBold`. On ruRU clients fonts without Cyrillic are hidden and fall back to Roboto (brand text excepted). Expressway, PT Sans Narrow, AvantGarde and the other legacy fonts were dropped (licence unclear or unused). koKR/zhCN/zhTW clients fall back to `STANDARD_TEXT_FONT`. All shipped fonts and bars are registered with LSM under `Phoenix *` names.
-
-### 11.3 Spacing, sizing, borders
-* **4 px grid** for every offset and size in the config UI (see §9 for the main measurements).
-* **Borders:** 1 physical pixel (`PixelUtil`), `border.subtle` by default. Cards have a faint top sheen. The active
-  nav row gets a 2 px accent bar.
-* **Icons:** game icons are cropped 8 % with a 1 px black border; UI glyphs come from `ns.Icons` (§14).
-* **Status bars:** the bar texture chosen in General (any LSM texture), `bg.sunken` background, 1 px border.
-* No rounded corners.
-
-### 11.4 Motion
-* `ns.Anim` tweens on one shared OnUpdate that only runs while a tween is active.
-* Page switch and popups: 100–140 ms fade in. Toggle knob: 100 ms. Scroll: 120 ms. Search hit: 900 ms row flash.
-* Reduce motion (General) skips every tween. Nothing animates on in-world frames.
+See [WINDOW_DESIGN.md](WINDOW_DESIGN.md) (settings window) and [SCREEN_DESIGN.md](SCREEN_DESIGN.md) (game screen). Colours, fonts,
+corners and textures are tokens of `Core/Theme.lua`; six themes set them (`Config/Presets.lua`). Motion runs through `ns.Anim`, one
+shared OnUpdate that only runs while something moves; Reduce motion skips it.
 
 ---
 
@@ -419,17 +302,15 @@ Shipped font set: 89 files in 36 families, listed with their licences in `Media/
 * **Taint:** never assign to Blizzard globals or fields on Blizzard tables/frames, never replace Blizzard functions, only `hooksecurefunc`/`HookScript`. Protected operations go through `ns.Combat`.
 * **Secrets:** treat combat-related API returns as possibly secret. Use the display sinks. Test with `ns.Secret.IsSecret` before any comparison.
 * **Performance:** event-driven. OnUpdate only while something is animating or visible and time-dependent, and throttled (the cast timer runs at 20 Hz). No allocation or `SetFont` in per-event paths such as `UNIT_HEALTH`; style once, then update values. No `collectgarbage`. Create frames lazily.
-* **Lint:** `luacheck .` must be clean with the generated 12.1.5 std (`.luacheckrc`).
+* **Lint:** `luacheck .` must be clean with the generated 12.1.7 std (`.luacheckrc`).
 
 ---
 
-## 13. Scope notes
+## 13. How each system works with the game
 
 * **No `Core/Settings.lua`.** Boot and slash live in `Core/Init.lua` (loaded last from the TOC so every module is registered); the Blizzard landing page and compartment entry live in `UI/Launcher.lua`, which stays in Phoenix_UI so they work before the settings addon is loaded.
-* **No per-module XML.** `Modules/Modules.xml` lists `<Module>.lua` (and helpers) for every module; option schemas are listed in `Phoenix_UI_Options/Phoenix_UI_Options.toc`.
-* **No empty locale stubs.** Only `enUS.lua` ships; `ns.RegisterLocale` accepts other locales when translations exist. `tools/check_locales.py` keeps enUS complete and free of unused keys.
 * **Positions:** Edit Mode owns layout. Phoenix-owned frames that belong in Edit Mode (data bar, spell history) register with LibEditMode and are stored per Edit Mode layout. The Movers module (§16) positions only a verified list of Blizzard frames Edit Mode does not manage, plus small Phoenix frames such as the bug indicator; it never touches an Edit Mode system.
-* **Unit frames (2.0 S8).** `Modules/UnitFrames/Spawn.lua` creates `SecureUnitButtonTemplate,PingableUnitFrameTemplate`
+* **Unit frames (2.0 S8).** `Phoenix_UI_UnitFrames/Spawn.lua` creates `SecureUnitButtonTemplate,PingableUnitFrameTemplate`
   buttons (`PhoenixUI_UF_<unit>`, `unit`, `*type1=target`, `*type2=togglemenu`, `toggleForVehicle` on player/pet,
   `RegisterUnitWatch`, listed in `ClickCastFrames`) inside one holder per unit key, always created and placed through
   `ns.Combat:Run`. Blizzard's frames are parked: `UnregisterAllEvents`, hidden and re-parented to a hidden frame
@@ -446,7 +327,7 @@ Shipped font set: 89 files in 36 families, listed with their licences in `Media/
   curve; counts from `GetAuraApplicationDisplayCount`; durations from `GetAuraDuration` duration objects. Class
   pips fall back to one bar when the count is secret. Not built: arena diminishing returns (secret payloads), spell
   cost prediction.
-* **Unit Frames II (2.0 S18).** `Modules/UnitFrames/Arena.lua` owns arena clicks, quick focus and the game's DR and
+* **Unit Frames II (2.0 S18).** `Phoenix_UI_UnitFrames/Arena.lua` owns arena clicks, quick focus and the game's DR and
   trinket parts; `Resources.lua` the detached resource block and the totem bar. Diminishing returns are never computed
   by Phoenix: when Blizzard builds `CompactArenaFrame` (`CompactArenaFrame_Generate`, post-hooked) Phoenix parks it and,
   out of combat, re-parents each member's `SpellDiminishStatusTray` into the Phoenix frame's DR holder and its
@@ -458,7 +339,7 @@ Shipped font set: 89 files in 36 families, listed with their licences in `Media/
   buttons, set through `ns.Combat:Run`. Totem buttons are `SecureActionButtonTemplate` with `type2=destroytotem` and
   `totem-slot`; Blizzard's `TotemFrame` is faded (alpha) when Phoenix or no totems are picked. Forever: features
   `arena` and `specBars` are retail-only.
-* **Cast bars (2.0 S9).** `Modules/CastBars` builds plain StatusBars (no secure template: cast bars are never
+* **Cast bars (2.0 S9).** `Phoenix_UI_CastBars` builds plain StatusBars (no secure template: cast bars are never
   clicked) per unit key, on the unit frame's `CastBarAnchor` or a free holder (`Movers:Register`, `cb.<key>`).
   `PlayerCastingBarFrame`, and in Phoenix mode the spell bars S8 lent to the anchors, are parked out of combat.
   Secret values: the fill and time come from `UnitCastingDuration`/`UnitChannelDuration` duration objects
@@ -468,8 +349,8 @@ Shipped font set: 89 files in 36 families, listed with their licences in `Media/
   important-cast glow and the targeted edge use `SetAlphaFromBoolean`. Latency, ticks and empower stages are drawn
   only from plain values (`Secret.IsSecret` guards). Swing timer: `PLAYER_SWING` behind `ns:Supports("swingTimer")`
   (Forever); the GCD bar behind `gcdBar` (retail).
-* **Group frames (2.0 S11).** `Modules/GroupFrames/Headers.lua` owns 12 headers made from Blizzard's
-  `SecureGroupHeaderTemplate` (pets: `SecureGroupPetHeaderTemplate`, both present in 12.1.5 and Forever 1.60.1):
+* **Group frames (2.0 S11).** `Phoenix_UI_GroupFrames/Headers.lua` owns 12 headers made from Blizzard's
+  `SecureGroupHeaderTemplate` (pets: `SecureGroupPetHeaderTemplate`, both present in 12.1.7 and Forever 1.60.1):
   `party`, `g1`…`g8` (sort by group), `raid` (one sorted header for role/class/name/index), `tanks`
   (`roleFilter = "MAINTANK,MAINASSIST"`, `groupBy = "ROLE"`) and `pets`. The pure `M.HeaderAttributes(profile,
   kind, index, groups)` turns a size profile into header attributes (`point`, `xOffset`/`yOffset`,
@@ -493,7 +374,7 @@ Shipped font set: 89 files in 36 families, listed with their licences in `Media/
   `PartyFrame`, `CompactRaidFrameContainer` (and `CompactRaidFrameManager` on request) are reparented to a hidden
   frame out of combat and re-parked on zone/difficulty changes. Not built: placing yourself first/last (only show or
   hide yourself), per-member custom indicator slots.
-* **Cooldown Manager (2.0 S12).** `Modules/Tracker` builds on Blizzard's `Blizzard_CooldownViewer` (loaded on
+* **Cooldown Manager (2.0 S12).** `Phoenix_UI_Tracker` builds on Blizzard's `Blizzard_CooldownViewer` (loaded on
   "standard, camelot", so retail and WoW Forever): the four viewers are `GridLayoutFrame` Edit Mode systems whose
   items come from `itemFramePool`. Phoenix never moves, sizes or reparents a viewer (Edit Mode owns it, and the
   managed container also holds the action bars); it post-hooks `OnAcquireItemFrame` (style the item) and `Layout`
@@ -512,7 +393,7 @@ Shipped font set: 89 files in 36 families, listed with their licences in `Media/
   spec 1-4) and the fade set viewer and anchor alpha only. Reminders run out of combat; the aura-ID ones (flask,
   food, rune, raid buff) are behind `ns:Supports("cdmReminders")` (retail); oil, pet, healthstone and ready-check
   mana work on both clients.
-* **Chat, Minimap, Tooltips (2.0 S13a).** `Modules/Chat` is four files: `Chat.lua` (defaults, URLs, copy, history,
+* **Chat, Minimap, Tooltips (2.0 S13a).** `Phoenix_UI_Chat` is four files: `Chat.lua` (defaults, URLs, copy, history,
   tab colours, the once-guard hooks), `Window.lua` (backdrop frame behind each chat frame, `SetFading`,
   `SetTimeVisible`, `SetMaxLines`, edit box place/skin, side buttons tucked by reparenting to a hidden frame, tab
   alpha through `ChatFrameUtil.SetTabAlphas`, combat hiding by alpha), `Messages.lua` (pure helpers plus one
@@ -520,22 +401,22 @@ Shipped font set: 89 files in 36 families, listed with their licences in `Media/
   Restricted chat: Blizzard only calls addon filters for accessible messages and the filter also checks
   `Secret.IsSecret`; it returns `false, newMsg, author, arg3, shortChannel, ...` (arg4 for numbered channels only)
   and never writes chat globals (`CHAT_*_GET`, `ChatTypeInfo`). Timestamps, class colours and whisper mode are the
-  game's CVars through `ns.Combat.CVarAccessors(name, "string")`. `Modules/Minimap`: shapes are mask textures
+  game's CVars through `ns.Combat.CVarAccessors(name, "string")`. `Phoenix_UI_Minimap`: shapes are mask textures
   (`Media/Textures/MinimapRect50-90`, generated by `tools/media/gen_textures.py`); `GetMinimapShape` is defined when
   not round; a holder band carries the border and our texts; Blizzard's elements (`M.ELEMENTS` resolvers) are
   tucked by reparenting to a hidden frame and given back the same way; `MinimapCluster` is never moved or scaled
-  (Edit Mode). Migration step 5 converts `Minimap.square` to `Minimap.shape` (`Mg.CONVERTS`). `Modules/Tooltip`:
+  (Edit Mode). Migration step 5 converts `Minimap.square` to `Minimap.shape` (`Mg.CONVERTS`). `Phoenix_UI_Tooltip`:
   `Tooltip.lua` owns the skin, anchoring (`GameTooltip_SetDefaultAnchor` post-hook; MOVER uses the Layout-mode
   anchor `PhoenixUI_TooltipAnchor`), scale and the `TooltipDataProcessor` post-calls (unit, item, spell, aura,
   currency, quest, achievement, mount); `Extras.lua` builds the lines. Every unit value passes `M.Plain`
   (`Secret.IsSecret`) first; NPC IDs come from `UnitCreatureID`, never a GUID; inspect is throttled (1.5 s), never in
   combat or with the Inspect window open, cached per GUID for 5 minutes, and refreshes the open tooltip with
   `RefreshData` on `INSPECT_READY`.
-* **NPC locations and gap rows (2.0 S17).** `Modules/Quests/NPCs.lua` builds one NPC index (npcID → spots) from
+* **NPC locations and gap rows (2.0 S17).** `Phoenix_UI_Quests/NPCs.lua` builds one NPC index (npcID → spots) from
   Phoenix_UI_Data's `D.npcs` slices (`NPCs_<Slice>.lua`, AllTheThings facts: quest givers, vendors, profession
   NPCs, rares), `D.collected` (`NPCs_Collected.lua`, maintainer-merged recordings) and this install's own
   recordings; the NPC search, `/way`, quest tooltips and townsfolk / rare pins all read it (no second copy).
-  `Modules/Quests/Collector.lua` is opt-in: on gossip / quest / merchant / trainer / taxi events it stores
+  `Phoenix_UI_Quests/Collector.lua` is opt-in: on gossip / quest / merchant / trainer / taxi events it stores
   `UnitCreatureID("npc")`, `C_Map.GetBestMapForUnit` and the player position, and vignette IDs with
   `C_VignetteInfo.GetVignettePosition`, only in the open world, out of combat and when no value is secret
   (capped at `M.COLLECT_CAP`); `tools/questdata/merge_collected.py` merges SavedVariables files offline. The gap
@@ -546,7 +427,7 @@ Shipped font set: 89 files in 36 families, listed with their licences in `Media/
   `C_ToyBox` / `C_MountJournal` / `C_PetJournal` / `C_TransmogCollection` and the keystone link; Minimap sets
   `WorldMapFrame` scale (windowed only, `ns.Combat:Run`); Item Level post-hooks `PaperDollFrame_UpdateStats` (row
   art faded, own stripes); Skins post-hooks `AlertFrame:AddAlertFrame` (art faded, own panel child frame).
-* **Remaining modules (2.0 S16).** `Modules/DamageMeter` dresses Blizzard's own meter windows from a
+* **Remaining modules (2.0 S16).** `Phoenix_UI_DamageMeter` dresses Blizzard's own meter windows from a
   `hooksecurefunc(window, "InitEntry")` post-hook (recycled entries are styled once and kept themed through
   `Skin:Register`); bar size, class colours, value format and the second window stay in Edit Mode and are linked
   from the page. `Modules/CombatText/Scroll.lua` adds Phoenix scroll areas fed by `COMBAT_TEXT_UPDATE` and
@@ -571,7 +452,7 @@ Shipped font set: 89 files in 36 families, listed with their licences in `Media/
   (`theme.classColors`, read by `ns.Util.ClassColor`/`WrapClass` everywhere), surface opacity, a global outline,
   the sound channel (`ns.Media:PlaySound`) and `MuteSoundFile` lists. The style library's border spec gains
   `shadowSize` (0 = sized from the border), so every border row has a shadow size.
-* **Group Finder (2.0 S15).** `Modules/GroupFinder` (retail; feature `lfgList`, because Blizzard_GroupFinder's TOC
+* **Group Finder (2.0 S15).** `Phoenix_UI_GroupFinder` (retail; feature `lfgList`, because Blizzard_GroupFinder's TOC
   excludes the Forever game type): `Expression.lua` is our own tokenizer, parser and evaluator for the filter
   language (no `loadstring`, rule 4; unknown or secret fields compare as "unknown" and pass). `GroupFinder.lua`
   turns each result into a plain record (`M:Record`, cached until `LFG_LIST_SEARCH_RESULT_UPDATED`) from
@@ -588,7 +469,7 @@ Shipped font set: 89 files in 36 families, listed with their licences in `Media/
   type `click` (delegate `clickbutton` = Blizzard's Sign Up, the dialog's Sign Up or `LFDRoleCheckPopupAcceptButton`)
   under a `[combat] hide` state-driven holder, bound with `SetOverrideBindingClick` out of combat
   (`ns.Combat:Run`), so every sign-up is a hardware click on Blizzard's own button (docs/GROUP_FINDER.md).
-* **Quests and Phoenix_UI_Data (2.0 S14).** `Modules/Quests`: `Quests.lua` loads the data addon on demand
+* **Quests and Phoenix_UI_Data (2.0 S14).** `Phoenix_UI_Quests`: `Quests.lua` loads the data addon on demand
   (`C_AddOns.LoadAddOn("Phoenix_UI_Data")`, global `PhoenixUI_QuestData`, only while a pin or tooltip option is on),
   decodes packed per-map records lazily (`M.Decode`, `M:QuestsOnMap`, `M:Record`, `M:QuestsFromNPC`) and filters
   them with `M:IsAvailable` (completed, in log, side/race/class, level, prerequisites, trivial). `Tracker.lua`
@@ -604,22 +485,22 @@ Shipped font set: 89 files in 36 families, listed with their licences in `Media/
   plain quest-dialog calls (Shift pauses; no money quests; `M:PickReward` by vendor value or `Sim:ItemResult`).
   `Phoenix_UI_Data/` is generated by `tools/questdata/build_questdata.py` (docs/QUEST_DATA.md); each slice file
   returns early on the other client, so one TOC file list serves both games.
-* **Bags, Data Texts, Skins (2.0 S13b).** `Modules/Bags/Window.lua` is the optional Phoenix bag window
+* **Bags, Data Texts, Skins (2.0 S13b).** `Phoenix_UI_Bags/Window.lua` is the optional Phoenix bag window
   (`Bags.view = "phoenix"`, reload): our own `ContainerFrameItemButtonTemplate` buttons parented to per-bag holder
   frames (`SetID(bag)`, `IsCombinedBagContainer` false) so Blizzard's click, drag, use and tooltip code runs
   unchanged; sections come from plain `C_Container` data (`M.Categorize`, `M.Sections`), sort is
   `C_Container.SortBags`, search is `BagSearchBoxTemplate`. Open/close follows Blizzard's own functions through
   post-hooks (`OpenAllBags`, `ToggleBag` …) and `ContainerFrameContainer` is reparented to a hidden frame only
   in the Phoenix view (AGENTS rule 9). Bank and warband bank slots are styled from post-hooks on `BankPanel`
-  (`GenerateItemSlotsForSelectedTab`, `RefreshAllItemsForSelectedTab`). `Modules/DataTexts`: two panels
+  (`GenerateItemSlotsForSelectedTab`, `RefreshAllItemsForSelectedTab`). `Phoenix_UI_DataTexts`: two panels
   (`order`, `order2`), `TIPS` tooltip builders (hidden in combat when `combatTips` is off), gold saved per
   character in `ns.DB.sv.global.gold`, warband money via `C_Bank.FetchDepositedMoney` under `pcall`; `Bar.lua` is
-  the experience/reputation bar (`DataTextsXP` in Edit Mode). `Modules/Skins`: `M.WINDOWS` (24 entries with
+  the experience/reputation bar (`DataTextsXP` in Edit Mode). `Phoenix_UI_Skins`: `M.WINDOWS` (24 entries with
   optional `addon` and `feature` fields) styled by `window()` (Blizzard art hidden, backdrop and border specs,
   title strip, close glyph, tabs re-painted from a `PanelTemplates_SelectTab` post-hook); load-on-demand windows on
   `ADDON_LOADED`. `UI/Widgets/Chips.lua` `W:OrderChips` is the shared drag-to-reorder chip row (data-text panels,
   bag categories). Migration step 6 moves `Bags.countSize` to `Bags.count.size`.
-* **Nameplates (2.0 S10).** `Modules/NamePlates` builds one plain plate per Blizzard base plate (kept in a weak
+* **Nameplates (2.0 S10).** `Phoenix_UI_NamePlates` builds one plain plate per Blizzard base plate (kept in a weak
   side table, nothing written onto Blizzard frames), parented to the base and only for plates
   `C_NamePlate.GetNamePlateForUnit(unit, false)` returns (forbidden plates are never asked for); widget-only plates
   stay Blizzard's. Blizzard's `UnitFrame` is faded to alpha 0 and back on removal. One event owner per
@@ -639,7 +520,7 @@ Shipped font set: 89 files in 36 families, listed with their licences in `Media/
   `nameplateShowEnemyMinions` only while enabled. Not built: NPC titles (no plain API), true click-area removal
   for *Hide enemies out of combat* (visuals fade; the game keeps the plate clickable).
 * **Player auras (2.0 S9).** Secure aura headers (`SecureAuraHeader.lua`) load with `[AllowLoadGameType classic]`
-  only, so on 12.1.5 and Forever 1.60.1 `Modules/Auras/Containers.lua` uses `CreateFrame("AuraContainer", …,
+  only, so on 12.1.7 and Forever 1.60.1 `Phoenix_UI_Auras/Containers.lua` uses `CreateFrame("AuraContainer", …,
   "CustomAuraContainerTemplate")` (Blizzard_AuraContainer): one container per block, `AddAuraGroup` with the
   filter, `AuraContainerSortMethod`/`AuraContainerSortDirection`, flow layout, max frame count and
   `AddItemEnchantment` for weapon enchants. Buttons are dressed in `initializeFrame` (icon, duration text with a
@@ -648,7 +529,7 @@ Shipped font set: 89 files in 36 families, listed with their licences in `Media/
   OnClick (works in combat). Container settings change through `ns.Combat:Run`. Private aura anchors use
   `C_UnitAuras.AddPrivateAuraAnchor`. If the container API is missing, Phoenix leaves `BuffFrame`/`DebuffFrame`
   alone and says so in debug.
-* **Action bars (2.0 S7).** `Modules/ActionBars/Bars.lua` creates one `SecureHandlerStateTemplate` header per bar
+* **Action bars (2.0 S7).** `Phoenix_UI_ActionBars/Bars.lua` creates one `SecureHandlerStateTemplate` header per bar
   (`PhoenixUI_ActionBar_<key>`) and parks Blizzard's bars under a hidden frame. Addon code never touches a Blizzard
   button: it writes the layout (`"x,y;"` points, size, padding, page, flyout direction, show-empty bit) as header
   attributes, sets frame refs, and runs the `LAYOUT` restricted snippet with `SecureHandlerExecute`, always through
@@ -661,8 +542,7 @@ Shipped font set: 89 files in 36 families, listed with their licences in `Media/
   left uses `C_DurationUtil` duration text bindings, opt-in and `pcall`-guarded.
 * **Removed with no replacement in Phoenix:** chat emoji, arena dampening display (aura data is restricted in arenas), a Phoenix minimap size slider (Edit Mode owns the size; the Minimap page links to it). Mouseover/out-of-combat bar fading is back with S7 (Phoenix bars). Brought back on 12.x APIs: the M+ timer (`MythicPlus/Timer.lua`, non-secret `C_ChallengeMode`/`C_ScenarioInfo` data) and chat history (typed lines only, not received messages). Combat-log features are replaced by Blizzard options exposed as toggles (Cooldown Manager, floating combat text v2, damage meter, countdown numbers).
 * **Details!:** optional, never a dependency. The Damage Meter page offers a one-click "Style Details!" button that calls Details' public instance API inside `pcall`; it is never applied automatically because it rewrites Details' own saved settings.
-* **Icons (§14):** one Phosphor duotone set via `ns.Icons`; brand art via `ns.Icons:Brand`.
-* **Checks:** `luacheck .` (generated 12.1.5 std), `tools/check_api.py` (methods/events/CVars/templates/atlases vs. the 12.1.5 reference, forbidden patterns, TOC/XML completeness and case), `tools/check_ids.py`, `tools/check_locales.py`, and `tools/smoke/harness.lua` (offline load + boot + every settings page). `tools/check_flavors.py` runs them for retail and again for WoW Forever (§17). All run in `.github/workflows/luacheck.yml`.
+* **Checks:** `luacheck .` (generated 12.1.7 std), `tools/check_api.py` (methods/events/CVars/templates/atlases vs. the 12.1.7 reference, forbidden patterns, TOC/XML completeness and case), `tools/check_ids.py`, `tools/check_locales.py`, and `tools/smoke/harness.lua` (offline load + boot + every settings page). `tools/check_flavors.py` runs them for retail and again for WoW Forever (§17). All run in `.github/workflows/luacheck.yml`.
 
 ## 14. Icon system
 
@@ -758,7 +638,7 @@ VQ8S.com; see `docs/BUG_REPORTS.md`.
 ## 16. Movers
 
 `Modules/Movers` moves, scales and fades frames that Edit Mode does not reach. Every entry was checked against
-the 12.1.5 FrameXML (`/workspace/ref`).
+the 12.1.7 FrameXML (`the pinned Blizzard source`).
 
 | Key | Frame | Notes |
 |---|---|---|
@@ -803,7 +683,7 @@ managed: UIParent lays it out every update), `TicketStatusFrame` (placed by the 
 
 ## 17. Games (flavours): retail and WoW Forever
 
-Phoenix is one code base for the two games that share Mainline's UI and secret rules: retail (Midnight 12.1.5,
+Phoenix is one code base for the two games that share Mainline's UI and secret rules: retail (Midnight 12.1.7,
 `Phoenix_UI.toc`) and WoW Forever (1.60.1, interface 16001, `Phoenix_UI_Forever.toc`). Research and the measured
 API differences: `docs/research/wow-forever.md`.
 
