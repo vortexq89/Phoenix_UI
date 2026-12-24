@@ -1,8 +1,8 @@
 Fixed: on some characters every window of the game kept its old look. They all wear Phoenix again
 Studio now has nameplates, party and raid frames too: click any part of the sample and only its settings open
+Drag any text, buff or debuff on a sample to where you want it
+Pinned players: right-click somebody in your party or raid and they get a frame of their own, wherever they are in the group
 A sound for any buff or debuff, in fights too: pick a spell, whose it is and when it plays. Buffs & Debuffs > Sounds
 Buffs on an enemy that you can purge or steal have a border in the colour of their type, on frames and nameplates
-Every sample in the settings has its real size and follows every setting you change
-The Nameplates page shows one plate for each case: aggro, tapped, quest mob, a cast you can't stop. Click one to get to its settings
-Tooltips over buffs and debuffs look like all your other tooltips
+Every sample in the settings has its real size and follows every setting. Hold "Before" at the bottom to compare with how it was
 Close the game fully and start it again to load the new files

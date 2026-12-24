@@ -47,57 +47,59 @@ function ns.OpenLayoutMode()
     end
 end
 
-local function slash(msg)
-    local cmd, rest = strtrim(msg or ""):match("^(%S*)%s*(.-)$")
-    cmd = (cmd or ""):lower()
-    if cmd == "" or cmd == "config" or cmd == "options" then
-        ns.Config:Toggle()
-    elseif cmd == "settings" then
-        ns.Config:OpenBlizzardSettings()
-    elseif cmd == "edit" or cmd == "move" or cmd == "layout" then
-        ns.OpenLayoutMode()
-    elseif cmd == "editmode" then
-        ns.EditMode:Open()
-    elseif cmd == "profile" then
-        if rest == "" then
+-- /pui <command> …; the page of a module opens by the module's own name.
+local COMMANDS = {
+    config = function() ns.Config:Toggle() end,
+    settings = function() ns.Config:OpenBlizzardSettings() end,
+    edit = function() ns.OpenLayoutMode() end,
+    editmode = function() ns.EditMode:Open() end,
+    profile = function(name)
+        if name == "" then
             ns:Print(L.SLASH_PROFILE_CURRENT, ns.DB:GetProfileName())
-        elseif ns.DB.sv.profiles[rest] then
-            ns.DB:SetProfile(rest)
-            ns:Print(L.SLASH_PROFILE_SET, rest)
+        elseif ns.DB.sv.profiles[name] then
+            ns.DB:SetProfile(name)
+            ns:Print(L.SLASH_PROFILE_SET, name)
         else
-            ns:Print(L.SLASH_PROFILE_MISSING, rest)
+            ns:Print(L.SLASH_PROFILE_MISSING, name)
         end
-    elseif cmd == "reset" then
+    end,
+    reset = function()
         ns.Config:ResetPosition()
         ns:Print(L.SLASH_RESET_DONE)
-    elseif cmd == "testerror" then
-        ns.RaiseTestError()
-    elseif cmd == "report" then
-        Init.Report(rest:lower() == "full")
-    elseif cmd == "install" or cmd == "setup" then
-        ns.Config:RunSetupWizard()
-    elseif cmd == "whatsnew" then
-        ns.ShowWhatsNew()
-    elseif cmd == "diag" then
-        ns.Diag:Run(false)
-    elseif cmd == "dev" then
-        ns.DevDiag:Slash(rest) -- developer diagnostics (opt-in), see Core/DevDiag.lua
-    elseif cmd == "debug" then
-        ns.SetDebug(not ns.debug)
-    elseif cmd == "help" or cmd == "?" then
+    end,
+    pin = function() -- (Phoenix_UI_GroupFrames/Pinned.lua)
+        local groups = ns:GetModule("GroupFrames")
+        if groups and groups.PinTarget and groups:IsEnabled() then groups:PinTarget() else ns.Config:Show("GroupFrames") end
+    end,
+    testerror = function() ns.RaiseTestError() end,
+    report = function(what) Init.Report(what:lower() == "full") end,
+    install = function() ns.Config:RunSetupWizard() end,
+    whatsnew = function() ns.ShowWhatsNew() end,
+    diag = function() ns.Diag:Run(false) end,
+    dev = function(rest) ns.DevDiag:Slash(rest) end, -- developer diagnostics (opt-in), see Core/DevDiag.lua
+    debug = function() ns.SetDebug(not ns.debug) end,
+    help = function()
         for line in (L.SLASH_HELP_TEXT .. "\n" .. L.SLASH_HELP_MORE):gmatch("[^\n]+") do ns:Print(line) end
         ns:Print(L.SLASH_HELP_REPORT)
         ns:Print(L.SLASH_HELP_REPORT_FULL)
-    else
-        for _, m in ipairs(ns.moduleList) do
-            if m.key:lower() == cmd then
-                if m.OnSlash and m:IsEnabled() then return m:OnSlash(rest:lower()) end
-                return ns.Config:Show(m.key)
-            end
+    end,
+}
+for other, command in pairs({ [""] = "config", options = "config", move = "edit", layout = "edit", setup = "install", ["?"] = "help" }) do
+    COMMANDS[other] = COMMANDS[command]
+end
+
+local function slash(msg)
+    local cmd, rest = strtrim(msg or ""):match("^(%S*)%s*(.-)$")
+    cmd = (cmd or ""):lower()
+    if COMMANDS[cmd] then return COMMANDS[cmd](rest) end
+    for _, m in ipairs(ns.moduleList) do
+        if m.key:lower() == cmd then
+            if m.OnSlash and m:IsEnabled() then return m:OnSlash(rest:lower()) end
+            return ns.Config:Show(m.key)
         end
-        ns:Print(L.SLASH_UNKNOWN:format(cmd))
-        ns:Print(L.SLASH_HELP)
     end
+    ns:Print(L.SLASH_UNKNOWN:format(cmd))
+    ns:Print(L.SLASH_HELP)
 end
 
 ns.TestSlash = slash -- the smoke harness drives sub-commands through this

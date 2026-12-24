@@ -10,7 +10,8 @@ local unitOf = UF.UnitOf
       party        party members and the player outside raids (showParty / showPlayer / showSolo)
       g1 … g8      one per raid group, side by side (sort by group)
       raid         every shown group in one sorted header (sort by role, class, name or index)
-      tanks        main tanks and main assists (roleFilter MAINTANK,MAINASSIST)
+      tanks        main tanks and main assists, or every tank (roleFilter MAINTANK,MAINASSIST,TANK)
+      pinned       the players you pinned (nameList: Pinned.lua)
       pets         party / raid pets (filterOnPet)
     Each header makes SecureUnitButtonTemplate buttons. Their initialConfigFunction (restricted code) sizes them
     from the header's phoenix-width / phoenix-height attributes, sets Blizzard's click conventions
@@ -24,6 +25,8 @@ local unitOf = UF.UnitOf
 local headers, holders, buttons = {}, {}, {}
 M.headers, M.holders, M.buttons = headers, holders, buttons
 local spawned, parking
+local isSmall = {}
+for _, key in ipairs(M.SMALL) do isSmall[key] = true end
 
 local TEMPLATE = "SecureUnitButtonTemplate,PingableUnitFrameTemplate"
 -- restricted code: `self` is the new button
@@ -39,7 +42,7 @@ local INIT = [[
 -- unit events beyond Unit Frames' own (they reach the group parts through f.onUnitEvent)
 local EXTRA_EVENTS = { "UNIT_PHASE", "UNIT_OTHER_PARTY_CHANGED", "UNIT_IN_RANGE_UPDATE" }
 -- how many buttons each header makes ahead of time
-local NEED = { party = 5, raid = 40, tanks = 8, pets = 40 }
+local NEED = { party = 5, raid = 40, tanks = 8, pinned = M.PINS, pets = 40 }
 for i = 1, 8 do NEED["g" .. i] = 5 end
 
 ---------------------------------------------------------------- Blizzard parking
@@ -110,7 +113,7 @@ end
 -- The settings key a header's buttons draw with; the raid headers follow the raid / large switch.
 local function keyOf(hkey)
     if hkey == "party" then return "group.party" end
-    if hkey == "tanks" or hkey == "pets" then return "group." .. hkey end
+    if isSmall[hkey] then return "group." .. hkey end
     return "group." .. M.raidProfile
 end
 
@@ -121,12 +124,12 @@ local function setKey(b, key)
 end
 
 ---------------------------------------------------------------- headers
-local HOLDER_OF = { party = "party", raid = "raid", tanks = "tanks", pets = "pets" }
+local HOLDER_OF = {} -- (the others: one of their own)
 for i = 1, 8 do HOLDER_OF["g" .. i] = "raid" end
 
 local function newHeader(hkey)
     local template = hkey == "pets" and "SecureGroupPetHeaderTemplate" or "SecureGroupHeaderTemplate"
-    local h = CreateFrame("Frame", "PhoenixUI_GF_" .. hkey, holders[HOLDER_OF[hkey]], template)
+    local h = CreateFrame("Frame", "PhoenixUI_GF_" .. hkey, holders[HOLDER_OF[hkey] or hkey], template)
     h.hkey, h.unitKey, h.buttons = hkey, keyOf(hkey), {}
     h.PhoenixInit = function(self, childName) M:InitButton(self, _G[childName]) end
     h:SetAttribute("template", TEMPLATE)
@@ -154,21 +157,22 @@ end
 
 local function setAttributes(h, attrs)
     for _, name in ipairs({ "point", "xOffset", "yOffset", "sortMethod", "sortDir", "groupBy", "groupingOrder",
-        "groupFilter", "roleFilter", "unitsPerColumn", "maxColumns", "columnSpacing", "columnAnchorPoint",
+        "groupFilter", "roleFilter", "nameList", "unitsPerColumn", "maxColumns", "columnSpacing", "columnAnchorPoint",
         "showParty", "showRaid", "showPlayer", "showSolo", "useOwnerUnit", "filterOnPet" }) do
         h:SetAttribute(name, attrs[name])
     end
 end
 
--- tanks and pets: a plain list growing one way
+-- The small groups: a plain list growing one way.
 local function listAttributes(own, hkey)
     local g = M.GROW[own.growth] or M.GROW.DOWN
     local a = { point = g[1], xOffset = g[2] * own.spacing, yOffset = g[3] * own.spacing, sortMethod = "INDEX",
-        maxColumns = 1, showRaid = true, showParty = hkey == "pets", showPlayer = hkey == "pets" }
+        maxColumns = 1, showRaid = true, showParty = hkey ~= "tanks", showPlayer = hkey ~= "tanks" }
     if hkey == "tanks" then
-        a.roleFilter = M.db.tanks.assist and "MAINTANK,MAINASSIST" or "MAINTANK"
+        a.roleFilter = "MAINTANK" .. (own.assist and ",MAINASSIST" or "") .. (own.role and ",TANK" or "")
         a.groupBy, a.groupingOrder = "ROLE", "MAINTANK,MAINASSIST"
-        a.showParty, a.showPlayer = false, false
+    elseif hkey == "pinned" then
+        a.nameList, a.sortMethod = M.NameList(own.names, GetNormalizedRealmName()), "NAMELIST"
     else
         a.filterOnPet = true
     end
@@ -267,7 +271,7 @@ local function layoutNow()
     if not spawned then return end
     local raid, was = inRaid(), M.raidProfile
     M.raidProfile = raid and M.ProfileFor(true, members()) or (was == "large" and "large" or "raid")
-    if M.raidProfile ~= was then M.ResetAuras() end -- tanks and pets are drawn with that profile
+    if M.raidProfile ~= was then M.ResetAuras() end -- the small groups are drawn with that profile
     -- party
     local pp = M:Profile("party")
     local ph = headers.party
@@ -300,8 +304,7 @@ local function layoutNow()
     rh:SetPoint(c, holders.raid, c, 0, 0)
     applyHeader(rh, rp, M.HeaderAttributes(rp, "raid", nil, groups), not split)
     placeHolder(holders.raid, rp, M.GroupSize(rp, math.min(40, groups * 5), split and 5 or rp.perColumn))
-    -- main tanks / assists and pets
-    for _, hkey in ipairs({ "tanks", "pets" }) do
+    for _, hkey in ipairs(M.SMALL) do
         local own = M.db[hkey]
         local h = headers[hkey]
         local list = M.GROW[own.growth] or M.GROW.DOWN
@@ -309,7 +312,7 @@ local function layoutNow()
         h:ClearAllPoints()
         h:SetPoint(first, holders[hkey], first, 0, 0)
         applyHeader(h, rp, listAttributes(own, hkey), own.enabled)
-        local n = hkey == "tanks" and 4 or 5
+        local n = hkey == "pets" and 5 or hkey == "pinned" and math.max(1, #own.names) or 4
         local vertical = own.growth == "DOWN" or own.growth == "UP"
         local w = vertical and own.width or (n * own.width + (n - 1) * own.spacing)
         local hgt = vertical and (n * own.height + (n - 1) * own.spacing) or own.height
@@ -321,7 +324,7 @@ end
 function M:Layout() ns.Combat:Run("gf.layout", layoutNow) end
 
 ---------------------------------------------------------------- movers
-local MOVERS = { labels = { party = "GF_PARTY", raid = "GF_RAID", tanks = "GF_TANKS", pets = "GF_PETS" } }
+local MOVERS = { labels = { party = "GF_PARTY", raid = "GF_RAID", tanks = "GF_TANKS", pinned = "GF_PINNED", pets = "GF_PETS" } }
 local function settingsOf(key)
     if key == "party" then return M:Profile("party") end
     if key == "raid" then return M:Profile(M.raidProfile) end
@@ -336,7 +339,7 @@ local function store(key)
     return {
         active = function()
             if not (M:IsEnabled() and M:IsPhoenix()) then return false end
-            return (key ~= "tanks" and key ~= "pets") or M.db[key].enabled
+            return not isSmall[key] or M.db[key].enabled and (key ~= "pinned" or M.db.pinned.names[1] ~= nil)
         end,
         get = function() local s = settingsOf(key); return { point = s.point, x = s.x, y = s.y, scale = s.scale } end,
         set = function(v)
@@ -401,7 +404,7 @@ local function spawn()
     if spawned then return end
     spawned = true
     parkBlizzard()
-    for _, key in ipairs({ "party", "raid", "tanks", "pets" }) do
+    for _, key in ipairs({ "party", "raid", unpack(M.SMALL) }) do
         local holder = CreateFrame("Frame", "PhoenixUI_GF_" .. key .. "Holder", UIParent)
         holder:SetSize(1, 1)
         holders[key] = holder
@@ -409,12 +412,12 @@ local function spawn()
     newHeader("party")
     for i = 1, 8 do newHeader("g" .. i) end
     newHeader("raid")
-    newHeader("tanks")
-    newHeader("pets")
+    for _, key in ipairs(M.SMALL) do newHeader(key) end
     -- Clique's own header (when loaded) registers our buttons too; ClickCastFrames covers the rest
     layoutNow()
     lastProfile = M.raidProfile
     registerEvents()
+    M:WatchMenus() -- Pinned.lua
     local movers = ns:GetModule("Movers")
     if movers then
         for key, label in pairs(MOVERS.labels) do movers:Register("gf." .. key, holders[key], L[label], store(key)) end

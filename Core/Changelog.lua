@@ -3,6 +3,9 @@ local _, ns = ...
 ns.CHANGELOG = {
     { version = "2.0.0-beta2",
         new = {
+            { "24 Dec", "Before and after", "Hold \"Before\" at the bottom of the settings window to see your screen as it was before your changes, and let go to see them again" },
+            { "24 Dec", "Pinned players", "Right-click a player of your party or raid and pin them, or type /pui pin for your target" },
+            { "24 Dec", "Every tank", "The main tank frames can show everybody with the tank role, not only those the raid leader has set" },
             { "24 Dec", "Put a text where you want it", "Drag the name, health or any other text of a sample to its place, and buffs and debuffs too" },
             { "24 Dec", "Studio for nameplates and group frames", "The Unit Frames Studio is now one page, Studio, with a tab for unit frames, nameplates and party and raid frames" },
             { "24 Dec", "Buffs you can purge or steal", "On your target, your focus, bosses, arena enemies and nameplates such a buff has a border in the colour of its type, in fights too" },
@@ -20,11 +23,9 @@ ns.CHANGELOG = {
             { "24 Dec", "Signs of your own on nameplates", "Four indicators for any spell, crowd control or a buff you can remove" },
             { "24 Dec", "Debuffs you never want to see", "Pick them from a list and they stay off the nameplates" },
             { "24 Dec", "Nameplates up close", "The tabs Target, Cast bar, Text and icons, and Auras show one large plate" },
-            { "24 Dec", "Missing spells on raid frames", "An indicator can show its spell in grey on everybody who does not have it" },
-            { "24 Dec", "Your heals on the raid frames", "Each heal and shield of yours has its own place on the party and raid buttons, in fights too, and its time runs" },
-            { "24 Dec", "Spells you pick", "Six indicators show any spell as an icon, a coloured square, a bar that runs out, the colour of the health bar or an outline" },
         },
         fixed = {
+            { "24 Dec", "Undo after changing the profile", "No longer writes a value of the last profile into the new one" },
             { "24 Dec", "Many enemies at once", "Their buff and debuff icons are made over a few pictures instead of all in one, so a large pull no longer makes the game stutter" },
             { "24 Dec", "The game's windows in the Phoenix look", "On some characters one window without a font stopped the whole look, and every window kept the game's own" },
             { "24 Dec", "Settings of boss, arena and small frames", "\"Settings\" on their box in Layout mode opens their own tab" },
@@ -38,7 +39,6 @@ ns.CHANGELOG = {
             { "24 Dec", "Cast bars", "The name of the spell's target takes the colour you pick" },
             { "24 Dec", "Size and move handles under a sample", "Are there from the start" },
             { "24 Dec", "Rows that do nothing just now", "Are grey: border and shadow size with a border style that has no use for them, the font of a text that shows nothing, a fixed colour while another way of colouring is picked" },
-            { "24 Dec", "Tabs that count for every element", "Say so, instead of offering \"Edit all\" and \"Copy settings from…\" for something that is the same for all" },
         },
     },
     { version = "2.0.0-beta1",

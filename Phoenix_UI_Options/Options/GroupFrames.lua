@@ -14,7 +14,6 @@ local function prof(m, u) return m.db.profiles[u or "party"] end
 local function perHidden(m, u) return party(m, u) or prof(m, u).sortBy == "group" end
 local function roleHidden(m, u) return prof(m, u).sortBy ~= "role" end
 local function noTanks(m) return blizzard(m) or not m.db.tanks.enabled end
-local function noPets(m) return blizzard(m) or not m.db.pets.enabled end
 local function dispelOff(m, u) return prof(m, u).dispel.mode == "off" end
 local function buffsOff(m, u) return prof(m, u).groupAuras.buffs.mode == "off" end
 local function bySpell(m, u) return prof(m, u).groupAuras.buffs.mode == "spells" end
@@ -131,10 +130,51 @@ local function text(path, label, extra)
 end
 local P = "profiles.@."
 
+-- The size and the shape of a small group: main tanks, pinned players, pets.
+local function smallRows(key, minW, minH)
+    local rows = { { type = "range", key = key .. ".width", label = "UF_WIDTH", min = minW, max = 300, step = 1 },
+        { type = "range", key = key .. ".height", label = "UF_HEIGHT", min = minH, max = 150, step = 1 },
+        { type = "range", key = key .. ".spacing", label = "GF_SPACING", min = 0, max = 30, step = 1 },
+        { type = "select", key = key .. ".growth", label = "GF_UNIT_GROWTH", values = GROWTH },
+        { type = "range", key = key .. ".scale", label = "SCALE", min = 0.5, max = 2, step = 0.05 } }
+    for _, row in ipairs(rows) do
+        row.combat, row.disabled = true, function(m) return not m.db[key].enabled end
+        px(row)
+    end
+    return rows
+end
+
+-- Whoever is pinned, and everybody in your group, as chips: a click pins, another lets go.
+local function pinChips(row, m)
+    local chips = ns.Widgets:Chips(row, {}, true)
+    local function fill()
+        local items, seen, on = {}, {}, {}
+        for _, full in ipairs(m.db.pinned.names) do
+            items[#items + 1], seen[full], on[full] = { value = full, label = (full:match("^[^-]+")) }, true, true
+        end
+        for _, who in ipairs(m.Roster()) do
+            if not seen[who[1]] then items[#items + 1] = { value = who[1], label = who[2] } end
+        end
+        chips:SetItems(items)
+        chips:SetValue(on)
+    end
+    chips.onChange = function(_, set)
+        for full, on in pairs(set) do if on and not m:IsPinned(full) then m:Pin(full, true) end end
+        for _, full in ipairs({ unpack(m.db.pinned.names) }) do if not set[full] then m:Pin(full, false) end end
+        fill()
+    end
+    row:HookScript("OnShow", fill)
+    ns.Events:On("GROUP_ROSTER_UPDATE", row, function() if row:IsVisible() then fill() end end)
+    fill()
+    return chips
+end
+
 local function splice(rows)
     local out = {}
     for _, r in ipairs(rows) do
-        if r.indicators then
+        if r.several then
+            for _, x in ipairs(r.several) do out[#out + 1] = x end
+        elseif r.indicators then
             for _, x in ipairs(INDICATORS) do out[#out + 1] = x.type == "description" and x or px(x) end
         else
             out[#out + 1] = r
@@ -203,19 +243,18 @@ ns:RegisterOptions("GroupFrames", splice({
     px({ type = "toggle", gate = true, key = "tanks.enabled", label = "GF_TANKS_ENABLE", desc = "GF_TANKS_DESC", combat = true,
       keywords = "main tank main assist mt ma" }),
     px({ type = "toggle", key = "tanks.assist", label = "GF_TANKS_ASSIST", combat = true, disabled = noTanks }),
-    px({ type = "range", key = "tanks.width", label = "UF_WIDTH", min = 40, max = 300, step = 1, combat = true, disabled = noTanks }),
-    px({ type = "range", key = "tanks.height", label = "UF_HEIGHT", min = 16, max = 150, step = 1, combat = true, disabled = noTanks }),
-    px({ type = "range", key = "tanks.spacing", label = "GF_SPACING", min = 0, max = 30, step = 1, combat = true, disabled = noTanks }),
-    px({ type = "select", key = "tanks.growth", label = "GF_UNIT_GROWTH", values = GROWTH, combat = true, disabled = noTanks }),
-    px({ type = "range", key = "tanks.scale", label = "SCALE", min = 0.5, max = 2, step = 0.05, combat = true, disabled = noTanks }),
+    px({ type = "toggle", key = "tanks.role", label = "GF_TANKS_ROLE", desc = "GF_TANKS_ROLE_DESC", combat = true, disabled = noTanks }),
+    { several = smallRows("tanks", 40, 16) },
+    { type = "header", label = "GF_PINNED", icon = "heart" },
+    px({ type = "toggle", gate = true, key = "pinned.enabled", label = "GF_PINNED_ENABLE", desc = "GF_PINNED_DESC", combat = true,
+      keywords = "pin spotlight focus own group favourite healer watch" }),
+    px({ type = "custom", label = "GF_PINNED_PICK", desc = "GF_PINNED_PICK_DESC", fullWidth = true, height = 60,
+      disabled = function(m) return not m.db.pinned.enabled end, build = pinChips }),
+    { several = smallRows("pinned", 40, 16) },
     { type = "header", label = "GF_PETS", icon = "friends" },
     px({ type = "toggle", gate = true, key = "pets.enabled", label = "GF_PETS_ENABLE", desc = "GF_PETS_DESC", combat = true,
       keywords = "pet pets minion" }),
-    px({ type = "range", key = "pets.width", label = "UF_WIDTH", min = 30, max = 300, step = 1, combat = true, disabled = noPets }),
-    px({ type = "range", key = "pets.height", label = "UF_HEIGHT", min = 10, max = 100, step = 1, combat = true, disabled = noPets }),
-    px({ type = "range", key = "pets.spacing", label = "GF_SPACING", min = 0, max = 30, step = 1, combat = true, disabled = noPets }),
-    px({ type = "select", key = "pets.growth", label = "GF_UNIT_GROWTH", values = GROWTH, combat = true, disabled = noPets }),
-    px({ type = "range", key = "pets.scale", label = "SCALE", min = 0.5, max = 2, step = 0.05, combat = true, disabled = noPets }),
+    { several = smallRows("pets", 30, 10) },
     { type = "header", label = "GF_BLIZZARD", icon = "hide" },
     px({ type = "toggle", key = "hideManager", label = "GF_HIDE_MANAGER", desc = "GF_HIDE_MANAGER_DESC", reload = true,
       keywords = "raid manager ready check markers side panel" }),

@@ -3,6 +3,7 @@
 ## 2.0.0-beta2 (in progress, 30–31 Oct 2026)
 
 ### Fixed
+- **Undo after changing the profile** (24 Dec) no longer writes a value of the last profile into the new one.
 - **Many enemies at once** (24 Dec): their buff and debuff icons are made over a few pictures instead of all in one, so a large pull no longer makes the game stutter.
 - **The game's windows in the Phoenix look** (24 Dec): on some characters one window without a font stopped the whole look, and every window kept the game's own. One that fails no longer stops the others.
 - **Settings of boss, arena and small frames** (24 Dec): "Settings" on their box in Layout mode opens their own tab. It opened the player's.
@@ -89,6 +90,9 @@
 - **Phoenix no longer damages the game's own interface** (6 Dec, owner): the world map and quest log are no longer covered by a backdrop; talent borders keep their colours; the calendar, premade group finder and currency tab are no longer overlapped by Phoenix additions; the objective tracker, Blizzard's fonts, the tooltip fonts, the micro menu and the minimap stay as the game draws them unless you turn Phoenix's restyle on; Blizzard nameplates no longer show through under Phoenix's; totems show in combat; the player cast bar can no longer disappear; turning a Phoenix unit frame or action bar off gives Blizzard's back; settings Phoenix changes (damage meter, boss timeline, cooldown text) are restored exactly.
 
 ### New
+- **Before and after** (24 Dec): hold "Before" at the bottom of the settings window to see your screen as it was before your changes, and let go to see them again. A right-click on "Undo" lists your last changes, so you can take back any one of them.
+- **Pinned players** (24 Dec): right-click a player of your party or raid and pin them, or type /pui pin for your target. They get a small group of frames of their own, in the order you pinned them, wherever they are in the raid. Group Frames > Layout > Pinned players says who.
+- **Every tank** (24 Dec): the main tank frames can show everybody with the tank role, not only those the raid leader has set.
 - **Put a text where you want it** (24 Dec): drag the name, health or any other text of a sample to its place, and buffs and debuffs too. It hangs on the nearest corner or edge from then on, so it stays there when the frame gets another size.
 - **Studio for nameplates and group frames** (24 Dec): the Unit Frames Studio is now one page, Studio, with a tab for unit frames, nameplates and party and raid frames. Click any part of the sample, or pick it from the list, and only its settings open beside it. The sample can be shown with low health, as your target, out of range and more.
 - **Buffs you can purge or steal** (24 Dec): on your target, your focus, bosses, arena enemies and nameplates such a buff has a border in the colour of its type, in fights too. Unit Frames can also show nothing but those.

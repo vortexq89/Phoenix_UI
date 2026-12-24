@@ -73,7 +73,8 @@ skin per window).
     place on the game's aura container, so in fights too; six indicators for spells you pick, as an icon, a square, a bar that runs
     out, the colour of the health bar or an outline, with a glow when a new cast loses nothing and a flash when it lands; set by hand
     on a sample seen up close. Beyond EllesmereUI's buff manager: the last three looks, dragging, and spells found by name in every
-    rank on Forever. *Turn 77*: a spell that is missing shows in grey. Left: pinned frames.
+    rank on Forever. *Turn 77*: a spell that is missing shows in grey. *Turn 81*: pinned
+    players in a group of their own (right-click, `/pui pin`, or the settings), and every tank instead of the main tanks. Done.
 11. **Nameplate designer**: drag widgets on a live plate (Platynator), interrupt-aware cast bars and important-cast
     emphasis shared with unit frames (EllesmereUI). *24 Dec (turn 77)*: debuffs in a fixed order, a glow from the moment a new
     cast loses nothing, a list of spells never shown, each spell you fight with in a place of its own and in grey while it is
@@ -98,7 +99,8 @@ skin per window).
     counts of your other characters (with one search over all of them), bags as a list.
 
 ### T3: beyond
-17. **History scrubber and hold-to-compare** before/after on every page (Studio S5).
+17. **History scrubber and hold-to-compare** before/after on every page (Studio S5). *Hold "Before" and a list of the last
+    changes to take one back done 24 Dec (turn 81).*
 18. **Scenes**: casting, shielded, low health, many auras, combat, in every preview (Studio S4).
 19. **Motion polish**: relaxed animations off by default, zero cost while off; reduce-motion honoured.
 20. **Public bug and idea hub on vq8s.com/phoenix** with the reports Phoenix already uploads, plain-language

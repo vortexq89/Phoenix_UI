@@ -354,6 +354,46 @@ return function(T)
         end
     end)
 
+    try("hold Before: everything as it was, and back", function()
+        local C, UF = ns.Config, ns.modules.UnitFrames
+        local page = C:Show("UnitFrames")
+        page:SelectUnit("player")
+        C:ForgetUndo()
+        local u = UF.db.units.player
+        local width, color = u.width, ns.Util.DeepCopy(u.bar.color)
+        local function set(key, value) C.SetRowValue(page, UF, assert(C.ItemFor(page, UF, key), key), value) end
+        local function press(script) ns.Config.frame.footer.before:GetScript(script)(ns.Config.frame.footer.before) end
+        local ok, e = pcall(function()
+            C:ShowBefore(true)
+            assert(u.width == width, "nothing changed yet")
+            set("units.@.width", width + 10)
+            set("units.@.bar.color", color == "class" and "health" or "class")
+            C.undo[#C.undo].at = -10 -- (a while ago)
+            set("units.@.width", width + 20)
+            press("OnMouseDown")
+            assert(u.width == width and u.bar.color == color, "held: " .. u.width)
+            C:StopLooking()
+            assert(u.width == width + 20 and u.bar.color ~= color, "a logout while it is held loses the changes")
+            press("OnMouseUp")
+            press("OnMouseDown"); press("OnMouseUp")
+            assert(u.width == width + 20 and u.bar.color ~= color and #C.undo == 3, "let go: " .. u.width)
+            press("OnMouseDown")
+            T.fire("PLAYER_REGEN_DISABLED")
+            assert(u.width == width + 20, "a fight begins")
+            T.fire("PLAYER_REGEN_ENABLED")
+            assert(C:Undo(2) and u.bar.color == color and u.width == width + 20 and #C.undo == 2, "one change out of the list")
+            while C:CanUndo() do C:Undo() end
+            assert(u.width == width and u.bar.color == color, "and undo still works")
+            set("units.@.width", width + 10)
+            C:ForgetUndo() -- (another profile)
+            assert(not C:CanUndo(), "the last profile's changes could be written into this one")
+        end)
+        u.width, u.bar.color = width, color
+        UF:Refresh()
+        C:Show("home")
+        assert(ok, e)
+    end)
+
     try("a sample dresses for the setting that is being changed", function()
         local C, UF = ns.Config, ns.modules.UnitFrames
         local page = C:Show("UnitFrames")

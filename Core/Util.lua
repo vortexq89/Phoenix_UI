@@ -59,6 +59,13 @@ local function hollow(t)
     for _, v in pairs(t) do if not hollow(v) then return false end end
     return true
 end
+-- (always in the same order: the steps are saved, and a file that changes by itself looks like a setting that does)
+local function keysOf(t)
+    local keys = {}
+    for k in pairs(t) do keys[#keys + 1] = k end
+    table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
+    return keys
+end
 local function walk(from, to, path, out)
     local function step(k, v)
         local p = {}
@@ -66,8 +73,8 @@ local function walk(from, to, path, out)
         p[#p + 1] = k
         out[#out + 1] = { path = p, v = U.DeepCopy(v) }
     end
-    for k, v in pairs(to) do
-        local old = from[k]
+    for _, k in ipairs(keysOf(to)) do
+        local old, v = from[k], to[k]
         if type(v) == "table" and type(old) == "table" and not isList(v) and not isList(old) then
             path[#path + 1] = k
             walk(old, v, path, out)
@@ -76,7 +83,7 @@ local function walk(from, to, path, out)
             step(k, v)
         end
     end
-    for k, old in pairs(from) do if to[k] == nil and not hollow(old) then step(k, nil) end end
+    for _, k in ipairs(keysOf(from)) do if to[k] == nil and not hollow(from[k]) then step(k, nil) end end
 end
 function U.Diff(from, to)
     local out = {}

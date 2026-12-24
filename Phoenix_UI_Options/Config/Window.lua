@@ -28,6 +28,7 @@ local DEFAULT_W, DEFAULT_H = 1300, 946
 local MIN_W, MIN_H = 1100, 700
 -- the window never covers more of the screen than this (80 % x 85 % was far too big at 1440p)
 local SCREEN_W, SCREEN_H = 0.66, 0.72
+local UNDO_LISTED = 15 -- the last changes a right-click on Undo offers
 Config.RAIL_W, Config.MIN_W, Config.MIN_H = RAIL_W, MIN_W, MIN_H
 Config.HEAD_H, Config.FOOTER_H, Config.DEFAULT_W, Config.DEFAULT_H = HEAD_H, FOOTER_H, DEFAULT_W, DEFAULT_H
 
@@ -519,18 +520,41 @@ local function buildFooter(f)
     ft.undo:SetHeight(30)
     ft.undo:SetPoint("LEFT", ft.profileDD, "RIGHT", 8, 0)
     ft.undo.onClick = function() Config:Undo() end
+    ft.undo:HookScript("OnMouseUp", function(b, button)
+        if button ~= "RightButton" or not Config:CanUndo() then return end
+        W.HideTooltip()
+        MenuUtil.CreateContextMenu(b, function(_, root)
+            root:CreateTitle(L.UNDO_LIST)
+            local steps = Config.undo
+            for i = #steps, math.max(1, #steps - UNDO_LISTED + 1), -1 do
+                local step = steps[i]
+                root:CreateButton(step.label or step[1].path, function()
+                    for place, s in ipairs(steps) do if s == step then return Config:Undo(place) end end
+                end)
+            end
+        end)
+    end)
     W.AttachTooltip(ft.undo, L.UNDO, function()
         local top = Config.undo and Config.undo[#Config.undo]
-        return top and top.label and L.UNDO_DESC_NAMED:format(top.label) or L.UNDO_DESC
+        return (top and top.label and L.UNDO_DESC_NAMED:format(top.label) or L.UNDO_DESC) .. "\n" .. L.UNDO_LIST_HINT
     end)
+    -- Before: held down, it shows everything as it was before the changes
+    ft.before = W:Button(ft, L.BEFORE, "ghost", "preview")
+    ft.before:SetHeight(30)
+    ft.before:SetPoint("LEFT", ft.undo, "RIGHT", 6, 0)
+    ft.before:HookScript("OnMouseDown", function(b) if b:IsEnabled() then Config:ShowBefore(true) end end)
+    for _, script in ipairs({ "OnMouseUp", "OnHide" }) do ft.before:HookScript(script, function() Config:ShowBefore(false) end) end
+    W.AttachTooltip(ft.before, L.BEFORE, L.BEFORE_DESC)
     function Config:UpdateUndo()
-        ft.undo:SetEnabledState(self.CanUndo ~= nil and self:CanUndo())
+        local can = self.CanUndo ~= nil and self:CanUndo()
+        ft.undo:SetEnabledState(can)
+        ft.before:SetEnabledState(can)
     end
     Config:UpdateUndo()
     -- Simple view: hides the fine-tuning rows on every page (Values.lua decides which)
     ft.simple = W:Button(ft, L.SIMPLE_VIEW, "ghost", "hide", 160)
     ft.simple:SetHeight(30)
-    ft.simple:SetPoint("LEFT", ft.undo, "RIGHT", 6, 0)
+    ft.simple:SetPoint("LEFT", ft.before, "RIGHT", 6, 0)
     W.AttachTooltip(ft.simple, L.SIMPLE_VIEW, L.SIMPLE_VIEW_DESC)
     function Config:SetSimple(on)
         ns.DB.sv.global.ui.simple = on and true or false

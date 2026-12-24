@@ -281,6 +281,7 @@ local api = {
     issecretvalue = function() return false end, canaccessvalue = function() return true end,
     TooltipDataProcessor = { AddTooltipPostCall = function(_, fn) postCalls[#postCalls + 1] = fn end },
     issecure = function() return false end, InCombatLockdown = function() return false end,
+    IsInRaid = function() return false end, GetNumGroupMembers = function() return 0 end, GetNumSubgroupMembers = function() return 0 end,
     AbbreviateNumbers = function(v) -- client: 2.4M / 988K; secret-aware there, plain here
         v = tonumber(v) or 0
         if v >= 1e6 then return ("%.1fM"):format(v / 1e6) elseif v >= 1e3 then return ("%.0fK"):format(v / 1e3) end
@@ -4726,7 +4727,9 @@ end)
 if ns.modules.Bags then
     dofile(ROOT .. "/tools/smoke/bag_tests.lua")({ env = env, ns = ns, try = try, CreateFrame = CreateFrame, frames = frames, fire = fire })
 end
-dofile(ROOT .. "/tools/smoke/settings_tests.lua")({ env = env, ns = ns, try = try, fire = fire })
+for _, file in ipairs({ "settings_tests", "group_tests" }) do
+    dofile(ROOT .. "/tools/smoke/" .. file .. ".lua")({ env = env, ns = ns, try = try, fire = fire })
+end
 try("borders are measured again on a new scale", function()
     local Skin, PU = ns.Skin, env.PixelUtil
     local keep = PU.GetPixelToUIUnitFactor
@@ -8289,7 +8292,7 @@ end)
 try("group frames phoenix", function()
     local M, UF = ns.modules.GroupFrames, ns.modules.UnitFrames
     assert(M:IsPhoenix() and M:IsSpawned(), "Phoenix group frames are the default")
-    for _, k in ipairs({ "party", "g1", "g8", "raid", "tanks", "pets" }) do assert(M.headers[k], "no header " .. k) end
+    for _, k in ipairs({ "party", "g1", "g8", "raid", "tanks", "pinned", "pets" }) do assert(M.headers[k], "no header " .. k) end
     -- the header's restricted init calls PhoenixInit: a button gets Unit Frames' build plus the group parts
     local h = M.headers.party
     local b = env.CreateFrame("Button", "PhoenixUI_GF_partyUnitButton1", h)

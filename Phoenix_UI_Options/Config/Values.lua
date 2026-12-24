@@ -79,8 +79,9 @@ local function nameUndo(undoKey, item)
 end
 
 function Config:CanUndo() return #self.undo > 0 end
-function Config:Undo()
-    local step = table.remove(self.undo)
+-- Takes back the last change, or the one at this place in the list (what it changed gets the value it had before it).
+function Config:Undo(place)
+    local step = table.remove(self.undo, place or #self.undo)
     if not step then return false end
     for i = #step, 1, -1 do
         local e = step[i]
@@ -312,5 +313,52 @@ function Page.Hover(page, m, item, value)
     page.preview:Redraw()
 end
 
--- a logout or reload while a list is open must never save the hovered value
-ns.Events:On("PLAYER_LOGOUT", Config, endHover)
+---------------------------------------------------------------- before and after
+-- As long as a button is held, everything on the screen looks the way it did before the changes this window can take back.
+local before -- { { m, db, path, old, now } }, the first change last
+
+local function showBefore()
+    local list, seen = {}, {}
+    for _, step in ipairs(Config.undo) do
+        for _, e in ipairs(step) do
+            local id = e.m.key .. ":" .. e.path
+            if not seen[id] then -- (its value before the first change to it)
+                seen[id] = true
+                table.insert(list, 1, { m = e.m, db = e.m.db, path = e.path, old = e.old, now = copyOf(U.GetPath(e.m.db, e.path)) })
+            end
+        end
+    end
+    before = list
+    for _, e in ipairs(list) do ns.DB:Set(e.m, e.path, copyOf(e.old)) end
+end
+
+local function showNow(quiet)
+    local list = before
+    before = nil
+    for _, e in ipairs(list) do
+        if quiet or e.m.db ~= e.db then U.SetPath(e.db, e.path, e.now) else ns.DB:Set(e.m, e.path, e.now) end
+    end
+end
+
+function Config:ShowBefore(on)
+    if on == (before ~= nil) or on and (InCombatLockdown() or not self:CanUndo()) then return end
+    endHover()
+    if on then showBefore() else showNow() end
+    local page = self.current and self.pages[self.current]
+    if page and page.Refresh then page:Refresh() end
+    if on then self:SetStatus(L.BEFORE_SHOWN, "state.info", "preview") else self:UpdateFooter() end
+end
+
+-- a logout or reload must never save a value that is only being looked at
+function Config:StopLooking()
+    endHover()
+    if before then showNow(true) end
+end
+ns.Events:On("PLAYER_LOGOUT", Config, function() Config:StopLooking() end)
+ns.Events:On("PLAYER_REGEN_DISABLED", Config.undo, function() if before then Config:ShowBefore(false) end end)
+-- the steps belong to the profile they were made in
+function Config:ForgetUndo()
+    wipe(self.undo)
+    if self.UpdateUndo then self:UpdateUndo() end
+end
+ns.Events:Listen("PUI_PROFILE_CHANGED", Config.undo, function() Config:ForgetUndo() end)

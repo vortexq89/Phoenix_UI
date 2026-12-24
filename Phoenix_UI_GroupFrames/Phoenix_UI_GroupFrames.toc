@@ -18,6 +18,7 @@
 Bridge.lua
 GroupFrames.lua
 Blizzard.lua
+Pinned.lua
 Headers.lua
 Update.lua
 ClickCast.lua

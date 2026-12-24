@@ -77,9 +77,11 @@ local DEFAULTS = {
         large = profile({ w = 68, h = 36, x = 24, y = -216, text = 10, ph = 3, spacing = 2, groupSpacing = 4, nameLength = 7,
                           buffSize = 10, places = 4, debuffSize = 13, debuffMax = 2, defSize = 15, privSize = 14 }),
     },
-    -- main tank / main assist and pets: their own size and place, drawn with the active profile's look
-    tanks = { enabled = true, assist = true, width = 110, height = 40, point = "TOPLEFT", x = 24, y = -40, spacing = 3,
+    -- main tank / main assist, pinned players and pets: their own size and place, drawn with the active profile's look
+    tanks = { enabled = true, assist = true, role = false, width = 110, height = 40, point = "TOPLEFT", x = 24, y = -40, spacing = 3,
               growth = "DOWN", scale = 1 },
+    pinned = { enabled = true, names = {}, width = 110, height = 40, point = "TOPLEFT", x = 146, y = -40, spacing = 3,
+               growth = "DOWN", scale = 1 }, -- (names: Pinned.lua)
     pets = { enabled = false, width = 80, height = 22, point = "TOPLEFT", x = 24, y = -600, spacing = 2, growth = "RIGHT",
              scale = 1 },
     -- raid marker bar (Markers.lua): off by default
@@ -124,7 +126,7 @@ function M:IsPhoenix() return self.db.mode == "phoenix" end
 function M:Profile(key) return self.db.profiles[key] or self.db.profiles.party end
 
 ---------------------------------------------------------------- settings sources (UnitFrames draws with them)
--- The raid headers show the raid or the large profile (M.raidProfile); tanks and pets use it with their own size.
+-- The raid headers show the raid or the large profile (M.raidProfile); the small groups use it with their own size.
 M.raidProfile = "raid"
 local function derived(which)
     return setmetatable({}, { __index = function(_, k)
@@ -136,10 +138,12 @@ local function derived(which)
         return M:Profile(M.raidProfile)[k]
     end })
 end
-local DERIVED = { tanks = derived("tanks"), pets = derived("pets") }
 for _, key in ipairs(M.PROFILES) do UF.UNIT_SOURCES["group." .. key] = function() return M:Profile(key) end end
-UF.UNIT_SOURCES["group.tanks"] = function() return DERIVED.tanks end
-UF.UNIT_SOURCES["group.pets"] = function() return DERIVED.pets end
+M.SMALL = { "tanks", "pinned", "pets" }
+for _, key in ipairs(M.SMALL) do
+    local settings = derived(key)
+    UF.UNIT_SOURCES["group." .. key] = function() return settings end
+end
 
 ---------------------------------------------------------------- pure layout helpers
 -- unit growth -> header point and offset signs (SecureGroupHeader: x/yOffset are used as given along its axis)

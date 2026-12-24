@@ -157,8 +157,8 @@ local function fitRoot(root, m, key, n, close)
 end
 
 ---------------------------------------------------------------- the small groups
--- Main tanks and pets have a size and a place of their own: they stand under the group on the tab that sets them up.
-local SMALL = { { "tanks", "GF_TANKS", "tanks.width" }, { "pets", "GF_PETS", "pets.width" } }
+-- Main tanks, pinned players and pets have a size and a place of their own: they stand under the group on the tab that sets them up.
+local SMALL = { { "tanks", "GF_TANKS", "tanks.width" }, { "pinned", "GF_PINNED", "pinned.width" }, { "pets", "GF_PETS", "pets.width" } }
 local function smallGroups(stage, m, root)
     local made = {}
     return function(show, height)
@@ -175,7 +175,7 @@ local function smallGroups(stage, m, root)
             end
             if g then g:SetShown(on) end
             if on then
-                local n = key == "pets" and 3 or db.assist and 3 or 2
+                local n = (key == "pets" or db.assist) and 3 or 2
                 local _, w, h = m:SampleSize(key, n)
                 local scale = P.ClampScale(db.scale / root:GetScale())
                 g:SetScale(scale)

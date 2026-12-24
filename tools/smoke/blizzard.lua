@@ -451,6 +451,8 @@ function B.Finish()
                 local size = rawget(f, "iconSize")
                 if size then f.Icon:SetSize(size, size) end
             end
+            local font, words = rawget(f, "fontName"), rawget(f, "ScrollBox") and rawget(f.ScrollBox, "FontStringContainer")
+            if font and words then words.FontString:SetFontObject(font) end -- (ScrollingFontMixin)
             local three = rawget(f, "atlasName") -- (ThreeSliceButtonMixin)
             if three and rawget(f, "Center") then
                 f.Left:SetAtlas(three .. "-Left", true); f.Right:SetAtlas(three .. "-Right", true); f.Center:SetAtlas("_" .. three .. "-Center")

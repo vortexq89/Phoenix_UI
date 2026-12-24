@@ -8,7 +8,7 @@ local UF = ns.modules.UnitFrames
 
     M.SampleGroup(n)                              n players, each with something else to show
     M:SampleSize(key, n) -> per, w, h, shown      how many the headers would show, to a line, and the room they take
-    M:DrawSampleGroup(parent, key, n, pool, more) draws them; key: a profile, "tanks" or "pets"; pool: the caller's frames, by
+    M:DrawSampleGroup(parent, key, n, pool, more) draws them; key: a profile or one of M.SMALL; pool: the caller's frames, by
                                                   place; more: { [player] = { state = value } } ]]
 local I = "Interface\\Icons\\"
 local ICON = { renew = I .. "Spell_Holy_Renew", rejuv = I .. "Spell_Nature_Rejuvenation", shield = I .. "Spell_Holy_PowerWordShield",
@@ -83,11 +83,16 @@ function M.SampleGroup(n)
     return out
 end
 
--- The main tanks and a main assist, and somebody's pets, in their own small groups.
+-- The main tanks and a main assist, two pinned players, and somebody's pets, in their own small groups.
 local SMALL = {}
 function SMALL.tanks(n)
     local out = {}
     for i = 1, n do out[i] = member(i, 40, i < 3 and "TANK" or "DAMAGER", i == 1 and "WARRIOR" or i == 2 and "PALADIN" or "ROGUE") end
+    return out
+end
+function SMALL.pinned(n)
+    local out = {}
+    for i = 1, n do out[i] = member(i + 4, 40, i == 1 and "HEALER" or "DAMAGER", i == 1 and "PRIEST" or "MAGE") end
     return out
 end
 function SMALL.pets(n)
