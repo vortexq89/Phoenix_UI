@@ -53,6 +53,7 @@ function Skin:TwinFont(source, token, size)
     if not list then list = {}; twins[source] = list end
     local _, height, flags = source:GetFont()
     size = size or height
+    if (size or 0) <= 0 then return source end -- (a kind of line on a page of rich text that nobody gave a font)
     local key = (token or "") .. size
     if not list[key] then
         count = count + 1

@@ -74,8 +74,9 @@ local function build()
 
     Skin:Register(f, paint)
 
-    -- a click closes it; the ticker stops whenever it hides
+    -- a click or a key closes it (that one key does nothing else), and so does the mouse; the ticker stops whenever it hides
     f:SetScript("OnMouseDown", function() M:Hide() end)
+    f:SetScript("OnKeyDown", function() M:Hide() end)
     f:SetScript("OnHide", function(self) if self.ticker then self.ticker:Cancel(); self.ticker = nil end end)
     return f
 end
@@ -96,11 +97,9 @@ local function startTicker(f)
             elapsed = 0
             f.timer:SetText(ns.Util.FormatClock(GetTime() - f.since))
         end
-        -- the preview closes on any mouse move
-        if f.preview then
-            local x, y = GetCursorPosition()
-            if math.abs((x or 0) - (cx or 0)) + math.abs((y or 0) - (cy or 0)) > 6 then f:Hide() end
-        end
+        -- the mouse moves: somebody is back
+        local x, y = GetCursorPosition()
+        if math.abs((x or 0) - (cx or 0)) + math.abs((y or 0) - (cy or 0)) > 6 then M:Hide() end
     end)
 end
 
@@ -157,13 +156,19 @@ function M:Show(preview)
     screen.model:SetCamDistanceScale(1.1)
     screen.model:SetAnimation(0)
     self:Apply()
+    screen.leaving = nil
+    screen:EnableKeyboard(true) -- (never in a fight: see above)
     ns.Anim:FadeIn(screen, 0.4)
     startTicker(screen)
 end
 
 function M:Hide()
-    if screen and screen.preview then screen:Hide(); return end
-    if screen and screen:IsShown() then ns.Anim:FadeOut(screen, 0.25) end
+    if not (screen and screen:IsShown()) or screen.leaving then return end
+    -- the keys are the game's again at once (in a fight the screen is hidden already, and a hidden frame hears none)
+    if not InCombatLockdown() then screen:EnableKeyboard(false) end
+    if screen.preview then screen:Hide() return end
+    screen.leaving = true
+    ns.Anim:FadeOut(screen, 0.25)
 end
 
 function M:OnEnable()

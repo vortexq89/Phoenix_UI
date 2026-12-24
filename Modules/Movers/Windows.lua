@@ -74,10 +74,11 @@ local PAGE_OF = { PVPUIFrame = "PVEFrame", LFGListingFrame = "LFGParentFrame", L
 local pages = setmetatable({}, { __mode = "k" })
 
 function D:Hook(name)
-    local f, window = _G[name], _G[PAGE_OF[name] or ""]
-    if not f then return end
+    local f, whole = _G[name], PAGE_OF[name]
+    if not f or (f.IsForbidden and f:IsForbidden()) then return end -- (a window the game keeps for itself)
+    local window = whole and _G[whole]
     if not window then hook(f, name) return end
-    hook(window, PAGE_OF[name])
+    hook(window, whole)
     if not pages[f] then pages[f] = true; grab(f, window) end
 end
 

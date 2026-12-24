@@ -65,6 +65,10 @@ Rules:
    that counts for all of them, one line says so in place of the two tools, and the chips only choose the sample; without a sample
    they go. A page finds that out by itself: does any key of the tab contain "@"?
 8. **A window follows its contents.** A choice that shows or hides rows closes the gap at once, in an open cog too.
+9. **The Studio shows one part at a time** (`Studio.lua`): the samples on a canvas, the parts beside it, and an ordinary page without
+   header and chips (`BuildSchemaPage(…, plain)`) for the chosen part. It has no rows of its own, so a new setting needs nothing there.
+10. **Every change can be looked at from both sides.** Undo takes back the last one, a right-click on it any of the last 15, and
+    "Before" shows the screen without them for as long as it is held (`Values.lua`).
 
 ## Phoenix's versions of the game's windows
 

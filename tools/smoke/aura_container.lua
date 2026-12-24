@@ -10,10 +10,11 @@
     W.Tick(seconds)            time goes on, and what the game does on the next frame
     W.secret = true            a fight: whoever touches an aura button gets an error
     W.now, W.errors            the clock; errors in our callbacks (the game passes them to its error handler)
+    W.heard                    { widget, script }: every script of ours on one of its widgets
     W.G                        the globals the container's code sees
     W.state(widget)            what became of a widget: shown, alpha, texture, text, color, level, points, duration, plays … ]]
 return function(ADDONS)
-    local W = { auras = {}, secret = false, now = 1000, errors = {} }
+    local W = { auras = {}, secret = false, now = 1000, errors = {}, heard = {} }
     local state = setmetatable({}, { __mode = "k" }) -- widget -> its insides
     local private = setmetatable({}, { __mode = "k" }) -- a container or aura button as we see it -> as the game sees it
     local public = setmetatable({}, { __mode = "k" })
@@ -62,7 +63,19 @@ return function(ADDONS)
     methods.GetDebugName = function(o) return state[o].kind end
     methods.Show = function(o) state[o].shown = true end
     methods.Hide = function(o) state[o].shown = false end
-    methods.SetShown = function(o, on) state[o].shown = on and true or false end
+    methods.SetShown = function(o, on)
+        -- (an aura is there or not by a secret, which the game must not tell to a script of ours)
+        if inside > 0 and state[o].kind == "AuraButton" and (state[o].OnShow or state[o].OnHide) then
+            error("Button:SetShown(): Cannot be called with secrets due to existing script handlers.", 0)
+        end
+        state[o].shown = on and true or false
+    end
+    methods.HookScript = function(o, script, fn) state[o][script] = fn; W.heard[#W.heard + 1] = { o, script } end
+    methods.SetScript = methods.HookScript
+    methods.HasAnyForbiddenAspects = function(o)
+        while o do if state[o].kind == "AuraButton" then return true end o = up(o) end
+        return false
+    end
     methods.IsShown = function(o) return state[o].shown end
     methods.IsVisible = function(o)
         while o and state[o] do if not state[o].shown then return false end o = up(o) end

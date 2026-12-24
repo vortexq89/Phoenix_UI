@@ -25,6 +25,19 @@ local owner = setmetatable({}, { __mode = "k" })  -- texture -> its shape
 local STRETCHED = Enum and Enum.UITextureSliceMode and Enum.UITextureSliceMode.Stretched
 local CLAMP = "CLAMPTOBLACKADDITIVE"
 
+-- An aura button of the game's, or a part of one. The game shows and hides those by a secret, which it cannot once a script of ours
+-- listens to them; it runs no script of ours there anyway.
+local SCRIPTS = Enum and Enum.ForbiddenAspect and Enum.ForbiddenAspect.UntrustedScriptExecution
+local function sealed(frame)
+    for _ = 1, 4 do
+        if not (SCRIPTS and frame and frame.HasAnyForbiddenAspects) then return false end
+        local ok, has = pcall(frame.HasAnyForbiddenAspects, frame, SCRIPTS)
+        if ok and (ns.Secret.IsSecret(has) or has == true) then return true end
+        frame = frame:GetParent()
+    end
+    return false
+end
+
 -- The mask of a shape: a rounded box `inset` pixels inside the frame.
 local function fitMask(frame, sh, key, inset)
     local n, one = Skin.Radius(frame, sh.radius)
@@ -39,7 +52,8 @@ local function fitMask(frame, sh, key, inset)
     sh[key .. "Edge"], sh[key .. "One"] = inset, one
     if sh[key .. "N"] ~= n then
         sh[key .. "N"] = n
-        m:SetTexture(Media.textures.ROUND .. n, CLAMP, CLAMP)
+        sh.files[m] = Media.textures.ROUND .. n
+        m:SetTexture(sh.files[m], CLAMP, CLAMP)
         if m.SetTextureSliceMargins then
             m:SetTextureSliceMargins(n, n, n, n)
             if STRETCHED and m.SetTextureSliceMode then m:SetTextureSliceMode(STRETCHED) end
@@ -68,11 +82,14 @@ function fitIcon(frame, sh, inset)
         m = frame:CreateMaskTexture()
         sh.made.icon = m
         -- (its size often comes after its border)
-        pcall(frame.HookScript, frame, "OnSizeChanged", function() if sh.radius and sh.radius > 0 then fitIcon(frame, sh, sh.edge) end end)
+        if not sh.sealed then
+            frame:HookScript("OnSizeChanged", function() if sh.radius and sh.radius > 0 then fitIcon(frame, sh, sh.edge) end end)
+        end
     end
     if sh.iconK ~= k then
         sh.iconK = k
-        m:SetTexture(Media.textures.ROUND_ICON .. k, CLAMP, CLAMP)
+        sh.files[m] = Media.textures.ROUND_ICON .. k
+        m:SetTexture(sh.files[m], CLAMP, CLAMP)
     end
     if sh.iconInset ~= inset * one then
         sh.iconInset = inset * one
@@ -107,13 +124,36 @@ local function maskFor(sh, tex)
     if kind == "icon" then return sh.icon elseif kind then return sh.outer end
     return sh.inner
 end
+-- We cannot take the mask off an icon that the game fills itself (an aura button), so its art has to be there before it
+-- shows. The game reads only what it draws: one pixel, next to invisible, keeps it.
+local shelf
+local kept = {}
+function Skin:KeepArt(file)
+    if not file or kept[file] then return end
+    if not shelf then
+        shelf = CreateFrame("Frame", nil, UIParent)
+        shelf:SetPoint("BOTTOMLEFT")
+        shelf:SetSize(1, 1)
+        shelf:SetAlpha(0.01)
+    end
+    local tex = shelf:CreateTexture(nil, "BACKGROUND")
+    tex:SetAllPoints()
+    tex:SetTexture(file)
+    kept[file] = tex
+end
+-- (nothing tells us when an aura button shows, and hidden it reads no art: its mask has to be there as well)
+local function waits(sh, tex, mask)
+    if not sh.sealed then return loading(tex) or loading(mask) end
+    Skin:KeepArt(sh.files[mask])
+    return loading(kept[sh.files[mask]])
+end
 -- One queue for everything that waits, looked through ten times a second while it is not empty. After five seconds a
 -- picture is left square (the game does not read the art of a hidden frame) and tried again when its frame shows.
 local pending, running = {}, false
 local apply
 local function seat(sh, tex, tries)
     local mask = maskFor(sh, tex)
-    if not mask or not (loading(tex) or loading(mask)) then
+    if not mask or not waits(sh, tex, mask) then
         pending[tex] = nil
         wear(sh, tex, mask)
         return
@@ -126,7 +166,7 @@ local function seat(sh, tex, tries)
         for t, left in pairs(pending) do
             local own = owner[t]
             if not own then pending[t] = nil
-            elseif left > 0 or not (loading(t) or loading(maskFor(own, t))) then seat(own, t, left - 1)
+            elseif own.sealed or left > 0 or not waits(own, t, maskFor(own, t)) then seat(own, t, left - 1)
             else pending[t], own.late = nil, true end
         end
         running = next(pending) ~= nil
@@ -152,11 +192,13 @@ local function clip(frame, tex, kind)
     local sh = shapes[frame]
     if not sh then
         sh = { edge = 0, textures = setmetatable({}, { __mode = "k" }), worn = setmetatable({}, { __mode = "k" }),
-               made = {} }
+               made = {}, files = {}, sealed = sealed(frame) }
         shapes[frame] = sh
-        pcall(frame.HookScript, frame, "OnShow", function()
-            if sh.late then sh.late = nil; apply(frame, sh) end
-        end)
+        if not sh.sealed then
+            pcall(frame.HookScript, frame, "OnShow", function()
+                if sh.late then sh.late = nil; apply(frame, sh) end
+            end)
+        end
     end
     if sh.textures[tex] == kind then return end
     local before = owner[tex] -- moved from another frame's shape (a power bar taken out of its frame)
@@ -224,22 +266,4 @@ end
 function Skin:ArtChanged(tex)
     local sh = owner[tex]
     if sh and not pending[tex] and sh.worn[tex] and loading(tex) then seat(sh, tex) end
-end
-
--- We cannot take the mask off an icon that the game fills itself (an aura button), so its art has to be there before it
--- shows. The game reads only what it draws: one pixel, next to invisible, keeps it.
-local shelf
-local kept = {}
-function Skin:KeepArt(file)
-    if not file or kept[file] then return end
-    if not shelf then
-        shelf = CreateFrame("Frame", nil, UIParent)
-        shelf:SetPoint("BOTTOMLEFT")
-        shelf:SetSize(1, 1)
-        shelf:SetAlpha(0.01)
-    end
-    local tex = shelf:CreateTexture(nil, "BACKGROUND")
-    tex:SetAllPoints()
-    tex:SetTexture(file)
-    kept[file] = tex
 end

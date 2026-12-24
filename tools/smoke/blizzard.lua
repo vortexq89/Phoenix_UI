@@ -86,6 +86,7 @@ function Font:GetName() return self.name end
 function Font:GetObjectType() return "Font" end
 function Font:GetFont() return self.file, self.size, self.flags end
 function Font:SetFont(file, size, flags)
+    if (size or 0) <= 0 then error(("%s:SetFont(): Invalid font height (%f): height must be > 0"):format(self.name or "?", size or 0), 2) end
     self.file, self.size, self.flags = file, size, flags or ""
     for _, o in pairs(self.down or {}) do o:SetFont(file, size, flags) end
     self:Changed()
@@ -330,8 +331,23 @@ function frame(node, parent)
         end
         method(f, "SetText", function(self, t) words(self):SetText(t) end)
         for _, k in ipairs({ "FontObject", "TextColor" }) do
-            method(f, "Set" .. k, function(self, _, ...) local w = words(self); w["Set" .. k](w, ...); w:SetJustifyH("LEFT") end)
-            method(f, "Get" .. k, function(self) local w = words(self); return w["Get" .. k](w) end)
+            -- (a kind of line nobody gave a font has one without a height, and is written in the font of the plain lines)
+            local heads = {}
+            local function head(tag) return k == "FontObject" and tag and tag ~= "P" end
+            method(f, "Set" .. k, function(self, tag, ...)
+                if head(tag) then heads[tag] = fontObject((...)) return end
+                local w = words(self)
+                w["Set" .. k](w, ...)
+                w:SetJustifyH("LEFT")
+            end)
+            method(f, "Get" .. k, function(self, tag)
+                if head(tag) then
+                    heads[tag] = heads[tag] or newFont("SimpleHTML" .. tag, { size = 0 })
+                    return heads[tag]
+                end
+                local w = words(self)
+                return w["Get" .. k](w)
+            end)
         end
     end
     for _, which in ipairs({ "Normal", "Pushed", "Highlight", "Disabled" }) do
@@ -598,12 +614,23 @@ function B.Load(ctx)
     if files.source:find("forever") then blizzard("Blizzard_SharedXML/Camelot/SharedUIPanelTemplates.lua") end
 end
 
+-- A frame the game keeps for itself: it says that it is, and any other question to it is an error (24 Dec, Retail).
+local function closed()
+    return setmetatable({ IsForbidden = function() return true end }, { __index = function(_, k)
+        return function() error(("calling '%s' on bad self (Attempt to access forbidden object from code tainted by an AddOn)"):format(k), 2) end
+    end })
+end
+
 function B.Build()
     B.has = {} -- [name] = this game has the window (the harness's own stand-ins do not count)
     for _, w in ipairs(data.windows) do
-        local parent = w.parent and (rawget(env, w.parent) or _G[w.parent]) or env.UIParent
-        frame(w, parent)
-        if w.n then B.has[w.n] = true end
+        if w.closed then
+            rawset(env, w.n, closed()); _G[w.n] = rawget(env, w.n)
+        else
+            local parent = w.parent and (rawget(env, w.parent) or _G[w.parent]) or env.UIParent
+            frame(w, parent)
+            if w.n then B.has[w.n] = true end
+        end
     end
     place()
     B.Finish()

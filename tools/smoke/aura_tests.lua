@@ -68,6 +68,18 @@ return function(T)
         end) end)
     end)
 
+    -- (24 Dec, Retail: one listener on the button, and no frame showed a buff or debuff)
+    try("unit frame auras: no script of ours on a button of the game's, or on a part of one", function()
+        world(function(w) settings("target", function(u)
+            u.auras.buffs, u.auras.debuffs, u.auras.buffFilter, u.auras.max = "above", "above", "purge", 8
+            w.friend.target = false
+            local f = live("target", "target")
+            w.auras("target", { 164815, bad = true, type = "Magic" }, { 774, mine = false })
+            assert(#w.W.heard == 0, ("%s on a part of an aura button"):format((w.W.heard[1] or {})[2] or ""))
+            assert(lines(w, f.auras[1]):find("Sunfire"), "nothing is shown: " .. lines(w, f.auras[1]))
+        end) end)
+    end)
+
     try("unit frame auras: where they stand", function()
         world(function(w) settings("target", function(u)
             local a = u.auras

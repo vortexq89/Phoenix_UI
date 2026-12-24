@@ -6639,6 +6639,16 @@ try("AFK preview exits with the mouse", function()
         afk:Show(true); f:Show()
         f:GetScript("OnMouseDown")(f)
         assert(not f:IsShown(), "AFK preview did not close on a click")
+        -- the real one (24 Dec, Retail: it lay over the settings and Layout mode): a key or the mouse, and it is on its way out once
+        local fades, anim = 0, ns.Anim.FadeOut
+        ns.Anim.FadeOut = function(_, frame) fades = fades + 1; frame:Hide() end
+        afk:Show(); f:Show()
+        f:GetScript("OnKeyDown")(f, "ENTER")
+        assert(not f:IsShown() and fades == 1, "the AFK screen stays when a key is pressed")
+        cx = 0; afk:Show(); f:Show()
+        cx = 80; tick(); f:Show(); tick()
+        ns.Anim.FadeOut = anim
+        assert(fades == 2, "the mouse moved and the AFK screen went " .. (fades - 1) .. " times")
     end)
     rawset(env, "C_Timer", oldT); rawset(env, "GetCursorPosition", oldC)
     assert(ok, err)

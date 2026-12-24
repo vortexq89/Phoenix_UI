@@ -49,6 +49,7 @@ def xy(e):
 class Reader:
     def __init__(self, game):
         self.game, self.known, self.fonts, self.tops, self.intrinsic = game, {}, {}, [], set()
+        self.closed = set()  # frames the game keeps for itself (its shop, the token window): addons may ask them nothing
         listing = REF / ("mainline_files.txt" if game == "retail" else "mainline_files_forever.txt")
         for line in listing.read_text().split():
             if line.endswith(".xml"):
@@ -62,11 +63,11 @@ class Reader:
         for e in root:
             self.top(e)
 
-    def top(self, e):
+    def top(self, e, closed=False):
         t, name = tag(e), e.get("name")
         if t in ("ScopedModifier", "Ui"):
             for c in e:
-                self.top(c)
+                self.top(c, closed or true(e.get("forbidden")))
         elif t in ("Font", "FontFamily"):
             self.fonts[name] = e
         elif name and (true(e.get("virtual")) or true(e.get("intrinsic"))):
@@ -75,6 +76,8 @@ class Reader:
                 self.intrinsic.add(name)
         elif t in FRAMES or t in self.intrinsic:
             self.tops.append(e)
+            if closed:
+                self.closed.add(id(e))
 
     # ---- fonts: name -> size, colour, alignment, outline, shadow
     def named(self, name):
@@ -223,6 +226,9 @@ def main():
         if id(e) in seen:
             continue
         seen.add(id(e))
+        if id(e) in r.closed:
+            windows.append({"n": e.get("name"), "closed": True})
+            continue
         node = r.node(e)
         windows.append(node)
         inside = {e.get("name")} - {None}

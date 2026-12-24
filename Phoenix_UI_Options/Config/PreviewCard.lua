@@ -169,6 +169,14 @@ local function placeSample(card, inner, y)
     pane:ClearAllPoints()
     pane:SetPoint("TOPLEFT", card, "TOPLEFT", SIDE / scale - shift, top)
     pane:SetPoint("TOPRIGHT", card, "TOPRIGHT", -SIDE / scale - shift, top)
+    -- (what sits in the stage's corner stays in the card's, at its own size, wherever the stage had to go)
+    local corner, right = pane.puiGrips, SIDE
+    for _, r in ipairs({ corner.size, corner.move, pane.scaleText }) do
+        r:SetScale(1 / scale)
+        r:ClearAllPoints()
+        r:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -right, 10)
+        right = right + 24
+    end
     local wide = math.min(inner, (pane.contentW or 240) * scale)
     card.pool:SetSize(wide * 1.6, 56)
     card.dropShadow:SetSize(wide * 0.95, 18)

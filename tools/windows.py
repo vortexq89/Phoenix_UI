@@ -125,7 +125,7 @@ def main():
             found.append("  error: " + (names.stdout + names.stderr).strip()[-300:])
         seen = re.search(r"windows seen: (\d+)", text)
         if r.returncode or not seen:
-            found.append("  error: it stopped before the end: " + text[-300:])
+            found.append("  error: it stopped before the end: " + text[-1500:])
         print("\n".join(found[:200]))
         print("windows: %s looked at, %d errors" % (seen.group(1) if seen else "?", len(found)))
         return 1 if found else 0

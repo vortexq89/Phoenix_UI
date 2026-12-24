@@ -65,8 +65,9 @@ Phoenix error goes before this list.
 3. **Studio for the action bars** (S6), and dragging parts whose rows are off.
 4. **Performance numbers** per release (T3-21): `/pui dev perf` and the build times in `/pui report full` (turn 80).
 5. **Patch 12.2.0**: read the PTR's API notes when they are out; the reference sources first.
-6. Smaller: potion presets in the Cooldown Manager; the other nine locales read page by page; names under spell tiles.
+6. Smaller: the other nine locales read page by page; names under spell tiles.
 
+Not built because the game does it: potions, healthstone and trinkets in the Cooldown Manager (its spec-agnostic entries since 12.1).
 Kept as text on purpose, though everything else is picked (no more typing, turns 49 to 51): encounter rules, group finder expressions,
 muted sound IDs, chat keywords, combat text messages, the action bar visibility macro. Encounters' bar groups and the second panel of
 Data Texts stay copied sections: their saved shapes differ, and a scope would need a migration for no visible gain.

@@ -113,6 +113,11 @@ return function(T)
         S.Dress(w)
         assert(after:GetTextColor() ~= 1 or select(3, after:GetTextColor()) ~= 0, "the texts after it were left as they are")
         S.Undress(w)
+        -- a window the game keeps for itself (buying something): any question to it is an error
+        local closed = setmetatable({ IsForbidden = function() return true end },
+            { __index = function(_, k) return function() error("forbidden: " .. k) end end })
+        S.SkinWindow(closed)
+        rawset(env, "PhoenixTestClosed", closed); ns.WindowDrag:Hook("PhoenixTestClosed"); rawset(env, "PhoenixTestClosed", nil)
         -- one of the module's parts breaks while it starts: the ones after it still run, and the module stays on
         local parts, ran, handler = S.PARTS, false, ns.ErrorHandler
         S.PARTS = { "TestBreaks", "TestRuns" }

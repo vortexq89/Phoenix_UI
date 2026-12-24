@@ -122,7 +122,6 @@ M.WINDOWS = {
     { key = "others", frames = { "GenericTraitFrame" }, addon = "Blizzard_GenericTraitUI" },
     { key = "others", frames = { "ArchaeologyFrame" }, addon = "Blizzard_ArchaeologyUI" },
     { key = "others", frames = { "ScrappingMachineFrame" }, addon = "Blizzard_ScrappingMachineUI" },
-    { key = "others", frames = { "WowTokenRedemptionFrame" }, addon = "Blizzard_WowTokenUI" },
     { key = "others", frames = { "CooldownViewerLayoutDialog", "CooldownViewerImportLayoutDialog", "CooldownViewerSettingsEditAlert",
         "GroupBuffFilterEditVisualAlert" }, addon = "Blizzard_CooldownViewer", dialog = true },
     { key = "others", frames = { "ModelPreviewFrame" } },
@@ -425,7 +424,7 @@ local function hideFrameArt(frame, keep, portrait)
 end
 
 local function window(frame, dialog)
-    if not frame or winOn[frame] then return end
+    if not frame or winOn[frame] or (frame.IsForbidden and frame:IsForbidden()) then return end
     if Skin:IsSkinned(frame) and not winSeen[frame] then return end -- dressed by another Phoenix module
     winOn[frame], winSeen[frame] = true, true
     winDialog[frame] = dialog or false
