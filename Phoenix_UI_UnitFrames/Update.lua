@@ -231,8 +231,17 @@ function Live:RawClassification(f)
     local c = UnitClassification(unitOf(f))
     return plain(c) and c or "normal"
 end
+-- 1 to 3. An enemy: how close it is to turning on you or, if you are the tank, to leaving you; nothing while there is nobody
+-- else it could turn to. A friend: the aggro he has.
+local LEAVING = { [0] = 3, [1] = 3, [2] = 1 }
 function Live:Threat(f)
-    local s = UnitThreatSituation(unitOf(f))
+    local u, s = unitOf(f), nil
+    if not yes(UnitCanAttack("player", u)) then
+        s = UnitThreatSituation(u)
+    elseif IsInGroup() or yes(UnitExists("pet")) then
+        s = UnitThreatSituation("player", u)
+        if plain(s) and s and PlayerUtil.IsPlayerEffectivelyTank() then s = LEAVING[s] end
+    end
     return plain(s) and s or nil
 end
 function Live:ReadyCheck(f)
@@ -683,19 +692,21 @@ local function elite(f, src, ic)
     if ic.elite then M.ShowClassification(f.Elite, src:RawClassification(f), ic.size + 2) else f.Elite:Hide() end
 end
 
-local READY = { ready = "READY_CHECK_READY_TEXTURE", notready = "READY_CHECK_NOT_READY_TEXTURE",
-    waiting = "READY_CHECK_WAITING_TEXTURE" }
+local READY = { ready = READY_CHECK_READY_ATLAS, notready = READY_CHECK_NOT_READY_ATLAS, waiting = READY_CHECK_WAITING_ATLAS }
 local function threatAndReady(self, f, src, ic)
     local threat = ic.threat and src:Threat(f)
     if threat and threat > 0 then
         local r, g, b = GetThreatStatusColor(threat)
-        Skin:BorderSpec(f.ThreatGlow, { style = "glow", size = 2, color = { r = r, g = g, b = b, a = 1 } }, "state.danger")
+        Skin:BorderSpec(f.ThreatGlow, { style = "glow", size = 2, color = { r = r, g = g, b = b, a = 1 },
+            round = Skin:CornerOf(self:Unit(f.unitKey).border) }, "state.danger")
     end
     f.ThreatGlow:SetShown(threat and threat > 0 or false)
     local ready = ic.ready and src:ReadyCheck(f)
     local size = ic.size + (f.box and 2 or 6)
     if READY[ready] then
-        f.Ready:SetTexture(_G[READY[ready]])
+        ns.Icons:Release(f.Ready) -- (it may have shown one of ours)
+        f.Ready:SetAtlas(READY[ready])
+        f.Ready:SetSize(size, size)
     elseif ready == "summon" then
         ns.Icons:Apply(f.Ready, "arrow-down", size)
     elseif ready == "res" then

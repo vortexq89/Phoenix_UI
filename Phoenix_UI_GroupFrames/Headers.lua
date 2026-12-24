@@ -102,6 +102,7 @@ function M:SetButtonUnit(b, unit)
     if unit == unitOf(b) and b.watching then return end
     b.watching = unit ~= nil
     UF.WatchUnit(b, unit, EXTRA_EVENTS)
+    b.Spots:SetUnit(unit, unit and UnitGUID(unit))
     self:AnchorPrivate(b) -- Update.lua
     if unit then self:UpdateButton(b) end
 end
@@ -266,8 +267,9 @@ local function members() local n = GetNumGroupMembers(); return M.plain(n) and n
 -- Everything: the raid profile for the roster, each header's attributes, places and visibility (out of combat).
 local function layoutNow()
     if not spawned then return end
-    local raid = inRaid()
-    M.raidProfile = raid and M.ProfileFor(true, members()) or (M.raidProfile == "large" and "large" or "raid")
+    local raid, was = inRaid(), M.raidProfile
+    M.raidProfile = raid and M.ProfileFor(true, members()) or (was == "large" and "large" or "raid")
+    if M.raidProfile ~= was then M.ResetSpots() end -- tanks and pets are drawn with that profile
     -- party
     local pp = M:Profile("party")
     local ph = headers.party
@@ -368,6 +370,7 @@ local function rosterChanged()
         M:Layout()
     end
     refreshLabels()
+    for _, b in ipairs(buttons) do if unitOf(b) then b.Spots:SetUnit(unitOf(b), UnitGUID(unitOf(b))) end end
     M:UpdateAllButtons()
 end
 
@@ -381,6 +384,8 @@ local function registerEvents()
         E:On(ev, M, all)
     end
     E:On("READY_CHECK_FINISHED", M, function() C_Timer.After(6, all) end)
+    -- other spells of yours, or another aura of one of them (SpellIDs.lua)
+    E:Listen("PUI_AURA_IDS", M, function() ns.Combat:Run("gf.spells", M.Refresh, M) end)
     for _, ev in ipairs({ "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "PLAYER_DIFFICULTY_CHANGED" }) do
         E:On(ev, M, function()
             ns.Combat:Run("gf.park", parkBlizzard)

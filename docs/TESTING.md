@@ -28,7 +28,9 @@ Before you start: `/console scriptErrors 1`, `/console taintLog 2`, a copy of `W
 
 ## 3. A dungeon or a battleground (10 minutes)
 
-- Party frames: health, range fade, dispel colour, ready check, summon and resurrection icons.
+- Party frames: health, range fade, dispel colour, aggro glow, ready check, summon and resurrection icons.
+- As a healer: each of your heals has its own place on the party frames, in the fight too, and its time runs. A click on such an icon
+  heals the player under it. Pick a spell for an indicator (Group Frames > Auras) and try the looks bar, health colour and outline.
 - Nameplates: threat colours, casts, debuffs, target line; no drop in frame rate on a big pull.
 - Boss frames, boss timers and warnings (Retail), pull timer.
 - Mythic+ (Retail): the timer, forces and boss splits.

@@ -261,8 +261,9 @@ function W:ColorPair(parent, count, hasAlpha, tokens)
 end
 
 ---------------------------------------------------------------- popover (sub-option cogs)
---[[ One shared floating panel. W:Popover(owner, title, build) clears it, calls build(content) -> height and
-    shows it beside owner. Clicking outside, Escape on a field, or hiding the owner closes it. ]]
+--[[ One shared floating panel. W:Popover(owner, title, content, width, height) shows that frame in it, beside owner.
+    Clicking outside, Escape on a field, or hiding the owner closes it. ]]
+local POPOVER_TOP, POPOVER_EDGE = 36, 46 -- room for the title, and for it and the air under the content
 local pop
 local function getPopover()
     if pop then return pop end
@@ -312,12 +313,12 @@ function W:Popover(owner, title, content, width, height)
     p.owner, p.content = owner, content
     content:SetParent(p)
     content:ClearAllPoints()
-    content:SetPoint("TOPLEFT", 0, -36)
-    content:SetPoint("TOPRIGHT", 0, -36)
+    content:SetPoint("TOPLEFT", 0, -POPOVER_TOP)
+    content:SetPoint("TOPRIGHT", 0, -POPOVER_TOP)
     content:SetHeight(height)
     content:Show()
     p.title:SetText(title or "")
-    p:SetSize(width or 380, height + 46)
+    p:SetSize(width or 380, height + POPOVER_EDGE)
     p:ClearAllPoints()
     -- pinned to the screen where the owner stood: a quick bar sizing the part it was opened from (a cast bar's
     -- width) moved its own owner, so the popover and the slider under the cursor jumped with every step (in game)
@@ -334,6 +335,13 @@ function W:Popover(owner, title, content, width, height)
 end
 
 function W.HidePopover() if pop then pop:Hide() end end
+
+-- What the popover shows got another height.
+function W.ResizePopover(content, height)
+    if not pop or pop.content ~= content then return end
+    content:SetHeight(height)
+    pop:SetHeight(height + POPOVER_EDGE)
+end
 
 ---------------------------------------------------------------- cog button
 function W:Cog(parent)

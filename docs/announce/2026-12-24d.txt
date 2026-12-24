@@ -1,0 +1,7 @@
+Raid and party frames: each of your heals and shields now has its own place, in fights too, with its time running
+Pick any spell for an indicator: icon, square, a bar that runs out, the colour of the health bar or an outline
+Set it up on a large sample in the settings: click a part to change it, use the wheel to size it, drag it where you want it
+You can now see the red glow on whoever has aggro, the glow on your target's nameplate and on important enemy casts, and the ready check marks. They were invisible before
+Shadows and glows follow rounded corners, on every frame
+A click on a buff or debuff icon heals the player under it, and icon settings change at once without a reload
+Close the game fully and start it again to load the new files

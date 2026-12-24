@@ -3,6 +3,14 @@
 ## 2.0.0-beta2 (in progress, 30–31 Oct 2026)
 
 ### Fixed
+- **Four signs you never saw** (24 Dec): the red glow around whoever has aggro, the glow around your target's nameplate, the one on important casts and the marks of a ready check were switched on and stayed invisible. You see them now. On your target frame the red glow shows when it turns to you, or when it leaves you if you are the tank. While you are alone it stays dark.
+- **Shadows and glows with round corners** (24 Dec): they go around a rounded frame without a gap at its corners. The Vivid theme and the "Glow" border show what they were meant to look like.
+- **Clicks on icons of the raid frames** (24 Dec): a click or a mouseover heal on a buff or debuff icon reaches the player under it.
+- **Icons on party and raid frames** (24 Dec): size, number and place change at once, not after a reload, and the six aura indicators follow the fight.
+- **A big defensive over the debuffs** (24 Dec): role and defensive stand above the debuffs now, and your own spells on the right. Nothing on a party or raid button covers anything else.
+- **Borders after changing the UI scale** (24 Dec): square ones kept their old thickness until a reload.
+- **Item slots in the character and inspect windows** (24 Dec): one fine border around each piece. The game's own square one showed behind it.
+- **The arrow that folds a section of the settings** (24 Dec) takes a click itself now, not only the title beside it.
 - **Group Frames settings** (24 Dec): the sample group was drawn behind the window, so its page showed an empty space. You see your group now while you change it. The arena sample no longer runs over the buttons above it, and every sample stands in the middle of its light.
 - **Names in other alphabets** (24 Dec): a Russian, Korean or Chinese name is written out on frames, nameplates, cast bars, meters, keystones, tooltips, friends and mail, whatever font you picked.
 - **Item level numbers** (24 Dec): blue and purple ones are brighter, so you can read them on a busy icon.
@@ -55,6 +63,9 @@
 - **Phoenix no longer damages the game's own interface** (6 Dec, owner): the world map and quest log are no longer covered by a backdrop; talent borders keep their colours; the calendar, premade group finder and currency tab are no longer overlapped by Phoenix additions; the objective tracker, Blizzard's fonts, the tooltip fonts, the micro menu and the minimap stay as the game draws them unless you turn Phoenix's restyle on; Blizzard nameplates no longer show through under Phoenix's; totems show in combat; the player cast bar can no longer disappear; turning a Phoenix unit frame or action bar off gives Blizzard's back; settings Phoenix changes (damage meter, boss timeline, cooldown text) are restored exactly.
 
 ### New
+- **Your heals on the raid frames** (24 Dec): each heal and shield of yours has its own place on the party and raid buttons, in fights too, and its time runs. Hide one in the game's Cooldown Manager, among the group buffs, and it is gone here as well.
+- **Spells you pick** (24 Dec): six indicators show any spell as an icon, a coloured square, a bar that runs out, the colour of the health bar or an outline. They can glow when a new cast loses no time and flash when the spell lands.
+- **Raid frames up close** (24 Dec): the Text, Auras and Status icons tabs show three players, large. Click a part to change it, turn the wheel to size it, drag an indicator to where you want it.
 - **WoW Forever** (24 Dec): Mythic+, Group Finder and SimulationCraft are not in that game, so Phoenix no longer installs their folders there. Your addon list has three lines less.
 - **A calmer settings window** (24 Dec): the "copy to all" arrows beside a setting are faint until you point at the row, and parts that were built and never shown are gone.
 - **Plain words in the settings** (24 Dec): about 90 explanations were written for programmers. They say now what a setting does for you, in all ten languages, and Layout mode has one name everywhere (it had up to six).

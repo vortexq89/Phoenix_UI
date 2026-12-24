@@ -53,7 +53,7 @@ while the folder loads. File names are **case-exact**. Picture files are never e
 | `Skins` | Skins/* | Game menu, popups and ready check, applied lazily |
 | `ActionBars` | ActionBars | Phoenix-owned secure bars 1–8, pet, stance and an item bar (layout, paging, visibility/fade, Layout-mode positions), button shapes/borders/glows, range/power/unusable tints, hotkey/macro/count text, extra/zone/vehicle-exit, micro and bag menus; Blizzard mode keeps Edit Mode bars (`ActionBars.lua` pure layout + drivers, `Bars.lua` secure engine, `Buttons.lua` styling hooks, `Extras.lua`) |
 | `UnitFrames` | UnitFrames (`UnitFrames.lua` core/tags/colours/geometry, `Build.lua` frame parts and layout, `Update.lua` secret-safe updates, `Spawn.lua` secure buttons/events/parking/test, `Blizzard.lua` 1.x skin for Blizzard mode) | Phoenix-owned player/target/ToT/focus/focus-target/pet/boss/arena frames; Blizzard-frame skin fallback |
-| `GroupFrames` | RaidFrames (`GroupFrames.lua` saved shape/size profiles/pure header-attribute helpers/lifecycle, `Headers.lua` secure group headers/button init/parking/movers/events, `Update.lua` group-only parts (dispel, phase, aura rows, defensive, private auras) and samples/test, `Blizzard.lua` 1.x skin) | Phoenix-owned party/raid/main tank/pet frames on secure group headers; compact-frame skin fallback |
+| `GroupFrames` | RaidFrames (`GroupFrames.lua` saved shape/size profiles/pure header-attribute helpers/lifecycle, `Headers.lua` secure group headers/button init/parking/movers/events, `Update.lua` group-only parts (dispel, phase, aura rows, defensive, private auras) and samples/test, `Spells.lua` your spells in their places, `Blizzard.lua` 1.x skin) | Phoenix-owned party/raid/main tank/pet frames on secure group headers; compact-frame skin fallback |
 | `CastBars` | CastBars (`CastBars.lua` defaults/helpers/interrupts, `Bar.lua` bar parts and geometry, `Update.lua` secret-safe cast updates and samples, `Spawn.lua` holders/movers/events/parking/test, `Extras.lua` GCD and swing timer, `Blizzard.lua` 1.x skin) | Phoenix-owned player/target/focus/pet/boss/arena cast bars; Blizzard-bar skin fallback |
 | `Auras` | Buffs (`Auras.lua` defaults and layout helpers, `Containers.lua` aura containers/parking/private anchors/test, `Blizzard.lua` 1.x skin) | Player buffs/debuffs/weapon enchants on aura containers; BuffFrame/DebuffFrame skin fallback |
 | `NamePlates` | NamePlates (`NamePlates.lua` saved shape/colours/pure helpers/CVars/size/contexts, `Plate.lua` plate parts and layout, `Update.lua` secret-safe updates/live plates/samples/test, `Blizzard.lua` 2.0 restyle) | Phoenix-drawn enemy/friendly plates (health, cast bar from the CastBars engine, tags, auras, indicators, highlights, execute, threat, per-zone styles), Mythic+ enemy forces per mob (`C_ScenarioInfo.GetUnitCriteriaProgressValues`, shown through `C_StringUtil`); Blizzard-plate restyle fallback |
@@ -377,10 +377,19 @@ shared OnUpdate that only runs while something moves; Reduce motion skips it.
   `SetVertexColor`; auras are listed with filter words (`HELPFUL|PLAYER|RAID_IN_COMBAT`, `HELPFUL|RAID`,
   `HARMFUL|RAID` (yours to dispel), `HARMFUL|RAID_PLAYER_DISPELLABLE` (the group's), `HARMFUL|CROWD_CONTROL`, `HELPFUL|BIG_DEFENSIVE`,
   `HELPFUL|EXTERNAL_DEFENSIVE`) and never compared; `UnitPhaseReason` and roles pass `Secret.IsSecret` first.
-  Private auras: `C_UnitAuras.AddPrivateAuraAnchor` per slot, removed when the unit changes. Parking:
+  Private auras: `C_UnitAuras.AddPrivateAuraAnchor` per slot, removed when the unit changes.
+  **Auras by spell** (`Phoenix_UI_UnitFrames/Spots.lua`, `SpellIDs.lua`, `Phoenix_UI_GroupFrames/Spells.lua`): which spell an aura is
+  stays secret in a fight, so the game does the looking. `UF.Spots(owner, health)` puts one `CustomAuraContainerTemplate` on a
+  button, with one slot per spell (`includeSpellIDs`); `set:Layout(spots, auras)` says what to look for and how it looks (icon,
+  square, bar, fill, edge, glow, flash), `set:SetUnit(unit, guid)` whom, `set:Samples(list)` draws the same without a unit. Spell
+  filters work for helpful auras on group members and for harmful ones on enemies. The container's own buttons may be touched while
+  they are made and while auras are not secret (`Skin.Reachable`), so a new look waits (`waiting`), a new spell or unit does not.
+  `M:SpotsOf(key, p)` turns the settings into spots: the game's list of your group buffs (`C_CooldownViewer.GetGroupBuffItems`)
+  in the corners on the right, picked spells where their indicator says. A spell whose aura has another ID is learned from the
+  first cast outside a fight (`UF.WatchAuras`, kept account-wide). Parking:
   `PartyFrame`, `CompactRaidFrameContainer` (and `CompactRaidFrameManager` on request) are reparented to a hidden
   frame out of combat and re-parked on zone/difficulty changes. Not built: placing yourself first/last (only show or
-  hide yourself), per-member custom indicator slots.
+  hide yourself).
 * **Cooldown Manager (2.0 S12).** `Phoenix_UI_Tracker` builds on Blizzard's `Blizzard_CooldownViewer` (loaded on
   "standard, camelot", so retail and WoW Forever): the four viewers are `GridLayoutFrame` Edit Mode systems whose
   items come from `itemFramePool`. Phoenix never moves, sizes or reparents a viewer (Edit Mode owns it, and the

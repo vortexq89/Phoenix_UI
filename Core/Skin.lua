@@ -44,7 +44,7 @@ function Sk:Register(obj, fn)
     fn(obj)
 end
 
-local refit -- the rounded pieces (below)
+local refit -- borders and rounded pieces (below)
 local function reapplyAll()
     refit()
     for obj, fn in pairs(registry) do ns.SafeCall(fn, obj) end
@@ -122,7 +122,7 @@ local function setShape(tex, kind, n, corner)
     tex:SetTexCoord(l, r, top, bottom)
 end
 
-local rounded = setmetatable({}, { __mode = "k" }) -- frames with rounded pieces, measured again on a new scale
+local measured = setmetatable({}, { __mode = "k" }) -- frames with a border or rounded pieces, measured again on a new scale
 local discs = setmetatable({}, { __mode = "k" })   -- disc texture -> its size in UI units
 
 -- A round texture: size in UI units, drawn at the nearest whole number of pixels.
@@ -155,7 +155,7 @@ Sk.PILL = math.huge
 function Sk:PixelSize(frame, w, h)
     local s = st(frame)
     s.pixelSize = { w = w, h = h }
-    rounded[frame] = true
+    measured[frame] = true
     if w then local n, one = whole(frame, w); frame:SetWidth(n * one) end
     if h then local n, one = whole(frame, h / 2); frame:SetHeight(2 * n * one) end
 end
@@ -293,7 +293,7 @@ function Sk:RoundFill(frame, tex, radius, ix, iy)
         rf = roundPieces(frame, tex)
         s.roundFills[tex] = rf
     end
-    rounded[frame] = true
+    measured[frame] = true
     rf.radius, rf.ix, rf.iy, rf.active = radius or s.round or 6, ix or 0, iy or 0, true
     if not rf.grad then
         local r, g, b, a = tex:GetVertexColor()
@@ -343,7 +343,7 @@ function Sk:Border(frame, token, size, layer)
         s.border = b
     end
     b.size = size or 1
-    if s.round then rounded[frame] = true end
+    measured[frame] = true
     fitBorder(frame, s)
     self:SetBorderColor(frame, token or "border.subtle")
     for _, side in ipairs(SIDES) do b[side]:Show() end
@@ -351,21 +351,31 @@ function Sk:Border(frame, token, size, layer)
     return b
 end
 
--- Everything round again in whole pixels, after a scale change; a frame whose pixel did not change is left alone.
+local closed -- a frame could not be measured just now
+-- Whether addons may touch that frame: the aura buttons the game fills itself are closed to them while auras are secret.
+function Sk.Reachable(frame)
+    local open = not frame.CanBeAccessedInContext or frame:CanBeAccessedInContext()
+    closed = closed or not open
+    return open
+end
+
+-- Everything again in whole pixels, after a scale change; a frame whose pixel did not change is left alone.
 refit = function()
-    for frame in pairs(rounded) do
-        local s, one = state[frame], px(frame)
-        if s and s.pixel ~= one then
+    closed = nil
+    for frame in pairs(measured) do
+        local s, one = state[frame], Sk.Reachable(frame) and px(frame)
+        if s and one and s.pixel ~= one then
             s.pixel = one
             if s.pixelSize then Sk:PixelSize(frame, s.pixelSize.w, s.pixelSize.h) end
             for _, rf in pairs(s.roundFills or {}) do if rf.active then fitFill(rf) end end
-            if s.border and s.round then fitBorder(frame, s) end
+            if s.border then fitBorder(frame, s) end
         end
     end
     for tex in pairs(discs) do fitDisc(tex) end
     for tex in pairs(hairs) do fitHair(tex) end
     if Sk.RefitCorners then Sk.RefitCorners() end
 end
+ns.Events:Listen("PUI_COMBAT_END", Sk, function() if closed then refit() end end)
 
 -- hides a border made by Sk:Border, arcs included
 local function hideBorder(b)
@@ -473,57 +483,75 @@ function Sk:SetPanelColor(frame, token, alphaKey)
     s.bg:SetVertexColor(r, g, b, pa or a or 1)
 end
 
----------------------------------------------------------------- 9-slice soft shadow / glow
-local SLICE = { -- texture is 64x64 with 16px corners
-    { "TOPLEFT", 0, 0.25, 0, 0.25 }, { "TOP", 0.25, 0.75, 0, 0.25 }, { "TOPRIGHT", 0.75, 1, 0, 0.25 },
-    { "LEFT", 0, 0.25, 0.25, 0.75 }, { "RIGHT", 0.75, 1, 0.25, 0.75 },
-    { "BOTTOMLEFT", 0, 0.25, 0.75, 1 }, { "BOTTOM", 0.25, 0.75, 0.75, 1 }, { "BOTTOMRIGHT", 0.75, 1, 0.75, 1 },
+---------------------------------------------------------------- halos: shadows and glows
+--[[ Eight pieces around a frame, from one cell of a sheet (tools/media/gen_textures.py). The cells differ in how round the
+    corner is that they go around: at full strength right outside the frame's outline, nothing inside it. A see-through
+    frame stays clean, and a rounded one has no gap at its corners. ]]
+local CELL, CORNER, SHEET_W, SHEET_H = 32, 12, 256, 64
+local PIECES = { -- left, right, top, bottom in a cell
+    { 0, 12, 0, 12 }, { 12, 20, 0, 12 }, { 20, 32, 0, 12 }, { 0, 12, 12, 20 }, { 20, 32, 12, 20 },
+    { 0, 12, 20, 32 }, { 12, 20, 20, 32 }, { 20, 32, 20, 32 },
 }
 
-local function nineSlice(frame, slot, file, size, r, g, b, a)
+local function haloPieces(frame, slot)
     local s = st(frame)
-    local sh = s[slot]
-    if not sh then
-        sh = {}
-        for i, def in ipairs(SLICE) do
-            local t = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
-            t:SetTexCoord(def[2], def[3], def[4], def[5])
-            sh[i] = t
-        end
-        s[slot] = sh
+    if not s[slot] then
+        s[slot] = {}
+        for i in ipairs(PIECES) do s[slot][i] = frame:CreateTexture(nil, "BACKGROUND", nil, -8) end
     end
-    local o = size
-    for i = 1, 8 do sh[i]:SetTexture(file); sh[i]:ClearAllPoints() end
-    sh[1]:SetPoint("TOPLEFT", -o, o);                 sh[1]:SetSize(o, o)
-    sh[3]:SetPoint("TOPRIGHT", o, o);                 sh[3]:SetSize(o, o)
-    sh[6]:SetPoint("BOTTOMLEFT", -o, -o);             sh[6]:SetSize(o, o)
-    sh[8]:SetPoint("BOTTOMRIGHT", o, -o);             sh[8]:SetSize(o, o)
-    sh[2]:SetPoint("TOPLEFT", sh[1], "TOPRIGHT");     sh[2]:SetPoint("BOTTOMRIGHT", sh[3], "BOTTOMLEFT")
-    sh[7]:SetPoint("TOPLEFT", sh[6], "TOPRIGHT");     sh[7]:SetPoint("BOTTOMRIGHT", sh[8], "BOTTOMLEFT")
-    sh[4]:SetPoint("TOPLEFT", sh[1], "BOTTOMLEFT");   sh[4]:SetPoint("BOTTOMRIGHT", sh[6], "TOPRIGHT")
-    sh[5]:SetPoint("TOPLEFT", sh[3], "BOTTOMLEFT");   sh[5]:SetPoint("BOTTOMRIGHT", sh[8], "TOPRIGHT")
-    for i = 1, 8 do sh[i]:SetVertexColor(r, g, b, a); sh[i]:Show() end
+    return s[slot]
 end
 
-local function hideSlices(frame, slot)
-    local s = state[frame]
-    if s and s[slot] then for i = 1, 8 do s[slot][i]:Hide() end end
+-- The cell that is as round as the frame, or a little rounder, and how far its corners then reach into the frame. (Never past its
+-- middle: two corners over each other are twice as dark.)
+local function haloCell(frame, size)
+    if not state[frame].round then return 0, 0 end
+    local n, one = radiusOf(frame, state[frame].round)
+    local w, h = frame:GetWidth(), frame:GetHeight()
+    local most = math.min(known(w) and w / 2 or math.huge, known(h) and h / 2 or math.huge) - one
+    local cell = math.min(CORNER - 1, math.ceil(CORNER * n * one / (size + n * one) - 0.01))
+    while cell > 0 and size * cell / (CORNER - cell) > most do cell = cell - 1 end
+    return cell, size * cell / (CORNER - cell)
+end
+
+-- kind: "Soft" | "Tight" | "Wide" (Core/TextureData.lua); size: how far it reaches out of the frame
+local function halo(frame, slot, kind, size, r, g, b, a)
+    local t = haloPieces(frame, slot)
+    local cell, u = haloCell(frame, size)
+    local x0, y0 = cell % 8 * CELL, math.floor(cell / 8) * CELL
+    for i, p in ipairs(PIECES) do
+        local left, right, top, bottom = p[1], p[2], p[3], p[4]
+        if i == 2 then bottom = bottom - cell elseif i == 7 then top = top + cell
+        elseif i == 4 then right = right - cell elseif i == 5 then left = left + cell end
+        t[i]:SetTexture(Media:Halo(kind))
+        t[i]:SetTexCoord((x0 + left) / SHEET_W, (x0 + right) / SHEET_W, (y0 + top) / SHEET_H, (y0 + bottom) / SHEET_H)
+        t[i]:ClearAllPoints()
+        t[i]:SetVertexColor(r, g, b, a)
+        t[i]:Show()
+    end
+    local o, k = size, size + u
+    t[1]:SetPoint("TOPLEFT", -o, o);                    t[1]:SetSize(k, k)
+    t[3]:SetPoint("TOPRIGHT", o, o);                    t[3]:SetSize(k, k)
+    t[6]:SetPoint("BOTTOMLEFT", -o, -o);                t[6]:SetSize(k, k)
+    t[8]:SetPoint("BOTTOMRIGHT", o, -o);                t[8]:SetSize(k, k)
+    t[2]:SetPoint("TOPLEFT", t[1], "TOPRIGHT");         t[2]:SetPoint("BOTTOMRIGHT", t[3], "BOTTOMLEFT", 0, u)
+    t[7]:SetPoint("TOPLEFT", t[6], "TOPRIGHT", 0, -u);  t[7]:SetPoint("BOTTOMRIGHT", t[8], "BOTTOMLEFT")
+    t[4]:SetPoint("TOPLEFT", t[1], "BOTTOMLEFT");       t[4]:SetPoint("BOTTOMRIGHT", t[6], "TOPRIGHT", -u, 0)
+    t[5]:SetPoint("TOPLEFT", t[3], "BOTTOMLEFT", u, 0); t[5]:SetPoint("BOTTOMRIGHT", t[8], "TOPRIGHT")
+end
+
+local function hideHalo(frame, slot)
+    for _, t in ipairs(state[frame] and state[frame][slot] or {}) do t:Hide() end
 end
 
 function Sk:Shadow(frame, size, token, alpha)
     local r, g, b = 0, 0, 0
     if token then r, g, b = Theme:Color(token) end
-    nineSlice(frame, "shadow", Media.textures.SHADOW, size or 10, r, g, b, alpha or 0.6)
+    halo(frame, "shadow", "Soft", size or 10, r, g, b, alpha or 0.6)
 end
-
--- Coloured outer glow; kind: "Soft" | "Tight" | "Wide" (Core/TextureData.lua).
-function Sk:Glow(frame, size, kind, r, g, b, a)
-    nineSlice(frame, "glow", Media:Glow(kind), size or 8, r, g, b, a or 0.9)
-end
-
-function Sk:HideGlow(frame) hideSlices(frame, "glow") end
-
-function Sk:HideShadow(frame) hideSlices(frame, "shadow") end
+function Sk:Glow(frame, size, kind, r, g, b, a) halo(frame, "glow", kind, size or 8, r, g, b, a or 0.9) end
+function Sk:HideGlow(frame) hideHalo(frame, "glow") end
+function Sk:HideShadow(frame) hideHalo(frame, "shadow") end
 
 ---------------------------------------------------------------- gradients
 --[[ A shading gradient over a status bar's fill: an overlay pinned to the fill texture, black at one end and
@@ -647,7 +675,8 @@ end
       inset   lines plus a faint inner highlight, for a pressed-in look
       shadow  lines plus a soft drop shadow glow    tinted outer glow, no lines
       ember   accent lines plus an accent glow (the Phoenix signature)
-    Shadows use their own slices, so a glow and a shadow can be worn together. ]]
+    A shadow and a glow have pieces of their own, so both can be worn together. A frame that only glows, around another one
+    with rounded corners, passes that one's: round = Skin:CornerOf(its border). ]]
 local function hideLines(s, key)
     if s and s[key] then for _, side in ipairs(SIDES) do s[key][side]:Hide() end end
 end
@@ -700,10 +729,10 @@ local function castShadow(self, frame, spec, style, size)
     elseif kind == "soft" then
         self:Shadow(frame, fixed or 6 + size * 3, nil, depth)
     elseif kind == "hard" then
-        nineSlice(frame, "shadow", Media:Glow("Tight"), fixed or 3 + size * 2, 0, 0, 0, math.min(1, depth + 0.2))
+        halo(frame, "shadow", "Tight", fixed or 3 + size * 2, 0, 0, 0, math.min(1, depth + 0.2))
     elseif kind == "glow" then
         local gr, gg, gb = Theme:Color("accent.glow")
-        nineSlice(frame, "shadow", Media:Glow("Wide"), fixed or 8 + size * 3, gr, gg, gb, 0.7)
+        halo(frame, "shadow", "Wide", fixed or 8 + size * 3, gr, gg, gb, 0.7)
     else
         self:HideShadow(frame)
     end

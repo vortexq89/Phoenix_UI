@@ -27,6 +27,11 @@ def ready():
     return (REPO / ".git").exists() and (REF / "db2" / "retail" / "UiTextureAtlasMember.csv").exists()
 
 
+def drawing_env(game):
+    """For shot_render.py: draw the game's own icons where the references are there (else stand-ins are painted)."""
+    return {"PUI_SHOT_ART": game} if ready() else {}
+
+
 def members(game):
     """name -> (atlas ID, width, height, left, right, top, bottom, flags, canvas): the 1x piece where there are two, and of two
     with the same name the one that was added last (Forever has its own art under names Retail has too)."""

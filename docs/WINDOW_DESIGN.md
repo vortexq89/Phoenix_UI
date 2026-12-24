@@ -53,6 +53,12 @@ Rules:
    `tools/check_locales.py` fails on words only an addon author knows (taint, CVar, secret, engine …).
 3. **A tool that is rarely used is quiet.** ⇄ rests at under half strength until the pointer is on its row; reset arrows are there
    only while something is changed.
+4. **Details are looked at up close.** A tab about what sits on a frame (texts, auras, status icons) names a closer look
+   (`close = "auras"`): the sample shows a few frames, as large as fits, which between them wear everything the tab is about.
+5. **What can be seen can be taken hold of.** A click on a part of the sample (`P.Hot`) opens its settings, also when they are in a
+   row's cog (`Config.ItemFor`); the wheel sizes it, dragging moves it at the pointer's pace whatever the sample's scale. A part with
+   a place setting (`hot.on`) hangs on the nearest of nine points of its frame, so it stays put when the frame changes size.
+6. **A window follows its contents.** A choice that shows or hides rows closes the gap at once, in an open cog too.
 
 ## Phoenix's versions of the game's windows
 

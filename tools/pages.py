@@ -6,6 +6,7 @@
   python3 tools/pages.py retail --out DIR             the same, and a picture of each
      --pages Bags,UnitFrames__tab2   only these       --focus units.@.health.font   scrolled to that setting
      --theme moonlight               in that theme    --locale deDE                 in that language
+     --unit raid                     with that element picked   --lua "ns.modules.Bags.db.x = 1"   after running that
 
 tools/test.py runs the check for both games (about three minutes each). Pictures need Pillow, numpy and fontTools."""
 import argparse
@@ -16,6 +17,7 @@ import sys
 import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools" / "smoke"))
 
 
 def run(cmd, env=None):
@@ -25,7 +27,7 @@ def run(cmd, env=None):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("game", choices=("retail", "forever"))
-    for name in ("--out", "--pages", "--focus", "--theme", "--locale"):
+    for name in ("--out", "--pages", "--focus", "--theme", "--locale", "--unit", "--lua"):
         p.add_argument(name)
     a = p.parse_args()
     try:
@@ -40,7 +42,7 @@ def main():
         out.mkdir(parents=True, exist_ok=True)
         run([sys.executable, "tools/smoke/shot_metrics.py", str(tmp / "metrics.lua")])
         env = {"PUI_SHOT_PAGES": a.pages or "ALL", "PUI_SHOT_OUT": str(out), "PUI_SHOT_METRICS": str(tmp / "metrics.lua")}
-        for key, value in (("FOCUS", a.focus), ("THEME", a.theme), ("LOCALE", a.locale)):
+        for key, value in (("FOCUS", a.focus), ("THEME", a.theme), ("LOCALE", a.locale), ("UNIT", a.unit), ("LUA", a.lua)):
             if value:
                 env["PUI_SHOT_" + key] = value
         r = run(["lua5.1", "tools/smoke/harness.lua", ".", a.game], env)
@@ -53,9 +55,11 @@ def main():
         if lint.returncode:
             bad += (lint.stdout + lint.stderr).splitlines()[-40:]
         if a.out:
+            import game_art
+            art = game_art.drawing_env(a.game)
             wanted = [n for n in drawn if not a.pages or n in a.pages.lower().split(",")]
             for name in wanted:
-                r = run([sys.executable, "tools/smoke/shot_render.py", str(out / (name + ".json")), str(out / (name + ".png"))])
+                r = run([sys.executable, "tools/smoke/shot_render.py", str(out / (name + ".json")), str(out / (name + ".png"))], art)
                 print((r.stdout + r.stderr).strip())
     print("pages: %d drawn, %d errors" % (len(drawn), len(bad)))
     for line in bad:

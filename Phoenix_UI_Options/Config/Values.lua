@@ -31,6 +31,18 @@ local function getValue(page, m, item)
 end
 Config.GetRowValue = getValue
 
+-- The setting of this page with that key, if it applies now: a row's own, or one in a row's cog. -> item, row
+function Config.ItemFor(page, m, key)
+    local unit = page.scope and page.scope.unit
+    local function applies(it)
+        return it.key == key and not (it.hidden and it.hidden(m, unit)) and not (it.disabled and it.disabled(m, unit))
+    end
+    for _, row in ipairs(page.rows) do if applies(row.item) then return row.item, row end end
+    for _, row in ipairs(page.rows) do
+        for _, sub in ipairs(not row.hiddenState and row.item.cog or {}) do if applies(sub) then return sub, row end end
+    end
+end
+
 -- A row's owner: a row on a global page may belong to another module (module = "General");
 -- it then reads, writes, resets and counts on that module, so no saved key moves.
 function Config.RowOwner(m, item)

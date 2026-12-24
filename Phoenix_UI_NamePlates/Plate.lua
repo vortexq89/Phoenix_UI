@@ -131,7 +131,7 @@ local function layoutAuras(p, s, g)
         b:SetSize(a.size, a.size)
         b:ClearAllPoints()
         b:SetPoint("BOTTOMLEFT", p.Debuffs, "BOTTOMLEFT", slots[i][1], slots[i][2])
-        UF.StyleAuraButton(b, d)
+        UF.StyleAuraButton(b, d, a.size)
     end
     for i = a.max + 1, #(p.Debuffs.buttons or {}) do p.Debuffs.buttons[i]:Hide() end
     -- buffs: a short row left of the bar, growing left
@@ -147,7 +147,7 @@ local function layoutAuras(p, s, g)
         b:SetSize(a.buffSize, a.buffSize)
         b:ClearAllPoints()
         b:SetPoint("TOPRIGHT", p.Buffs, "TOPRIGHT", bslots[i][1], bslots[i][2])
-        UF.StyleAuraButton(b, bspec)
+        UF.StyleAuraButton(b, bspec, a.buffSize)
     end
     for i = a.buffMax + 1, #(p.Buffs.buttons or {}) do p.Buffs.buttons[i]:Hide() end
 end
@@ -164,7 +164,7 @@ local function layoutTarget(p, s)
     p.ArrowL:SetVertexColor(r, g, b); p.ArrowR:SetVertexColor(r, g, b)
     local effect = M.db.target.effect
     local spec = { style = effect == "border" and "solid" or "glow", size = effect == "border" and 1 or 2,
-                   color = { r = r, g = g, b = b, a = 1 } }
+                   color = { r = r, g = g, b = b, a = 1 }, round = Skin:CornerOf(M.db.border) }
     Skin:BorderSpec(p.Glow, spec, "accent.primary")
     p.FocusMark:ClearAllPoints()
     p.FocusMark:SetPoint("TOPLEFT", p.Health, "TOPLEFT")
@@ -229,7 +229,9 @@ function M:LayoutPlate(p, kind)
     p.geometry = g
     layoutBar(p, s, kind)
     p.Health:SetShown(not nameOnly)
-    p.Glow:SetFrameLevel(p.Health:GetFrameLevel() + 3)
+    -- the target's mark: a line lies on the bar, light comes from under it
+    local line = self.db.target.effect == "border"
+    p.Glow:SetFrameLevel(line and p.Health:GetFrameLevel() + 3 or math.max(0, p:GetFrameLevel() - 1))
     -- texts: on the bar, or alone when the plate is a name only
     local anchor = nameOnly and p or p.Health
     Skin:TextSpec(p.Name, s.name, "unit", s.nameColor == "white" and "text.primary" or nil)

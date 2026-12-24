@@ -144,9 +144,15 @@ def gradient(w, h, g, alpha):
     return img
 
 
+def edge(v):
+    """The first pixel past an edge at v, as the graphics card finds it: places in steps of 1/256, a pixel belongs to what
+    covers its centre, and one right on an edge to what begins there."""
+    return math.ceil(round(v * 256) / 256 - 0.5)
+
+
 def paste(canvas, img, x, y, clip, s, add=False):
     if clip:
-        cx0, cy0, cx1, cy1 = [int(round(v * s)) for v in clip]
+        cx0, cy0, cx1, cy1 = [edge(v * s) for v in clip]
         l, t = max(x, cx0), max(y, cy0)
         r, b = min(x + img.width, cx1), min(y + img.height, cy1)
         if r <= l or b <= t:
@@ -193,8 +199,8 @@ def mask_alpha(it, X, Y, Wd, Ht, s):
         if src is None:
             continue
         x, y, w, h = m['rect']
-        l, t = int(math.floor(x * s + 0.5)), int(math.floor(y * s + 0.5))
-        mw, mh = max(1, int(math.floor((x + w) * s + 0.5)) - l), max(1, int(math.floor((y + h) * s + 0.5)) - t)
+        l, t = edge(x * s), edge(y * s)
+        mw, mh = max(1, edge((x + w) * s) - l), max(1, edge((y + h) * s) - t)
         n = int(round(float(m.get('slice') or 0)))
         art = src.getchannel('A')
         if n > 0:
@@ -214,8 +220,8 @@ def mask_alpha(it, X, Y, Wd, Ht, s):
 
 def draw_tex(canvas, it, s):
     x, y, w, h = it['rect']
-    X, Y = int(math.floor(x * s + 0.5)), int(math.floor(y * s + 0.5))
-    Wd, Ht = int(math.floor((x + w) * s + 0.5)) - X, int(math.floor((y + h) * s + 0.5)) - Y
+    X, Y = edge(x * s), edge(y * s)
+    Wd, Ht = edge((x + w) * s) - X, edge((y + h) * s) - Y
     Wd, Ht = max(1, Wd), max(1, Ht)
     cut = mask_alpha(it, X, Y, Wd, Ht, s) if it.get('masks') else None
 

@@ -16,6 +16,7 @@ import sys
 import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools" / "smoke"))
 SCREENS = ("2560x1440@0.65", "1920x1080@0.71")
 SCENES = "solo,raid,dungeon,town"
 
@@ -64,9 +65,11 @@ def main():
             if fault:
                 bad.append("%s: %s" % (screen, fault))
         if a.out:
+            import game_art
+            env = dict(game_art.drawing_env(a.game), PUI_SHOT_SCENE=a.scene)
             for s in a.scenes.split(","):
                 name = str(pathlib.Path(a.out) / ("hud_" + s))
-                r = run([sys.executable, "tools/smoke/shot_render.py", name + ".json", name + ".png"], {"PUI_SHOT_SCENE": a.scene})
+                r = run([sys.executable, "tools/smoke/shot_render.py", name + ".json", name + ".png"], env)
                 print((r.stdout + r.stderr).strip())
     print("screen: %d scenes at %s, %d errors" % (len(a.scenes.split(",")), " and ".join(screens), len(bad)))
     for line in bad:

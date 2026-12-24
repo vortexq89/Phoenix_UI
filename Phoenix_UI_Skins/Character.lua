@@ -33,33 +33,38 @@ function M.StyleSlot(button, key, unit)
     local name = button.GetName and button:GetName()
     local art = name and _G[name .. "Frame"]
     local t = tiles[button]
+    local icon, stone = button.icon or button.Icon, button:GetNormalTexture()
     if not on then
         if t then
             t:Hide()
             if art then Skin:Restore(art) end
+            Skin:Restore(stone)
             Skin:Restore(button.IconBorder)
-            if button.icon then Skin:HideIconFrame(button.icon) end
+            if icon then Skin:HideIconFrame(icon) end
         end
         return
     end
     if not t then
         t = CreateFrame("Frame", nil, button)
-        t:SetPoint("TOPLEFT", -1, 1); t:SetPoint("BOTTOMRIGHT", 1, -1)
+        t:SetAllPoints(icon or button)
         t:SetFrameLevel(math.max(0, button:GetFrameLevel() - 1))
         t.bg = W.Texture(t, "BACKGROUND", 0)
         t.bg:SetAllPoints()
         tiles[button] = t
     end
     if art then Skin:HideRegion(art) end
-    Skin:HideRegion(button.IconBorder)
+    if stone then Skin:HideRegion(stone) end
+    Skin:KeepHidden(button.IconBorder) -- (a new item gives it a new colour, and with it its alpha back)
     t:Show()
     W.Color(t.bg, "bg.sunken", 1)
     local color = M.SlotQualityColor(slotQuality(button, unit))
-    local icon = button.icon or button.Icon
     if icon then
-        Skin:IconFrame(button, icon, { style = "solid", size = 1, color = color }, 0.08, color and nil or "border.subtle")
+        local frame = Skin:IconFrame(button, icon, { style = "solid", size = 1, color = color }, 0.08, color and nil or "border.subtle")
+        Skin:Clip(frame, t.bg, true)
     end
 end
+-- A slot that looks like one of ours already (the walk over its window leaves it alone).
+function M.IsSlot(button) return tiles[button] ~= nil and tiles[button]:IsShown() end
 
 function M:SkinCharacterSlots()
     for _, slot in ipairs(self.PAPERDOLL_SLOTS) do M.StyleSlot(_G["Character" .. slot .. "Slot"]) end

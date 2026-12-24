@@ -128,7 +128,7 @@ local function addItem(page, m, card, item, texts)
 end
 
 local function addTab(page, tab)
-    page.tabList[#page.tabList + 1] = { label = text(tab.label), noPreview = tab.preview == false }
+    page.tabList[#page.tabList + 1] = { label = text(tab.label), noPreview = tab.preview == false, close = tab.close }
 end
 
 local function addScope(page, m, item)
@@ -218,6 +218,11 @@ local function placePreview(page, top, width)
     -- a tab that styles nothing on the sample (zones, sounds, behaviour) shows no preview
     local tab = page.tabList[page.tab]
     if tab and tab.noPreview then card:Hide(); return top end
+    -- a tab about details (auras, texts) asks the sample to come closer
+    if card.pane.close ~= (tab and tab.close) then
+        card.pane.close = tab and tab.close
+        card.pane:Redraw()
+    end
     card:ClearAllPoints()
     card:SetPoint("TOPLEFT", page, "TOPLEFT", PAD, -(top + 4))
     card:SetWidth(width)
@@ -290,7 +295,9 @@ function Methods:FocusKey(k)
     for _, row in ipairs(self.rows) do
         if row.item.key == k then self:Focus(row.item); return true end
     end
-    return false
+    local item = Config.ItemFor(self, self.m, k) -- (in a cog: its row)
+    if item then self:Focus(item) end
+    return item ~= nil
 end
 
 local function owns(row, item)
@@ -339,6 +346,7 @@ local function changed(page, moduleKey)
     for _, row in ipairs(page.cogRows or {}) do
         if row.item.disabled or row.item.hidden then row:Refresh() end
     end
+    Page.ArrangeCogs(page)
     page:Layout()
 end
 

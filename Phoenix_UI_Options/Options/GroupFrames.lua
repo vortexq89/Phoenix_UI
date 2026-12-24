@@ -17,6 +17,8 @@ local function noTanks(m) return blizzard(m) or not m.db.tanks.enabled end
 local function noPets(m) return blizzard(m) or not m.db.pets.enabled end
 local function dispelOff(m, u) return prof(m, u).dispel.mode == "off" end
 local function buffsOff(m, u) return prof(m, u).groupAuras.buffs.mode == "off" end
+local function bySpell(m, u) return prof(m, u).groupAuras.buffs.mode == "spells" end
+local function notBySpell(m, u) return not bySpell(m, u) end
 local function debuffsOff(m, u) return prof(m, u).groupAuras.debuffs.mode == "off" end
 local function defOff(m, u) return not prof(m, u).groupAuras.defensive.enabled end
 local function privOff(m, u) return not prof(m, u).groupAuras.private.enabled end
@@ -52,8 +54,8 @@ local MARKER_ANCHOR = { { value = "TOP", label = "ANCHOR_TOP" }, { value = "CENT
     { value = "LEFT", label = "ANCHOR_LEFT" }, { value = "RIGHT", label = "ANCHOR_RIGHT" } }
 local DISPEL = { { value = "border", label = "GF_DISPEL_BORDER" }, { value = "overlay", label = "GF_DISPEL_OVERLAY" },
     { value = "gradient", label = "GF_DISPEL_GRADIENT" }, { value = "off", label = "OFF" } }
-local BUFF_MODE = { { value = "corners", label = "GF_BUFFS_CORNERS" }, { value = "row", label = "GF_BUFFS_ROW" },
-    { value = "off", label = "OFF" } }
+local BUFF_MODE = { { value = "spells", label = "GF_BUFFS_SPELLS" }, { value = "corners", label = "GF_BUFFS_CORNERS" },
+    { value = "row", label = "GF_BUFFS_ROW" }, { value = "off", label = "OFF" } }
 local DEBUFF_MODE = { { value = "row", label = "GF_BUFFS_ROW" }, { value = "center", label = "GF_DEBUFFS_CENTER" },
     { value = "off", label = "OFF" } }
 local BUFF_FILTER = { { value = "mine", label = "GF_FILTER_HOTS" }, { value = "raid", label = "GF_FILTER_RAID_BUFFS" },
@@ -79,7 +81,8 @@ local CC_MOD = { { value = "", label = "GF_CC_MOD_NONE" }, { value = "shift", la
     { value = "ctrl", label = "UF_KEY_CTRL" }, { value = "alt", label = "UF_KEY_ALT" } }
 local CC_BUTTON = { { value = 1, label = "UF_CLICK_LEFT" }, { value = 2, label = "UF_CLICK_RIGHT" },
     { value = 3, label = "UF_CLICK_MIDDLE" }, { value = 4, label = "GF_CC_BUTTON_4" }, { value = 5, label = "GF_CC_BUTTON_5" } }
-local IND_KIND = { { value = "off", label = "OFF" }, { value = "hots", label = "GF_FILTER_HOTS" },
+local IND_KIND = { { value = "off", label = "OFF" }, { value = "spells", label = "GF_IND_SPELLS" },
+    { value = "hots", label = "GF_FILTER_HOTS" },
     { value = "raidbuffs", label = "GF_FILTER_RAID_BUFFS" }, { value = "externals", label = "GF_IND_EXTERNALS" },
     { value = "defensives", label = "GF_IND_DEFENSIVES" }, { value = "dispellable", label = "GF_FILTER_DISPELLABLE" },
     { value = "mydispels", label = "GF_FILTER_MY_DISPELS" }, { value = "cc", label = "GF_FILTER_CC" },
@@ -90,28 +93,61 @@ for _, pt in ipairs({ "TOPLEFT", "TOP", "TOPRIGHT", "LEFT", "CENTER", "RIGHT", "
 end
 local IND_STYLE = { { value = "icon", label = "GF_IND_ICON" }, { value = "square", label = "GF_IND_SQUARE" },
     { value = "dispel", label = "GF_IND_DISPEL" } }
+local SPELL_STYLE = { { value = "icon", label = "GF_IND_ICON" }, { value = "square", label = "GF_IND_SQUARE" },
+    { value = "bar", label = "GF_IND_BAR" }, { value = "fill", label = "GF_IND_FILL" }, { value = "edge", label = "GF_IND_EDGE" } }
 local IND_GROW = { { value = "LEFT", label = "GROW_LEFT" }, { value = "RIGHT", label = "GROW_RIGHT" },
     { value = "UP", label = "GROW_UP" }, { value = "DOWN", label = "GROW_DOWN" } }
-local SLOT_LABEL = {}
-for _, row in ipairs({ { label = "GF_IND_SLOT_1" }, { label = "GF_IND_SLOT_2" }, { label = "GF_IND_SLOT_3" },
-    { label = "GF_IND_SLOT_4" }, { label = "GF_IND_SLOT_5" }, { label = "GF_IND_SLOT_6" } }) do SLOT_LABEL[#SLOT_LABEL + 1] = row.label end
--- one row per indicator slot: what it tracks; the cog holds where, how many and how it looks
+local SLOTS = { { label = "GF_IND_SLOT_1" }, { label = "GF_IND_SLOT_2" }, { label = "GF_IND_SLOT_3" }, { label = "GF_IND_SLOT_4" },
+    { label = "GF_IND_SLOT_5" }, { label = "GF_IND_SLOT_6" } }
+
+-- Your spells that stay on other players, then the rest of your spellbook.
+local function spellsToPick()
+    local out, seen = {}, {}
+    for _, list in ipairs({ ns.modules.UnitFrames.GroupSpells(), Opt.SpellbookSpells() }) do
+        for _, s in ipairs(list) do
+            if not seen[s.name] then seen[s.name] = true; out[#out + 1] = s end
+        end
+    end
+    return out
+end
+
+-- An indicator: what it shows, the spells it looks for, and in the cog where it sits and how it looks.
 local function indicatorRows(px, P)
     local rows = { { type = "header", label = "GF_INDICATORS", icon = "auras" },
         { type = "description", text = "GF_INDICATORS_DESC" } }
-    for i = 1, 6 do
+    for i, slot in ipairs(SLOTS) do
         local k = P .. "indicators." .. i .. "."
-        local function off(m, u) return prof(m, u).indicators[i].kind == "off" end
-        rows[#rows + 1] = px({ type = "select", key = k .. "kind", label = SLOT_LABEL[i], values = IND_KIND,
-            keywords = "indicator corner square hot dispel tracker grid",
-            cog = { { type = "select", key = k .. "point", label = "GF_IND_POINT", values = IND_POINT, disabled = off },
-                    { type = "range", key = k .. "x", label = "OFFSET_X", min = -40, max = 40, step = 1, disabled = off },
-                    { type = "range", key = k .. "y", label = "OFFSET_Y", min = -40, max = 40, step = 1, disabled = off },
-                    { type = "range", key = k .. "size", label = "ICON_SIZE", min = 4, max = 40, step = 1, disabled = off },
-                    { type = "range", key = k .. "max", label = "UF_AURA_MAX", min = 1, max = 8, step = 1, disabled = off },
-                    { type = "select", key = k .. "grow", label = "GF_IND_GROW", values = IND_GROW, disabled = off },
-                    { type = "select", key = k .. "style", label = "GF_IND_STYLE", values = IND_STYLE, disabled = off },
-                    { type = "color", key = k .. "color", label = "GF_IND_COLOR", hasAlpha = true, disabled = off } } })
+        local function ind(m, u) return prof(m, u).indicators[i] end
+        local function off(m, u) return ind(m, u).kind == "off" end
+        local function spells(m, u) return ind(m, u).kind == "spells" end
+        local function notSpells(m, u) return not spells(m, u) end
+        local function placeless(m, u) return spells(m, u) and (ind(m, u).style == "fill" or ind(m, u).style == "edge") end
+        rows[#rows + 1] = px({ type = "select", key = k .. "kind", label = slot.label, values = IND_KIND,
+            keywords = "indicator corner square hot dispel tracker grid spell",
+            cog = { { type = "select", key = k .. "style", label = "GF_IND_STYLE", values = SPELL_STYLE, hidden = notSpells },
+                    { type = "select", key = k .. "style", label = "GF_IND_STYLE", values = IND_STYLE, hidden = spells, disabled = off },
+                    { type = "color", key = k .. "color", label = "CD_COLOR", hasAlpha = true, disabled = off,
+                      hidden = function(m, u) return ind(m, u).style == "icon" or ind(m, u).style == "dispel" end },
+                    { type = "select", key = k .. "point", label = "GF_IND_POINT", values = IND_POINT, hidden = placeless, disabled = off },
+                    { type = "range", key = k .. "x", label = "OFFSET_X", min = -100, max = 100, step = 1,
+                      hidden = placeless, disabled = off },
+                    { type = "range", key = k .. "y", label = "OFFSET_Y", min = -100, max = 100, step = 1,
+                      hidden = placeless, disabled = off },
+                    { type = "range", key = k .. "size", label = "ICON_SIZE", min = 4, max = 40, step = 1,
+                      hidden = placeless, disabled = off },
+                    { type = "range", key = k .. "length", label = "GF_IND_LENGTH", min = 8, max = 200, step = 1,
+                      hidden = function(m, u) return not (spells(m, u) and ind(m, u).style == "bar") end },
+                    { type = "range", key = k .. "max", label = "UF_AURA_MAX", min = 1, max = 8, step = 1,
+                      hidden = spells, disabled = off },
+                    { type = "toggle", key = k .. "together", label = "GF_IND_TOGETHER", desc = "GF_IND_TOGETHER_DESC",
+                      hidden = function(m, u) return notSpells(m, u) or placeless(m, u) end },
+                    { type = "select", key = k .. "grow", label = "GF_IND_GROW", values = IND_GROW, disabled = off,
+                      hidden = function(m, u) return placeless(m, u) or spells(m, u) and ind(m, u).together end },
+                    { type = "toggle", key = k .. "mine", label = "GF_IND_MINE", desc = "GF_IND_MINE_DESC", hidden = notSpells },
+                    { type = "toggle", key = k .. "glow", label = "GF_SPELL_GLOW", desc = "GF_SPELL_GLOW_DESC", hidden = notSpells },
+                    { type = "toggle", key = k .. "flash", label = "GF_SPELL_FLASH", desc = "GF_SPELL_FLASH_DESC", hidden = notSpells } } })
+        rows[#rows + 1] = px(Opt.SpellList({ key = k .. "spells", label = "GF_IND_LIST", desc = "GF_IND_LIST_DESC", rows = 1,
+            source = spellsToPick, hidden = notSpells }))
     end
     return rows
 end
@@ -237,7 +273,7 @@ ns:RegisterOptions("GroupFrames", splice({
     px({ type = "toggle", key = "hideManager", label = "GF_HIDE_MANAGER", desc = "GF_HIDE_MANAGER_DESC", reload = true,
       keywords = "raid manager ready check markers side panel" }),
     ------------------------------------------------------------ health
-    { type = "tab", label = "GF_TAB_BARS" },
+    { type = "tab", label = "GF_TAB_BARS", close = "health" },
     { type = "header", label = "UF_LOOK", icon = "border" },
     { type = "texture", key = P .. "texture", label = "BAR_TEXTURE", allowDefault = true, hidden = blizzard,
       keywords = "statusbar texture" },
@@ -292,7 +328,7 @@ ns:RegisterOptions("GroupFrames", splice({
     px({ type = "toggle", key = P .. "powerRoles.HEALER", label = "GF_POWER_HEALER" }),
     px({ type = "toggle", key = P .. "powerRoles.DAMAGER", label = "GF_POWER_DAMAGER" }),
     ------------------------------------------------------------ text
-    { type = "tab", label = "TAB_TEXT" },
+    { type = "tab", label = "TAB_TEXT", close = "texts" },
     { type = "header", label = "UF_TAGS", icon = "fonts" },
     (function() local a, b = Opt.Shows(P .. "tags.name", "UF_TAG_NAME", "name", "GroupFrames") return px(a), px(b) end)(),
     (function() local a, b = Opt.Shows(P .. "tags.health", "UF_TAG_HEALTH", "health", "GroupFrames") return px(a), px(b) end)(),
@@ -306,20 +342,30 @@ ns:RegisterOptions("GroupFrames", splice({
     { type = "header", label = "UF_NAME", icon = "user" },
     px({ type = "range", key = P .. "nameLength", label = "UF_NAME_LENGTH", desc = "UF_NAME_LENGTH_DESC", min = 2, max = 30, step = 1 }),
     px({ type = "select", key = P .. "nameColor", label = "UF_NAME_COLOR", values = NAME_COLOR }),
-    ------------------------------------------------------------ indicators
-    { type = "tab", label = "UF_TAB_INDICATORS" },
-    { type = "header", label = "UF_ICONS", icon = "check" },
-    px({ type = "toggle", key = P .. "icons.marker", label = "UF_ICON_MARKER", keywords = "raid target skull",
-      cog = { { type = "range", key = P .. "icons.markerSize", label = "ICON_SIZE", min = 8, max = 40, step = 1 },
-              { type = "select", key = P .. "icons.markerAnchor", label = "TEXT_POSITION", values = MARKER_ANCHOR } } }),
-    px({ type = "toggle", key = P .. "icons.leader", label = "UF_ICON_LEADER" }),
-    px({ type = "toggle", key = P .. "icons.role", label = "UF_ICON_ROLE", keywords = "tank healer damage" }),
-    px({ type = "toggle", key = P .. "roleCombat", label = "GF_ROLE_COMBAT", desc = "GF_ROLE_COMBAT_DESC" }),
-    px({ type = "toggle", key = P .. "icons.threat", label = "GF_AGGRO", desc = "GF_AGGRO_DESC", keywords = "aggro threat" }),
-    px({ type = "toggle", key = P .. "icons.ready", label = "UF_ICON_READY", desc = "UF_ICON_READY_DESC",
-      keywords = "ready check summon resurrection" }),
-    px({ type = "toggle", key = P .. "icons.phase", label = "GF_PHASE", desc = "GF_PHASE_DESC", keywords = "phase shard other group" }),
-    px({ type = "range", key = P .. "icons.size", label = "UF_ICON_SIZE", min = 8, max = 32, step = 1 }),
+    ------------------------------------------------------------ auras
+    { type = "tab", label = "UF_AURAS", close = "auras" },
+    { type = "header", label = "GF_BUFFS", icon = "auras" },
+    px({ type = "select", key = P .. "groupAuras.buffs.mode", label = "GF_BUFFS_MODE", desc = "GF_BUFFS_MODE_DESC", values = BUFF_MODE,
+      keywords = "hot heal over time corner spell" }),
+    px({ type = "select", key = P .. "groupAuras.buffs.filter", label = "UF_BUFF_FILTER", desc = "GF_BUFF_FILTER_DESC",
+      values = BUFF_FILTER, disabled = buffsOff, hidden = bySpell }),
+    px({ type = "range", key = P .. "groupAuras.buffs.size", label = "ICON_SIZE", min = 6, max = 40, step = 1, disabled = buffsOff }),
+    px({ type = "range", key = P .. "groupAuras.buffs.max", label = "UF_AURA_MAX", min = 1, max = 8, step = 1, disabled = buffsOff,
+      hidden = bySpell }),
+    px({ type = "range", key = P .. "groupAuras.buffs.places", label = "UF_AURA_MAX", min = 1, max = 8, step = 1, hidden = notBySpell }),
+    px({ type = "toggle", key = P .. "groupAuras.buffs.glow", label = "GF_SPELL_GLOW", desc = "GF_SPELL_GLOW_DESC", hidden = notBySpell,
+      keywords = "pandemic refresh" }),
+    px({ type = "toggle", key = P .. "groupAuras.buffs.flash", label = "GF_SPELL_FLASH", desc = "GF_SPELL_FLASH_DESC",
+      hidden = notBySpell }),
+    { indicators = true }, -- (spliced in below)
+    { type = "header", label = "GF_DEBUFFS", icon = "warning" },
+    px({ type = "select", key = P .. "groupAuras.debuffs.mode", label = "GF_DEBUFFS_MODE", values = DEBUFF_MODE }),
+    px({ type = "select", key = P .. "groupAuras.debuffs.filter", label = "UF_DEBUFF_FILTER", desc = "GF_DEBUFF_FILTER_DESC",
+      values = DEBUFF_FILTER, disabled = debuffsOff }),
+    px({ type = "range", key = P .. "groupAuras.debuffs.size", label = "ICON_SIZE", min = 6, max = 48, step = 1,
+      disabled = debuffsOff }),
+    px({ type = "range", key = P .. "groupAuras.debuffs.max", label = "UF_AURA_MAX", min = 1, max = 8, step = 1,
+      disabled = debuffsOff }),
     { type = "header", label = "GF_DISPEL", icon = "auras" },
     px({ type = "select", key = P .. "dispel.mode", label = "GF_DISPEL_MODE", desc = "GF_DISPEL_MODE_DESC", values = DISPEL,
       keywords = "dispel highlight magic curse poison disease" }),
@@ -329,34 +375,6 @@ ns:RegisterOptions("GroupFrames", splice({
     px({ type = "range", key = P .. "dispel.size", label = "BORDER_SIZE", min = 1, max = 6, step = 1, disabled = dispelOff }),
     px({ type = "range", key = P .. "dispel.alpha", label = "GF_DISPEL_ALPHA", min = 0.1, max = 1, step = 0.05, percent = true,
       disabled = dispelOff }),
-    { indicators = true }, -- the indicator slots go here (spliced below)
-    ------------------------------------------------------------ auras
-    ------------------------------------------------------------ click casting (ClickCast.lua)
-    { type = "header", label = "GF_MARKERS", icon = "groupframes" },
-    { type = "toggle", key = "markers.show", label = "GF_MARK_SHOW", desc = "GF_MARK_SHOW_DESC", combat = true,
-      keywords = "raid markers world markers flare skull ready check pull bar" },
-    mk({ type = "select", key = "markers.where", label = "GF_MARK_WHERE", values = MK_WHERE, combat = true }),
-    mk({ type = "toggle", key = "markers.target", label = "GF_MARK_TARGETS", combat = true }),
-    mk({ type = "toggle", key = "markers.world", label = "GF_MARK_WORLD", desc = "GF_MARK_WORLD_DESC", combat = true }),
-    mk({ type = "toggle", key = "markers.extras", label = "GF_MARK_EXTRAS", combat = true }),
-    mk({ type = "toggle", key = "markers.vertical", label = "GF_MARK_VERTICAL", combat = true }),
-    mk({ type = "range", key = "markers.size", label = "ICON_SIZE", min = 16, max = 40, step = 1, combat = true }),
-    mk({ type = "range", key = "markers.spacing", label = "ICON_SPACING", min = 0, max = 10, step = 1, combat = true }),
-    { type = "header", label = "GF_BUFFS", icon = "auras" },
-    px({ type = "select", key = P .. "groupAuras.buffs.mode", label = "GF_BUFFS_MODE", values = BUFF_MODE,
-      keywords = "hot heal over time corner" }),
-    px({ type = "select", key = P .. "groupAuras.buffs.filter", label = "UF_BUFF_FILTER", desc = "GF_BUFF_FILTER_DESC",
-      values = BUFF_FILTER, disabled = buffsOff }),
-    px({ type = "range", key = P .. "groupAuras.buffs.size", label = "ICON_SIZE", min = 6, max = 40, step = 1, disabled = buffsOff }),
-    px({ type = "range", key = P .. "groupAuras.buffs.max", label = "UF_AURA_MAX", min = 1, max = 8, step = 1, disabled = buffsOff }),
-    { type = "header", label = "GF_DEBUFFS", icon = "warning" },
-    px({ type = "select", key = P .. "groupAuras.debuffs.mode", label = "GF_DEBUFFS_MODE", values = DEBUFF_MODE }),
-    px({ type = "select", key = P .. "groupAuras.debuffs.filter", label = "UF_DEBUFF_FILTER", desc = "GF_DEBUFF_FILTER_DESC",
-      values = DEBUFF_FILTER, disabled = debuffsOff }),
-    px({ type = "range", key = P .. "groupAuras.debuffs.size", label = "ICON_SIZE", min = 6, max = 48, step = 1,
-      disabled = debuffsOff }),
-    px({ type = "range", key = P .. "groupAuras.debuffs.max", label = "UF_AURA_MAX", min = 1, max = 8, step = 1,
-      disabled = debuffsOff }),
     { type = "header", label = "GF_DEFENSIVE", icon = "lock" },
     px({ type = "toggle", key = P .. "groupAuras.defensive.enabled", label = "GF_DEFENSIVE_SHOW", desc = "GF_DEFENSIVE_DESC",
       keywords = "big defensive external cooldown" }),
@@ -373,11 +391,36 @@ ns:RegisterOptions("GroupFrames", splice({
     px({ type = "range", key = P .. "auras.zoom", label = "ICON_ZOOM", min = 0, max = 0.3, step = 0.01 }),
     px({ type = "toggle", key = P .. "auras.swipe", label = "UF_SWIPE" }),
     px({ type = "toggle", key = P .. "auras.dispel", label = "UF_DISPEL", desc = "UF_DISPEL_DESC" }),
-    px({ type = "toggle", key = P .. "auras.tooltips", label = "UF_AURA_TIPS", desc = "UF_AURA_TIPS_DESC" }),
+    px({ type = "toggle", key = P .. "auras.tooltips", label = "UF_AURA_TIPS", desc = "GF_AURA_TIPS_DESC", keywords = "mouseover" }),
     px(Opt.Border(P .. "auras.border", "UF_AURA_BORDER")),
     px(Opt.Text(P .. "auras.duration", "UF_AURA_DURATION_FONT", { place = true, show = true, max = 20 })),
     px(Opt.Text(P .. "auras.count", "UF_AURA_COUNT_FONT", { place = true, max = 20 })),
+    ------------------------------------------------------------ status icons and the marker bar
+    { type = "tab", label = "UF_ICONS", close = "icons" },
+    { type = "header", label = "UF_ICONS", icon = "check" },
+    px({ type = "toggle", key = P .. "icons.marker", label = "UF_ICON_MARKER", keywords = "raid target skull",
+      cog = { { type = "range", key = P .. "icons.markerSize", label = "ICON_SIZE", min = 8, max = 40, step = 1 },
+              { type = "select", key = P .. "icons.markerAnchor", label = "TEXT_POSITION", values = MARKER_ANCHOR } } }),
+    px({ type = "toggle", key = P .. "icons.leader", label = "UF_ICON_LEADER" }),
+    px({ type = "toggle", key = P .. "icons.role", label = "UF_ICON_ROLE", keywords = "tank healer damage" }),
+    px({ type = "toggle", key = P .. "roleCombat", label = "GF_ROLE_COMBAT", desc = "GF_ROLE_COMBAT_DESC" }),
+    px({ type = "toggle", key = P .. "icons.threat", label = "GF_AGGRO", desc = "GF_AGGRO_DESC", keywords = "aggro threat" }),
+    px({ type = "toggle", key = P .. "icons.ready", label = "UF_ICON_READY", desc = "UF_ICON_READY_DESC",
+      keywords = "ready check summon resurrection" }),
+    px({ type = "toggle", key = P .. "icons.phase", label = "GF_PHASE", desc = "GF_PHASE_DESC", keywords = "phase shard other group" }),
+    px({ type = "range", key = P .. "icons.size", label = "UF_ICON_SIZE", min = 8, max = 32, step = 1 }),
+    { type = "header", label = "GF_MARKERS", icon = "groupframes" },
+    { type = "toggle", key = "markers.show", label = "GF_MARK_SHOW", desc = "GF_MARK_SHOW_DESC", combat = true,
+      keywords = "raid markers world markers flare skull ready check pull bar" },
+    mk({ type = "select", key = "markers.where", label = "GF_MARK_WHERE", values = MK_WHERE, combat = true }),
+    mk({ type = "toggle", key = "markers.target", label = "GF_MARK_TARGETS", combat = true }),
+    mk({ type = "toggle", key = "markers.world", label = "GF_MARK_WORLD", desc = "GF_MARK_WORLD_DESC", combat = true }),
+    mk({ type = "toggle", key = "markers.extras", label = "GF_MARK_EXTRAS", combat = true }),
+    mk({ type = "toggle", key = "markers.vertical", label = "GF_MARK_VERTICAL", combat = true }),
+    mk({ type = "range", key = "markers.size", label = "ICON_SIZE", min = 16, max = 40, step = 1, combat = true }),
+    mk({ type = "range", key = "markers.spacing", label = "ICON_SPACING", min = 0, max = 10, step = 1, combat = true }),
     { type = "description", text = "GF_NOTE", hidden = phoenix },
+    ------------------------------------------------------------ click casting (ClickCast.lua)
     { type = "tab", label = "GF_TAB_CLICK", preview = false },
     { type = "header", label = "GF_TAB_CLICK", icon = "keyboard" },
     px({ type = "toggle", key = "clickCast.enabled", label = "GF_CC_ENABLE", desc = "GF_CC_ENABLE_DESC", combat = true,
@@ -413,5 +456,4 @@ ns:RegisterOptions("GroupFrames", splice({
       cog = { { type = "select", key = "clickCast.bindings.6.mod", label = "GF_CC_MOD", values = CC_MOD },
               { type = "select", key = "clickCast.bindings.6.button", label = "GF_CC_BUTTON", values = CC_BUTTON },
               ccText(6) } }),
-    ------------------------------------------------------------ raid marker bar (Markers.lua)
 }))

@@ -22,4 +22,5 @@ Headers.lua
 Update.lua
 ClickCast.lua
 Indicators.lua
+Spells.lua
 Markers.lua

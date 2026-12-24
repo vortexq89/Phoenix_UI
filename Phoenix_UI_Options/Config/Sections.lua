@@ -10,6 +10,7 @@ local text = Page.Text
     is away from its default. A switch marked gate = true right after the header stands in the title line and turns the
     section's other rows off. ]]
 local HEAD, CHIP_MAX = 40, 5
+local CHEV, RESET, GATE = -15, -34, -62 -- the title line's right end: fold arrow, reset, the section's switch
 
 ---------------------------------------------------------------- the rows of a section
 -- Whether a plain row shares its line with the next one (of any kind, if its words fit), and whether it keeps to half of
@@ -33,7 +34,8 @@ local function placeGate(c, row)
     row:Show()
     row:Arrange("gate", 0)
     row:ClearAllPoints()
-    row:SetPoint("TOPRIGHT", c, "TOPRIGHT", -48, -8)
+    row:SetPoint("TOPRIGHT", c, "TOPRIGHT", GATE, -8)
+    if c.fold then row:SetFrameLevel(c.fold:GetFrameLevel() + 2) end
 end
 
 -- the rows that show now; the others are put away
@@ -133,7 +135,7 @@ end
 local function showChips(page, m, card)
     for _, c in ipairs(card.chips or {}) do c:Hide() end
     if not card.collapsed then return end
-    local x, limit = 30 + card.header:GetStringWidth(), (card:GetWidth() or 300) - 70
+    local x, limit = 30 + card.header:GetStringWidth(), (card:GetWidth() or 300) + GATE - 22
     for i, s in ipairs(summaryOf(page, m, card)) do
         local c = chip(card, i)
         c.text:SetText(s)
@@ -158,14 +160,15 @@ end
 
 local function buildTitle(page, m, card)
     card.reset = W:IconButton(card, "reset", 22, L.RESET_CARD, L.RESET_CARD_DESC)
-    card.reset:SetPoint("TOPRIGHT", -22, -14)
+    card.reset:SetPoint("TOPRIGHT", RESET, -11)
     card.reset:Hide()
     Page.ArmReset(card.reset, L.RESET_CARD_CONFIRM:format(card.title), function() resetSection(page, m, card) end)
     card.chev = W.Icon(card, "chevron-down", 12, "text.muted")
-    card.chev:SetPoint("TOPRIGHT", -15, -16) -- on the title line, in line with the controls under it
-    card.fold = CreateFrame("Button", nil, card)
-    card.fold:SetPoint("TOPLEFT", 0, 0); card.fold:SetPoint("TOPRIGHT", -36, 0); card.fold:SetHeight(HEAD - 2)
+    card.chev:SetPoint("TOPRIGHT", CHEV, -16) -- on the title line, in line with the controls under it
+    card.fold = CreateFrame("Button", nil, card) -- the whole title, the arrow too; reset and switch lie over it
+    card.fold:SetPoint("TOPLEFT", 0, 0); card.fold:SetPoint("TOPRIGHT", 0, 0); card.fold:SetHeight(HEAD - 2)
     card.fold:SetFrameLevel(card:GetFrameLevel() + 1)
+    card.reset:SetFrameLevel(card.fold:GetFrameLevel() + 2)
     card.foldKey = m.key .. "/" .. card.title
     card.collapsed = foldStore()[card.foldKey] == true
     card.fold:SetScript("OnClick", function()

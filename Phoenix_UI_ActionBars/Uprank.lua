@@ -27,7 +27,7 @@ end
 local function spellName(id) return C_Spell.GetSpellName(id) end
 
 function M:Uprank(newID)
-    if not (self:IsEnabled() and self.db.uprank and ns:Supports("uprank")) or type(newID) ~= "number" then return 0 end
+    if not (self:IsEnabled() and self.db.uprank and ns:Supports("spellRanks")) or type(newID) ~= "number" then return 0 end
     if InCombatLockdown() or GetCursorInfo() then queue[newID] = true; return 0 end
     local slots = M.UprankSlots(newID, spellName, GetActionInfo)
     for _, slot in ipairs(slots) do
@@ -40,7 +40,7 @@ function M:Uprank(newID)
 end
 
 function M:SetupUprank()
-    if self.uprankHooked or not ns:Supports("uprank") then return end
+    if self.uprankHooked or not ns:Supports("spellRanks") then return end
     self.uprankHooked = true
     ns.Events:On("LEARNED_SPELL_IN_SKILL_LINE", OWNER, function(_, _, spellID) M:Uprank(spellID) end)
     ns.Events:On("PLAYER_REGEN_ENABLED", OWNER, function()

@@ -122,10 +122,15 @@ function S.Install(ctx)
         local function rgba(c) if type(c) == "table" and c.r then return { c.r, c.g, c.b, c.a or 1 } end return { 1, 1, 1, 1 } end
         rawset(self, "__grad", { o, rgba(c1), rgba(c2) })
     end
-    rm.SetTexture = function(self, t) rawset(self, "__tex", type(t) == "string" and t or (t and tostring(t)) or nil) end
+    rm.SetTexture = function(self, t)
+        rawset(self, "__atlas", nil)
+        rawset(self, "__tex", type(t) == "string" and t or (t and tostring(t)) or nil)
+    end
     rm.GetTexture = function(self) return rawget(self, "__tex") end
     rm.SetBlendMode = function(self, m) rawset(self, "__blend", m) end
-    rm.SetAtlas = function(self, a) rawset(self, "__atlas", a) end
+    rm.SetAtlas = function(self, a)
+        rawset(self, "__atlas", a); rawset(self, "__tex", type(a) == "string" and "atlas:" .. a or nil); rawset(self, "__tc", nil)
+    end
     rm.SetDesaturated = function(self, v) rawset(self, "__grey", v and true or nil) end
     -- four numbers (left, right, top, bottom) or the eight of the corners, which is also what the game hands back
     rm.SetTexCoord = function(self, a, b, c, d, ...)
@@ -240,6 +245,15 @@ local function json(v)
     return "null"
 end
 
+-- Before login: the player is a healer, so the raid frames have spells to show.
+function S.Before(env)
+    local list = {}
+    for i, icon in ipairs({ "Spell_Nature_Rejuvenation", "Spell_Nature_ResistNature", "INV_Misc_Herb_Felblossom", "Ability_Druid_Flourish" }) do
+        list[i] = { spellID = i, displaySpellID = i, name = icon, iconID = "Interface\\Icons\\" .. icon, flags = 0, isKnown = true }
+    end
+    rawset(env, "C_CooldownViewer", setmetatable({ GetGroupBuffItems = function() return list end }, { __index = env.C_CooldownViewer }))
+end
+
 function S.Run(ctx)
     local ns, Geo, frames, regions, scripts = ctx.ns, ctx.Geo, ctx.frames, ctx.regions, ctx.scripts
     local env, out = ctx.env, ctx.out
@@ -262,6 +276,21 @@ function S.Run(ctx)
         env.PixelUtil.GetPixelToUIUnitFactor = function() return 1 end -- (one unit, one pixel of the picture)
     end
     ns.Events:Fire("UI_SCALE_CHANGED")
+    local ROLE = { TANK = "Tank", HEALER = "Healer", DAMAGER = "DPS" }
+    rawset(env, "GetMicroIconForRole", function(role) return "UI-LFG-RoleIcon-" .. (ROLE[role] or "DPS") .. "-Micro-GroupFinder" end)
+    -- the game's named colours (wago.tools: GlobalColor)
+    local at = os.getenv("PUI_REF")
+    local named = at and io.open(("%s/db2/%s/GlobalColor.csv"):format(at, ns.flavor == "retail" and "retail" or "forever"))
+    for line in named and named:lines() or function() end do
+        local name, argb = line:match("^%d+,(DEBUFF_TYPE_[%u_]+),(-?%d+)")
+        if name then
+            local v = tonumber(argb) % 2 ^ 32
+            rawset(env, name, { r = math.floor(v / 65536) % 256 / 255, g = math.floor(v / 256) % 256 / 255, b = v % 256 / 255, a = 1 })
+        end
+    end
+    if named then named:close() end
+    local THREAT = { [0] = { 0.69, 0.69, 0.69 }, { 1, 1, 0.47 }, { 1, 0.6, 0 }, { 1, 0, 0 } }
+    rawset(env, "GetThreatStatusColor", function(status) return unpack(THREAT[status]) end)
     rawset(env, "SetRaidTargetIconTexture", function(tex, i)
         local r, c = math.floor((i - 1) / 4), (i - 1) % 4
         tex:SetTexCoord(c / 4, (c + 1) / 4, r / 4, (r + 1) / 4)
@@ -713,6 +742,9 @@ function S.Run(ctx)
     for _, key in ipairs(keys) do named[key:lower()] = key end
     for key in pairs(C.builders) do named[key:lower()] = named[key:lower()] or key end
     -- PUI_SHOT_PAGES="ALL": every page of the sidebar and every tab of each (page__tabN), for tools/smoke/layout_lint.py
+    -- PUI_SHOT_LUA: Lua to run first (ns, env), such as another setting; PUI_SHOT_UNIT: the element to pick on the page
+    if os.getenv("PUI_SHOT_LUA") then assert(loadstring("local ns, env = ...; " .. os.getenv("PUI_SHOT_LUA")))(ns, env) end
+    local unit = os.getenv("PUI_SHOT_UNIT")
     local want = os.getenv("PUI_SHOT_PAGES") or ""
     if want == "ALL" then
         for _, key in ipairs(keys) do
@@ -743,6 +775,7 @@ function S.Run(ctx)
             ctx.errors[#ctx.errors + 1] = "there is no page called " .. word
         else
             local page = C:Show(key)
+            if unit and page.SelectUnit then page:SelectUnit(unit) end
             if tab and page.tabs then page.tabs.onChange(page.tabs, tonumber(tab)) end
             shoot(key, word:lower())
             if tab and page.tabs then page.tabs.onChange(page.tabs, 1) end

@@ -61,9 +61,9 @@ ns.TextureData = {
     borders = {
         { key = "Solid", name = "Phoenix Solid", file = "BorderSolid" },
     },
-    glows = {
-        { key = "Soft", file = "Shadow" },
-        { key = "Tight", file = "GlowTight" },
-        { key = "Wide", file = "GlowWide" },
+    halos = {
+        { key = "Soft", file = "HaloSoft" },
+        { key = "Tight", file = "HaloTight" },
+        { key = "Wide", file = "HaloWide" },
     },
 }

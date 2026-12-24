@@ -27,7 +27,9 @@ local INDICATOR_SLOTS = 6
 local function newIndicator(o)
     o = o or {}
     return { kind = o.kind or "off", point = o.point or "TOPRIGHT", x = 0, y = 0, size = o.size or 10, max = o.max or 1,
-        grow = o.grow or "LEFT", spacing = 1, style = o.style or "icon", color = { r = 0.2, g = 0.9, b = 0.3, a = 1 } }
+        grow = o.grow or "LEFT", spacing = 1, style = o.style or "icon", color = { r = 0.2, g = 0.9, b = 0.3, a = 1 },
+        -- kind "spells" (Spells.lua): which ("774, 155777"), one place for all of them, only your own, a bar's length
+        spells = o.spells or "", together = false, mine = true, length = 30, glow = false, flash = false }
 end
 local function defaultIndicators()
     local t = {}
@@ -47,6 +49,7 @@ local function profile(o)
     p.info.show = false
     p.icons.markerAnchor, p.icons.markerSize, p.icons.size = "TOP", 14, 12
     p.auras.max, p.auras.size = 3, 16
+    p.auras.tooltips = false -- the mouse stays on the player under the icon (mouseover macros)
     p.tooltip = "ooc"
     -- layout (the unit settings' spacing / growth are the unit spacing and growth)
     p.spacing, p.growth = o.spacing or 3, o.growth or "DOWN"
@@ -61,7 +64,7 @@ local function profile(o)
     p.dispel = { mode = "border", mine = false, size = 2, alpha = 0.3 }
     p.icons.phase = true
     p.groupAuras = {
-        buffs = { mode = "corners", filter = "mine", size = o.buffSize or 12, max = 3 },
+        buffs = { mode = "spells", filter = "mine", size = o.buffSize or 12, max = 3, places = o.places or 6, glow = false, flash = false },
         debuffs = { mode = "row", filter = "all", size = o.debuffSize or 16, max = o.debuffMax or 3 },
         defensive = { enabled = true, size = o.defSize or 18 },
         private = { enabled = true, size = o.privSize or 18, max = 2, countdown = true, numbers = false },
@@ -77,7 +80,7 @@ local DEFAULTS = {
                           buffSize = 14, debuffSize = 18, defSize = 22, privSize = 20 }),
         raid = profile({ w = 92, h = 46, x = 24, y = -216 }),
         large = profile({ w = 68, h = 36, x = 24, y = -216, text = 10, ph = 3, spacing = 2, groupSpacing = 4, nameLength = 7,
-                          buffSize = 10, debuffSize = 13, debuffMax = 2, defSize = 15, privSize = 14 }),
+                          buffSize = 10, places = 4, debuffSize = 13, debuffMax = 2, defSize = 15, privSize = 14 }),
     },
     -- main tank / main assist and pets: their own size and place, drawn with the active profile's look
     tanks = { enabled = true, assist = true, width = 110, height = 40, point = "TOPLEFT", x = 24, y = -40, spacing = 3,
@@ -296,6 +299,7 @@ end
 function M:OnDisable() self:ShowTest(false) end
 
 function M:Refresh()
+    M.ResetSpots()
     if self:IsPhoenix() then self:RefreshPhoenix(); self:ApplyAllClickCast() else self:RefreshBlizzard() end
     self:EnableMarkers()
     if self.testShown then self:ShowTest(true) end

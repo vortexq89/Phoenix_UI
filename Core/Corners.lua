@@ -15,6 +15,7 @@ local _, ns = ...
       Skin:SetCorners(frame, spec)   the radius a border spec asks for, on everything clipped to frame (Skin:BorderSpec
                                      calls it, so a module only names its textures once, when it builds them)
       Skin:ArtChanged(tex)           after giving a clipped icon a new picture (see below)
+      Skin:KeepArt(file)             the picture of an icon that the game fills itself, read ahead of time
 
     The radius is Appearance > Corners (theme.corners), unless the element has one of its own (spec.round). ]]
 local Skin, Theme, Media = ns.Skin, ns.Theme, ns.Media
@@ -216,11 +217,29 @@ function Skin:Swipe(cooldown, spec)
 end
 
 function Skin.RefitCorners()
-    for frame, sh in pairs(shapes) do if sh.radius and sh.radius > 0 then apply(frame, sh) end end
+    for frame, sh in pairs(shapes) do if sh.radius and sh.radius > 0 and Skin.Reachable(frame) then apply(frame, sh) end end
 end
 
 -- After giving a shaped picture new art: it waits without its mask while the game reads the art.
 function Skin:ArtChanged(tex)
     local sh = owner[tex]
     if sh and not pending[tex] and sh.worn[tex] and loading(tex) then seat(sh, tex) end
+end
+
+-- We cannot take the mask off an icon that the game fills itself (an aura button), so its art has to be there before it
+-- shows. The game reads only what it draws: one pixel, next to invisible, keeps it.
+local shelf
+local kept = {}
+function Skin:KeepArt(file)
+    if not file or kept[file] then return end
+    if not shelf then
+        shelf = CreateFrame("Frame", nil, UIParent)
+        shelf:SetPoint("BOTTOMLEFT")
+        shelf:SetSize(1, 1)
+        shelf:SetAlpha(0.01)
+    end
+    local tex = shelf:CreateTexture(nil, "BACKGROUND")
+    tex:SetAllPoints()
+    tex:SetTexture(file)
+    kept[file] = tex
 end

@@ -34,10 +34,6 @@ def bars():
             stripe = 0.035 if ((x + y) // 6) % 2 == 0 else 0.0
             c = int(255 * max(0, v - stripe)); ember.putpixel((x, y), (c, c, c, 255))
     save(ember, "BarEmber")
-    # soft shadow / glow 9-slice source (64x64, 16px slices)
-    g = Image.new("L", (64, 64), 0); d = ImageDraw.Draw(g); d.rectangle([16, 16, 47, 47], fill=255)
-    g = g.filter(ImageFilter.GaussianBlur(5.5))
-    glow = Image.merge("RGBA", (Image.new("L", (64, 64), 255),) * 3 + (g,)); save(glow, "Shadow")
     # pill + circle for toggles/sliders
     for name, (w2, h2) in (("Pill", (64, 32)), ("Circle", (32, 32))):
         im = canvas(w2, h2); d = ImageDraw.Draw(im)
@@ -166,16 +162,35 @@ def bar_set():
     for file, _, _, fn in BAR_SET:
         if fn: shade(fn, file)
 
-# ---------------------------------------------------------------- borders and glows
-def borders_and_glows():
+# ---------------------------------------------------------------- borders and halos
+def borders():
     # Solid backdrop edge: every one of the eight edge segments is white, so it works at any edgeSize as a clean
     # solid border (other addons pick it from LibSharedMedia "border").
     save(Image.new("RGBA", (128, 16), (255, 255, 255, 255)), "BorderSolid")
-    # Glows: 9-slice sources like Shadow (64x64, 16 px slices) with a tighter and a wider falloff.
-    for name, inner, blur in (("GlowTight", 20, 3.0), ("GlowWide", 12, 7.5)):
-        g = Image.new("L", (64, 64), 0); d = ImageDraw.Draw(g); d.rectangle([inner, inner, 63 - inner, 63 - inner], fill=255)
-        g = g.filter(ImageFilter.GaussianBlur(blur))
-        save(Image.merge("RGBA", (Image.new("L", (64, 64), 255),) * 3 + (g,)), name)
+
+# Shadows and glows around a frame (Core/Skin.lua, "halos"): 256x64, twelve cells of 32 texels, 12 of them a corner. Cell n is
+# for a frame whose corner takes n of those 12: the picture is empty inside that corner, at full strength right outside it and
+# gone at the rim. (A corner drawn for a square frame left a gap of bare world at every rounded one.)
+HALOS = (
+    ("Soft", "HaloSoft", lambda t: 0.533 * math.erfc(t * 2.06) / math.erfc(0)),
+    ("Tight", "HaloTight", lambda t: (1 - t) ** 2),
+    ("Wide", "HaloWide", lambda t: (1 - t) ** 2 * (1 + 2 * t)),
+)
+def halos():
+    cell, corner = 32, 12
+    for _, file, fall in HALOS:
+        rim = fall(1.0)
+        alpha = Image.new("L", (256, 64), 0)
+        for n in range(corner):
+            x0, y0 = n % 8 * cell, n // 8 * cell
+            for y in range(cell):
+                for x in range(cell):
+                    out = [max(corner - v - 0.5, v + 0.5 - (cell - corner), 0) for v in (x, y)]
+                    d = math.hypot(*out)
+                    t = min(1.0, max(0.0, d - n) / (corner - n))
+                    edge = min(1.0, max(0.0, d - n + 1.25)) if n else 1.0  # (reaches three quarters of a texel under the outline)
+                    alpha.putpixel((x0 + x, y0 + y), round(255 * edge * (fall(t) - rim * t)))
+        save(Image.merge("RGBA", (Image.new("L", (256, 64), 255),) * 3 + (alpha,)), file)
 
 # ---------------------------------------------------------------- action button shapes (ActionBars v2)
 # Masks are white with the shape in alpha (MaskTexture), rings are the matching 1/16-wide outline the game tints for
@@ -225,12 +240,14 @@ def write_data():
         for file, label, style, _ in BAR_SET:
             f.write(f"        {{ key = {lua_str(label.replace(' ', ''))}, name = {lua_str('Phoenix ' + label)}, file = {lua_str(file)}, style = {lua_str(style)} }},\n")
         f.write("    },\n    borders = {\n        { key = \"Solid\", name = \"Phoenix Solid\", file = \"BorderSolid\" },\n    },\n")
-        f.write("    glows = {\n        { key = \"Soft\", file = \"Shadow\" },\n        { key = \"Tight\", file = \"GlowTight\" },\n")
-        f.write("        { key = \"Wide\", file = \"GlowWide\" },\n    },\n}\n")
+        f.write("    halos = {\n")
+        for key, file, _ in HALOS: f.write(f"        {{ key = {lua_str(key)}, file = {lua_str(file)} }},\n")
+        f.write("    },\n}\n")
 
 bars()
 bar_set()
-borders_and_glows()
+borders()
+halos()
 button_shapes()
 minimap_masks()
 write_data()

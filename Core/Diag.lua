@@ -26,7 +26,7 @@ local function media()
     add("brand", T .. "Logo512", 512, 128)
     add("brand", T .. "Logo1024", 1024, 256)
     for _, b in ipairs(ns.TextureData.bars) do add("bar", T .. b.file, 256, 32) end
-    for _, g in ipairs(ns.TextureData.glows) do add("glow", T .. g.file, 64, 64) end
+    for _, h in ipairs(ns.TextureData.halos) do add("halo", T .. h.file, 256, 64) end
     for _, b in ipairs(ns.TextureData.borders) do add("border", T .. b.file, 128, 16) end
     add("shape", T .. "FadeV", 8, 64)
     add("shape", ns.Media.textures.SHAPES, ns.ShapeData.width, ns.ShapeData.height)

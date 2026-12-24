@@ -11,6 +11,9 @@ local W, Skin = ns.Widgets, ns.Skin
     for free. Every change is written through Config.SetRowValue, the path the sliders take, so it applies live,
     honours multi-select and scope (@), is clamped to the row's min / max and snapped to its step.
 
+    A part may hang on one of nine points of a frame (hot.on, with a "point" setting beside its x and y): wherever it is
+    dragged, it is measured from the nearest one, so it keeps its place when that frame gets another size.
+
     No OnUpdate: while a button is held a C_Timer ticker samples the cursor and stops itself on release. ]]
 local D = {}
 ns.PreviewDrag = D
@@ -35,6 +38,9 @@ local function split(key)
     local prefix, leaf = key:match("^(.*%.)([^.]+)$")
     return prefix or "", leaf or key
 end
+
+-- A setting next to x and y of the same element, in a row's cog or not.
+local function beside(page, m, prefix, leaf) return prefix and (ns.Config.ItemFor(page, m, prefix .. leaf)) or nil end
 
 -- The rows a drag can drive: { w, h, s, x, y } (each a row item or nil), all sharing one element prefix.
 -- `prefix` (from a P.Hot part) narrows the search to that element; otherwise the element of the first width /
@@ -66,7 +72,10 @@ function D.Pick(page, m, prefix)
             return { w = set.w, h = set.h, s = set.s, x = set.x, y = set.y, prefix = p }
         end
     end
-    return nil
+    -- an element whose settings are in a cog
+    local x, y, size = beside(page, m, prefix, "x"), beside(page, m, prefix, "y"), beside(page, m, prefix, "size")
+    if not (x or y or size) then return nil end
+    return { w = beside(page, m, prefix, "length"), s = size, x = x, y = y, prefix = prefix }
 end
 
 local function snap(it, v)
@@ -102,6 +111,44 @@ function D.Step(pick, start, mode, dx, dy)
     return out
 end
 
+-- Where a part of w x h that stands at left, bottom in a frame of W x H hangs: the nearest of the frame's nine points, and
+-- how far it is from there.
+function D.Nearest(W_, H, w, h, left, bottom)
+    local cx, cy = left + w / 2, bottom + h / 2
+    local col = cx < W_ / 3 and "LEFT" or cx > W_ * 2 / 3 and "RIGHT" or ""
+    local line = cy < H / 3 and "BOTTOM" or cy > H * 2 / 3 and "TOP" or ""
+    local x = col == "LEFT" and left or col == "RIGHT" and left + w - W_ or cx - W_ / 2
+    local y = line == "BOTTOM" and bottom or line == "TOP" and bottom + h - H or cy - H / 2
+    return line .. col ~= "" and line .. col or "CENTER", x, y
+end
+
+-- The same for a part being dragged: hot.on is the frame, hot.first the part its x and y belong to (one of several in a
+-- line), hot.inset how far from the edge 0, 0 is.
+local OPPOSITE = { LEFT = "RIGHT", RIGHT = "LEFT", UP = "DOWN", DOWN = "UP" }
+local OUTWARD = { LEFT = "LEFT", RIGHT = "RIGHT", UP = "TOP", DOWN = "BOTTOM" }
+local function hanging(page, m, hot, prefix)
+    local point = hot and hot.on and beside(page, m, prefix, "point")
+    local part = point and (hot.first or hot.part)
+    local left, bottom = part and part:GetLeft(), part and part:GetBottom()
+    if not (left and bottom and hot.on:GetLeft()) then return nil end
+    left, bottom = left - hot.on:GetLeft(), bottom - hot.on:GetBottom()
+    local get, set = ns.Config.GetRowValue, ns.Config.SetRowValue
+    local grow = beside(page, m, prefix, "grow")
+    return function(pick, dx, dy)
+        local at, x, y = D.Nearest(hot.on:GetWidth(), hot.on:GetHeight(), part:GetWidth(), part:GetHeight(), left + dx, bottom + dy)
+        local inset = hot.inset or 0
+        x = x + (at:find("LEFT") and -inset or at:find("RIGHT") and inset or 0)
+        y = y + (at:find("TOP") and inset or at:find("BOTTOM") and -inset or 0)
+        if get(page, m, point) ~= at then
+            set(page, m, point, at)
+            -- a line of icons that would now grow out of the frame grows into it
+            local way = grow and get(page, m, grow)
+            if way and at:find(OUTWARD[way] or "-") then set(page, m, grow, OPPOSITE[way]) end
+        end
+        return { x = snap(pick.x, x), y = snap(pick.y, y) }
+    end
+end
+
 local function cursor(frame)
     local x, y = GetCursorPosition()
     local s = frame:GetEffectiveScale()
@@ -118,8 +165,9 @@ function D:Stop()
     if a.done then a.done() end
 end
 
--- Begins a drag on `frame` (the grip) for `page`; `prefix` narrows it to one element. Returns the drag or nil.
-function D:Begin(page, m, frame, mode, prefix)
+-- Begins a drag on `frame` (the grip) for `page`; `prefix` narrows it to one element, `hot` is the part it belongs to.
+-- Returns the drag or nil.
+function D:Begin(page, m, frame, mode, prefix, hot)
     self:Stop()
     local pick = self.Pick(page, m, prefix)
     if not pick then return nil end
@@ -133,8 +181,14 @@ function D:Begin(page, m, frame, mode, prefix)
     local cx, cy = cursor(frame)
     local last = {}
     local drag = { page = page, m = m, pick = pick, mode = mode, start = start }
+    -- a sample drawn larger or smaller than life: the part keeps up with the pointer
+    local part = hot and hot.part
+    local zoom = part and part.GetEffectiveScale and part:GetEffectiveScale() / frame:GetEffectiveScale() or 1
+    if not (zoom > 0.05 and zoom < 20) then zoom = 1 end
+    local hang = mode == "move" and pick.x and pick.y and hanging(page, m, hot, prefix)
     function drag.Move(nx, ny)
-        local vals = D.Step(pick, start, mode, nx - cx, ny - cy)
+        local dx, dy = (nx - cx) / zoom, (ny - cy) / zoom
+        local vals = hang and hang(pick, dx, dy) or D.Step(pick, start, mode, dx, dy)
         for axis, v in pairs(vals) do
             if v ~= (last[axis] or start[axis]) then
                 last[axis] = v
@@ -181,7 +235,7 @@ end
 local function wire(b, page, m, mode, prefix)
     b:SetScript("OnMouseDown", function(self, button)
         if button ~= "LeftButton" then return end
-        self.drag = D:Begin(page, m, self, mode, prefix and prefix(self))
+        self.drag = D:Begin(page, m, self, mode, prefix and prefix(self), self.hot)
     end)
     b:SetScript("OnMouseUp", function(self)
         if self.drag and active == self.drag then D:Stop() end
@@ -275,6 +329,12 @@ function D.WheelSize(page, m, key, delta, quick)
                 return true
             end
         end
+        local it = ns.Config.ItemFor(page, m, k) -- (in a cog: no slider to move)
+        if it and it.type == "range" then
+            local v = tonumber(ns.Config.GetRowValue(page, m, it)) or it.min or 0
+            ns.Config.SetRowValue(page, m, it, snap(it, v + delta * (it.step or 1)))
+            return true
+        end
     end
     return false
 end
@@ -305,7 +365,7 @@ function D:AttachHot(hot, page, m)
     hot:SetScript("OnMouseWheel", function(self, delta) D.WheelSize(page, m, self.key, delta, self.quick) end)
     -- the body: a press that turns into a drag moves the part; a press that does not stays a click
     hot:RegisterForDrag("LeftButton")
-    hot:SetScript("OnDragStart", function(self) self.drag = D:Begin(page, m, self, "move", (split(self.key or ""))) end)
+    hot:SetScript("OnDragStart", function(self) self.drag = D:Begin(page, m, self, "move", (split(self.key or "")), self) end)
     hot:SetScript("OnDragStop", function(self)
         if self.drag and active == self.drag then D:Stop() end
         self.suppress = self.drag and self.drag.moved

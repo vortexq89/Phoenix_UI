@@ -83,6 +83,16 @@ end
 P.MAX_ZOOM = 1
 P.MAX_HEIGHT = 320 -- tallest a preview gets on the page; bigger content scales down
 P.MARGIN = 6 -- even space above and below the sample
+
+-- Shows the hot spots whose part can be seen: the part and every frame it sits in.
+local function showHots(stage)
+    for _, hot in ipairs(stage.hots or {}) do
+        local o, seen = hot.part, true
+        while seen and o and o ~= stage do o, seen = o:GetParent(), o:IsShown() end
+        hot:SetShown(seen)
+    end
+end
+
 function P:Create(kind, parent, m, page)
     local def = self.kinds[kind]
     local stage = CreateFrame("Frame", nil, parent)
@@ -175,18 +185,13 @@ function P:Create(kind, parent, m, page)
         local pad, mid = 8, (l0 + r0) / 2
         local needW = math.max(r - mid, mid - l) * 2 + pad
         local cw, ch = needW, t - b
-        -- how far the drawn sample sits off the stage's centre: the preview band shifts the stage by it, so every
-        -- sample shows centred, however its preview lays it out
-        stage.contentShift = (l + r) / 2 - mid
-        -- height from the content: centred samples get the margin on both sides; top-anchored ones keep their
-        -- top and lose the empty band below
-        local h0 = t0 - b0
-        local gapT, gapB = t0 - t, b - b0
-        local inner
-        if math.abs(gapT - gapB) < 2 then inner = ch + P.MARGIN * 2 else inner = h0 - gapB + P.MARGIN end
-        inner = math.max(24, math.ceil(inner))
+        -- how far the drawn sample sits off the stage's centre, to the right and up: the preview band shifts the stage by it,
+        -- so every sample shows centred, however its preview lays it out
+        local shift, rise = (l + r) / 2 - mid, (t + b - t0 - b0) / 2
+        local inner = math.max(24, math.ceil(ch + P.MARGIN * 2))
         local changed = not stage.contentW or math.abs(cw - stage.contentW) > 2 or math.abs(ch - stage.contentH) > 2
-            or math.abs(inner - (stage.innerH or 0)) > 1
+            or math.abs(inner - (stage.innerH or 0)) > 1 or math.abs(rise - (stage.contentRise or 0)) > 1
+        stage.contentShift, stage.contentRise = shift, rise
         stage.contentW, stage.contentH, stage.innerH = cw, ch, inner
         local width = math.max(baseWidth, math.ceil(needW))
         stage.needHeight = inner
@@ -218,6 +223,7 @@ function P:Create(kind, parent, m, page)
         tries, self.unsized = 0, nil
         -- third argument: every element being edited (multi-select / Edit all), the picked one first
         if draw then ns.SafeCall(draw, self, page.scope and page.scope.unit, page.Targets and page:Targets() or nil) end
+        showHots(self)
         -- self-fitting previews (selfFit) scale their own content to the stage: measuring them as well stacked
         -- the two scales and shrank the sample on every visit
         if not (def and def.selfFit) and not measureQueued and self:IsVisible() then

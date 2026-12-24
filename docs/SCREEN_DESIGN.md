@@ -34,6 +34,18 @@ the game screen means "live or yours": your cast, your row in the meter, your ta
 | Portrait | "Blended": the unmasked picture runs half its width into the bar and fades; names and numbers keep clear of it | `M.PortraitCoords`, `f.TextArea` |
 | Layout | Nothing overlaps on 1366x768 UI units and up, with every sample frame shown. Level on the power bar, status icons under the name | smoke test "default layout" |
 
+**A party or raid button has zones, and nothing lies on anything else** (smoke test "nothing on a button covers anything else", at
+all three sizes):
+
+| Where | What |
+|---|---|
+| top left | the role; a big defensive over it while it lasts |
+| top edge | the leader's crown, then the raid marker in the middle |
+| right side | your own spells, each always in the same place: top right, bottom right, then beside them |
+| bottom left | debuffs |
+| middle | the name; under it dead, offline, ready check, summon, another phase |
+| around it | aggro (a glow outside), a debuff you can dispel (a line inside) |
+
 Everything is a setting: Square corners, a flat bar, the game's own colours and boxed portraits are one click away, and the six
 themes differ in shape as well as colour.
 
@@ -44,7 +56,12 @@ themes differ in shape as well as colour.
   under a sliced mask the game draws them blank or as one small tile. `tools/screen.py` fails on one.
 - One pixel is `Skin.Pixels(region, 1)`. `PixelUtil.ConvertPixelsToUIForRegion` rounds UI units to whole pixels: it gives two
   pixels at scale 1 on a 1440p screen and none on a very small frame.
+- The corners of an icon are never rounder than a quarter of its side (`UF.StyleAuraButton`): a small one became a blob.
+- Shadows and glows are halos (`Skin:Shadow`, `Skin:Glow`, a border's style and shadow): full strength right outside the outline,
+  nothing inside it, and round where the frame is round. A frame that only glows, around another one, passes that one's corner:
+  `round = Skin:CornerOf(border)`. The sheets come from tools/media/gen_textures.py, and the smoke test "halos" looks at them.
 - After giving a clipped icon a new picture call `Skin:ArtChanged(icon)`: a masked picture still loading stays blank.
 - A mark laid over a frame (target line, focus line) passes `round = Skin:CornerOf(border)`.
 - A colour name must exist in Core/Theme.lua (`tools/check_api.py` fails on an unknown one).
-- Look at it in a `PUI_SHOT_HUD` picture, over the dusk, dungeon and snow landscapes, before it ships.
+- Look at it in a picture of the whole screen (`tools/screen.py`), over the dusk, dungeon and snow landscapes, before it ships. With
+  the references at hand (`PUI_REF`) the pictures carry the game's own icons: spells, roles, markers, ready checks.

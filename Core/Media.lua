@@ -54,7 +54,6 @@ end
 
 M.textures = {
     WHITE = "Interface\\Buttons\\WHITE8X8",
-    SHADOW = T .. "Shadow",
     FADE_V = T .. "FadeV",
     -- action button shapes: alpha masks for the icon and swipe, and the matching outline for the border
     MASK_ROUNDED = T .. "MaskRounded",
@@ -85,10 +84,10 @@ M.window = {
 -- Keys saved by earlier builds, kept working.
 local ALIASES = { Inter = "InterBold", Cinzel = "CinzelBold", PhoenixFontRegular = "PhoenixFont" }
 
-local byKey, glows = {}, {}
+local byKey, halos = {}, {}
 for _, m in ipairs(M.fonts) do m.path = F .. m.file; byKey[m.key] = m end
 for _, m in ipairs(M.bars) do m.path = T .. m.file; byKey[m.key] = m end
-for _, g in ipairs(ns.TextureData.glows) do glows[g.key] = T .. g.file end
+for _, h in ipairs(ns.TextureData.halos) do halos[h.key] = T .. h.file end
 for alias, key in pairs(ALIASES) do byKey[alias] = byKey[key] end
 
 -- Locales whose glyphs our bundled Latin/Greek/Cyrillic fonts don't cover use the game font.
@@ -203,8 +202,8 @@ function M:Bar(key)
     return LSM:Fetch("statusbar", key, true) or self.textures.WHITE
 end
 
--- Soft 9-slice glow source: "Soft" (the shadow), "Tight" or "Wide".
-function M:Glow(key) return glows[key] or glows.Soft end
+-- The sheet of a shadow or glow (Core/Skin.lua, halos): "Soft", "Tight" or "Wide".
+function M:Halo(kind) return halos[kind] or halos.Soft end
 
 -- The addon a shared file comes from, read from its path ("Interface\\AddOns\\ElvUI\\…" gives "ElvUI"); the
 -- game's own files say "Blizzard". The pickers show it beside the name, and search finds it.

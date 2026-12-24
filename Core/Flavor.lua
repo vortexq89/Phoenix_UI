@@ -40,8 +40,8 @@ ns.FEATURES = {
     swingTimer = { forever = true },
     -- Map reveal: the shipped overlay data is Forever's (Modules/Minimap/RevealData.lua, tools/mapreveal/build.py).
     mapReveal = { forever = true },
-    -- Spell ranks (auto uprank on the action bars): only Forever's spells have ranks.
-    uprank = { forever = true },
+    -- Spell ranks (auto uprank on the action bars, the auras of every rank): only Forever's spells have them.
+    spellRanks = { forever = true },
     -- Threat meter: Forever's threat values are plain; retail's are secret in combat.
     threatMeter = { forever = true },
     -- GCD bar: the Global Cooldown spell (61304) is not in Forever's spell table.

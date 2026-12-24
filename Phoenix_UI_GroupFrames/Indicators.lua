@@ -49,7 +49,7 @@ function M:LayoutIndicators(b, p)
             c = CreateFrame("Frame", nil, b)
             c.key, c.kind = b.unitKey, "buffs"
             c:SetAllPoints(b.Health)
-            c:SetFrameLevel(b:GetFrameLevel() + 6)
+            c:SetFrameLevel(b:GetFrameLevel() + 7)
             b.Indicators[i] = c
         end
         local def = M.INDICATOR_KINDS[ind.kind]
@@ -62,7 +62,7 @@ function M:LayoutIndicators(b, p)
             btn:ClearAllPoints()
             local pt, x, y = M.IndicatorOffset(ind, k)
             btn:SetPoint(pt, c, pt, x, y)
-            UF.StyleAuraButton(btn, a)
+            M.StyleIcon(btn, a, ind.size)
         end
         for k = n + 1, #(c.buttons or {}) do c.buttons[k]:Hide() end
         c.max = n

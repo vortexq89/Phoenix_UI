@@ -13,8 +13,8 @@ local POWER = { MANA = { 0, .47, 1 }, RAGE = { 1, .2, .2 }, FOCUS = { 1, .5, .25
     MAELSTROM = { 0, .5, 1 }, LUNAR_POWER = { .3, .52, .9 }, PAIN = { 1, .61, 0 } }
 local SPELLS = { "Spell_Fire_Flamebolt", "Spell_Fire_Fireball02", "Spell_Fire_MeteorStorm", "Ability_Mage_LivingBomb", "Spell_Fire_SelfDestruct",
     "Spell_Holy_MagicalSentry", "Spell_Frost_FrostNova", "Spell_Arcane_Blink", "Spell_Nature_Purge", "Spell_Frost_IceStorm", "Spell_Holy_Renew",
-    "Spell_Arcane_ArcanePotency", "Ability_Mage_FieryPayback", "Spell_Shadow_ShadowWordPain", "INV_Misc_Food_73", "Spell_Magic_LesserInvisibilty",
-    "Spell_Nature_Lightning", "Spell_Holy_PowerWordShield", "INV_Potion_100", "Ability_Mount_Drake", "Spell_Arcane_PortalDalaran", "INV_Misc_Rune_01" }
+    "Spell_Arcane_ArcanePotency", "Ability_Mage_FieryPayback", "Spell_Shadow_ShadowWordPain", "INV_Misc_Food_73CinnamonRoll", "Spell_Magic_LesserInvisibilty",
+    "Spell_Nature_Lightning", "Spell_Holy_PowerWordShield", "INV_Potion_100", "Ability_Mount_Drake_Red", "Spell_Arcane_PortalDalaran", "INV_Misc_Rune_01" }
 local KEYS = { "1", "2", "3", "4", "5", "R", "F", "SQ", "SE", "SF", "M4", "M5" }
 local ICON = "Interface\\Icons\\"
 

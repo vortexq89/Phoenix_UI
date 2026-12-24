@@ -73,27 +73,30 @@ local function pickItems(page, m, rank)
     return items
 end
 
+-- the settings a part names itself, wherever they are on the page
+local function namedItems(page, m, keys)
+    local items = {}
+    for _, k in ipairs(keys) do
+        local it = Config.ItemFor(page, m, k)
+        if it and QUICK_TYPES[it.type] then items[#items + 1] = it end
+    end
+    return items
+end
+
 -- key: the setting the clicked part stands for. A part that names its own list (P.Hot's quick) gets exactly that; on element
 -- pages a part brings its own rows (the Studio's mapping); elsewhere the ranges that share the key's prefix.
 function Config.QuickEdit(page, m, key, anchor)
     if not (key and anchor and page.rows) then return nil end
-    local rank
-    if type(anchor.quick) == "table" then
-        local want = {}
-        for i, k in ipairs(anchor.quick) do want[k] = i end
-        rank = function(_, k) return want[k] end
-    else
-        local S = Config.Studio
-        local prefixes = S and key:match("^units%.@%.") and S.PrefixesFor(key) or {}
-        local prefix = key:match("^(.*%.)[^.]+$")
-        rank = function(it, k)
-            local mine
-            if #prefixes > 0 then mine = S.Matches(k, prefixes)
-            else mine = it.type == "range" and prefix and k:sub(1, #prefix) == prefix end
-            return mine and QUICK[k:match("([^.]+)$")] or nil
-        end
-    end
-    return quickPopover(page, m, pickItems(page, m, rank), anchor)
+    if type(anchor.quick) == "table" then return quickPopover(page, m, namedItems(page, m, anchor.quick), anchor) end
+    local S = Config.Studio
+    local prefixes = S and key:match("^units%.@%.") and S.PrefixesFor(key) or {}
+    local prefix = key:match("^(.*%.)[^.]+$")
+    return quickPopover(page, m, pickItems(page, m, function(it, k)
+        local mine
+        if #prefixes > 0 then mine = S.Matches(k, prefixes)
+        else mine = it.type == "range" and prefix and k:sub(1, #prefix) == prefix end
+        return mine and QUICK[k:match("([^.]+)$")] or nil
+    end), anchor)
 end
 
 ---------------------------------------------------------------- the band
@@ -149,10 +152,11 @@ end
 local function placeSample(card, inner, y)
     local pane = card.pane
     local scale = pane:Fit(inner)
-    local shift = pane.contentShift or 0 -- how far the drawn sample sits off its stage's centre: the stage moves the other way
+    -- how far the drawn sample sits off its stage's centre: the stage moves the other way
+    local shift, top = pane.contentShift or 0, -y / scale - (pane.contentRise or 0)
     pane:ClearAllPoints()
-    pane:SetPoint("TOPLEFT", card, "TOPLEFT", SIDE / scale - shift, -y / scale)
-    pane:SetPoint("TOPRIGHT", card, "TOPRIGHT", -SIDE / scale - shift, -y / scale)
+    pane:SetPoint("TOPLEFT", card, "TOPLEFT", SIDE / scale - shift, top)
+    pane:SetPoint("TOPRIGHT", card, "TOPRIGHT", -SIDE / scale - shift, top)
     local wide = math.min(inner, (pane.contentW or 240) * scale)
     card.pool:SetSize(wide * 1.6, 56)
     card.dropShadow:SetSize(wide * 0.95, 18)

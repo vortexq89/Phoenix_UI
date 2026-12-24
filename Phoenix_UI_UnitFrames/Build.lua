@@ -30,16 +30,10 @@ local function texture(parent, layer, sub)
 end
 
 ---------------------------------------------------------------- aura icons
-local function auraButton(container, index)
-    local b = CreateFrame("Button", nil, container)
-    b:SetSize(20, 20)
+-- The parts of an aura icon on a frame: ours, or one the game's aura container made (Spots.lua).
+function M.DressAura(b)
     b.Icon = b:CreateTexture(nil, "ARTWORK")
     b.Icon:SetAllPoints()
-    b.Dispel = b:CreateTexture(nil, "BACKGROUND")
-    b.Dispel:SetTexture(WHITE)
-    b.Dispel:SetPoint("TOPLEFT", -1, 1)
-    b.Dispel:SetPoint("BOTTOMRIGHT", 1, -1)
-    b.Dispel:Hide()
     b.Cooldown = CreateFrame("Cooldown", nil, b, "CooldownFrameTemplate")
     b.Cooldown:SetAllPoints(b.Icon)
     b.Cooldown:SetDrawEdge(false)
@@ -48,11 +42,22 @@ local function auraButton(container, index)
     b.Over:SetAllPoints()
     b.Over:SetFrameLevel(b.Cooldown:GetFrameLevel() + 2)
     b.Count = b.Over:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    b.index = index
     Skin:ClipIcon(b, b.Icon)
+end
+
+local function auraButton(container, index)
+    local b = CreateFrame("Button", nil, container)
+    b:SetSize(20, 20)
+    M.DressAura(b)
+    b.Dispel = b:CreateTexture(nil, "BACKGROUND")
+    b.Dispel:SetTexture(WHITE)
+    b.Dispel:SetPoint("TOPLEFT", -1, 1)
+    b.Dispel:SetPoint("BOTTOMRIGHT", 1, -1)
+    b.Dispel:Hide()
     b.DispelShape = CreateFrame("Frame", nil, b) -- the coloured edge around the icon has the icon's corners too
     b.DispelShape:SetAllPoints(b.Dispel)
     Skin:Clip(b.DispelShape, b.Dispel, true)
+    b.index = index
     b:SetScript("OnEnter", function(self)
         if not (self.unit and self.auraInstanceID) or not M:Unit(container.key).auras.tooltips then return end
         GameTooltip_SetDefaultAnchor(GameTooltip, self)
@@ -94,6 +99,7 @@ function M:Build(parent, key, opts)
     -- header children: the header owns their size and place (protected), so Layout leaves both alone and may run in combat
     f.headerChild = opts.frame and true or nil
     f.box = type(key) == "string" and key:find("^group%.") ~= nil -- a party or raid button (a test one too)
+    local up = f.box and 1 or 0 -- one frame level kept free right on its health, for the colour of a spell (Spots.lua)
 
     -- a bar texture under everything (the background's texture: any LibSharedMedia statusbar)
     f.BgTex = texture(f, "BACKGROUND", 2)
@@ -108,7 +114,7 @@ function M:Build(parent, key, opts)
     -- incoming heals live in their own clip frame: it matches the health bar, or runs past its end by the
     -- "overheal shown" share so heals beyond full health stay visible (the health bar clips its children)
     f.PredClip = CreateFrame("Frame", nil, f)
-    f.PredClip:SetFrameLevel(f.Health:GetFrameLevel() + 1)
+    f.PredClip:SetFrameLevel(f.Health:GetFrameLevel() + 1 + up)
     f.PredClip:SetClipsChildren(true)
     f.PredClip:SetAllPoints(f.Health)
     f.HealPred = statusBar(f.PredClip)
@@ -119,8 +125,8 @@ function M:Build(parent, key, opts)
     f.HealMine:SetFrameLevel(f.HealPred:GetFrameLevel() + 1)
     f.HealMine:SetPoint("TOPLEFT", f.Health:GetStatusBarTexture(), "TOPRIGHT")
     f.HealMine:SetPoint("BOTTOMLEFT", f.Health:GetStatusBarTexture(), "BOTTOMRIGHT")
-    f.Absorb = statusBar(f.Health)
-    f.HealAbsorb = statusBar(f.Health)
+    f.Absorb = statusBar(f.Health, 1 + up)
+    f.HealAbsorb = statusBar(f.Health, 1 + up)
     f.HealAbsorb:SetReverseFill(true)
     f.HealAbsorb:SetPoint("TOPRIGHT", f.Health:GetStatusBarTexture(), "TOPRIGHT")
     f.HealAbsorb:SetPoint("BOTTOMRIGHT", f.Health:GetStatusBarTexture(), "BOTTOMRIGHT")
@@ -178,7 +184,7 @@ function M:Build(parent, key, opts)
     -- texts sit above every bar
     f.TextLayer = CreateFrame("Frame", nil, f)
     f.TextLayer:SetAllPoints()
-    f.TextLayer:SetFrameLevel(f:GetFrameLevel() + 6)
+    f.TextLayer:SetFrameLevel(f:GetFrameLevel() + 6 + up)
     f.NameText = f.TextLayer:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     f.HealthText = f.TextLayer:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     f.PowerText = f.TextLayer:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -221,7 +227,7 @@ function M:Build(parent, key, opts)
     f.TargetMark = CreateFrame("Frame", nil, f)
     f.TargetMark:SetPoint("TOPLEFT", -2, 2)
     f.TargetMark:SetPoint("BOTTOMRIGHT", 2, -2)
-    f.TargetMark:SetFrameLevel(f:GetFrameLevel() + 7)
+    f.TargetMark:SetFrameLevel(f:GetFrameLevel() + 7 + up)
     f.TargetMark:Hide()
 
     -- auras
@@ -331,11 +337,22 @@ local function indicator(region, parent, anchor, size, x, y)
     if region.SetSize then region:SetSize(size, size) end
 end
 
-local function styleAuraButton(b, a)
+-- The border of an icon with that side: its corners are never rounder than a quarter of it, or a small one becomes a blob.
+local trimmed = setmetatable({}, { __mode = "k" }) -- [border spec] = { [radius] = the same with that radius }
+local function borderFor(spec, side)
+    local most = side / 4
+    if Skin:CornerOf(spec) <= most then return spec end
+    trimmed[spec] = trimmed[spec] or {}
+    trimmed[spec][most] = trimmed[spec][most] or setmetatable({ round = most }, { __index = spec })
+    return trimmed[spec][most]
+end
+
+local function styleAuraButton(b, a, side)
+    local border = borderFor(a.border, side)
     Skin:IconZoom(b.Icon, a.zoom)
-    Skin:BorderSpec(b, a.border, "border.black")
-    if b.DispelShape then Skin:SetCorners(b.DispelShape, a.border) end
-    Skin:Swipe(b.Cooldown, a.border)
+    Skin:BorderSpec(b, border, "border.black")
+    if b.DispelShape then Skin:SetCorners(b.DispelShape, border) end
+    Skin:Swipe(b.Cooldown, border)
     Skin:TextSpec(b.Count, a.count, "number", "text.primary")
     Skin:Place(b.Count, b.Over, a.count)
     b.Cooldown:SetDrawSwipe(a.swipe)
@@ -366,7 +383,7 @@ local function layoutAuraButtons(container, a, up, leftGrow)
         b:SetSize(size, size)
         b:ClearAllPoints()
         b:SetPoint(anchor, container, anchor, slots[i][1], slots[i][2])
-        styleAuraButton(b, a)
+        styleAuraButton(b, a, size)
     end
     for i = a.max + 1, #(container.buttons or {}) do container.buttons[i]:Hide() end
 end
@@ -644,8 +661,13 @@ local function layoutIndicators(f, u)
     local s = ic.size
     local right = u.portraitPos == "right"
     indicator(f.Marker, f.Health, ic.markerAnchor, ic.markerSize, 0, 0)
-    indicator(f.Leader, f, "TOPLEFT", s, 8, 0)
-    indicator(f.Role, f, "TOPRIGHT", s, -8, 0)
+    if f.box then -- (the right side is for your heals: Phoenix_UI_GroupFrames/Spells.lua)
+        indicator(f.Role, f, "TOPLEFT", s, s / 2 + 2, -s / 2 - 2)
+        indicator(f.Leader, f, "TOPLEFT", s, s * 1.5 + 4, 0)
+    else
+        indicator(f.Leader, f, "TOPLEFT", s, 8, 0)
+        indicator(f.Role, f, "TOPRIGHT", s, -8, 0)
+    end
     indicator(f.Combat, f.Health, "CENTER", s + 4, 0, 0)
     f.Resting:ClearAllPoints()
     f.Resting:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 2, 1)
@@ -658,7 +680,6 @@ local function layoutIndicators(f, u)
         indicator(f.Ready, f.Health, "CENTER", s + 6, 0, 0)
     end
     indicator(f.Happiness, f, right and "LEFT" or "RIGHT", s + 4, right and -(s + 6) or (s + 6), 0)
-    Skin:BorderSpec(f.ThreatGlow, { style = "glow", size = 2, color = false }, "state.danger")
     Skin:BorderSpec(f.TargetMark, { style = "solid", size = 1, color = u.targetBorderColor or false, shadow = "none",
         round = Skin:CornerOf(u.border) }, "accent.primary")
 end
@@ -775,7 +796,7 @@ function M:Layout(f)
     layoutAuras(f, u, f.Buffs, u.auras.buffs, u.auras.debuffs)
     layoutAuras(f, u, f.Debuffs, u.auras.debuffs, u.auras.buffs)
     layoutExtras(self, f, u, g, key)
-    f.layoutDone = true
+    f.layoutDone, f.partsDone = true, nil -- (Group Frames lays its own parts out again after this)
 end
 
 -- Where the cast bar goes: under or over the frame, sized to it (none = no anchor in use).

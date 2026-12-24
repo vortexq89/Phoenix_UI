@@ -60,6 +60,101 @@ local function drawBlizzard(row, m)
     end
 end
 
+---------------------------------------------------------------- the parts that can be clicked, dragged and sized
+local A = "profiles.@.groupAuras."
+local AURAS = {
+    HoTs = { key = "buffs.size", tip = L.UF_BUFFS, quick = { "buffs.mode", "buffs.size", "buffs.max", "buffs.filter" } },
+    DebuffRow = { key = "debuffs.size", tip = L.UF_DEBUFFS, quick = { "debuffs.mode", "debuffs.size", "debuffs.max", "debuffs.filter" } },
+    Defensive = { key = "defensive.size", tip = L.GF_DEFENSIVE_SHOW, quick = { "defensive.enabled", "defensive.size" } },
+}
+local CORNERS = { A .. "buffs.mode", A .. "buffs.size", A .. "buffs.places", A .. "buffs.glow", A .. "buffs.flash" }
+for _, def in pairs(AURAS) do
+    def.key = A .. def.key
+    for i, k in ipairs(def.quick) do def.quick[i] = A .. k end
+end
+local SLOT = { "kind", "style", "point", "size", "length", "x", "y", "glow" }
+
+local function hotIndicator(stage, f, slot, part, first)
+    local prefix = "profiles.@.indicators." .. slot .. "."
+    local quick = {}
+    for i, leaf in ipairs(SLOT) do quick[i] = prefix .. leaf end
+    local hot = P.Hot(stage, part, prefix .. "size", L["GF_IND_SLOT_" .. slot], quick)
+    hot.on, hot.first, hot.inset = f.Health, first, 1
+end
+
+-- Every icon on a sample player leads to its settings; an indicator can be dragged to where it should sit. (A colour of the
+-- health bar and an outline have no place of their own: they would lie over everything else.)
+local WHOLE = { fill = true, edge = true }
+local function hotIcons(stage, f)
+    for name, def in pairs(AURAS) do
+        for _, b in ipairs(f[name]:IsShown() and f[name].buttons or {}) do
+            if b:IsShown() then P.Hot(stage, b, def.key, def.tip, def.quick) end
+        end
+    end
+    local first = {}
+    for i, spot in ipairs(f.Spots.spots) do
+        local b = f.Spots.buttons[i]
+        first[spot.slot or 0] = first[spot.slot or 0] or b
+        if b:IsShown() and not WHOLE[spot.style] then
+            if spot.slot then hotIndicator(stage, f, spot.slot, b, first[spot.slot])
+            else P.Hot(stage, b, A .. "buffs.size", L.UF_BUFFS, CORNERS) end
+        end
+    end
+    for slot, c in ipairs(f.Indicators or {}) do
+        for _, b in ipairs(c:IsShown() and c.buttons or {}) do
+            if b:IsShown() then hotIndicator(stage, f, slot, b, c.buttons[1]) end
+        end
+    end
+end
+
+-- { part, setting, name, the settings of its quick bar }
+local PARTS = {
+    { "NameText", "tags.name", L.UF_TAG_NAME, { "tags.name", "name.size", "name.anchor", "name.x", "name.y", "name.outline" } },
+    { "HealthText", "tags.health", L.UF_TAG_HEALTH,
+        { "tags.health", "health.show", "health.size", "health.anchor", "health.x", "health.y" } },
+    { "Power", "powerBar.height", L.UF_POWER_BAR,
+        { "powerBar.show", "powerBar.height", "powerBar.position", "powerBar.gap", "powerBar.smooth" } },
+    { "Marker", "icons.marker", L.PREVIEW_STATE_MARKER, { "icons.marker", "icons.markerSize", "icons.markerAnchor" } },
+    { "Leader", "icons.leader", L.UF_ICON_LEADER, { "icons.leader", "icons.size" } },
+    { "Role", "icons.role", L.UF_ICON_ROLE, { "icons.role", "roleCombat", "icons.size" } },
+    { "Ready", "icons.ready", L.UF_ICON_READY, { "icons.ready", "icons.size" } },
+    { "Phase", "icons.phase", L.GF_PHASE, { "icons.phase", "icons.size" } },
+}
+for _, d in ipairs(PARTS) do
+    d[2] = "profiles.@." .. d[2]
+    for i, k in ipairs(d[4]) do d[4][i] = "profiles.@." .. k end
+end
+local function hotFrame(stage, f)
+    P.Hot(stage, f, "profiles.@.width", L.UF_WIDTH)
+    for _, d in ipairs(PARTS) do P.Hot(stage, f[d[1]], d[2], d[3], d[4]) end
+end
+
+---------------------------------------------------------------- the closer look
+-- Texts, auras and status icons are set up on three players side by side, as large as fits: the tank, the healer and somebody
+-- with a debuff. Between them they wear everything the tab is about.
+local CLOSE, CLOSE_GAP, CLOSE_SCALE, CLOSE_W = { 1, 2, 4 }, 10, 2.2, 880
+local WEARS = { texts = { [2] = { offline = true } }, auras = { [2] = { everySpell = true } },
+    icons = { [2] = { ready = "ready" }, [4] = { phase = true } } }
+local function closeUp(root, p, pool)
+    for _, f in ipairs(pool) do f:Hide() end
+    for i, n in ipairs(CLOSE) do
+        pool[n]:ClearAllPoints()
+        pool[n]:SetPoint("TOPLEFT", root, "TOPLEFT", (i - 1) * (p.width + CLOSE_GAP), 0)
+        pool[n]:Show()
+    end
+end
+
+-- (the scale comes first: borders are drawn in whole pixels of it)
+local function fitRoot(root, m, key, n, close)
+    local p, _, w, h = m:Profile(key), m:SampleSize(key, n)
+    local most, wide = 1.4, VIEW_W
+    if close then
+        w, h, most, wide = #CLOSE * p.width + (#CLOSE - 1) * CLOSE_GAP, p.height, CLOSE_SCALE, CLOSE_W
+    end
+    root:SetSize(w, h)
+    root:SetScale(ns.Previews.ClampScale(math.min(most, (wide - 24) / math.max(1, w), (VIEW_H - 24) / math.max(1, h))))
+end
+
 P:Register("groupframe", {
     module = "GroupFrames",
     width = VIEW_W,
@@ -82,40 +177,19 @@ P:Register("groupframe", {
             end
             if row then row:Hide() end
             local key = m.SIZE_OF[scope] and scope or "party"
-            local w, h = m:DrawSampleGroup(root, key, m.SIZE_OF[key], pool)
-            root:SetSize(w, h)
-            local scale = math.min(1.4, (VIEW_W - 24) / math.max(1, w), (VIEW_H - 24) / math.max(1, h))
-            root:SetScale(ns.Previews.ClampScale(scale))
+            local n = view.close and 5 or m.SIZE_OF[key]
+            fitRoot(root, m, key, n, view.close)
+            m:DrawSampleGroup(root, key, n, pool, WEARS[view.close])
+            if view.close then closeUp(root, m:Profile(key), pool) end
             -- (range fading acts on the real frames; the preview shows it only when asked)
             if not (view.states and view.states.range) then
                 for _, f in ipairs(pool) do f:SetAlpha(1) end
             end
             root:Show()
-            -- the first frame carries the hot spots: its body sizes the frames, its texts jump to their formats
-            local f = pool[1]
-            if f then
-                P.Hot(stage, f, "profiles.@.width", ns.L.UF_WIDTH)
-                P.Hot(stage, f.NameText, "profiles.@.tags.name", ns.L.UF_TAG_NAME, { "profiles.@.tags.name",
-                    "profiles.@.name.size", "profiles.@.name.anchor", "profiles.@.name.x",
-                    "profiles.@.name.y", "profiles.@.name.outline" })
-                P.Hot(stage, f.HealthText, "profiles.@.tags.health", ns.L.UF_TAG_HEALTH, { "profiles.@.tags.health",
-                    "profiles.@.health.show", "profiles.@.health.size", "profiles.@.health.anchor",
-                    "profiles.@.health.x", "profiles.@.health.y" })
-                -- the power bar and aura rows are parts too
-                if f.Power then
-                    P.Hot(stage, f.Power, "profiles.@.powerBar.height", ns.L.UF_POWER_BAR, { "profiles.@.powerBar.show",
-                        "profiles.@.powerBar.height", "profiles.@.powerBar.position", "profiles.@.powerBar.gap",
-                        "profiles.@.powerBar.smooth" })
-                end
-                if f.DebuffRow then
-                    P.Hot(stage, f.DebuffRow, "profiles.@.groupAuras.debuffs.size", ns.L.UF_DEBUFFS, {
-                        "profiles.@.groupAuras.debuffs.mode", "profiles.@.groupAuras.debuffs.size",
-                        "profiles.@.groupAuras.debuffs.max", "profiles.@.groupAuras.debuffs.filter" })
-                end
-                if f.HoTs then
-                    P.Hot(stage, f.HoTs, "profiles.@.groupAuras.buffs.size", ns.L.UF_BUFFS, {
-                        "profiles.@.groupAuras.buffs.mode", "profiles.@.groupAuras.buffs.size",
-                        "profiles.@.groupAuras.buffs.max", "profiles.@.groupAuras.buffs.filter" })
+            for i = 1, 5 do
+                if pool[i]:IsShown() then
+                    if i == 1 or view.close then hotFrame(stage, pool[i]) end
+                    hotIcons(stage, pool[i])
                 end
             end
         end

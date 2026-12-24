@@ -20,7 +20,7 @@ local defaults = {
     GetWidth = 400, GetHeight = 300, IsObjectLoaded = true, GetScale = 1, GetEffectiveScale = 1, GetAlpha = 1, GetFrameLevel = 1,
     GetLeft = 10, GetRight = 410, GetTop = 310, GetBottom = 10, GetNumPoints = 1, GetCenter = { 210, 160 },
     GetStringWidth = 50, GetUnboundedStringWidth = 50, GetStringHeight = 12, GetLineHeight = 12, GetText = "", GetValue = 0, GetNumber = 0,
-    IsShown = false, IsVisible = false, IsForbidden = false, IsProtected = false, IsMouseOver = false,
+    IsShown = false, IsVisible = false, IsForbidden = false, CanBeAccessedInContext = true, IsProtected = false, IsMouseOver = false,
     HasFocus = false, GetChecked = false, IsEnabled = true, GetObjectType = "Frame", GetName = nil,
     GetMinMaxValues = { 0, 1 }, GetTexCoord = { 0, 0, 0, 1, 1, 0, 1, 1 }, GetTextColor = { 1, 1, 1, 1 },
     GetVertexColor = { 1, 1, 1, 1 }, GetFont = { "font", 12, "" }, GetCursorPosition = 0, GetNumLetters = 0,
@@ -62,18 +62,19 @@ local FRAME_ONLY = { GetEffectiveAlpha = true, CreateTexture = true, CreateFontS
     RegisterUnitEvent = true, UnregisterEvent = true, SetFrameLevel = true, GetFrameLevel = true, SetFrameStrata = true,
     EnableMouse = true, SetMovable = true, RegisterForDrag = true, GetChildren = true, SetScript = true, HookScript = true }
 local regions = setmetatable({}, { __mode = "k" })
-local function newRegion()
+local function newRegion(parent)
     local r = newMagic()
     owned[r] = true
     regions[r] = true
+    rawset(r, "__parent", parent)
     return r
 end
 -- what is written in an edit box is read from it again
 frameMethods.SetText = function(self, t) rawset(self, "__text", t ~= nil and tostring(t) or "") end
 frameMethods.GetText = function(self) return self and rawget(self, "__text") or "" end -- (C_GossipInfo.GetText has no self)
-frameMethods.CreateTexture = function() return newRegion() end
-frameMethods.CreateMaskTexture = function() return newRegion() end
-frameMethods.CreateFontString = function() return newRegion() end
+frameMethods.CreateTexture = function(self) return newRegion(self) end
+frameMethods.CreateMaskTexture = frameMethods.CreateTexture
+frameMethods.CreateFontString = frameMethods.CreateTexture
 -- Approximate font metrics for the layout check: text width = characters * GLYPH_W, wrapped at the width
 -- set with SetWidth (anchored widths are not resolved here, as in game until the next layout pass).
 local GLYPH_W, LINE_H = 6, 14
@@ -87,7 +88,18 @@ local function textLines(r)
     end
     return n
 end
+local ATLASES -- the names of the game's atlas pieces, with the reference tables at hand (PUI_REF)
+do
+    local at = os.getenv("PUI_REF")
+    local file = at and io.open(("%s/db2/%s/UiTextureAtlasElement.csv"):format(at, arg and arg[2] or "retail"))
+    if file then
+        ATLASES = {}
+        for line in file:lines() do ATLASES[(line:match("^([^,]+)") or ""):lower()] = true end
+        file:close()
+    end
+end
 local regionMethods = {
+    GetParent = function(self) return rawget(self, "__parent") end,
     SetText = function(self, t) rawset(self, "__text", t ~= nil and tostring(t) or "") end,
     GetText = function(self) local t = rawget(self, "__text"); return t ~= "" and t or nil end, -- (nothing written: nil, as in the game)
     SetFormattedText = function(self, f, ...)
@@ -100,6 +112,13 @@ local regionMethods = {
     GetStringWidth = function(self)
         local u, w = #(rawget(self, "__text") or "") * GLYPH_W, rawget(self, "__w")
         return w and math.min(u, w) or u
+    end,
+    -- a picture that does not exist draws nothing in the game and says nothing about it
+    SetTexture = function(_, file)
+        if type(file) == "string" and not file:find("[\\/]") then error("SetTexture: '" .. file .. "' is not a file", 2) end
+    end,
+    SetAtlas = function(_, name)
+        if type(name) == "string" and ATLASES and not ATLASES[name:lower()] then error("SetAtlas: the game has no '" .. name .. "'", 2) end
     end,
 }
 local function recordSize(self, w, h) if w then rawset(self, "__w", w) end; if h then rawset(self, "__h", h) end end
@@ -182,6 +201,12 @@ local env = setmetatable({}, { __index = function(t, k)
     if v ~= nil or NIL[k] then return v end
     v = newMagic(); rawset(t, k, v); return v
 end })
+-- (a stand-in for a frame of Blizzard's hangs on the screen, which hangs on nothing)
+frameMethods.GetParent = function(self)
+    local p = Geo.parent[self]
+    if p or owned[self] or self == env.UIParent then return p end
+    return env.UIParent
+end
 local function band(a, b)
     local r, bit = 0, 1
     while a > 0 and b > 0 do
@@ -315,6 +340,7 @@ local api = {
         GetContainerNumFreeSlots = function() return 0 end, GetBackpackSellJunkDisabled = function() return false end,
         GetBagSlotFlag = function() return false end },
     STANDARD_TEXT_FONT = "font", UNIT_NAME_FONT = "font", DAMAGE_TEXT_FONT = "font",
+    READY_CHECK_READY_ATLAS = "UI-LFG-ReadyMark", READY_CHECK_NOT_READY_ATLAS = "UI-LFG-DeclineMark", READY_CHECK_WAITING_ATLAS = "UI-LFG-PendingMark",
     UISpecialFrames = {}, SlashCmdList = {},
     Settings = { RegisterCanvasLayoutCategory = function() return { GetID = function() return 1 end } end,
                  RegisterAddOnCategory = function() end, OpenToCategory = function() end },
@@ -477,6 +503,7 @@ local function fire(event, ...)
     end
 end
 local World = Shot and dofile(ROOT .. "/tools/smoke/world.lua")
+if Shot then Shot.Before(env) end
 if World then World.regionMethods = regionMethods; World.Before(env, frameMethods, CreateFrame, newMagic) end
 -- tools/windows.py: Blizzard's shared window code is there before any addon, as in the game
 local Blizzard = Shot and os.getenv("PUI_SHOT_BLIZZARD") and dofile(ROOT .. "/tools/smoke/blizzard.lua")
@@ -1860,6 +1887,31 @@ try("cogs and tabs", function()
         if page.tabs then page.tabs.onChange(page.tabs, 2) end
     end
     assert(opened > 10, "expected the style cogs to be reachable, opened " .. opened)
+end)
+try("an open cog closes up around its rows", function()
+    local C, m = ns.Config, ns.modules.GroupFrames
+    local page = C:Show("GroupFrames")
+    local prefix = "profiles.@.indicators.1."
+    local kind, row = C.ItemFor(page, m, prefix .. "kind")
+    local was = ns.Util.DeepCopy(m:Profile("party").indicators[1])
+    local function look()
+        local out, high = {}, 0
+        for _, r in ipairs(row.cogContent.rows) do
+            if r:IsShown() then out[(r.item.key or ""):match("[^.]*$")] = true; high = high + r:GetHeight() end
+        end
+        assert(row.cogContent:GetHeight() == high + 6, ("%d high for %d of rows"):format(row.cogContent:GetHeight(), high))
+        return out
+    end
+    C.SetRowValue(page, m, kind, "hots")
+    row.cog.onClick(row.cog)
+    assert(look().max and not look().together, "rows of another kind")
+    C.SetRowValue(page, m, kind, "spells")
+    assert(look().together and not look().max and not look().length, "the rows of picked spells do not come up")
+    C.SetRowValue(page, m, C.ItemFor(page, m, prefix .. "style"), "bar")
+    assert(look().length, "a bar has a length")
+    m:Profile("party").indicators[1] = was
+    m.ResetSpots()
+    ns.Widgets.HidePopover()
 end)
 -- search reaches cog sub-options and a result focuses the right tab
 try("search", function()
@@ -3798,15 +3850,16 @@ try("every preview part has a quick bar", function()
             for _, hot in ipairs(stage.hots or {}) do
                 if hot.key and hot:IsShown() and not (hot.part and hot.part.IsShown and not hot.part:IsShown()) then
                     -- a part whose rows are all greyed out here (no class resource for this class) shows no bar;
-                    -- what counts is that its named rows exist on the page
-                    local present = 0
-                    local want = {}
-                    for _, k in ipairs(hot.quick or {}) do want[k] = true end
-                    for _, row in ipairs(page.rows) do if row.item.key and want[row.item.key] then present = present + 1 end end
+                    -- what counts is that the settings it names exist on the page, in a row or in a row's cog
+                    local known = {}
+                    for _, row in ipairs(page.rows) do
+                        known[row.item.key or 0] = true
+                        for _, sub in ipairs(row.item.cog or {}) do known[sub.key or 0] = true end
+                    end
                     local pop, n = C.QuickEdit(page, m, hot.key, hot)
                     if pop and pop.Hide then pop:Hide() end
                     if hot.quick then
-                        if present < 2 then empty[#empty + 1] = key .. ":" .. hot.key .. " (named rows missing)" end
+                        for _, k in ipairs(hot.quick) do if not known[k] then empty[#empty + 1] = key .. ":" .. hot.key .. " names " .. k end end
                     elseif not (pop and n and n >= 1) then
                         empty[#empty + 1] = key .. ":" .. hot.key
                     end
@@ -4586,6 +4639,39 @@ try("bag chips", function()
 end)
 if ns.modules.Bags then
     dofile(ROOT .. "/tools/smoke/bag_tests.lua")({ env = env, ns = ns, try = try, CreateFrame = CreateFrame, frames = frames, fire = fire })
+end
+try("borders are measured again on a new scale", function()
+    local Skin, PU = ns.Skin, env.PixelUtil
+    local keep = PU.GetPixelToUIUnitFactor
+    local square, shut = env.CreateFrame("Frame", nil, env.UIParent), env.CreateFrame("Frame", nil, env.UIParent)
+    Skin:Border(square, "border.subtle", 2)
+    Skin:Border(shut, "border.subtle", 2)
+    local before, open = Skin:BorderPieces(shut)[1]:GetHeight(), false
+    -- an aura button the game fills itself, while auras are secret
+    rawset(shut, "CanBeAccessedInContext", function() return open end)
+    rawset(shut, "GetEffectiveScale", function() assert(open, "a closed button was touched"); return 1 end)
+    PU.GetPixelToUIUnitFactor = function() return 0.25 end
+    local ok, err = pcall(function()
+        ns.Events:Fire("PUI_THEME_CHANGED")
+        assert(Skin:BorderPieces(square)[1]:GetHeight() == 0.5, "a square border keeps its old thickness")
+        assert(Skin:BorderPieces(shut)[1]:GetHeight() == before, "a closed button was changed")
+        open = true
+        ns.Events:Fire("PUI_COMBAT_END")
+        assert(Skin:BorderPieces(shut)[1]:GetHeight() == 0.5, "the closed button is never made up for")
+    end)
+    PU.GetPixelToUIUnitFactor = keep
+    rawset(shut, "GetEffectiveScale", nil)
+    ns.Events:Fire("PUI_THEME_CHANGED")
+    assert(ok, err)
+end)
+do -- auras by spell, against the game's own aura container (needs the reference checkouts)
+    local ref = os.getenv("PUI_REF")
+    if ref and ref ~= "" then
+        dofile(ROOT .. "/tools/smoke/spot_tests.lua")({ env = env, ns = ns, try = try, fire = fire, ROOT = ROOT, Geo = Geo,
+            ADDONS = ref .. (RETAIL and "/wow-ui-source" or "/wow-ui-source-forever") .. "/Interface/AddOns" })
+    elseif not ONLY then
+        print("  auras by spell: not tested, PUI_REF is not set")
+    end
 end
 -- chat skin (plan window 3): pill states, channel colour, pills on/off live
 try("chat pill tabs", function()
@@ -6471,6 +6557,43 @@ try("AFK preview exits with the mouse", function()
 end)
 
 -- drag the live preview: every module page with a preview gets resize / move grips that drive its own range rows
+try("preview drag: an icon hangs on the nearest point", function()
+    local C, D, m = ns.Config, ns.PreviewDrag, ns.modules.GroupFrames
+    local function at(left, bottom) return ("%s %g %g"):format(D.Nearest(120, 46, 14, 14, left, bottom)) end
+    assert(at(0, 32) == "TOPLEFT 0 0" and at(106, 0) == "BOTTOMRIGHT 0 0" and at(53, 16) == "CENTER 0 0" and at(100, 20) == "RIGHT -6 4", at(100, 20))
+    -- the indicator's settings are in a cog; its sample is drawn at twice its size
+    local page, ind = C:Show("GroupFrames"), m:Profile("party").indicators[1]
+    local was, timer = ns.Util.DeepCopy(ind), rawget(env, "C_Timer")
+    rawset(env, "C_Timer", setmetatable({ NewTicker = function() return { Cancel = function() end } end }, { __index = timer }))
+    local function box(l, b, w, h, scale)
+        return { GetLeft = function() return l end, GetBottom = function() return b end, GetWidth = function() return w end,
+            GetHeight = function() return h end, GetEffectiveScale = function() return scale end }
+    end
+    local ok, err = pcall(function()
+        ind.kind, ind.point, ind.grow, ind.x, ind.y, ind.size = "spells", "TOPRIGHT", "LEFT", 0, 0, 14
+        local icon = box(305, 131, 14, 14, 2) -- one unit inside the corner of a health bar at 200, 100
+        local hot = { on = box(200, 100, 120, 46, 2), part = icon, first = icon, inset = 1 }
+        local drag = assert(D:Begin(page, m, box(0, 0, 14, 14, 1), "move", "profiles.@.indicators.1.", hot), "it cannot be dragged")
+        local function is() return ("%s %d %d %s"):format(ind.point, ind.x, ind.y, ind.grow) end
+        drag.Move(-10, 0)
+        assert(is() == "TOPRIGHT -5 0 LEFT", "it does not keep up with the pointer: " .. is())
+        drag.Move(-208, 0)
+        assert(is() == "TOPLEFT 0 0 RIGHT", "it should hang on the other corner and grow into the bar: " .. is())
+        drag.Move(-104, -31)
+        assert(is() == "CENTER 0 0 RIGHT", is())
+        D:Stop()
+        drag = assert(D:Begin(page, m, box(0, 0, 14, 14, 1), "size", "profiles.@.indicators.1.", hot))
+        drag.Move(8, -8)
+        assert(ind.size == 18, "the corner does not size it: " .. ind.size)
+        D:Stop()
+        assert(D.WheelSize(page, m, "profiles.@.indicators.1.size", 1) and ind.size == 19, "nor does the wheel")
+    end)
+    D:Stop()
+    rawset(env, "C_Timer", timer)
+    m:Profile("party").indicators[1] = was
+    m.ResetSpots()
+    assert(ok, err)
+end)
 try("preview drag", function()
     local C, D = ns.Config, ns.PreviewDrag
     local ticks, cx, cy, down = {}, 0, 0, true
@@ -8025,7 +8148,7 @@ try("group frames phoenix", function()
     local h = M.headers.party
     local b = env.CreateFrame("Button", "PhoenixUI_GF_partyUnitButton1", h)
     h.PhoenixInit(h, "PhoenixUI_GF_partyUnitButton1")
-    assert(b.dressed and b.Health and b.DispelHL and b.HoTs and b.Private and h.buttons[1] == b, "the button was not dressed")
+    assert(b.dressed and b.Health and b.DispelHL and b.HoTs and b.Private and h.buttons[#h.buttons] == b, "the button was not dressed")
     assert(rawget(env, "ClickCastFrames") and env.ClickCastFrames[b], "the button is not offered to click-cast addons")
     M:SetButtonUnit(b, "party1")
     assert(b.puiUnit == "party1" and b.layoutDone and b.partsDone, "the button did not lay out for its unit")
@@ -8055,7 +8178,8 @@ try("group frames phoenix", function()
     -- samples: the preview / Test code draws every state, every profile
     for _, key in ipairs(M.PROFILES) do
         local pool = {}
-        local w, hh = M:DrawSampleGroup(env.UIParent, key, M.SIZE_OF[key], pool)
+        local _, w, hh = M:SampleSize(key, M.SIZE_OF[key])
+        M:DrawSampleGroup(env.UIParent, key, M.SIZE_OF[key], pool)
         assert(#pool == M.SIZE_OF[key] and w > 0 and hh > 0 and pool[1].layoutDone and pool[1].partsDone, "samples " .. key)
     end
     for _, n in ipairs({ 5, 20, 40 }) do
@@ -8064,6 +8188,40 @@ try("group frames phoenix", function()
     end
     M.db.testSize = 20
     assert(UF.UNIT_SOURCES["group.tanks"]().width == M.db.tanks.width, "tank frames read their own size")
+end)
+-- the glow around a frame: who has the enemies, and whether the one you look at comes for you (or, for a tank, leaves)
+try("aggro glow", function()
+    local UF = ns.modules.UnitFrames
+    local names = { "UnitThreatSituation", "UnitCanAttack", "UnitExists", "IsInGroup", "PlayerUtil" }
+    local saved, asked = {}, nil
+    for _, n in ipairs(names) do saved[n] = rawget(env, n) end
+    local status, grouped, pet, tank = 3, true, false, false
+    rawset(env, "UnitCanAttack", function(_, u) return u == "target" end)
+    rawset(env, "UnitExists", function(u) return u == "pet" and pet or u ~= "pet" end)
+    rawset(env, "IsInGroup", function() return grouped end)
+    rawset(env, "PlayerUtil", { IsPlayerEffectivelyTank = function() return tank end })
+    rawset(env, "UnitThreatSituation", function(a, b) asked = b and a .. " " .. b or a; return status end)
+    local function of(unit)
+        local f = { unitKey = unit, puiUnit = unit }
+        asked = nil
+        return UF:SourceOf(f):Threat(f)
+    end
+    local ok, err = pcall(function()
+        assert(of("party1") == 3 and asked == "party1", "a friend's own aggro: " .. tostring(asked))
+        assert(of("target") == 3 and asked == "player target", "your threat on an enemy: " .. tostring(asked))
+        grouped = false
+        assert(of("target") == nil, "alone every enemy is yours: no light")
+        pet = true
+        assert(of("target") == 3, "a pet can hold it")
+        grouped, tank = true, true
+        assert(of("target") == nil, "a tank has it: no light")
+        status = 2; assert(of("target") == 1, "it slips")
+        status = 0; assert(of("target") == 3, "it is gone")
+        status = nil; assert(of("target") == nil, "an enemy that is not fighting")
+        assert(of("party1") == nil)
+    end)
+    for _, n in ipairs(names) do rawset(env, n, saved[n]) end
+    assert(ok, err)
 end)
 -- t169: placeable aura indicators (3x3 grid, growth, icon / square / dispel-colour square), filters only
 try("group frames aura indicators", function()
@@ -9774,7 +9932,7 @@ try("window skins (S13b)", function()
     local f = env.CreateFrame("Frame", "CollectionsJournal")
     env.CollectionsJournal = f
     f.CloseButton = env.CreateFrame("Button")
-    f.Tabs = { env.CreateFrame("Button"), env.CreateFrame("Button") }
+    f.Tabs = { env.CreateFrame("Button", nil, f), env.CreateFrame("Button", nil, f) }
     fire("ADDON_LOADED", "Blizzard_Collections")
     assert(S.IsWindowOn(f), "Collections not skinned on ADDON_LOADED")
     S.PaintTab(f.Tabs[1])
@@ -11902,6 +12060,44 @@ try("round shapes are drawn pixel for pixel", function()
     assert(ok, err)
     assert(shapes > 500 and glyphs > 20, ("only %d shapes and %d glyphs looked at"):format(shapes, glyphs))
     assert(Icons and #ns.ShapeData.fill == 32, "corner sizes missing")
+end)
+
+-- The light of a glow has to be where the pieces around a frame are cut from the picture. Two of the old pictures had it further
+-- in: the aggro border, the glow of important casts and the one of your target's nameplate were there and could not be seen.
+try("halos: shadows and glows", function()
+    local Skin = ns.Skin
+    for _, h in ipairs(ns.TextureData.halos) do
+        local file = assert(io.open(ROOT .. "/Media/Textures/" .. h.file .. ".tga", "rb"))
+        local art = file:read("*a")
+        file:close()
+        local function alpha(x, y) return art:byte(18 + (y * 256 + x) * 4 + 4) end
+        for cell = 0, 9 do -- (from the top left corner of each cell of the sheet, as Core/Skin.lua cuts it)
+            local x0, y0 = cell % 8 * 32, (1 - math.floor(cell / 8)) * 32 -- (the file starts at its bottom line)
+            local edge = alpha(x0 + 11 - cell, y0 + 16)
+            assert(edge > (h.key == "Soft" and 80 or 150), ("%s: cannot be seen (cell %d: %d)"):format(h.key, cell, edge))
+            assert(alpha(x0, y0 + 16) < 60 and alpha(x0, y0) == 0, h.key .. " ends in a hard edge")
+            if cell > 1 then assert(alpha(x0 + 13 - cell, y0 + 16) < 5 and alpha(x0 + 12, y0 + 12) == 0, h.key .. " shines into the frame") end
+        end
+    end
+    -- round corners: the corner pieces reach in under them by as much as the picture leaves out
+    local function corner(round, high)
+        local f = env.CreateFrame("Frame", nil, env.UIParent)
+        f:SetSize(120, high or 50)
+        local made, keep = {}, frameMethods.CreateTexture
+        frameMethods.CreateTexture = function(...) local t = keep(...); made[#made + 1] = t; return t end
+        Skin:SetRound(f, round)
+        Skin:Glow(f, 10, "Tight", 1, 0, 0, 1)
+        frameMethods.CreateTexture = keep
+        assert(#made == 8, "eight pieces")
+        return made[1]:GetWidth() - 10
+    end
+    assert(corner(0) == 0, "a square frame has nothing to reach under")
+    for _, round in ipairs({ 2, 4, 7, 11 }) do
+        local reach, n, one = corner(round), Skin.Radius(env.UIParent, round)
+        local r = n * one
+        assert(reach >= r - 0.01 and (reach - r) * 0.3 < 1.5, ("a corner of %g gets %g"):format(r, reach))
+    end
+    assert(corner(11, 12) <= 6, "two corners of a low bar lie over each other")
 end)
 
 -- media: every bundled font and bar resolves to a file of ours, old keys still work, pickers open

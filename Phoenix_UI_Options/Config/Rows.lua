@@ -104,12 +104,10 @@ local function cogRows(row)
     return content
 end
 
-local function openCog(row)
-    row.cogContent = row.cogContent or cogRows(row)
-    local content, y = row.cogContent, 0
-    -- a cog row can hide itself (the click-cast spell picker shows only for Cast a spell): the others close up
+-- Puts the rows of a cog that apply now under each other. -> the height they take
+local function arrangeCog(content)
+    local y = 0
     for _, r in ipairs(content.rows) do
-        r:Refresh()
         r:SetShown(not r.hiddenState)
         if not r.hiddenState then
             r:ClearAllPoints()
@@ -118,8 +116,21 @@ local function openCog(row)
             y = y + r:GetHeight()
         end
     end
-    content.height = y + 6
-    W:Popover(row.cog, text(row.item.label), content, POPOVER_W, content.height)
+    return y + 6
+end
+
+-- A choice in an open cog can show or hide its neighbours (a look with a length, a list of spells): they close up at once.
+function Page.ArrangeCogs(page)
+    for _, row in ipairs(page.rows) do
+        local content = row.cogContent
+        if content and content:IsShown() then W.ResizePopover(content, arrangeCog(content)) end
+    end
+end
+
+local function openCog(row)
+    row.cogContent = row.cogContent or cogRows(row)
+    for _, r in ipairs(row.cogContent.rows) do r:Refresh() end
+    W:Popover(row.cog, text(row.item.label), row.cogContent, POPOVER_W, arrangeCog(row.cogContent))
 end
 
 ---------------------------------------------------------------- the tools beside a control

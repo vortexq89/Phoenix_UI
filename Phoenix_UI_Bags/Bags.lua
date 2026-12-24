@@ -241,7 +241,7 @@ local function styleButton(button, location, own)
     local exists, quality = s.exists, s.quality
     if db.skin then
         Skin:HideRegion(button:GetNormalTexture())
-        Skin:HideRegion(button.IconBorder)
+        Skin:KeepHidden(button.IconBorder) -- (a new item gives it a new colour, and with it its alpha back)
         Skin:HideRegion(button.Background) -- (the wing art of an empty slot in the bank)
         d.bg:SetVertexColor(Theme:Color("bg.sunken"))
         d.bg:Show()

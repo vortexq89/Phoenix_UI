@@ -27,7 +27,7 @@ local function container(b, kind)
     local c = CreateFrame("Frame", nil, b)
     c.key, c.kind = b.unitKey, kind
     c:SetAllPoints(b.Health)
-    c:SetFrameLevel(b:GetFrameLevel() + 5)
+    c:SetFrameLevel(b:GetFrameLevel() + 7)
     return c
 end
 
@@ -35,7 +35,7 @@ function M:BuildGroupParts(b)
     -- dispel highlight: border lines, a flat overlay and a bottom-up gradient (one shows, by mode)
     local hl = CreateFrame("Frame", nil, b)
     hl:SetAllPoints()
-    hl:SetFrameLevel(b:GetFrameLevel() + 4)
+    hl:SetFrameLevel(b:GetFrameLevel() + 6)
     hl.lines = {}
     for _, side in ipairs(SIDES) do
         local t = hl:CreateTexture(nil, "OVERLAY", nil, 6)
@@ -59,19 +59,26 @@ function M:BuildGroupParts(b)
     b.Defensive = container(b, "buffs")
     b.Private = CreateFrame("Frame", nil, b)
     b.Private:SetAllPoints(b.Health)
-    b.Private:SetFrameLevel(b:GetFrameLevel() + 7)
+    b.Private:SetFrameLevel(b:GetFrameLevel() + 8)
     b.Private.slots = {}
+    b.Spots = UF.Spots(b, b.Health) -- Spells.lua
     b.groupContainers = { b.HoTs, b.DebuffRow, b.Defensive }
 end
 
 ---------------------------------------------------------------- layout
+-- An icon on a group button may show its tooltip, but a click belongs to the player under it.
+function M.StyleIcon(btn, a, size)
+    UF.StyleAuraButton(btn, a, size)
+    btn:SetMouseClickEnabled(false)
+end
+
 local function placeButtons(c, n, size, a, place)
     for i = 1, n do
         local btn = UF.AuraButton(c, i)
         btn:SetSize(size, size)
         btn:ClearAllPoints()
         place(btn, i)
-        UF.StyleAuraButton(btn, a)
+        M.StyleIcon(btn, a, size)
     end
     for i = n + 1, #(c.buttons or {}) do c.buttons[i]:Hide() end
     c.max = n
@@ -98,14 +105,14 @@ function M:LayoutParts(b, p)
     b.Phase:ClearAllPoints()
     b.Phase:SetPoint("CENTER", b, "CENTER", 0, UF.STATE_Y) -- on the status line under the name, never on it
     ns.Icons:Apply(b.Phase, "maps", p.icons.size + 2)
-    -- HoTs / buffs: the four corners or a row from the bottom right
-    local bu = ga.buffs
-    b.HoTs:SetShown(bu.mode ~= "off")
-    if bu.mode == "corners" then
+    -- buffs: each spell in its place (Spells.lua), the corners as they come, or a row from the bottom right
+    local bu, mode = ga.buffs, M.BuffMode(p)
+    b.HoTs:SetShown(mode == "corners" or mode == "row")
+    if mode == "corners" then
         placeButtons(b.HoTs, math.min(4, bu.max), bu.size, a, function(btn, i)
             btn:SetPoint(CORNERS[i], b.HoTs, CORNERS[i], (CORNERS[i]:find("LEFT") and 1 or -1), (CORNERS[i]:find("TOP") and -1 or 1))
         end)
-    elseif bu.mode == "row" then
+    elseif mode == "row" then
         placeButtons(b.HoTs, bu.max, bu.size, a, function(btn, i)
             btn:SetPoint("BOTTOMRIGHT", b.HoTs, "BOTTOMRIGHT", -1 - (i - 1) * (bu.size + 1), 1)
         end)
@@ -127,11 +134,11 @@ function M:LayoutParts(b, p)
     else
         placeButtons(b.DebuffRow, 0, de.size, a, function() end)
     end
-    -- the big defensive (or an external) on the left edge
+    -- the big defensive (or an external) in the top left corner, over the role icon while it lasts: debuffs are below it
     local df = ga.defensive
     b.Defensive:SetShown(df.enabled)
     placeButtons(b.Defensive, df.enabled and 1 or 0, df.size, a, function(btn)
-        btn:SetPoint("LEFT", b.Defensive, "LEFT", 2, 0)
+        btn:SetPoint("TOPLEFT", b.Defensive, "TOPLEFT", 1, -1)
     end)
     -- private aura slots on the right edge (the game draws into them)
     local pa = ga.private
@@ -144,7 +151,9 @@ function M:LayoutParts(b, p)
         slot:SetShown(pa.enabled and i <= pa.max)
     end
     self:LayoutIndicators(b, p) -- Indicators.lua
+    b.Spots:Layout(self:SpotsOf(b.unitKey, p), a)
     b.partsDone = true
+    self:AnchorPrivate(b)
 end
 
 ---------------------------------------------------------------- private auras
@@ -157,7 +166,7 @@ function M:AnchorPrivate(b)
     if b.sample or not unitOf(b) or not (api and api.AddPrivateAuraAnchor) then return end
     local pa = UF:Unit(b.unitKey).groupAuras.private
     if not pa.enabled then return end
-    if not b.partsDone then self:LayoutParts(b) end
+    if not b.partsDone then return self:LayoutParts(b) end -- (and that comes back here)
     for i = 1, pa.max do
         local slot = b.Private.slots[i]
         if slot then
@@ -266,13 +275,13 @@ function M:UpdateButton(b)
     -- power bar by role: a change re-lays the button out (its power bar is not protected)
     local noPower = not M.PowerFor(p, src:Role(b))
     if noPower ~= (b.noPower or false) then b.noPower = noPower; b.layoutDone = nil end
-    if not b.layoutDone then b.partsDone = nil end
     UF:UpdateAll(b)
     if not b.layoutDone then return end
     if not b.partsDone then self:LayoutParts(b, p) end
     ns.SafeCall(dispel, b, p)
     ns.SafeCall(auras, b, p)
     ns.SafeCall(self.FillIndicators, self, b, p) -- Indicators.lua
+    if b.sample then b.Spots:Samples(M.SpotSamples(self:SpotsOf(b.unitKey, p), b.sample)) end
     ns.SafeCall(phase, b, p)
     roleIcon(b, p)
 end
@@ -283,7 +292,7 @@ function M.OnUnitEvent(b, group, ev)
     local p = UF:Unit(b.unitKey)
     if not b.partsDone then return end
     if group == "auras" then
-        dispel(b, p); auras(b, p)
+        dispel(b, p); auras(b, p); M:FillIndicators(b, p)
     elseif ev == "UNIT_PHASE" or ev == "UNIT_OTHER_PARTY_CHANGED" then
         phase(b, p)
     elseif ev == "UNIT_IN_RANGE_UPDATE" then
@@ -322,7 +331,7 @@ local function member(i, n, role, class)
         name = n <= 5 and L[PARTY_NAMES[i]] or L.GF_SAMPLE_NAME:format(i),
         class = class, role = role, hp = math.floor(hpMax * HP[((i - 1) % #HP) + 1]), hpMax = hpMax, power = 60,
         powerMax = 100, powerToken = POWER[class] or "MANA", group = tostring(math.floor((i - 1) / 5) + 1),
-        leader = i == 1, heal = (i % 4 == 0) and 50000 or 0, absorb = role == "TANK" and 90000 or 0,
+        leader = i == 1, heal = (i % 4 == 0) and 50000 or 0, absorb = role == "TANK" and 90000 or 0, index = i,
     }
 end
 
@@ -363,14 +372,24 @@ function M.SampleGroup(n)
     return out
 end
 
---[[ Draws a fake group of n with profile `key` into parent (Test frames, the options preview): plain frames from
-    UnitFrames:Build, laid out like the headers lay theirs. pool: the caller's frame cache. -> width, height ]]
-function M:DrawSampleGroup(parent, key, n, pool)
+-- How the headers lay out n players with profile `key`: so many to a line, and the room they take.
+function M:SampleSize(key, n)
     local p = self:Profile(key)
     local per = (key == "party" or M.SplitGroups(p)) and 5 or p.perColumn
+    return per, M.GroupSize(p, n, per)
+end
+
+--[[ Draws a fake group of n with profile `key` into parent (Test frames, the options preview): plain frames from
+    UnitFrames:Build, laid out like the headers lay theirs. pool: the caller's frame cache. extra: { [i] = { state = value } },
+    more states for player i. ]]
+function M:DrawSampleGroup(parent, key, n, pool, extra)
+    local p, per = self:Profile(key), (self:SampleSize(key, n))
     local slots = M.Slots(p, n, per)
     local c = M.Corner(p.growth, p.groupGrowth)
     local samples = M.SampleGroup(n)
+    for i, more in pairs(extra or {}) do
+        for state, v in pairs(more) do samples[i][state] = v end
+    end
     for i = 1, n do
         local f = pool[i]
         if not f then
@@ -386,14 +405,13 @@ function M:DrawSampleGroup(parent, key, n, pool)
         end
         f.sample = samples[i]
         f.noPower = not M.PowerFor(p, samples[i].role)
-        f.layoutDone, f.partsDone = nil, nil
+        f.layoutDone = nil
         f:ClearAllPoints()
         f:SetPoint(c, parent, c, slots[i][1], slots[i][2])
         f:Show()
         self:UpdateButton(f)
     end
     for i = n + 1, #pool do pool[i]:Hide() end
-    return M.GroupSize(p, n, per)
 end
 
 ---------------------------------------------------------------- Test frames
@@ -414,8 +432,9 @@ function M:ShowPhoenixTest(show)
         testRoot:SetFrameStrata(p.strata or "LOW")
         testRoot:ClearAllPoints()
         testRoot:SetPoint(p.point, UIParent, p.point, p.x / scale, p.y / scale)
-        local w, h = self:DrawSampleGroup(testRoot, key, n, testPool)
+        local _, w, h = self:SampleSize(key, n)
         testRoot:SetSize(w, h)
+        self:DrawSampleGroup(testRoot, key, n, testPool)
         testRoot:Show()
         return true
     end

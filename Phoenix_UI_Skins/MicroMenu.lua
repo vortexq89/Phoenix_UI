@@ -107,7 +107,7 @@ function M.SkinBagButton(b, on)
             local tex = b[g] and b[g](b)
             if tex then Skin:HideRegion(tex) end
         end
-        if b.IconBorder then Skin:HideRegion(b.IconBorder) end
+        Skin:KeepHidden(b.IconBorder)
         if b.CircleMask and not bagSkinned[b] then icon:RemoveMaskTexture(b.CircleMask) end
         bagSkinned[b] = true
         Skin:IconFrame(b, icon, {}, 0.08, "border.subtle")
