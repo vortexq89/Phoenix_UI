@@ -84,6 +84,7 @@ function S.Install(ctx)
     rm.GetTexture = function(self) return rawget(self, "__tex") end
     rm.SetBlendMode = function(self, m) rawset(self, "__blend", m) end
     rm.SetAtlas = function(self, a) rawset(self, "__atlas", a) end
+    rm.SetDesaturated = function(self, v) rawset(self, "__grey", v and true or nil) end
     rm.SetTexCoord = function(self, a, b, c, d, ...)
         if select("#", ...) > 0 then rawset(self, "__tc", { a, (...), c, d }) else rawset(self, "__tc", { a, b, c, d }) end
     end
@@ -108,7 +109,7 @@ function S.Install(ctx)
         local f = rawget(self, "__font")
         local size = f and tonumber(f[2]) or 12
         local m = f and metrics[(tostring(f[1]):match("([^\\/]+)$"))]
-        if not m then return #line * size * 0.5 end
+        if not m then return #line * size * (f and f[1] == "BLIZZARD" and 0.6 or 0.5) end
         local w = 0
         for _, cp in utf8codes(line) do w = w + (m.adv[cp] or m.adv[0] or m.adv[32] or m.upm / 2) end
         return w * size / m.upm
@@ -325,10 +326,14 @@ function S.Run(ctx)
         return xs, ys
     end
 
+    -- a scroll frame cuts off what it scrolls and nothing else (Blizzard's: a search field stands above its list)
     local function clipOf(o)
         local box
+        local below = o
         for _, p in ipairs(ancestors(o)) do
-            if rawget(p, "__clips") or rawget(p, "__type") == "ScrollFrame" then
+            local scrolls = rawget(p, "__type") == "ScrollFrame" and (not rawget(p, "__real") or rawget(below, "__scrolled"))
+            below = p
+            if rawget(p, "__clips") or scrolls then
                 local l, b, w, h = Geo.Rect(p)
                 if l then
                     local r = { l, H0 - b - h, l + w, H0 - b }
@@ -345,7 +350,7 @@ function S.Run(ctx)
     -- show that, so it is an error here (tools/screen.py stops on it).
     local function gameArt(r)
         local t = rawget(r, "__tex")
-        return (t == nil and rawget(r, "__atlas") ~= nil) or (t ~= nil and (t:find("^Interface\\Icons") or t:find("^%d+$")) ~= nil)
+        return (t == nil and rawget(r, "__atlas") ~= nil) or (t ~= nil and t:find("^atlas:") ~= nil) or (t ~= nil and (t:find("^Interface\\Icons") or t:find("^%d+$")) ~= nil)
     end
     local function dump(name)
         local items = {}
@@ -388,6 +393,7 @@ function S.Run(ctx)
                     local l, b, w, h = Geo.Rect(r)
                     if l and w and h and w > 0 and h > 0 then
                         item.rect = { l, H0 - b - h, w, h }
+                        item.th = rawget(r, "__th"); item.tv = rawget(r, "__tv"); item.grey = rawget(r, "__grey")
                         item.tex = rawget(r, "__tex"); item.tc = rawget(r, "__tc"); item.vc = tint(r); item.masks = masksOf(r); item.grad = rawget(r, "__grad"); item.blend = rawget(r, "__blend")
                         if item.tex or item.vc or item.grad then items[#items + 1] = item end
                     end
@@ -440,7 +446,7 @@ function S.Run(ctx)
         end
         local l, b, w, h = Geo.Rect(f)
         local fh = assert(io.open(out .. "/" .. name .. ".json", "w"))
-        fh:write(json({ px = px, window = { l, H0 - b - h, w, h }, screen = { W0, H0 }, items = items }))
+        fh:write(json({ px = px, window = { l, H0 - b - h, w + (S.beside or 0), h }, screen = { W0, H0 }, items = items }))
         fh:close()
         print(("  shot %s: %d items, window %dx%d"):format(name, #items, w, h))
     end
@@ -541,6 +547,25 @@ function S.Run(ctx)
         ctx.World.Scenes({ ns = ns, env = env, ctx = ctx, UI = UI, frames = frames,
             scripts = scripts, Geo = Geo, settle = function() for _ = 1, 2 do sizeTexts(); settle() end end,
             dump = function(name) f = UI; dump(name) end, window = f })
+        return
+    end
+    -- PUI_SHOT_BLIZZARD="groupfinder,character" | "all": Blizzard's own windows with Phoenix's look on them (tools/windows.py)
+    if os.getenv("PUI_SHOT_BLIZZARD") then
+        if os.getenv("PUI_SHOT_THEME") then C:ApplyPreset(os.getenv("PUI_SHOT_THEME")) end
+        C:Toggle()
+        dofile(os.getenv("PUI_SCENES") or (ctx.root or ".") .. "/tools/smoke/blizzard_scenes.lua")(ctx.Blizzard, { ns = ns, env = env, Geo = Geo, UI = UI, frames = frames, scripts = scripts,
+            regions = regions, regionMethods = ctx.regionMethods, frameMethods = ctx.frameMethods, fire = ctx.fire, errors = ctx.errors,
+            shoot = function(name, frame, beside)
+                f, S.beside = frame, beside -- (beside: how much stands to the right of the window and belongs to it)
+                for _ = 1, 2 do
+                    sizeTexts(); settle()
+                    for _, fr in ipairs(frames) do
+                        local sc = scripts[fr] and scripts[fr].OnSizeChanged
+                        if sc and shown(fr) then pcall(sc, fr, rawget(fr, "__w"), rawget(fr, "__h")) end
+                    end
+                end
+                dump(name)
+            end })
         return
     end
     -- PUI_SHOT_WINDOWS=1: Phoenix's versions of Blizzard's windows, each taken as its own test leaves it on the screen

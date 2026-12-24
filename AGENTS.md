@@ -148,6 +148,7 @@ python3 tools/check_ids.py          # every icon path, atlas, spellID, SOUNDKIT 
 python3 tools/check_locales.py      # enUS has every key used, and no unused or duplicate keys
 lua5.1 tools/smoke/harness.lua .    # offline load: every file, boot events, every settings page, profiles, slash
 python3 tools/journey.py retail     # one made-up player over nine logins (docs/BUILD_LOOP.md, turn 64)
+python3 tools/windows.py retail --out DIR --check   # Blizzard's own windows in Phoenix's look (docs/WINDOW_DESIGN.md; needs PUI_REF)
 python3 tools/test.py               # all of the above for retail and WoW Forever, side by side (--quick while working)
 ```
 `tools/test.py` is the gate: it runs on this machine, never on GitHub, which only stores the code (owner, 22 Dec 2026).

@@ -36,7 +36,7 @@ function M:Refresh()
     if self.ApplyLive then self:ApplyLive() end -- Game Menu window look, live both ways
     if self.SkinGameMenu then self:SkinGameMenu() end -- GameMenu.lua, live
     if self.SkinWorldMap then self:SkinWorldMap() end -- WorldMap.lua, live
-    if self.SkinCharacterSlots then self:SkinCharacterSlots() end -- Character.lua, live
+    if self.SkinCharacterSlots then self:SkinCharacterSlots(); self:SidebarTabs() end -- Character.lua, live
     if self.SkinCharacterLists then self:SkinCharacterLists() end -- CharacterLists.lua, live
     if self.SkinPopups then self:SkinPopups() end -- Popups.lua, live
     if self.RunReskins then self:RunReskins() end -- dedicated window skins, live

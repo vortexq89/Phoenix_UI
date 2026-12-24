@@ -121,18 +121,21 @@ function rect(f, depth)
         if not l then return nil end
         local ph, pv = split(pt.p)
         local rh2, rv2 = split(pt.rp)
-        xs[#xs + 1] = { frac = ph, at = l + rw * rh2 + pt.x * s }
-        ys[#ys + 1] = { frac = pv, at = b + rh * rv2 + pt.y * s }
+        xs[#xs + 1] = { frac = ph, at = l + rw * rh2 + pt.x * s, rank = 1 - pv }
+        ys[#ys + 1] = { frac = pv, at = b + rh * rv2 + pt.y * s, rank = ph }
     end
     local function axis(list, size)
-        local lo, hi
-        for _, a in ipairs(list) do
-            if a.frac == 0 then lo = a.at elseif a.frac == 1 then hi = a.at end
+        -- two anchors for one edge (LEFT and TOPLEFT): the game takes the first of its nine points, corners at the top and
+        -- on the left before the others
+        local function first(frac)
+            local best
+            for _, a in ipairs(list) do if a.frac == frac and (not best or a.rank < best.rank) then best = a end end
+            return best
         end
-        if lo and hi then return lo, hi - lo end
+        local lo, hi = first(0), first(1)
+        if lo and hi then return lo.at, hi.at - lo.at end
         -- one edge anchor and a centre one (TOPLEFT + RIGHT): the edge places the frame on that axis, as in game
-        local a = list[1]
-        for _, e in ipairs(list) do if e.frac ~= 0.5 then a = e; break end end
+        local a = lo or hi or first(0.5)
         size = (size or 0) * s
         return a.at - size * a.frac, size
     end

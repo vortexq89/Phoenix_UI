@@ -49,13 +49,10 @@ local function placeDeco(entry, d)
     local anchor = entry.DataDisplay
     d.score:ClearAllPoints()
     d.key:ClearAllPoints()
-    if anchor then
-        d.score:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMLEFT", -6, 6)
-        d.key:SetPoint("BOTTOMRIGHT", d.score, "TOPRIGHT", 0, 2)
-    else
-        d.score:SetPoint("RIGHT", -90, -6)
-        d.key:SetPoint("BOTTOMRIGHT", d.score, "TOPRIGHT", 0, 2)
-    end
+    -- on the entry's last line, where only "Relaxed" or "Competitive" stands: over the first two they covered the name of
+    -- the dungeon (23 Dec report)
+    if anchor then d.score:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMLEFT", -4, -9) else d.score:SetPoint("BOTTOMRIGHT", -90, 5) end
+    d.key:SetPoint("RIGHT", d.score, "LEFT", -6, 0)
     for i, t in ipairs(d.bars) do
         t:ClearAllPoints()
         t:SetWidth(14)
@@ -85,13 +82,13 @@ function M:DecorateEntry(entry)
     local ok = applied or self:Match(r)
     -- dim what fails a Phoenix filter (never your own applications)
     entry:SetAlpha((not ok and db.nonMatch == "dim") and db.dimAlpha or 1)
-    -- outline: the matches (ember accent) and, with the Ember look, a thin theme line on every entry
+    -- outline: the matches (ember accent), and a quiet line on every other entry, in any theme
     local active = (self.expressionFn ~= nil) or self:HasFilters()
     if db.highlight and ok and active and not applied then
         Skin:BorderSpec(d.edge, { style = "ember", size = 1, color = db.highlightColor, shadow = "none" }, "accent.primary")
         d.edge:Show()
     elseif db.skinEntries then
-        Skin:BorderSpec(d.edge, { style = "theme", size = 1, color = false, shadow = "none" }, "border.subtle")
+        Skin:BorderSpec(d.edge, { style = "phoenix", size = 1, color = false, shadow = "none" }, "border.subtle")
         d.edge:Show()
     else
         d.edge:Hide()

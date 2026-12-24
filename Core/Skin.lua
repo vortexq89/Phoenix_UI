@@ -12,6 +12,14 @@ local state = setmetatable({}, { __mode = "k" })      -- obj -> our regions
 local originals = setmetatable({}, { __mode = "k" })  -- obj -> recorded Blizzard values
 local registry = setmetatable({}, { __mode = "k" })   -- obj -> reapply fn (theme changes)
 
+-- What an object of Blizzard's was before we touched it: every part (alpha, colour, font, crop …) is noted once, by the first
+-- who changes it, and Restore gives them all back.
+local function record(obj)
+    local own = originals[obj]
+    if not own then own = {}; originals[obj] = own end
+    return own
+end
+
 local function st(obj)
     local s = state[obj]
     if not s then s = {}; state[obj] = s end
@@ -540,11 +548,22 @@ end
 
 ---------------------------------------------------------------- text
 local function recordFont(fs)
-    if originals[fs] then return end
+    local own = record(fs)
+    if own.font then return end
     local path, osize, oflags = fs:GetFont()
-    local r, g, b, a = fs:GetTextColor()
-    originals[fs] = { font = { path, osize, oflags }, fontObject = fs.GetFontObject and fs:GetFontObject(), color = { r, g, b, a } }
+    own.font, own.fontObject, own.color = { path, osize, oflags }, fs.GetFontObject and fs:GetFontObject(), { fs:GetTextColor() }
 end
+Sk.RecordFont = recordFont
+
+-- A text takes alignment and colour from its new font object too: what it had stays.
+local function wearFont(fs, object)
+    local h, v = fs:GetJustifyH(), fs:GetJustifyV()
+    local r, g, b, a = fs:GetTextColor()
+    fs:SetFontObject(object)
+    fs:SetJustifyH(h); fs:SetJustifyV(v)
+    fs:SetTextColor(r, g, b, a)
+end
+Sk.WearFont = wearFont
 
 function Sk:Text(fs, role, colorToken, size, flags)
     recordFont(fs)
@@ -748,7 +767,8 @@ end
 
 -- Icon crop: zoom 0 = Blizzard's full art, 0.08 = the usual trim, up to 0.3.
 function Sk:IconZoom(tex, zoom)
-    if not originals[tex] then originals[tex] = { texcoord = { tex:GetTexCoord() } } end
+    local own = record(tex)
+    own.texcoord = own.texcoord or { tex:GetTexCoord() }
     local z = zoom or 0.08
     tex:SetTexCoord(z, 1 - z, z, 1 - z)
 end
@@ -827,10 +847,10 @@ end
 ---------------------------------------------------------------- status bars
 function Sk:StatusBar(bar, opts)
     opts = opts or {}
-    local o = originals[bar]
-    if not o then
+    local own = record(bar)
+    if not own.bar then
         local tex = bar:GetStatusBarTexture()
-        originals[bar] = { texture = tex and tex:GetTexture(), atlas = tex and tex:GetAtlas() }
+        own.bar, own.texture, own.atlas = true, tex and tex:GetTexture(), tex and tex:GetAtlas()
     end
     bar:SetStatusBarTexture(opts.texture or Theme:Bar())
     if opts.background ~= false then
@@ -848,7 +868,8 @@ end
 
 ---------------------------------------------------------------- icons
 function Sk:Icon(tex, frameForBorder)
-    if not originals[tex] then originals[tex] = { texcoord = { tex:GetTexCoord() } } end
+    local own = record(tex)
+    own.texcoord = own.texcoord or { tex:GetTexCoord() }
     tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     if frameForBorder then self:Border(frameForBorder, "border.black") end
 end
@@ -856,18 +877,37 @@ end
 ---------------------------------------------------------------- hide regions (non-protected art)
 function Sk:HideRegion(region)
     if not region then return end
-    if not originals[region] then originals[region] = { alpha = region:GetAlpha() } end
+    local own = record(region)
+    own.alpha = own.alpha or (own.vertex and own.vertex[4]) or region:GetAlpha() -- (a tint has an alpha of its own)
     region:SetAlpha(0)
+end
+
+-- The same for art the game brings back by itself (a new colour has an alpha of its own, the mouse lights some of it up): it
+-- stays out of sight until Restore, whoever asks for that first.
+local watched = setmetatable({}, { __mode = "k" })
+local function hideAgain(region, alpha)
+    local own = originals[region]
+    if own and own.kept and (ns.Secret.IsSecret(alpha) or alpha ~= 0) then region:SetAlpha(0) end
+end
+function Sk:KeepHidden(region)
+    if not region then return end
+    self:HideRegion(region)
+    record(region).kept = true
+    if watched[region] or not region.SetVertexColor then return end
+    watched[region] = true
+    hooksecurefunc(region, "SetVertexColor", function(r) hideAgain(r) end)
+    hooksecurefunc(region, "SetAlpha", hideAgain)
 end
 
 -- Tints Blizzard art (a frame's metal border, say) toward the theme instead of hiding it, so the window keeps its
 -- shape: the original colour is recorded and Restore puts it back.
 function Sk:TintRegion(region, r, g, b, a)
     if not (region and region.SetVertexColor) then return end
-    if not originals[region] then
+    local own = record(region)
+    if not own.vertex then
         local vr, vg, vb, va = 1, 1, 1, 1
         if region.GetVertexColor then vr, vg, vb, va = region:GetVertexColor() end
-        originals[region] = { vertex = { vr or 1, vg or 1, vb or 1, va or 1 } }
+        own.vertex = { vr or 1, vg or 1, vb or 1, va or 1 }
     end
     region:SetVertexColor(r, g, b, a or 1)
 end
@@ -893,7 +933,10 @@ function Sk:Restore(obj)
     if not o then return end
     originals[obj] = nil
     if o.fontObject then
-        obj:SetFontObject(o.fontObject)
+        if obj:GetFontObject() == o.fontObject then -- (a face set over the same object: another one first, or nothing happens)
+            obj:SetFontObject(o.fontObject == GameFontNormal and GameFontHighlight or GameFontNormal)
+        end
+        if obj.GetJustifyH then wearFont(obj, o.fontObject) else obj:SetFontObject(o.fontObject) end
     elseif o.font and o.font[1] then
         obj:SetFont(o.font[1], o.font[2], o.font[3])
     end
@@ -904,8 +947,8 @@ function Sk:Restore(obj)
         obj:SetStatusBarTexture(o.texture)
     end
     if o.texcoord then obj:SetTexCoord(unpack(o.texcoord)) end
+    if o.vertex then obj:SetVertexColor(unpack(o.vertex)) end -- (its alpha first: a colour brings one)
     if o.alpha then obj:SetAlpha(o.alpha) end
-    if o.vertex then obj:SetVertexColor(unpack(o.vertex)) end
 end
 
 function Sk:IsSkinned(obj)

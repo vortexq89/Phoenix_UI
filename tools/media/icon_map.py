@@ -52,4 +52,6 @@ ICONS = [
     ("border", "bounding-box"), ("palette", "palette"), ("layout", "layout"),
     # design v4: the sidebar's module switch
     ("power", "power"),
+    # a window's grow and shrink buttons (Skins)
+    ("grow", "arrows-out-simple"), ("shrink", "arrows-in-simple"),
 ]

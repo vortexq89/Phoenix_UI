@@ -31,6 +31,42 @@ def local_path(p):
 
 
 _tex, _font = {}, {}
+GAME = os.environ.get('PUI_SHOT_ART')  # retail | forever: the game's own art from the reference checkouts (tools/windows.py)
+_art = None
+
+
+def game_art(p):
+    """A picture of the game itself: (image, tiles across, tiles down, width, height), or None without the references."""
+    global _art
+    if not GAME or not p:
+        return None
+    if _art is None:
+        import game_art as g
+        _art = g.Art(GAME)
+    p = str(p)
+    if p.startswith('atlas:'):
+        return _art.atlas(p[6:])
+    img = _art.file(p)
+    return img and (img, False, False, img.width, img.height)
+
+
+def tiled(it, s, Wd, Ht):
+    """Game art that repeats: drawn at its own size as often as it takes."""
+    got = game_art(it.get('tex'))
+    if not got:
+        return None
+    img, across, down, w, h = got
+    across, down = across or it.get('th'), down or it.get('tv')
+    if not (across or down):
+        return None
+    tw = max(1, int(round(w * s))) if across else Wd
+    th = max(1, int(round(h * s))) if down else Ht
+    piece = sample(img, texels(it, img), tw, th)
+    out = Image.new('RGBA', (Wd, Ht))
+    for y in range(0, Ht, th):
+        for x in range(0, Wd, tw):
+            out.paste(piece, (x, y))
+    return out
 
 
 def texture(p):
@@ -38,6 +74,9 @@ def texture(p):
         return _tex[p]
     img = None
     lp = local_path(p)
+    if not lp:
+        got = game_art(p)
+        img = got and got[0] or None
     if lp and not lp.endswith('.blp'):
         try:
             img = Image.open(lp).convert('RGBA')
@@ -51,6 +90,9 @@ def font(path, size):
     key = (path, size)
     if key not in _font:
         lp = local_path(path) or os.path.join(ROOT, 'Media', 'Fonts', 'PhoenixFont-Regular.ttf')
+        if path == 'BLIZZARD':  # (the game's Friz Quadrata is not free: a serif stands in, so its texts are told apart)
+            lp = '/usr/share/fonts/truetype/dejavu/DejaVuSerifCondensed-Bold.ttf'
+            size = max(1, int(size * 0.88))
         try:
             _font[key] = ImageFont.truetype(lp, size)
         except Exception:
@@ -194,7 +236,9 @@ def draw_tex(canvas, it, s):
                 dd.rectangle((Wd // 4, Ht // 4, Wd * 3 // 4, Ht * 3 // 4), fill=(66, 60, 72, int(255 * alpha)))
             put(img)
             return
-        part = sample(src, texels(it, src), Wd, Ht)
+        part = tiled(it, s, Wd, Ht) or sample(src, texels(it, src), Wd, Ht)
+        if it.get('grey'):
+            part = Image.merge('RGBA', (*[part.convert('L')] * 3, part.getchannel('A')))
         r, g, b, a = part.split()
         r = r.point(lambda v: v * col[0] // 255); g = g.point(lambda v: v * col[1] // 255)
         b = b.point(lambda v: v * col[2] // 255); a = a.point(lambda v: v * col[3] // 255)
@@ -355,8 +399,9 @@ def main():
         else:
             draw_text(canvas, it, s)
     pad = int(24 * s)
+    low = pad + (int(34 * s) if GAME else 0)  # (Blizzard's windows wear their tabs underneath)
     crop = canvas.crop((max(0, int(wx * s) - pad), max(0, int(wy * s) - pad),
-                        min(canvas.width, int((wx + ww) * s) + pad), min(canvas.height, int((wy + wh) * s) + pad)))
+                        min(canvas.width, int((wx + ww) * s) + pad), min(canvas.height, int((wy + wh) * s) + low)))
     crop.convert('RGB').save(out)
     print(out, crop.size)
 

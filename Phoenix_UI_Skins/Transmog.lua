@@ -1,4 +1,5 @@
 local _, ns = ...
+local Skin = ns.Skin
 local M = ns:GetModule("Skins")
 
 --[[ Transmog and dressing room, skins plan window 17: the transmog window in the Phoenix window look, the outfit
@@ -13,6 +14,24 @@ local function on() return M:IsEnabled() and M.db.transmog and true or false end
 M.TRANSMOG_SLOTS = { "HEADSLOT", "SHOULDERSLOT", "BACKSLOT", "CHESTSLOT", "SHIRTSLOT", "TABARDSLOT", "WRISTSLOT",
     "HANDSSLOT", "WAISTSLOT", "LEGSSLOT", "FEETSLOT", "MAINHANDSLOT", "SECONDARYHANDSLOT" }
 
+-- What the dressing room opens beside itself (the pieces worn, a set's pieces): a page like the window's own.
+local pages = setmetatable({}, { __mode = "k" }) -- [side panel] = our page behind it
+local function sidePanel(panel, isOn)
+    local black = panel and panel.BlackBackground
+    if not black or not (isOn or pages[panel]) then return end
+    M.KeepHidden(black, isOn)
+    local page = pages[panel]
+    if not page then
+        page = CreateFrame("Frame", nil, panel)
+        page.isPhoenix = true
+        page:SetAllPoints(black)
+        page:SetFrameLevel(panel:GetFrameLevel())
+        pages[panel] = page
+    end
+    page:SetShown(isOn)
+    if isOn then Skin:Panel(page, "base", { border = "border.strong" }) end
+end
+
 function M:SkinTransmog()
     local isOn = on()
     local tf = _G.TransmogFrame
@@ -26,7 +45,11 @@ function M:SkinTransmog()
         end
     end
     local du = _G.DressUpFrame
-    if du then M.SkinPopupButton(rawget(du, "LinkButton"), "secondary", isOn) end
+    if du then
+        M.SkinPopupButton(rawget(du, "LinkButton"), "secondary", isOn)
+        local beside = M:IsEnabled() and M.db.dressUp and M.OwnLook() or false
+        sidePanel(rawget(du, "CustomSetDetailsPanel"), beside); sidePanel(rawget(du, "SetSelectionPanel"), beside)
+    end
 end
 
 local transmogHooked

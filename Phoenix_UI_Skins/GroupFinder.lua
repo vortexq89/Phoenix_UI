@@ -1,4 +1,5 @@
 local _, ns = ...
+local Skin, W = ns.Skin, ns.Widgets
 local M = ns:GetModule("Skins")
 
 --[[ Group Finder / PvE / PvP, skins plan window 7 (window chrome and tabs: the shared window skin): premade
@@ -9,13 +10,20 @@ local M = ns:GetModule("Skins")
 
 local function on() return M:IsEnabled() and M.db.groupFinder and true or false end
 
+-- A group in the search list: the picked one in the accent instead of the game's yellow bar. Its green and red bars (applied,
+-- no longer fitting the filter) mean something and stay.
+local function group(row, isOn)
+    local bar, over = row.BackgroundTexture, row.Highlight
+    local picked = isOn and row.isSelected == true
+    if bar then if picked then Skin:HideRegion(bar) else Skin:Restore(bar) end end
+    if over then if isOn then Skin:HideRegion(over) else Skin:Restore(over) end end
+    M.KitRow(row, isOn, { selected = picked })
+end
+
 local function lists()
     local out = {}
     local lfg = _G.LFGListFrame
-    if lfg then
-        out[#out + 1] = M.FramePath(lfg, { "SearchPanel", "ScrollBox" })
-        out[#out + 1] = M.FramePath(lfg, { "ApplicationViewer", "ScrollBox" })
-    end
+    if lfg then out[#out + 1] = M.FramePath(lfg, { "ApplicationViewer", "ScrollBox" }) end
     local lfd = _G.LFDQueueFrame
     if lfd then out[#out + 1] = M.FramePath(lfd, { "Specific", "ScrollBox" }) end
     return out
@@ -32,6 +40,7 @@ M.LFG_BUTTONS = {
 function M:SkinGroupFinder()
     local isOn = on()
     for _, box in pairs(lists()) do M.KitScrollBox(box, on, function(row, o) M.KitRow(row, o) end) end
+    if _G.LFGListFrame then M.KitScrollBox(M.FramePath(_G.LFGListFrame, { "SearchPanel", "ScrollBox" }), on, group) end
     local ready = _G.LFGDungeonReadyDialog
     if ready then
         if isOn then M.SkinWindow(ready, true) else M.UnskinWindow(ready) end
@@ -50,10 +59,63 @@ function M:SkinGroupFinder()
     if pvp then M.SkinPopupButton(pvp.QueueButton, "primary", isOn) end
     local conq = _G.ConquestFrame
     if conq then M.SkinPopupButton(conq.JoinButton, "primary", isOn) end
+    self:GroupMenu()
+    self:VanillaFinder(isOn)
     self:ReadyRing(isOn, false)
     self:RatingCards(isOn)
-    -- (6 Dec: the chips sat over the first result, and SetText on Blizzard's secure search box is refused)
-    self:SearchChips(false)
+end
+
+-- The menus at the left (dungeons and raids, player against player): cards, the open page's one lit and on the accent, its
+-- picture in a thin ring. The game tells them apart by the piece of its blue bar it shows behind them.
+local OPEN_ART = 0.7 -- (the lit bar is cut from above this, the resting one from below)
+local cards = setmetatable({}, { __mode = "k" })
+local paintCard
+local function card(b)
+    local c = CreateFrame("Frame", nil, b)
+    c.isPhoenix = true
+    c:SetPoint("TOPLEFT", 0, -1); c:SetPoint("BOTTOMRIGHT", 0, 1)
+    c:SetFrameLevel(b:GetFrameLevel())
+    c.line = W.Texture(c, "ARTWORK", 2)
+    c.line:SetPoint("TOPRIGHT", -1, -10); c.line:SetPoint("BOTTOMRIGHT", -1, 10); c.line:SetWidth(2)
+    c.ring = W.Texture(b, "ARTWORK", 3, ns.Media.textures.RING_CIRCLE)
+    c.ring:SetAllPoints(b.icon or b.Icon)
+    b:HookScript("OnEnter", function() c.over = true; paintCard(b) end)
+    b:HookScript("OnLeave", function() c.over = false; paintCard(b) end)
+    cards[b] = c
+    return c
+end
+function paintCard(b)
+    local isOn = M.IsDressed(_G.PVEFrame)
+    local c = cards[b] or (isOn and card(b))
+    if not c then return end
+    c:SetShown(isOn); c.ring:SetShown(isOn)
+    if not isOn then return end
+    local _, top = (b.bg or b.Background):GetTexCoord()
+    local open = top < OPEN_ART
+    Skin:Panel(c, open and "hover" or "raised", { border = (open or c.over) and "border.strong" or "border.subtle" })
+    c.line:SetShown(open)
+    W.Color(c.line, "accent.primary")
+    W.Color(c.ring, open and "accent.primary" or "border.strong")
+    Skin:Text(b.name or b.Name, "heading", nil, 15)
+end
+function M:GroupMenu()
+    local pve, pvp = _G.GroupFinderFrame, _G.PVPQueueFrame
+    for i = 1, 5 do
+        local b, q = pve and pve["groupButton" .. i], pvp and pvp["CategoryButton" .. i]
+        if b then paintCard(b) end
+        if q then paintCard(q) end
+    end
+end
+
+-- WoW Forever's group finder: its three pages are windows of their own (M.WINDOWS); the tabs at the side and the x are the
+-- frame's around them.
+function M:VanillaFinder(isOn)
+    local parent = _G.LFGParentFrame
+    if not parent then return end
+    if isOn and M.OwnLook() then M.Dress(parent) else M.Undress(parent) end
+    M.KitScrollBox(M.FramePath(_G.LFGBrowseFrame, { "ScrollBox" }), on, function(row, o) M.KitRow(row, o) end)
+    M.SkinPopupButton(M.FramePath(_G.LFGBrowseFrame, { "GroupInviteButton" }), "primary", isOn)
+    M.SkinPopupButton(M.FramePath(_G.LFGListingFrame, { "PostButton" }), "primary", isOn)
 end
 
 ---------------------------------------------------------------- details
@@ -79,86 +141,32 @@ function M:ReadyRing(isOn, start)
     ringTimer:Show()
 end
 
--- Rated PvP: the bracket buttons as rating cards, the picked one outlined in the accent.
+-- PvP: every activity of the quick and the rated page as a row of its own, the picked one in the accent.
 M.RATED_BUTTONS = { "Arena2v2", "Arena3v3", "RatedBG", "RatedSoloShuffle", "RatedBGBlitz" }
+M.QUICK_BUTTONS = { "RandomBGButton", "RandomEpicBGButton", "Arena1Button", "BrawlButton", "BrawlButton2" }
 function M:RatingCards(isOn)
     local conq = _G.ConquestFrame
-    if not conq then return end
-    for _, key in ipairs(self.RATED_BUTTONS) do
-        local b = conq[key]
-        local card = M.KitCard(b, isOn, "raised", false)
-        if card and isOn then
-            ns.Skin:SetBorderColor(card, M.RowSelected(b) and "accent.primary" or "border.subtle")
-        end
-    end
+    if conq then for _, key in ipairs(self.RATED_BUTTONS) do M.KitRow(conq[key], isOn, { alpha = 0.6 }) end end
+    local quick = _G.HonorFrame and _G.HonorFrame.BonusFrame
+    if quick then for _, key in ipairs(self.QUICK_BUTTONS) do M.KitRow(quick[key], isOn, { alpha = 0.6 }) end end
 end
 
--- Premade search chips: your last searches as chips under the search box; a click puts the text back in
--- the box (you still press Search / Enter yourself, so the search stays your own action).
-M.CHIP_MAX = 6
-function M.RememberSearch(list, text)
-    text = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", "")
-    if text == "" then return list end
-    for i = #list, 1, -1 do if list[i] == text then table.remove(list, i) end end
-    table.insert(list, 1, text)
-    while #list > M.CHIP_MAX do table.remove(list) end
-    return list
-end
-
-local chipBar
-function M:SearchChips(isOn)
-    local panel = M.FramePath(_G.LFGListFrame, { "SearchPanel" })
-    local box = panel and panel.SearchBox
-    if type(box) ~= "table" or not box.GetObjectType then return end
-    if not isOn then if chipBar then chipBar:Hide() end; return end
-    self.db.premadeSearches = self.db.premadeSearches or {}
-    local W = ns.Widgets
-    if not chipBar then
-        chipBar = CreateFrame("Frame", nil, panel)
-        chipBar:SetHeight(18)
-        chipBar:SetPoint("TOPLEFT", box, "BOTTOMLEFT", -4, -4)
-        chipBar.chips = {}
-        box:HookScript("OnEnterPressed", function(self)
-            M.RememberSearch(M.db.premadeSearches, self:GetText()); M:SearchChips(true)
-        end)
-    end
-    local prev
-    for i = 1, M.CHIP_MAX do
-        local text = self.db.premadeSearches[i]
-        local c = chipBar.chips[i]
-        if text and not c then
-            c = CreateFrame("Button", nil, chipBar)
-            c.label = W.Text(c, "small", "text.secondary", "CENTER")
-            c.label:SetPoint("CENTER")
-            c:SetScript("OnClick", function(self) box:SetText(self.text); box:SetFocus() end)
-            chipBar.chips[i] = c
-        end
-        if c then
-            c:SetShown(text ~= nil)
-            if text then
-                c.text = text
-                c.label:SetText(text)
-                c:SetSize(math.max(30, (c.label:GetStringWidth() or 30) + 12), 18)
-                c:ClearAllPoints()
-                if prev then c:SetPoint("LEFT", prev, "RIGHT", 3, 0) else c:SetPoint("LEFT") end
-                ns.Skin:Panel(c, "sunken", { border = "border.subtle" })
-                prev = c
-            end
-        end
-    end
-    chipBar:Show()
-end
-
-local gfHooked, readyHooked
+local gfHooked, readyHooked, menuHooks = nil, nil, {}
 function M:SetupGroupFinder()
     self:SkinGroupFinder()
     if not readyHooked then
         readyHooked = true
         ns.Events:On("LFG_PROPOSAL_SHOW", self, function() M:SkinGroupFinder(); M:ReadyRing(on(), true) end)
     end
+    for _, fn in ipairs({ "GroupFinderFrame_SelectGroupButton", "PVPQueueFrame_SelectButton" }) do -- (the second loads later)
+        if _G[fn] and not menuHooks[fn] then menuHooks[fn] = true; hooksecurefunc(fn, function() M:GroupMenu() end) end
+    end
     if gfHooked or not _G.PVEFrame then return end
     gfHooked = true
     _G.PVEFrame:HookScript("OnShow", function() M:SkinGroupFinder() end)
+    if _G.LFGListSearchEntry_Update then
+        hooksecurefunc("LFGListSearchEntry_Update", function(row) if on() then group(row, true) end end)
+    end
 end
 M.SETUPS[#M.SETUPS + 1] = "SetupGroupFinder"
 M.RESKINS[#M.RESKINS + 1] = "SkinGroupFinder"

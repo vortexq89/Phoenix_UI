@@ -20,11 +20,13 @@ function M:SkinGuild()
         local rail = i == 1
         M.KitScrollBox(M.FramePath(cf, path), on, function(row, o)
             M.KitRow(row, o, { alpha = 0.4 })
+            local stripe = row:GetNormalTexture() -- (the game's own stripe of the roster)
+            if stripe then M.KeepHidden(stripe, o and M.OwnLook()) end
             if rail then M.AvatarRing(row, o) end
         end)
     end
     M.KitCard(cf.Chat, isOn, "sunken", false)
-    M.KitCard(cf.ChatEditBox, isOn, "sunken", true)
+    M.KitCard(cf.ChatEditBox, isOn, "sunken", false)
 end
 
 -- Community rail avatars: a round accent ring around each community's own icon (the icon is untouched).
@@ -41,7 +43,7 @@ function M.AvatarRing(row, isOn)
         avatarRings[row] = ring
     end
     local sel = M.RowSelected(row)
-    ns.Widgets.Color(ring, sel and "accent.primary" or "border.subtle", 1)
+    ns.Widgets.Color(ring, sel and "accent.primary" or "border.strong")
     ring:Show()
 end
 

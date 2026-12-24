@@ -119,6 +119,8 @@ local PAGE_METHODS = { BuildParts = true, FocusKey = true, MarkEditing = true, O
     PlaceOffBanner = true, Refresh = true, RefreshAll = true, SelectUnit = true, SetScopeGroup = true,
     SetTab = true, Stick = true, Targets = true, Units = true, Layout = true }
 mt.__index = function(self, k)
+    local real = rawget(self, "__real") -- a window of Blizzard's own (tools/smoke/blizzard.lua): what it does not have is nil
+    if real then return real(self, k, defaults) end
     if PAGE_METHODS[k] then return nil end
     if regions[self] and FRAME_ONLY[k] then return nil end
     if regions[self] and regionMethods[k] then return regionMethods[k] end
@@ -205,10 +207,10 @@ local api = {
         return unpack(out)
     end,
     tinsert = table.insert, tremove = table.remove, format = string.format,
-    -- instance hooks on plain fields run after the original (enough to test our post-hooks); others are ignored
+    -- a hook on an object runs after its method, its own or an inherited one, as in the game; hooks on global functions are ignored
     hooksecurefunc = function(t, name, fn)
-        if type(t) == "table" and type(name) == "string" and type(rawget(t, name)) == "function" then
-            local orig = rawget(t, name)
+        if type(t) == "table" and type(name) == "string" and type(t[name]) == "function" then
+            local orig = t[name]
             rawset(t, name, function(...) local r = { orig(...) }; fn(...); return unpack(r) end)
         end
     end,
@@ -430,11 +432,14 @@ local function fire(event, ...)
 end
 local World = Shot and dofile(ROOT .. "/tools/smoke/world.lua")
 if World then World.regionMethods = regionMethods; World.Before(env, frameMethods, CreateFrame, newMagic) end
+-- tools/windows.py: Blizzard's shared window code is there before any addon, as in the game
+local Blizzard = Shot and os.getenv("PUI_SHOT_BLIZZARD") and dofile(ROOT .. "/tools/smoke/blizzard.lua")
+if Blizzard then Blizzard.Load({ env = env, Geo = Geo, regions = regions, regionMethods = regionMethods, frameMethods = frameMethods, scripts = scripts }) end
 fire("ADDON_LOADED", NAME)
 fire("PLAYER_LOGIN")
 fire("PLAYER_ENTERING_WORLD", true, false)
 if Shot then
-    Shot.Run({ World = World, frameMethods = frameMethods, regionMethods = regionMethods, ns = ns, Geo = Geo, frames = frames, regions = regions, scripts = scripts, env = env, slashes = slashes, out = SHOT })
+    Shot.Run({ errors = errors, World = World, Blizzard = Blizzard, fire = fire, frameMethods = frameMethods, regionMethods = regionMethods, ns = ns, Geo = Geo, frames = frames, regions = regions, scripts = scripts, env = env, slashes = slashes, out = SHOT })
     for _, e in ipairs(errors) do print("  error: " .. e) end
     if not Shot.Watch then os.exit(0) end -- PUI_SHOT_WINDOWS: on to the tests that open Phoenix's own windows
 end
@@ -3823,35 +3828,63 @@ try("search result of a hidden row, window shift without a new anchor", function
     for _, k in ipairs({ "GetNumPoints", "GetPoint", "SetPoint", "AdjustPointsOffset" }) do rawset(f, k, nil) end
     assert(ok and moved and f.SetPoint == set, err or "the window was not shifted")
 end)
--- game windows first (owner, 5 Dec): no replacement window and no corner medallion by default, and the default
--- skin keeps a window's own frame and portrait (tinted), only the fill behind is Phoenix's
+-- game windows first (owner, 5 Dec): no replacement window by default. The game's own windows wear Phoenix's frame (24 Dec), or
+-- keep theirs in Phoenix's colour (window style "Blizzard"); either way everything comes back when it is switched off
 try("skins keep the game's windows", function()
     local S = ns.modules.Skins
     if not (S and S.db and S.SkinWindow) then return end
     for k, v in pairs(S.defaults) do
         if k:match("^own") then assert(v == false, k .. " stands in for a Blizzard window by default") end
     end
-    assert(S.defaults.titleStyle == "blizzard", "title strip on by default")
-    local f = env.CreateFrame("Frame", nil, env.UIParent)
-    f.NineSlice = env.CreateFrame("Frame", nil, f)
-    f.NineSlice.TopEdge = f.NineSlice:CreateTexture()
-    f.NineSlice.Center = f.NineSlice:CreateTexture()
-    f.PortraitContainer = env.CreateFrame("Frame", nil, f)
-    f.Bg = f:CreateTexture()
-    local tinted
-    rawset(f.NineSlice.TopEdge, "SetVertexColor", function(_, r) tinted = r end)
-    local alpha = {}
-    for _, k in ipairs({ "NineSlice", "PortraitContainer", "Bg" }) do
-        rawset(f[k], "SetAlpha", function(_, a) alpha[k] = a end)
+    assert(S.defaults.titleStyle == "phoenix" and S.defaults.darkPages and S.defaults.others, "the game's windows are not in Phoenix's look by default")
+    local keep = S.db.titleStyle
+    for _, style in ipairs({ "phoenix", "minimal", "blizzard" }) do
+        S.db.titleStyle = style
+        local f = env.CreateFrame("Frame", nil, env.UIParent)
+        f.NineSlice = env.CreateFrame("Frame", nil, f)
+        f.NineSlice.TopEdge = f.NineSlice:CreateTexture()
+        f.NineSlice.Center = f.NineSlice:CreateTexture()
+        f.PortraitContainer = env.CreateFrame("Frame", nil, f)
+        f.Bg = f:CreateTexture()
+        local tint, alpha = 1, { NineSlice = 1, PortraitContainer = 1, Bg = 1 }
+        rawset(f.NineSlice.TopEdge, "SetVertexColor", function(_, r) tint = r end)
+        for k in pairs(alpha) do rawset(f[k], "SetAlpha", function(_, a) alpha[k] = a end) end
+        S.SkinWindow(f, false)
+        ns.Skin:Reapply()
+        assert(alpha.Bg == 0, style .. ": the window's fill was not replaced")
+        if style == "blizzard" then
+            assert(alpha.NineSlice == 1 and alpha.PortraitContainer == 1, "the window's own frame or portrait was hidden")
+            assert(tint < 1, "the frame was not tinted toward the theme")
+        else
+            assert(alpha.NineSlice == 0, style .. ": the metal frame is still there")
+            assert(alpha.PortraitContainer == (style == "phoenix" and 1 or 0), style .. ": the portrait")
+        end
+        S.UnskinWindow(f)
+        assert(alpha.Bg == 1 and alpha.NineSlice == 1 and alpha.PortraitContainer == 1 and tint == 1, style .. ": a piece of the window did not come back")
     end
-    S.SkinWindow(f, false)
-    ns.Skin:Reapply()
-    assert(alpha.NineSlice ~= 0 and alpha.PortraitContainer ~= 0, "the window's own frame or portrait was hidden")
-    assert(alpha.Bg == 0, "the window's fill was not replaced")
-    assert(tinted and tinted < 1, "the frame was not tinted toward the theme")
-    S.UnskinWindow(f)
-    assert(tinted == 1, "the frame's own colour did not come back")
-    print("  skins: game windows kept, frame tinted and restored")
+    S.db.titleStyle = keep
+    print("  skins: the game's windows in three styles, and back")
+end)
+-- art the game brings back by itself (a new colour has its own alpha, the mouse lights it up) stays away, and whoever undoes it
+-- first gets the real thing back (24 Dec: a window switched off lost its frame for good)
+try("skins: hidden art stays hidden, and comes back once", function()
+    local K = ns.Skin
+    local t = env.CreateFrame("Frame"):CreateTexture()
+    local alpha = 0.7
+    rawset(t, "GetAlpha", function() return alpha end)
+    rawset(t, "SetAlpha", function(_, a) alpha = a end)
+    rawset(t, "SetVertexColor", function(_, _, _, _, a) alpha = a or 1 end)
+    rawset(t, "GetVertexColor", function() return 1, 1, 1, alpha end)
+    K:HideRegion(t); K:KeepHidden(t)
+    t:SetAlpha(1); assert(t:GetAlpha() == 0, "SetAlpha brought it back")
+    t:SetVertexColor(1, 1, 1, 1); assert(t:GetAlpha() == 0, "a new colour brought it back")
+    K:Restore(t)
+    assert(math.abs(t:GetAlpha() - 0.7) < 0.001, "its own alpha did not come back: " .. tostring(t:GetAlpha()))
+    K:Restore(t)
+    t:SetAlpha(0.4); assert(math.abs(t:GetAlpha() - 0.4) < 0.001, "still held after Restore")
+    -- a tint and a fade on one picture: both are undone
+    K:TintRegion(t, 0, 0, 0); K:HideRegion(t); K:Restore(t)
+    assert(math.abs(t:GetAlpha() - 0.4) < 0.001, "faded after a tint: its alpha was lost")
 end)
 -- the boss frames share the quest tracker's column: by default the tracker steps aside during a boss fight
 try("quest tracker steps aside for boss fights", function()
@@ -4391,30 +4424,21 @@ try("game menu disabled rows and re-hooked hover", function()
     S.PaintMenuRow(b)
     S.UnskinMenuButton(b)
 end)
--- t156: quest-log side tabs are Frames; the outline follows SetChecked (clicks and SetDisplayMode)
-try("world map side tabs follow SetChecked", function()
+-- the large tabs on a window's side (the quest log's are Frames without OnClick, t156): the line follows the game's own mark
+try("side tabs follow the game's selection", function()
     local S = ns.modules.Skins
-    local had = rawget(env, "QuestMapFrame")
-    local qm = CreateFrame("Frame", nil, UIParent)
-    local tab = CreateFrame("Frame", nil, qm)
+    local tab = CreateFrame("Frame", nil, UIParent)
     tab.HookScript = function(_, name) if name == "OnClick" then error("Frame doesn't have a OnClick script") end end
-    local shown = false
-    tab.SelectedTexture = { IsShown = function() return shown end }
-    tab.SetChecked = function(_, v) shown = v and true or false end
-    qm.QuestsTab = tab
-    rawset(env, "QuestMapFrame", qm)
-    local ok, err = pcall(function()
-        local wasOn, wasEnabled = S.db.worldMap, rawget(S, "IsEnabled")
-        S.IsEnabled = function() return true end
-        S.db.worldMap = true
-        S.PaintSideTabs()
-        tab:SetChecked(true)
-        assert(S.SideTabSelected(tab), "selected after SetChecked")
-        S.db.worldMap = false; S.PaintSideTabs()
-        S.db.worldMap, S.IsEnabled = wasOn, wasEnabled
-    end)
-    rawset(env, "QuestMapFrame", had)
-    assert(ok, err)
+    tab.Background, tab.SelectedTexture, tab.Icon = tab:CreateTexture(), tab:CreateTexture(), tab:CreateTexture()
+    tab.SelectedTexture:Hide()
+    local undo, before = {}, #frames
+    S.CONTROLS.sidetab(undo, tab)
+    local plate = frames[before + 1]
+    assert(plate and plate.line and not plate.line:IsShown(), "a closed tab has the line of the open one")
+    tab.SelectedTexture:Show(); assert(plate.line:IsShown(), "the open tab has no line")
+    tab.SelectedTexture:SetShown(false); assert(not plate.line:IsShown(), "the line stayed on a closed tab")
+    for i = #undo, 1, -1 do undo[i]() end
+    assert(not plate:IsShown() and tab.SelectedTexture:GetAlpha() == 1, "the tab did not come back")
 end)
 -- bag chrome (plan window 4): title tick, close glyph, search field, bank tab rail with warband accent
 try("bag chrome skin", function()
@@ -4472,34 +4496,31 @@ try("chat pill tabs", function()
     C.db.pillTabs = true; C:StylePill(tab, cf); C:RefreshPills()
     env.ChatTypeInfo = nil
 end)
--- map and quest log skin (plan window 5): border frame window look, quest log panel, side tabs, tracker ticks; live off/on
+-- the map and the quest log: the map's frame lies over the whole window, so its page must go on the map itself (6 Dec: it covered
+-- the map); live off, on, and in the game's own metal
 try("map and quest log skin", function()
     local S, Q = ns.modules.Skins, ns.modules.Quests
     local map = CreateFrame("Frame", "WorldMapFrame", UIParent)
     map.BorderFrame = CreateFrame("Frame", nil, map)
-    local qm = CreateFrame("Frame", "QuestMapFrame", UIParent)
-    qm.QuestsTab = CreateFrame("Button", nil, qm)
-    qm.QuestsTab.SelectedTexture = qm.QuestsTab:CreateTexture()
-    qm.Background = qm:CreateTexture()
+    map.ScrollContainer = CreateFrame("Frame", nil, map)
+    local qm = CreateFrame("Frame", "QuestMapFrame", map)
     env.WorldMapFrame, env.QuestMapFrame = map, qm
-    assert(S.SideTabSelected(qm.QuestsTab) == true and S.SideTabSelected(nil) == false, "side tab state")
-    map.BorderFrame.NineSlice = CreateFrame("Frame", nil, map.BorderFrame)
-    map.BorderFrame.NineSlice.TopEdge = map.BorderFrame.NineSlice:CreateTexture()
+    local border = map.BorderFrame
+    border.NineSlice = CreateFrame("Frame", nil, border)
+    border.NineSlice.TopEdge = border.NineSlice:CreateTexture()
+    local before = #frames
     S:SkinWorldMap()
-    -- the border frame covers the whole map: it is tinted, never given the window backdrop (6 Dec)
-    assert(S.MapTinted(map.BorderFrame) and not S.IsWindowOn(map.BorderFrame), "map border dressed as a window")
+    assert(S.IsWindowOn(border) and S.IsDressed(map) and not S.FrameTinted(border), "the map's window is not in Phoenix's look")
+    assert(S.LEAVE[map.ScrollContainer], "the map itself would be walked, pins and all")
+    local onMap
+    for i = before + 1, #frames do if frames[i].isPhoenix and Geo.parent[frames[i]] == map then onMap = frames[i] end end
+    assert(onMap and onMap:IsShown(), "no page on the map's own frame")
     S.db.worldMap = false; S:SkinWorldMap()
-    assert(not S.MapTinted(map.BorderFrame), "map back to Blizzard live")
-    S.db.worldMap = true; S:SkinWorldMap()
-    assert(S.MapTinted(map.BorderFrame), "map tinted again live")
-    -- campaign cards
-    local st, bar = S.QuestCardStyle("campaign")
-    assert(st == "raised" and bar and not select(2, S.QuestCardStyle("header")), "card styles")
-    local h = CreateFrame("Button", nil, UIParent)
-    env.QuestScrollFrame = { campaignHeaderFramePool = { EnumerateActive = function()
-        local d; return function() if not d then d = true; return h end end end } }
-    S:SkinQuestCards(); S.db.worldMap = false; S:SkinQuestCards(); S.db.worldMap = true; S:SkinQuestCards()
-    env.QuestScrollFrame = nil
+    assert(not S.IsWindowOn(border) and not S.IsDressed(map) and not onMap:IsShown(), "map back to Blizzard live")
+    S.db.worldMap, S.db.titleStyle = true, "blizzard"; S:SkinWorldMap()
+    assert(S.FrameTinted(border) and not S.IsWindowOn(border), "window style Blizzard: the metal frame in Phoenix's colour")
+    S.db.titleStyle = "phoenix"; S:SkinWorldMap()
+    assert(S.IsWindowOn(border) and not S.FrameTinted(border), "back in Phoenix's look live")
     local module = { Header = CreateFrame("Frame", nil, UIParent) }
     module.Header.Text = module.Header:CreateFontString()
     Q.HeaderTick(module, true); Q.HeaderTick(module, true); Q.HeaderTick(module, false)
@@ -4569,13 +4590,8 @@ try("group finder skin", function()
     env.LFGListFrame = { SearchPanel = { ScrollBox = box } }
     env.LFGDungeonReadyDialog = CreateFrame("Frame", nil, UIParent)
     S:SkinGroupFinder(); S.db.groupFinder = false; S:Refresh(); S.db.groupFinder = true; S:Refresh()
-    -- details: search chips history, ring timer, rating cards
-    local list = S.RememberSearch({}, " +15 ")
-    S.RememberSearch(list, "tank"); S.RememberSearch(list, "+15")
-    assert(list[1] == "+15" and list[2] == "tank" and #list == 2, "search history, newest first, no repeats")
-    for i = 1, 10 do S.RememberSearch(list, "k" .. i) end
-    assert(#list == S.CHIP_MAX, "history capped")
-    S:ReadyRing(true, true); S:ReadyRing(false); S:RatingCards(true); S:SearchChips(true); S:SearchChips(false)
+    -- details: ring timer, rating cards
+    S:ReadyRing(true, true); S:ReadyRing(false); S:RatingCards(true)
     ns.Events:Fire("PUI_THEME_CHANGED")
     env.LFGListFrame, env.LFGDungeonReadyDialog = nil, nil
 end)
@@ -4751,7 +4767,6 @@ try("gossip phase 4 skin", function()
     local f = CreateFrame("Frame", "GossipFrame", UIParent)
     env.GossipFrame = f
     env.QuestFrameAcceptButton = CreateFrame("Button", nil, UIParent)
-    S.GossipBullet(CreateFrame("Button", nil, f), true)
     S:SkinGossip(); S.db.gossip = false; S:Refresh(); S.db.gossip = true; S:Refresh()
     env.GossipFrame, env.QuestFrameAcceptButton = nil, nil
 end)
@@ -6847,6 +6862,19 @@ try("move blizzard windows", function()
     assert(got and got[1] == "CENTER" and got[2] == 120 and got[3] == -40, "saved spot not applied")
     M:ResetWindows()
     assert(next(M.db.movedWindows) == nil, "reset kept positions")
+    -- a page that fills another window (PvP in the group finder) moves that window, never itself (24 Dec)
+    local window, page, held, started = CreateFrame("Frame", nil, UIParent), nil, {}, {}
+    page = CreateFrame("Frame", nil, window)
+    rawset(page, "HookScript", function(_, name, fn) held[name] = fn end)
+    for name, fr in pairs({ window = window, page = page }) do rawset(fr, "StartMoving", function() started[#started + 1] = name end) end
+    local hadPve, hadPvp, hadShift = rawget(env, "PVEFrame"), rawget(env, "PVPUIFrame"), rawget(env, "IsShiftKeyDown")
+    env.PVEFrame, env.PVPUIFrame, env.IsShiftKeyDown = window, page, function() return true end
+    M:HookMovable("PVPUIFrame")
+    held.OnMouseDown(page, "LeftButton"); held.OnMouseUp(page, "LeftButton")
+    rawset(env, "PVEFrame", hadPve); rawset(env, "PVPUIFrame", hadPvp); rawset(env, "IsShiftKeyDown", hadShift)
+    assert(#started == 1 and started[1] == "window", "the page was pulled out of its window")
+    assert(M.db.movedWindows.PVEFrame and not M.db.movedWindows.PVPUIFrame, "the window's spot was not kept")
+    M:ResetWindows()
     ns.DB:Set(M, "moveWindows", false)
 end)
 -- data bar: XP waiting in finished quests is a third fill and shows in the hover text
@@ -9598,15 +9626,19 @@ try("window skins (S13b)", function()
     assert(entries >= 24, "only " .. entries .. " skinned windows")
     -- a load-on-demand window is dressed when its addon loads
     local f = env.CreateFrame("Frame", "CollectionsJournal")
+    env.CollectionsJournal = f
     f.CloseButton = env.CreateFrame("Button")
     f.Tabs = { env.CreateFrame("Button"), env.CreateFrame("Button") }
     fire("ADDON_LOADED", "Blizzard_Collections")
-    assert(ns.Skin:IsSkinned(f), "Collections not skinned on ADDON_LOADED")
+    assert(S.IsWindowOn(f), "Collections not skinned on ADDON_LOADED")
     S.PaintTab(f.Tabs[1])
+    env.CollectionsJournal = nil
     -- another addon's window: Premade Groups Filter's dialog is dressed when that addon loads
     local pgf = env.CreateFrame("Frame", "PremadeGroupsFilterDialog")
+    env.PremadeGroupsFilterDialog = pgf
     fire("ADDON_LOADED", "PremadeGroupsFilter")
-    assert(ns.Skin:IsSkinned(pgf), "Premade Groups Filter dialog not skinned")
+    assert(S.IsWindowOn(pgf), "Premade Groups Filter dialog not skinned")
+    env.PremadeGroupsFilterDialog = nil
     for _, title in ipairs({ "phoenix", "minimal", "blizzard" }) do
         S.db.titleStyle, S.db.closeStyle, S.db.tabs = title, title == "phoenix" and "phoenix" or "blizzard", title ~= "blizzard"
         S.db.character = title ~= "minimal"
@@ -10722,6 +10754,8 @@ try("gap rows: world map scale, bag bar, stats panel and alert skin (S17)", func
             local i = 0
             return function() i = i + 1; return rows[i] end
         end } })
+    local isDressed, dressed = ns.modules.Skins.IsDressed, false
+    ns.modules.Skins.IsDressed = function() return dressed end
     IL.db.statsPanel = false
     IL.StyleStats()
     assert(rows[1].Background:GetAlpha() == 1, "stats panel untouched when off")
@@ -10729,6 +10763,12 @@ try("gap rows: world map scale, bag bar, stats panel and alert skin (S17)", func
     IL.StyleStats()
     assert(rows[1].Background:GetAlpha() == 0 and cat.Background:GetAlpha() == 0, "Blizzard row and category art faded")
     IL.db.statsPanel = false
+    IL.StyleStats()
+    assert(rows[1].Background:GetAlpha() == 1 and cat.Background:GetAlpha() == 1, "stats panel back when it is switched off")
+    dressed = true -- (a character window in Phoenix's look has the panel too)
+    IL.StyleStats()
+    assert(rows[1].Background:GetAlpha() == 0, "stats of a dressed character window in the game's stone")
+    dressed = false; IL.StyleStats(); ns.modules.Skins.IsDressed = isDressed
     rawset(env, "CharacterStatsPane", oldPane or nil)
     for _, on in ipairs({ true, false }) do
         IL.db.statsPanel = on

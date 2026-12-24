@@ -12,6 +12,7 @@
     <Script file="Media.lua"/>
     <Script file="Theme.lua"/>
     <Script file="Skin.lua"/>
+    <Script file="Fonts.lua"/>
     <Script file="Corners.lua"/>
     <Script file="Style.lua"/>
     <Script file="IconData.lua"/>

@@ -62,3 +62,16 @@ python3 tools/test.py                             # every check, retail and Fore
 `PUI_FLAVOR=forever` also switches `tools/check_api.py` and `tools/check_ids.py` to Forever's reference and ID
 snapshot, and `lua5.1 tools/smoke/harness.lua . forever` boots the harness as a 16001 client.
 
+## Blizzard's own windows (tools/windows.py)
+
+It builds the windows from the UI source above and draws them with the game's art. Besides the two source checkouts and `bir/` it needs,
+in `$PUI_REF`:
+
+| Dir | Source |
+|---|---|
+| `wow-ui-textures/` | https://github.com/Gethe/wow-ui-textures, branches `live` and `forever` (a blobless clone is enough) |
+| `db2/retail/`, `db2/forever/` | `UiTextureAtlas`, `UiTextureAtlasMember`, `UiTextureAtlasElement` and `ManifestInterfaceData` as CSV from wago.tools for that build |
+| `art/<game>/` | filled by itself: single pictures from wago.tools, each fetched once |
+
+After a new game build: refresh the tables, set `BUILD` in `tools/smoke/game_art.py`, run `tools/windows.py <game> --check` and look at the
+pictures. The art is for looking only; none of it may enter the addon or this repository.

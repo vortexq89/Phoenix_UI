@@ -14,16 +14,15 @@ function M:SkinMerchant()
     for i = 1, 12 do
         local item = _G["MerchantItem" .. i]
         local card = M.KitCard(item, isOn, "raised", false)
-        local name = _G["MerchantItem" .. i .. "Name"]
-        if name then
-            ns.Skin:Restore(name) -- (6 Dec: Blizzard's 10 pt names; a larger font cut them off)
-        end
         if card and isOn then ns.Skin:SetBorderColor(card, "border.subtle") end
         -- extended cost (currencies / items instead of gold): the cost row on a sunken strip outlined in the
         -- accent so it reads as a price; the currency icons and amounts stay the game's
         local alt = _G["MerchantItem" .. i .. "AltCurrencyFrame"]
-        local strip = M.KitCard(alt, isOn and alt and alt.IsShown and alt:IsShown() or false, "sunken", true)
-        if strip and alt then strip:SetFrameLevel(math.max(0, alt:GetFrameLevel() - 1)) end
+        M.KitCard(alt, isOn and alt and alt.IsShown and alt:IsShown() or false, "sunken", true)
+    end
+    local wash = _G.BuybackBG -- (a grey wash over the buyback page)
+    if wash then
+        if isOn and M.OwnLook() then ns.Skin:TintRegion(wash, 1, 1, 1, 0.02) else ns.Skin:Restore(wash) end
     end
     M.KitCard(_G.MerchantBuyBackItem, isOn, "sunken", false)
     M.KitCard(_G.MerchantMoneyFrame, isOn, "sunken", false)

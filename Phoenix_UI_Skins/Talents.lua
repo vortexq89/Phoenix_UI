@@ -74,8 +74,9 @@ function M:SkinTalents()
     if tf then
         local load = rawget(tf, "LoadSystem") or rawget(tf, "LoadoutDropDown") or rawget(tf, "LoadoutDropdown")
         if load == nil then M.FramePath(tf, { "LoadSystem" }) end -- reported to the dev self-test
-        M.KitCard(load, isOn, "raised", true)
+        M.KitCard(load, isOn, "raised", false)
         M.SkinPopupButton(rawget(tf, "ApplyButton"), "primary", isOn)
+        self:TalentBar(tf, isOn and M.OwnLook())
     end
     local sb = psf.SpellBookFrame
     local ts = sb and sb.CategoryTabSystem
@@ -84,6 +85,26 @@ function M:SkinTalents()
             if isOn then M.PaintTab(tab) else Skin:Restore(tab) end
         end
     end
+end
+
+-- The bar under the tree (loadout, search, Apply): a band of the window's own in the place of the game's stone one.
+local bands = setmetatable({}, { __mode = "k" }) -- [talents page] = our band
+function M:TalentBar(page, isOn)
+    local art, band = page.BottomBar, bands[page]
+    if not art or not (isOn or band) then return end
+    if not band then
+        band = CreateFrame("Frame", nil, page)
+        band.isPhoenix = true
+        band:SetFrameLevel(page:GetFrameLevel())
+        band:SetPoint("TOPLEFT", art); band:SetPoint("BOTTOMRIGHT", art)
+        band.fill = ns.Widgets.Texture(band, "BACKGROUND", 6); band.fill:SetAllPoints()
+        band.rule = ns.Widgets.Texture(band, "BACKGROUND", 7)
+        band.rule:SetPoint("TOPLEFT"); band.rule:SetPoint("TOPRIGHT")
+        bands[page] = band
+    end
+    band:SetShown(isOn)
+    ns.Widgets.Color(band.fill, "bg.raised"); ns.Widgets.Color(band.rule, "border.strong")
+    band.rule:SetHeight(Skin.Pixels(band, 1))
 end
 
 local talentsHooked

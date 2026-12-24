@@ -10,7 +10,7 @@ local M = ns:GetModule("Skins")
     with Skins > Character, repainted on theme change. ]]
 
 M.PAPERDOLL_SLOTS = { "Head", "Neck", "Shoulder", "Back", "Chest", "Shirt", "Tabard", "Wrist", "Hands", "Waist",
-    "Legs", "Feet", "Finger0", "Finger1", "Trinket0", "Trinket1", "MainHand", "SecondaryHand" }
+    "Legs", "Feet", "Finger0", "Finger1", "Trinket0", "Trinket1", "MainHand", "SecondaryHand", "Ranged", "Ammo" } -- (the last two: Forever)
 local tiles = setmetatable({}, { __mode = "k" })
 
 -- Border colour for a slot from the item quality (nil = empty or common: the theme's subtle border).
@@ -65,13 +65,48 @@ function M:SkinCharacterSlots()
     for _, slot in ipairs(self.PAPERDOLL_SLOTS) do M.StyleSlot(_G["Character" .. slot .. "Slot"]) end
 end
 
+-- The pages of the right column (stats, titles, equipment sets; Forever: the pet): their pictures as icons, the open one lit.
+local sides = setmetatable({}, { __mode = "k" })
+function M:SidebarTabs()
+    local isOn = M.IsDressed(_G.CharacterFrame)
+    for i = 1, 4 do
+        local tab = _G["PaperDollSidebarTab" .. i]
+        local icon = tab and tab.Icon
+        local h = icon and sides[tab]
+        if icon and isOn and not h then
+            h = CreateFrame("Frame", nil, tab)
+            h.isPhoenix = true
+            h:SetPoint("TOPLEFT", icon, "TOPLEFT", 1, -2); h:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", -1, 1)
+            h.line = W.Texture(h, "OVERLAY", 2)
+            h.line:SetPoint("TOPLEFT", h, "BOTTOMLEFT", 4, -1); h.line:SetPoint("TOPRIGHT", h, "BOTTOMRIGHT", -4, -1); h.line:SetHeight(2)
+            sides[tab] = h
+        end
+        if h then
+            h:SetShown(isOn)
+            if isOn then
+                local open
+                if tab.Hider then open = not tab.Hider:IsShown() else open = tab:GetChecked() and true or false end
+                Skin:Border(h, open and "border.strong" or "border.subtle")
+                icon:SetAlpha(open and 1 or 0.55)
+                h.line:SetShown(open)
+                W.Color(h.line, "accent.primary")
+            else
+                icon:SetAlpha(1)
+            end
+        end
+    end
+end
+
 local slotsHooked
 function M:SetupCharacter()
     self:SkinCharacterSlots()
+    self:SidebarTabs()
     if slotsHooked then return end
     slotsHooked = true
     if _G.PaperDollItemSlotButton_Update then
         hooksecurefunc("PaperDollItemSlotButton_Update", function(button) M.StyleSlot(button) end)
     end
-    ns.Events:Listen("PUI_THEME_CHANGED", M.PAPERDOLL_SLOTS, function() M:SkinCharacterSlots() end)
+    if _G.PaperDollFrame_UpdateSidebarTabs then hooksecurefunc("PaperDollFrame_UpdateSidebarTabs", function() M:SidebarTabs() end) end
+    if _G.CharacterFrame then _G.CharacterFrame:HookScript("OnShow", function() M:SidebarTabs() end) end
+    ns.Events:Listen("PUI_THEME_CHANGED", M.PAPERDOLL_SLOTS, function() M:SkinCharacterSlots(); M:SidebarTabs() end)
 end

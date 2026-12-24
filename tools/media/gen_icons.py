@@ -29,7 +29,7 @@ MAX_EDGE = 1024
 DUOTONE_ALPHA = 0.3  # Phosphor ships 0.2; slightly stronger so the fill reads at 16 px on dark panels
 # Micro-control glyphs keep only the line layer: Phosphor's duotone fill for these is a solid box that reads as a
 # checkbox behind a close "x" or a check mark.
-LINE_ONLY = {"close", "check", "add", "chevron-right", "chevron-down", "chevron-left", "resize"}
+LINE_ONLY = {"close", "check", "add", "chevron-right", "chevron-down", "chevron-left", "resize", "grow", "shrink"}
 SHEETS = [("IconsSmall", 1024, (20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9)),  # glyph sizes in screen pixels
           ("IconsMedium", 1024, (32, 28, 24, 22)), ("IconsLarge", 1024, (62, 44))]
 GUTTER = 1

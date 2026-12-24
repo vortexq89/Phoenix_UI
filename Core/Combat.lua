@@ -97,6 +97,13 @@ function C.ReleaseCVar(name)
     if C_CVar.GetCVar(name) ~= was then C:Run("cvar." .. name, C_CVar.SetCVar, name, was) end
 end
 
+-- The player changed a held setting himself: what he chose is what it is now.
+function C.ForgetCVar(name)
+    local h, o = held(), originals()
+    if h then h[name] = nil end
+    if o then o[name] = nil end
+end
+
 -- get/set pair for a CVar exposed as an option (writes are deferred out of combat).
 -- kind: "bool" (default), "number" or "string" (the raw value, for CVars that hold a choice).
 function C.CVarAccessors(name, kind)

@@ -1,26 +1,25 @@
 local _, ns = ...
 local Skin, Style, W = ns.Skin, ns.Style, ns.Widgets
 
---[[ Skins: the Phoenix look (style-library background and border, accent title, flat tabs and close button)
-    for Blizzard's windows and dialogs, one switch per window. Load-on-demand windows (talents, collections,
-    professions, auction house …) are dressed when their Blizzard addon loads.
+--[[ Skins: Blizzard's own windows and dialogs in Phoenix's look, one switch per window. This file knows the windows (M.WINDOWS),
+    the shell around each and the tabs; Dress.lua walks what is inside and Controls.lua draws the controls; the other files
+    hold what only one window has. Load-on-demand windows (talents, collections, professions, auction house …) are dressed
+    when their Blizzard addon loads.
 
-    Safety: art is hidden with alpha only (Skin:HideRegion records the original), our textures and frames are
-    added beside it, and selected-tab colours follow a post-hook of PanelTemplates_SelectTab. Nothing is
-    re-parented, re-anchored, resized or written onto a Blizzard frame, so secure buttons inside these windows
-    stay untainted. The bank window belongs to Bags (one place for bank slots and its frame). ]]
+    Safety: art is hidden with alpha only (Skin:HideRegion records the original), our textures and frames are added beside
+    it, and state (an open tab, a picked row) follows post-hooks. Nothing is re-parented, resized or written onto a Blizzard
+    frame, so secure buttons inside these windows stay untainted. The bank window belongs to Bags (one place for bank slots
+    and its frame). ]]
 local M = ns:NewModule("Skins", {
     label = "SKINS", desc = "SKINS_DESC", category = "interface", order = 5, reloadOnToggle = true,
-    -- 5 Dec (owner): the game's own windows first. Phoenix's replacement windows (own*) stood in for Blizzard's and
-    -- broke the quest log, achievements and others, the corner medallions sat outside the frames and the title
-    -- strip covered the portrait: all off by default. What stays on dresses Blizzard's own window without moving
-    -- anything: backdrop, border, close glyph, accent title and tabs; every replacement is still one switch away.
+    -- The game's own windows first: Phoenix's replacement windows (own*) are all off until switched on. What is on dresses
+    -- Blizzard's own window and moves nothing.
     defaults = {
         gameMenu = true, microMenu = false, worldMap = true, popups = true, readyCheck = true,
         character = true, inspect = true, spellbook = true, groupFinder = true, collections = true, professions = true,
         auction = true, mail = true, merchant = true, gossip = true, loot = true, achievements = true, journal = true,
         calendar = true, communities = true, friends = true, settings = true, vault = true, keystone = true,
-        trade = true, dressUp = true, transmog = true, housing = true, pvpMatch = true, pgf = true, alerts = false,
+        trade = true, dressUp = true, transmog = true, housing = true, pvpMatch = true, others = true, pgf = true, alerts = false,
         ownMail = false, ownMerchant = false, merchantWide = false, ownFriends = false, ownAchievements = false,
         ownCalendar = false, ownVault = false, ownCollections = false, ownJournal = false,
         ownCharacter = false, ownGuild = false, ownProfessions = false, ownQuestLog = false,
@@ -28,11 +27,14 @@ local M = ns:NewModule("Skins", {
         ownGossip = false, gossipPlace = "blizzard", gossipPos = {}, gossipPortrait = true,
         ownQuest = false, questPlace = "blizzard", questPos = {},
         ownInspect = false,
-        backdrop = Style.Background({ alpha = 0.94 }), border = Style.Border({ shadow = "soft", round = 0 }),
-        titleStyle = "blizzard", closeStyle = "phoenix", tabs = true,
-        moveWindows = false, movedWindows = {}, mailAlts = false, premadeSearches = {},
+        backdrop = Style.Background({ alpha = 0.96 }), border = Style.Border({ shadow = "soft" }),
+        titleStyle = "phoenix", closeStyle = "phoenix", tabs = true, darkPages = true,
+        moveWindows = false, movedWindows = {}, mailAlts = false,
     },
 })
+
+-- true while Blizzard's windows wear Phoenix's own look, and not the game's metal frames in Phoenix's colour
+function M.OwnLook() return M.db.titleStyle ~= "blizzard" end
 
 -- Dedicated window skins register here: SETUPS run on enable and whenever a Blizzard addon loads (they must be
 -- safe to call again), RESKINS run on every settings change (live on / off).
@@ -51,18 +53,27 @@ M.WINDOWS = {
     { key = "spellbook", frames = { "PlayerSpellsFrame" }, addon = "Blizzard_PlayerSpells" },
     { key = "groupFinder", frames = { "PVEFrame" }, addon = "Blizzard_GroupFinder" },
     { key = "groupFinder", frames = { "PVPUIFrame" }, addon = "Blizzard_PVPUI" },
+    { key = "groupFinder", frames = { "LFGListingFrame", "LFGBrowseFrame", "LFGWhoListFrame" },
+        addon = "Blizzard_GroupFinder_VanillaStyle" }, -- (WoW Forever)
+    { key = "groupFinder", frames = { "LFDRoleCheckPopup", "LFGListInviteDialog", "LFGListApplicationDialog", "LFGInvitePopup",
+        "PVPReadyDialog", "RolePollPopup" }, dialog = true },
     { key = "collections", frames = { "CollectionsJournal" }, addon = "Blizzard_Collections" },
-    { key = "professions", frames = { "ProfessionsFrame" }, addon = "Blizzard_Professions" },
+    { key = "professions", frames = { "ProfessionsFrame", "InspectRecipeFrame" }, addon = "Blizzard_Professions" },
+    { key = "professions", frames = { "ProfessionsBookFrame" }, addon = "Blizzard_ProfessionsBook" },
+    { key = "professions", frames = { "ProfessionsCustomerOrdersFrame" }, addon = "Blizzard_ProfessionsCustomerOrders" },
     { key = "auction", frames = { "AuctionHouseFrame" }, addon = "Blizzard_AuctionHouseUI" },
     { key = "mail", frames = { "MailFrame", "OpenMailFrame" } },
     { key = "merchant", frames = { "MerchantFrame" } },
-    { key = "gossip", frames = { "GossipFrame", "QuestFrame" } },
-    { key = "loot", frames = { "LootFrame", "GroupLootFrame1", "GroupLootFrame2", "GroupLootFrame3", "GroupLootFrame4" } },
+    { key = "gossip", frames = { "GossipFrame", "QuestFrame", "ItemTextFrame", "QuestLogPopupDetailFrame" } },
+    { key = "loot", frames = { "LootFrame", "GroupLootFrame1", "GroupLootFrame2", "GroupLootFrame3", "GroupLootFrame4",
+        "GroupLootHistoryFrame" } },
     { key = "achievements", frames = { "AchievementFrame" }, addon = "Blizzard_AchievementUI" },
     { key = "journal", frames = { "EncounterJournal" }, addon = "Blizzard_EncounterJournal" },
     { key = "calendar", frames = { "CalendarFrame" }, addon = "Blizzard_Calendar" },
     { key = "communities", frames = { "CommunitiesFrame" }, addon = "Blizzard_Communities" },
-    { key = "friends", frames = { "FriendsFrame" } },
+    { key = "communities", frames = { "GuildControlUI" }, addon = "Blizzard_GuildControlUI" },
+    { key = "friends", frames = { "FriendsFrame", "SocialUIFrame" } },
+    { key = "friends", frames = { "ChannelFrame" }, addon = "Blizzard_Channels" },
     { key = "settings", frames = { "SettingsPanel", "AddonList" } },
     { key = "vault", frames = { "WeeklyRewardsFrame" }, addon = "Blizzard_WeeklyRewards", feature = "vault" },
     { key = "keystone", frames = { "ChallengesKeystoneFrame" }, addon = "Blizzard_ChallengesUI", feature = "mythicplus" },
@@ -70,6 +81,21 @@ M.WINDOWS = {
     { key = "housing", frames = { "HousingDashboardFrame" } },
     { key = "pvpMatch", frames = { "PVPMatchScoreboard", "PVPMatchResults" }, dialog = true },
     { key = "dressUp", frames = { "DressUpFrame" } },
+    -- the rest of the game's windows, under one switch
+    { key = "others", frames = { "TabardFrame", "PetitionFrame", "GuildRegistrarFrame", "TaxiFrame" } },
+    { key = "others", frames = { "MacroFrame" }, addon = "Blizzard_MacroUI" },
+    { key = "others", frames = { "ClassTrainerFrame" }, addon = "Blizzard_TrainerUI" },
+    { key = "others", frames = { "GuildBankFrame" }, addon = "Blizzard_GuildBankUI" },
+    { key = "others", frames = { "ItemSocketingFrame" }, addon = "Blizzard_ItemSocketingUI" },
+    { key = "others", frames = { "ItemUpgradeFrame" }, addon = "Blizzard_ItemUpgradeUI" },
+    { key = "others", frames = { "ItemInteractionFrame" }, addon = "Blizzard_ItemInteractionUI" },
+    { key = "others", frames = { "TimeManagerFrame" }, addon = "Blizzard_TimeManager" },
+    { key = "others", frames = { "ClickBindingFrame" }, addon = "Blizzard_ClickBindingUI" },
+    { key = "others", frames = { "CooldownViewerSettings" }, addon = "Blizzard_CooldownViewer" },
+    { key = "others", frames = { "CurrencyTransferMenu", "CurrencyTransferLog" }, addon = "Blizzard_TokenUI" },
+    { key = "others", frames = { "LegacySystemFrame" }, addon = "Blizzard_LegacySystem" },
+    { key = "others", frames = { "HelpFrame" }, addon = "Blizzard_HelpFrame" },
+    { key = "others", frames = { "ColorPickerFrame" }, dialog = true },
     -- other addons' windows (skinned only when that addon is loaded)
     { key = "pgf", frames = { "PremadeGroupsFilterDialog" }, addon = "PremadeGroupsFilter", dialog = true },
 }
@@ -79,8 +105,10 @@ local HEADER_ART = { "LeftBG", "RightBG", "CenterBG" }
 local INSET_ART = { "Bg", "NineSlice" }
 local CLOSE_ART = { "GetNormalTexture", "GetPushedTexture", "GetHighlightTexture", "GetDisabledTexture" }
 local TAB_ART = { "Left", "Middle", "Right", "LeftActive", "MiddleActive", "RightActive", "LeftHighlight", "MiddleHighlight",
-    "RightHighlight", "LeftDisabled", "MiddleDisabled", "RightDisabled" }
+    "RightHighlight", "LeftDisabled", "MiddleDisabled", "RightDisabled", "SquareBackground", "SquareBackgroundActive",
+    "SquareBackgroundActiveGlow" }
 
+local winOn = setmetatable({}, { __mode = "k" }) -- [window] = it wears Phoenix's look
 local extras = setmetatable({}, { __mode = "k" }) -- [blizzard frame] = { strip, glyph … } (our regions)
 local skinnedTabs = setmetatable({}, { __mode = "k" })
 
@@ -90,28 +118,34 @@ local function titleOf(frame)
 end
 
 -- Phoenix close button: Blizzard's art faded out, our glyph on a child frame of ours.
-local function closeButton(button)
+local function closeButton(button, on)
     if not button then return end
-    if extras[button] then -- switched back on live
-        for _, getter in ipairs(CLOSE_ART) do
-            local tex = button[getter] and button[getter](button)
-            if tex then Skin:HideRegion(tex) end
-        end
-        extras[button].holder:Show()
-        return
+    local e = extras[button]
+    if not (on or e) then return end
+    if not e then
+        local holder = CreateFrame("Frame", nil, button)
+        holder.isPhoenix = true
+        holder:SetAllPoints()
+        holder:SetFrameLevel(button:GetFrameLevel() + 1)
+        local glyph = W.Icon(holder, "close", 12, "text.secondary")
+        glyph:SetPoint("CENTER")
+        e = { holder = holder, glyph = glyph }
+        extras[button] = e
+        button:HookScript("OnEnter", function() ns.Icons:Tint(glyph, "accent.primary") end)
+        button:HookScript("OnLeave", function() ns.Icons:Tint(glyph, "text.secondary") end)
     end
     for _, getter in ipairs(CLOSE_ART) do
         local tex = button[getter] and button[getter](button)
-        if tex then Skin:HideRegion(tex) end
+        if tex then if on then Skin:HideRegion(tex) else Skin:Restore(tex) end end
     end
-    local holder = CreateFrame("Frame", nil, button)
-    holder:SetAllPoints()
-    holder:SetFrameLevel(button:GetFrameLevel() + 1)
-    local glyph = W.Icon(holder, "close", 12, "text.secondary")
-    glyph:SetPoint("CENTER")
-    extras[button] = { holder = holder, glyph = glyph }
-    button:HookScript("OnEnter", function() ns.Icons:Tint(glyph, "accent.primary") end)
-    button:HookScript("OnLeave", function() ns.Icons:Tint(glyph, "text.secondary") end)
+    e.holder:SetShown(on)
+end
+function M.CloseButton(button, on) if not on or M.db.closeStyle == "phoenix" then closeButton(button, on) end end
+
+-- The window's own small x. (The Settings window's "CloseButton" is a button with the word Close: an x stood on it.)
+local function closeOf(frame)
+    local x = frame.ClosePanelButton or frame.CloseButton
+    return x and not (type(x.Left) == "table" and x.Left.GetObjectType) and x or nil
 end
 
 local function tabsOf(frame)
@@ -128,18 +162,148 @@ local function tabsOf(frame)
     return out
 end
 
-local function paintTab(tab)
-    local selected = tab.isSelected
-    if selected == nil and tab.IsEnabled then selected = not tab:IsEnabled() end
-    Skin:Panel(tab, selected and "raised" or "sunken", { border = selected and "accent.primary" or "border.subtle", inset = 2 })
-    local fs = tab.Text or (tab.GetFontString and tab:GetFontString())
-    if fs then Skin:Text(fs, "small", selected and "accent.text" or "text.secondary") end
+-- The open tab: Blizzard shows its "active" art for it and for no other (a tab that is switched off is disabled as well).
+local function isOpen(tab)
+    if tab.isSelected ~= nil then return tab.isSelected end
+    local art = tab.LeftActive
+    if type(art) == "table" and art.IsShown then return art:IsShown() and true or false end
+    return tab.IsEnabled ~= nil and not tab:IsEnabled()
+end
+M.TabIsOpen = isOpen
+
+-- A tab is a rounded key that hangs out from behind its window, or stands on the page it opens (tabs on top): the open one is
+-- lighter, a little longer and ends in a line of the accent. Its words keep one height, open or shut.
+local keys = setmetatable({}, { __mode = "k" })
+local LONGER = 3 -- how much longer the open one is
+local function windowOf(tab)
+    local up = tab:GetParent()
+    for _ = 1, 12 do
+        if not up or winOn[up] then return up end
+        up = up:GetParent()
+    end
+end
+-- how far a tab's words stand from its middle
+local function wordsAt(tab)
+    if tab.isTopTab then return -5 end
+    return tab.isTabOnTop and -3 or 2
+end
+local function placeKey(tab, k, open, side)
+    local at, longer = wordsAt(tab), open and LONGER or 0
+    local high = 2 * ((tab:GetHeight() or 32) / 2 + at)
+    k:ClearAllPoints(); k.line:ClearAllPoints()
+    if tab.isTopTab or tab.isTabOnTop then
+        k:SetPoint("BOTTOMLEFT", side, 0); k:SetPoint("BOTTOMRIGHT", -side, 0); k:SetHeight(high + longer)
+        k.line:SetPoint("TOPLEFT", 8, -1); k.line:SetPoint("TOPRIGHT", -8, -1)
+    else -- (its upper end is behind the window)
+        k:SetPoint("TOPLEFT", side, 2); k:SetPoint("BOTTOMRIGHT", -side, 7 - longer)
+        k.line:SetPoint("BOTTOMLEFT", 8, 1); k.line:SetPoint("BOTTOMRIGHT", -8, 1)
+        local window = windowOf(tab)
+        local low, edge = tab:GetBottom(), window and window:GetBottom()
+        if window and not (low and edge and low >= edge) then k:SetFrameLevel(math.max(0, window:GetFrameLevel() - 1)) end
+    end
+    k.line:SetHeight(2)
+    return at
+end
+-- (the game moves the words of its tabs with each click: its own height is kept for the way back)
+local function placeWords(k, fs, at)
+    local point, near, to, x, y = fs:GetPoint(1)
+    if not point or point ~= "CENTER" then return end
+    if y ~= at then k.home = y end
+    fs:SetPoint(point, near, to, x, at)
+end
+local function tabKey(tab)
+    local k = keys[tab]
+    if k then return k end
+    k = CreateFrame("Frame", nil, tab)
+    k.isPhoenix = true
+    k:SetFrameLevel(math.max(0, tab:GetFrameLevel() - 1))
+    k.line = W.Texture(k, "ARTWORK", 2)
+    tab:HookScript("OnEnter", function() k.over = true; M.PaintTab(tab) end)
+    tab:HookScript("OnLeave", function() k.over = false; M.PaintTab(tab) end)
+    keys[tab] = k
+    return k
+end
+local TAB_INK = { open = { "text.primary", "text.primary", "text.primary" },
+    closed = { "text.secondary", "text.primary", "text.disabled" } }
+-- Windows space their tabs their own way (3 apart, 1 apart, or over each other): the keys are drawn in from the sides until 4 lie
+-- between two of them.
+local TAB_SPACE = 4
+-- how far a tab stands from the one before it, by its anchors (the game puts "top left" over the XML's "left")
+local function gapOf(tab)
+    local gap
+    for i = 1, tab:GetNumPoints() do
+        local point, near, at, x = tab:GetPoint(i)
+        local beside = type(near) == "table" and type(near.LeftActive) == "table" and point:find("LEFT") and at:find("RIGHT")
+        if beside and (point == "TOPLEFT" or not gap) then gap = x end
+    end
+    return gap
+end
+local function spaceOf(tab)
+    local row = tab:GetParent()
+    local space
+    for _, c in ipairs({ row:GetChildren() }) do
+        space = space or type(c.LeftActive) == "table" and gapOf(c) or nil
+    end
+    space = space or type(row.spacing) == "number" and row.spacing or 1 -- (a TabSystem lays its tabs out itself)
+    return math.max(-24, math.min(TAB_SPACE, space))
+end
+-- The game sized its tabs for its own words in 10. Ours are 12 where that leaves TAB_EDGE on either side of them, down to 10
+-- where it does not, and one size for all tabs of a row.
+local TAB_EDGE, TAB_SIZE, TAB_LEAST = 6, 12, 10
+local rowSize = setmetatable({}, { __mode = "k" }) -- [the frame the tabs are in] = the size of their words
+local function tabWords(tab, open, size)
+    -- (the open tab is a disabled button, and so is one that is switched off)
+    local fs = tab:GetFontString()
+    if fs and Skin:ButtonFonts(tab, size, open and TAB_INK.open or TAB_INK.closed) then return fs end
+    fs = fs or tab.Text
+    if fs then Skin:Text(fs, "body", (open or keys[tab].over) and "text.primary" or "text.secondary", size) end
+    return fs
+end
+-- the largest size at which the words of a tab fit into its key
+local function fitWords(tab, open, room)
+    local fs = tabWords(tab, open, TAB_SIZE)
+    if not fs then return TAB_SIZE end
+    fs:SetWidth(0) -- (as wide as its words are: the game left it the width they had in its own face)
+    local words = fs:GetStringWidth()
+    if not words or ns.Secret.IsSecret(words) or words <= 0 then return TAB_SIZE end
+    return math.max(TAB_LEAST, math.min(TAB_SIZE, math.floor(TAB_SIZE * (room - 2 * TAB_EDGE) / words)))
+end
+local function settleRow(row)
+    local least, was = TAB_SIZE, rowSize[row] or TAB_SIZE
+    for tab, k in pairs(keys) do
+        if skinnedTabs[tab] and k.fits and tab:GetParent() == row then least = math.min(least, k.fits) end
+    end
+    rowSize[row] = least
+    return least ~= was
+end
+local function paintTab(tab, again)
+    if not skinnedTabs[tab] then return end
+    local open, k, row = isOpen(tab), tabKey(tab), tab:GetParent()
+    k:Show()
+    Skin:Panel(k, open and "raised" or "base", { border = open and "border.strong" or "border.subtle" })
+    k.line:SetShown(open)
+    W.Color(k.line, "accent.primary")
+    local side = (TAB_SPACE - spaceOf(tab)) / 2
+    k.fits = fitWords(tab, open, tab:GetWidth() - 2 * side)
+    if settleRow(row) and again ~= row then
+        for other in pairs(keys) do if other ~= tab and other:GetParent() == row then paintTab(other, row) end end
+    end
+    local fs = tabWords(tab, open, rowSize[row])
+    local at = placeKey(tab, k, open, side)
+    if fs then placeWords(k, fs, at) end
 end
 M.PaintTab = paintTab
 
+local hookedTabs = setmetatable({}, { __mode = "k" })
 local function skinTab(tab)
     if not skinnedTabs[tab] then
         skinnedTabs[tab] = true
+        if tab.SetTabSelected and not hookedTabs[tab] then -- (tabs of a TabSystem: talents, professions)
+            hookedTabs[tab] = true
+            for _, fn in ipairs({ "SetTabSelected", "UpdateTabWidth" }) do
+                if type(tab[fn]) == "function" then hooksecurefunc(tab, fn, paintTab) end
+            end
+        end
         for _, key in ipairs(TAB_ART) do Skin:HideRegion(tab[key]) end
         Skin:Register(tab, paintTab)
     else
@@ -151,9 +315,14 @@ local function unskinTab(tab)
     if not skinnedTabs[tab] then return end
     skinnedTabs[tab] = nil
     for _, key in ipairs(TAB_ART) do Skin:Restore(tab[key]) end
-    local fs = tab.Text or (tab.GetFontString and tab:GetFontString())
-    if fs then Skin:Restore(fs) end
+    Skin:RestoreButtonFonts(tab)
+    local fs, k = tab:GetFontString() or tab.Text, keys[tab]
+    if fs then
+        Skin:Restore(fs)
+        if k and k.home then placeWords(k, fs, k.home) end
+    end
     Skin:Restore(tab)
+    if k then k:Hide() end
 end
 
 local function skinTabs(frame)
@@ -171,11 +340,11 @@ function M.SkinTabList(tabs, on)
 end
 
 -- One window or dialog. dialog: a centred panel without a title strip.
-local winOn, winSeen = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" })
+local winSeen = setmetatable({}, { __mode = "k" })
 local winDialog = setmetatable({}, { __mode = "k" })
 
--- Title style "blizzard" (the default): the window keeps its own frame, metal border and portrait, tinted toward
--- the theme, so nothing of the game's layout is covered or left with a hole; only the fill behind is Phoenix's.
+-- Window style "blizzard": the window keeps its own frame, metal border and portrait, tinted toward the theme; only the fill
+-- behind is Phoenix's.
 local NINE = { "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner", "TopEdge", "BottomEdge",
     "LeftEdge", "RightEdge" }
 local KEEP = { NineSlice = true, Border = true, PortraitContainer = true }
@@ -199,45 +368,55 @@ end
 
 M.TintFrame = function(frame, on) tintFrame(frame, on, true) end
 
+-- the page behind these belongs to their writing (Gossip.lua)
+M.PAGES = { GossipFrame = true }
+-- windows that are one picture from edge to edge: they stay the game's, only their x is Phoenix's
+M.SHOWPIECES = { WeeklyRewardsFrame = true, ChallengesKeystoneFrame = true }
+-- windows whose controls are drawn by a file of their own (GameMenu.lua)
+M.OWN = { GameMenuFrame = true }
+
+local function hideFrameArt(frame, keep, portrait)
+    for _, key in ipairs(ART) do
+        local stays = (keep and KEEP[key]) or (portrait and key == "PortraitContainer")
+            or (key == "Background" and M.PAGES[frame:GetName() or ""])
+        if not stays then Skin:HideRegion(frame[key]) end
+    end
+    if frame.Header then for _, key in ipairs(HEADER_ART) do Skin:HideRegion(frame.Header[key]) end end
+    if frame.Inset then for _, key in ipairs(INSET_ART) do Skin:HideRegion(frame.Inset[key]) end end
+end
+
 local function window(frame, dialog)
     if not frame or winOn[frame] then return end
     if Skin:IsSkinned(frame) and not winSeen[frame] then return end -- dressed by another Phoenix module
     winOn[frame], winSeen[frame] = true, true
     winDialog[frame] = dialog or false
     local db = M.db
+    local name = frame:GetName() or ""
+    if M.SHOWPIECES[name] and M.OwnLook() then
+        M.CloseButton(closeOf(frame), true)
+        return
+    end
+    if not dialog and winOn[frame:GetParent()] then return end -- a page of a window (PvP): it is dressed with it
     local keep = keepsFrame(dialog)
-    for _, key in ipairs(ART) do
-        if not (keep and KEEP[key]) then Skin:HideRegion(frame[key]) end
-    end
-    local header = frame.Header
-    if header then
-        for _, key in ipairs(HEADER_ART) do Skin:HideRegion(header[key]) end
-    end
+    local shell = not dialog and not keep -- Phoenix's own frame around the window (Dress.lua)
+    local paper = M.IsPaper(frame.Bg) or (not M.PAGES[name] and M.IsPaper(frame.Background))
+    hideFrameArt(frame, keep, shell and db.titleStyle == "phoenix")
     local inset = frame.Inset
-    if inset then for _, key in ipairs(INSET_ART) do Skin:HideRegion(inset[key]) end end
-    local e = extras[frame] or {}
-    extras[frame] = e
-    if not dialog and db.titleStyle == "phoenix" and not e.strip then
-        e.strip = frame:CreateTexture(nil, "BACKGROUND", nil, -6)
-        e.strip:SetTexture(ns.Media.textures.WHITE)
-        e.strip:SetPoint("TOPLEFT", 1, -1)
-        e.strip:SetPoint("TOPRIGHT", -1, -1)
-        e.strip:SetHeight(22)
-    end
-    if e.strip then e.strip:SetShown(not dialog and db.titleStyle == "phoenix") end
-    if db.closeStyle == "phoenix" then closeButton(frame.CloseButton or frame.ClosePanelButton) end
+    M.CloseButton(closeOf(frame), true)
     Skin:Register(frame, function(self)
         local now = M.db
-        Skin:Backdrop(self, now.backdrop, "bg.base")
-        if keepsFrame(dialog) then tintFrame(self, true) else Skin:BorderSpec(self, now.border, "border.strong") end
-        if e.strip then W.Color(e.strip, "bg.raised") end
-        if inset then Skin:Panel(inset, "sunken", { border = "border.subtle" }) end
-        local title = titleOf(self)
-        if title and (dialog or now.titleStyle ~= "blizzard") then
-            Skin:Text(title, "heading", now.titleStyle == "minimal" and "text.primary" or "accent.primary", dialog and 13 or 12)
+        if shell then
+            M.Shell(self, true, now.titleStyle == "phoenix" and self.TitleContainer ~= nil)
+        else
+            Skin:Backdrop(self, now.backdrop, "bg.base")
+            if keep then tintFrame(self, true) else Skin:BorderSpec(self, now.border, "border.strong") end
+            if inset then Skin:Panel(inset, "sunken", { border = "border.subtle" }) end
         end
+        local title = titleOf(self)
+        if title and not keep then Skin:Text(title, "heading", dialog and "accent.primary" or "text.primary", 14) end
     end)
     if db.tabs and not dialog then skinTabs(frame) end
+    if shell or (dialog and M.OwnLook() and not M.OWN[name]) then M.Dress(frame, paper) end
 end
 M.SkinWindow = window
 
@@ -245,6 +424,7 @@ M.SkinWindow = window
 local function unwindow(frame)
     if not frame or not winOn[frame] then return end
     winOn[frame] = nil
+    M.Undress(frame) -- (first: what it keeps out of sight goes back out of sight while it does)
     for _, key in ipairs(ART) do Skin:Restore(frame[key]) end
     tintFrame(frame, false)
     local header = frame.Header
@@ -254,16 +434,8 @@ local function unwindow(frame)
         for _, key in ipairs(INSET_ART) do Skin:Restore(inset[key]) end
         Skin:Restore(inset)
     end
-    local e = extras[frame]
-    if e and e.strip then e.strip:Hide() end
-    local close = frame.CloseButton or frame.ClosePanelButton
-    if close and extras[close] then
-        for _, getter in ipairs(CLOSE_ART) do
-            local tex = close[getter] and close[getter](close)
-            if tex then Skin:Restore(tex) end
-        end
-        extras[close].holder:Hide()
-    end
+    M.Shell(frame, false)
+    closeButton(closeOf(frame), false)
     local title = titleOf(frame)
     if title then Skin:Restore(title) end
     for _, tab in ipairs(tabsOf(frame)) do unskinTab(tab) end
@@ -276,11 +448,12 @@ local tabHooked
 local function hookTabs()
     if not M.db.tabs or tabHooked or not PanelTemplates_SelectTab then return end
     tabHooked = true
-    hooksecurefunc("PanelTemplates_SelectTab", function(tab)
-        if skinnedTabs[tab] then
-            for t in pairs(skinnedTabs) do paintTab(t) end
-        end
-    end)
+    -- each tab by itself, the ones the game closes too: it opens the new tab before it closes the old one, so painting them
+    -- all at that moment left two lit (23 Dec report)
+    for _, fn in ipairs({ "PanelTemplates_SelectTab", "PanelTemplates_DeselectTab", "PanelTemplates_SetDisabledTabState",
+        "PanelTemplates_TabResize" }) do
+        if _G[fn] then hooksecurefunc(fn, paintTab) end
+    end
 end
 function M:Redress()
     hookTabs()
@@ -304,7 +477,8 @@ function M.IsWindowOn(frame) return winOn[frame] and true or false end
 M.LIVE = { gameMenu = true, character = true, popups = true, readyCheck = true, groupFinder = true, spellbook = true,
     loot = true, auction = true, professions = true, friends = true, communities = true, journal = true,
     achievements = true, collections = true, mail = true, merchant = true, vault = true, calendar = true, dressUp = true,
-    settings = true, gossip = true, trade = true, inspect = true, housing = true, pvpMatch = true }
+    settings = true, gossip = true, trade = true, inspect = true, housing = true, pvpMatch = true,
+    keystone = true, others = true }
 function M:ApplyLive()
     for _, entry in ipairs(self.WINDOWS) do
         if self.LIVE[entry.key] then
@@ -379,7 +553,7 @@ function M:OnEnable()
     end)
     if self.SetupGameMenu then self:SetupGameMenu() end -- GameMenu.lua
     if self.SkinMicroMenu then self:SkinMicroMenu() end -- MicroMenu.lua
-    if self.SetupWorldMap then self:SetupWorldMap() end -- WorldMap.lua
+    if self.SkinWorldMap then self:SkinWorldMap() end -- WorldMap.lua
     if self.SetupCharacter then self:SetupCharacter() end -- Character.lua
     if self.SetupCharacterLists then self:SetupCharacterLists() end -- CharacterLists.lua
     if self.SetupPopups then self:SetupPopups() end -- Popups.lua

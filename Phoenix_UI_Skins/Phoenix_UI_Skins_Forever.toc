@@ -27,6 +27,8 @@ WorldMap.lua
 Character.lua
 CharacterLists.lua
 Popups.lua
+Dress.lua
+Controls.lua
 Kit.lua
 GroupFinder.lua
 Talents.lua

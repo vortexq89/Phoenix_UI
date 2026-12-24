@@ -136,5 +136,7 @@ ns.IconData = {
         ["palette"] = 108,
         ["layout"] = 109,
         ["power"] = 110,
+        ["grow"] = 111,
+        ["shrink"] = 112,
     },
 }

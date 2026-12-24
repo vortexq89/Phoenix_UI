@@ -243,7 +243,10 @@ end
     category art, lays a theme stripe of ours behind every row Blizzard would stripe, and sets theme fonts and
     colours on the labels. The pane is not secure; nothing is moved or resized. ]]
 M.STAT_CATEGORIES = { "ItemLevelCategory", "AttributesCategory", "EnhancementsCategory" }
+local STAT_LISTS = { "CharacterStatsPaneScrollBox", "CharacterStatsPanePetScrollBox" } -- WoW Forever: the character's and the pet's
 local stripes = setmetatable({}, { __mode = "k" })
+local lines = setmetatable({}, { __mode = "k" }) -- the hairline under a category's name
+local statsStyled = false
 
 function M.StyleStatRow(row)
     if not row then return end
@@ -258,23 +261,35 @@ function M.StyleStatRow(row)
     if bg then Skin:HideRegion(bg) end
     stripe:SetVertexColor(Theme:Color("bg.raised"))
     stripe:SetShown(bg == nil or bg:IsShown())
-    if row.Label then Skin:Text(row.Label, "body", "text.secondary", 11) end
+    if row.Label then Skin:Text(row.Label, "body", "text.secondary", 12) end
     if row.Value and row ~= (CharacterStatsPane and CharacterStatsPane.ItemLevelFrame) then
-        Skin:Text(row.Value, "number", "text.primary", 11)
+        Skin:Text(row.Value, "number", "text.primary", 12)
     end
 end
 
 function M.StyleStatCategory(cat)
     if not cat then return end
     if cat.Background then Skin:HideRegion(cat.Background) end
-    if cat.Title then Skin:Text(cat.Title, "heading", "accent.primary", 12) end
+    if cat.Title then Skin:Text(cat.Title, "heading", "text.primary", 14) end
+    local line = lines[cat]
+    if not line then
+        line = cat:CreateTexture(nil, "BACKGROUND", nil, -7)
+        line:SetTexture(ns.Media.textures.WHITE)
+        line:SetPoint("BOTTOMLEFT", 6, 5); line:SetPoint("BOTTOMRIGHT", -6, 5)
+        lines[cat] = line
+    end
+    line:SetHeight(Skin.Pixels(cat, 1))
+    line:SetVertexColor(Theme:Color("border.subtle"))
+    line:Show()
 end
 
 -- off: the pane exactly as Blizzard draws it (art, fonts, colours back; our stripes hidden)
-local function unstyleStats(pane)
-    for _, key in ipairs(M.STAT_CATEGORIES) do
-        local cat = pane[key]
-        if cat then Skin:Restore(cat.Background); Skin:Restore(cat.Title) end
+local function unstyleStats()
+    if not statsStyled then return end -- (nothing of ours on it: what Skins dressed stays)
+    statsStyled = false
+    for cat, line in pairs(lines) do
+        line:Hide()
+        Skin:Restore(cat.Background); Skin:Restore(cat.Title)
     end
     for row, stripe in pairs(stripes) do
         stripe:Hide()
@@ -285,12 +300,22 @@ end
 function M.StyleStats()
     local pane = CharacterStatsPane
     if not pane then return end
-    if not (M:IsEnabled() and M.db.statsPanel) then unstyleStats(pane) return end
+    -- a character window in Phoenix's look has its stats in it too
+    local Skins = ns.modules.Skins
+    local dressed = Skins and Skins.IsDressed and Skins.IsDressed(CharacterFrame)
+    if not (M:IsEnabled() and (M.db.statsPanel or dressed)) then unstyleStats() return end
+    statsStyled = true
     for _, key in ipairs(M.STAT_CATEGORIES) do M.StyleStatCategory(pane[key]) end
     M.StyleStatRow(pane.ItemLevelFrame)
     local pool = pane.statsFramePool
     if pool and pool.EnumerateActive then
         for row in pool:EnumerateActive() do M.StyleStatRow(row) end
+    end
+    for _, name in ipairs(STAT_LISTS) do
+        local box = _G[name] and _G[name].ScrollBox
+        if box and type(box.ForEachFrame) == "function" then
+            box:ForEachFrame(function(row) if row.Title then M.StyleStatCategory(row) else M.StyleStatRow(row) end end)
+        end
     end
 end
 
@@ -313,6 +338,10 @@ local function hookOptional()
     end
     if type(PaperDollFrame_SetItemLevel) == "function" then hooksecurefunc("PaperDollFrame_SetItemLevel", onAverage) end
     if type(PaperDollFrame_UpdateStats) == "function" then hooksecurefunc("PaperDollFrame_UpdateStats", M.StyleStats) end
+    for _, name in ipairs(STAT_LISTS) do
+        local box = _G[name] and _G[name].ScrollBox
+        if box and type(box.Update) == "function" then hooksecurefunc(box, "Update", M.StyleStats) end
+    end
     hookInspect()
     if M.SetupStatDR then M:SetupStatDR() end -- StatDR.lua
 end
@@ -332,7 +361,7 @@ end
 function M:OnDisable()
     for _, fs in pairs(labels) do fs:SetText("") end
     for _, fs in pairs(extras) do fs:SetText("") end
-    if CharacterStatsPane then unstyleStats(CharacterStatsPane) end
+    unstyleStats()
 end
 
 -- Re-paints what is on screen: character slots directly, bags through the same path as UpdateItems.

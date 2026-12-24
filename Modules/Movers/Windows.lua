@@ -40,32 +40,45 @@ local function remember(f, keep)
     if keep then cfg.store()[name] = p end
 end
 
+-- the mouse on f moves window
+local function grab(f, window)
+    f:HookScript("OnMouseDown", function(_, button)
+        if button ~= "LeftButton" or not cfg.enabled() or not canTouch(window) then return end
+        local shift, ctrl = IsShiftKeyDown(), IsControlKeyDown()
+        if not (shift or ctrl) then return end
+        keepOf[window] = shift
+        window:SetMovable(true)
+        window:SetClampedToScreen(true)
+        window:StartMoving()
+        moving[window] = true
+    end)
+    f:HookScript("OnMouseUp", function()
+        if not moving[window] then return end
+        moving[window] = nil
+        window:StopMovingOrSizing()
+        if window.SetUserPlaced then window:SetUserPlaced(false) end
+        remember(window, keepOf[window])
+    end)
+end
+
 local function hook(f, name)
     if hooked[f] or not f.HookScript then return end
     hooked[f] = name
-    f:HookScript("OnMouseDown", function(self, button)
-        if button ~= "LeftButton" or not cfg.enabled() or not canTouch(self) then return end
-        local shift, ctrl = IsShiftKeyDown(), IsControlKeyDown()
-        if not (shift or ctrl) then return end
-        keepOf[self] = shift
-        self:SetMovable(true)
-        self:SetClampedToScreen(true)
-        self:StartMoving()
-        moving[self] = true
-    end)
-    f:HookScript("OnMouseUp", function(self)
-        if not moving[self] then return end
-        moving[self] = nil
-        self:StopMovingOrSizing()
-        if self.SetUserPlaced then self:SetUserPlaced(false) end
-        remember(self, keepOf[self])
-    end)
+    grab(f, f)
     f:HookScript("OnShow", place)
 end
 
+-- Pages with a name of their own that fill another window: they move that window, and never themselves.
+local PAGE_OF = { PVPUIFrame = "PVEFrame", LFGListingFrame = "LFGParentFrame", LFGBrowseFrame = "LFGParentFrame",
+    LFGWhoListFrame = "LFGParentFrame" }
+local pages = setmetatable({}, { __mode = "k" })
+
 function D:Hook(name)
-    local f = _G[name]
-    if f then hook(f, name) end
+    local f, window = _G[name], _G[PAGE_OF[name] or ""]
+    if not f then return end
+    if not window then hook(f, name) return end
+    hook(window, PAGE_OF[name])
+    if not pages[f] then pages[f] = true; grab(f, window) end
 end
 
 function D:Reset()

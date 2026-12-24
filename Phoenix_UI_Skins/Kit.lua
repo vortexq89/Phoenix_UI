@@ -13,10 +13,12 @@ local rows = setmetatable({}, { __mode = "k" })
 local cards = setmetatable({}, { __mode = "k" })
 local hookedBoxes = setmetatable({}, { __mode = "k" })
 
+local MARKS = { "Selected", "SelectedTexture", "SelectedHighlight", "selectedTexture", "Selection", "SelectedOverlay" }
+local OVERS = { "HighlightTexture", "HighlightOverlay" }
 -- Is a Blizzard list row the selected one? Reads only shown-state of the row's own selection art.
 function M.RowSelected(row)
     if not row then return false end
-    for _, k in ipairs({ "Selected", "SelectedTexture", "SelectedHighlight", "selectedTexture", "Selection" }) do
+    for _, k in ipairs(MARKS) do
         local r = row[k]
         if type(r) == "table" and r.IsShown and r:IsShown() then return true end
     end
@@ -32,22 +34,48 @@ local function paintRow(row)
     if not d then return end
     local sel = d.selected or M.RowSelected(row)
     W.Color(d.stripe, (d.hover or sel) and "accent.primary" or "bg.raised", (d.hover or sel) and 0.14 or d.alpha)
-    Skin:SetBorderColor(d, sel and "accent.primary" or "border.subtle")
+    if d.bare and not sel then Skin:SetBorderColor(d, 0, 0, 0, 0)
+    else Skin:SetBorderColor(d, sel and "accent.primary" or "border.subtle") end
     d.edge:SetShown(sel or d.bar or false)
     if d.barColor then d.edge:SetVertexColor(d.barColor.r, d.barColor.g, d.barColor.b, 1) else W.Color(d.edge, "accent.primary", 1) end
 end
 
+-- The game's own mark of a picked row (mostly a yellow bar) and its light under the mouse: ours take their place, and change
+-- with them. With title style "Blizzard" the game's stay.
+local function marks(row, d)
+    local list = {}
+    for _, k in ipairs(MARKS) do
+        local r = row[k]
+        if type(r) == "table" and r.GetObjectType and r:GetObjectType() == "Texture" then
+            list[#list + 1] = r
+            for _, fn in ipairs({ "Show", "Hide", "SetShown" }) do hooksecurefunc(r, fn, function() paintRow(row) end) end
+        end
+    end
+    for _, k in ipairs(OVERS) do if type(row[k]) == "table" and row[k].GetObjectType then list[#list + 1] = row[k] end end
+    local over = row.GetHighlightTexture and row:GetHighlightTexture()
+    if over then list[#list + 1] = over end
+    d.marks = list
+end
+
 -- opts: alpha (stripe strength), bar = true (always show the left bar), barColor = { r, g, b } (e.g. quality),
--- selected = true (outline the row in the accent when the list has no selection art of its own, e.g. "you")
+-- selected = true (outline the row in the accent when the list has no selection art of its own, e.g. "you"),
+-- bare = true (no outline while it rests: a list of words)
 function M.KitRow(row, on, opts)
     if type(row) ~= "table" or not row.CreateTexture then return end
     local d = rows[row]
-    if not on then if d then d:Hide(); d.stripe:Hide() end; return end
+    if not on then
+        if d then
+            d:Hide(); d.stripe:Hide()
+            for _, r in ipairs(d.marks) do M.KeepHidden(r, false) end
+        end
+        return
+    end
     opts = opts or {}
     if not d then
         d = CreateFrame("Frame", nil, row)
+        d.isPhoenix = true
         d:SetAllPoints()
-        d:SetFrameLevel(math.max(0, row:GetFrameLevel() - 1))
+        d:SetFrameLevel(row:GetFrameLevel())
         d.stripe = row:CreateTexture(nil, "BACKGROUND", nil, -7)
         d.stripe:SetTexture(ns.Media.textures.WHITE)
         d.stripe:SetPoint("TOPLEFT", 1, -1); d.stripe:SetPoint("BOTTOMRIGHT", -1, 1)
@@ -56,13 +84,15 @@ function M.KitRow(row, on, opts)
         d.edge:SetPoint("TOPLEFT", 1, -1); d.edge:SetPoint("BOTTOMLEFT", 1, 1); d.edge:SetWidth(2)
         Skin:Border(d, "border.subtle")
         rows[row] = d
+        marks(row, d)
         if row.HookScript then
             row:HookScript("OnEnter", function(self) if rows[self] then rows[self].hover = true; paintRow(self) end end)
             row:HookScript("OnLeave", function(self) if rows[self] then rows[self].hover = false; paintRow(self) end end)
         end
     end
-    d.alpha, d.bar, d.barColor, d.selected = opts.alpha or 0.5, opts.bar, opts.barColor, opts.selected
+    d.alpha, d.bar, d.barColor, d.selected, d.bare = opts.alpha or 0.5, opts.bar, opts.barColor, opts.selected, opts.bare
     d:Show(); d.stripe:Show()
+    for _, r in ipairs(d.marks) do M.KeepHidden(r, M.OwnLook()) end
     paintRow(row)
 end
 
@@ -73,8 +103,9 @@ function M.KitCard(frame, on, style, accent)
     if not on then if c then c:Hide() end; return end
     if not c then
         c = CreateFrame("Frame", nil, frame)
+        c.isPhoenix = true
         c:SetAllPoints()
-        c:SetFrameLevel(math.max(0, frame:GetFrameLevel() - 1))
+        c:SetFrameLevel(frame:GetFrameLevel())
         cards[frame] = c
     end
     Skin:Panel(c, style or "sunken", { border = accent and "accent.primary" or "border.subtle" })
