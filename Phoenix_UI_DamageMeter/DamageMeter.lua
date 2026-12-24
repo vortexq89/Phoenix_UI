@@ -22,7 +22,7 @@ local M = ns:NewModule("DamageMeter", {
             windows = 1, width = 280, rows = 7, rowHeight = 17, spacing = 1, headerHeight = 20,
             barColor = "class", customColor = { r = 0.35, g = 0.55, b = 0.8 }, barAlpha = 0.85, trackAlpha = 0.35,
             sheen = false, nameClassColor = false, valueClassColor = false,
-            specIcon = true, rank = true, valueFormat = "both", clock = true, hideReset = false,
+            specIcon = true, rank = true, valueFormat = "both", numbers = "short", clock = true, hideReset = false, askNew = false,
             visibility = "always", idleAlpha = 1, rate = 0.3, tooltip = true, pinSelf = true, filter = "all",
             ilvl = "name", nameX = 0, nameY = 0, valueX = 0, valueY = 0, valueFade = false, iconBorder = "none", iconStyle = "global",
             headerColor = "theme", headerCustom = { r = 0.2, g = 0.22, b = 0.28 }, headerAlpha = 0,
@@ -195,6 +195,7 @@ function M:OnEnable()
     self:SetupThreat() -- Threat.lua (Forever)
     self:SetupGroup() -- Group.lua
     ns.SafeCall(self.SetupMeter, self) -- Meter.lua
+    self:SetupNewRun() -- Fresh.lua
     if not DamageMeter then return end
     if self.blizzardHooked then return self:Refresh() end
     self.blizzardHooked = true
@@ -206,6 +207,7 @@ end
 function M:OnDisable()
     self:Unskin()
     if self.StopMeter then ns.SafeCall(self.StopMeter, self) end
+    self:SetupNewRun(true)
     if self.ThreatWindow and self:ThreatWindow() then self:ThreatWindow():Hide() end
     if self.GroupWindow and self:GroupWindow() then self:GroupWindow():Hide() end
 end
@@ -214,6 +216,7 @@ function M:Refresh()
     if self.UpdateThreat then ns.SafeCall(self.UpdateThreat, self) end
     if self.UpdateGroup then ns.SafeCall(self.ScanItemLevels, self); ns.SafeCall(self.UpdateGroup, self) end
     if self.RefreshMeter then ns.SafeCall(self.ApplyEngine, self); ns.SafeCall(self.RefreshMeter, self) end
+    if self.SetupNewRun and self:IsEnabled() then self:SetupNewRun() end
     if not self.db.skin then return self:Unskin() end
     if DamageMeter and DamageMeter.ForEachSessionWindow then DamageMeter:ForEachSessionWindow(styleWindow) end
     for window in pairs(windows) do ns.SafeCall(paintWindow, window) end

@@ -133,6 +133,9 @@ add({
         { value = "both", label = "DM_FMT_BOTH" }, { value = "pipe", label = "DM_FMT_PIPE" },
         { value = "total", label = "DM_FMT_TOTAL" }, { value = "rate", label = "DM_FMT_RATE" },
     } }),
+    meter({ type = "select", key = "meter.numbers", label = "UF_NUMBERS_STYLE", values = {
+        { value = "short", label = "UF_NUM_SHORT" }, { value = "full", label = "UF_NUM_FULL" },
+    }, keywords = "separator thousands comma whole numbers abbreviate" }),
     meter({ type = "toggle", key = "meter.clock", label = "DM_CLOCK", desc = "DM_CLOCK_DESC" }),
 })
 add({
@@ -195,6 +198,10 @@ add({
       min = 0.1, max = 1, step = 0.05 }),
     meter({ type = "range", key = "meter.rate", label = "DM_RATE", desc = "DM_RATE_DESC",
       min = 0.1, max = 2, step = 0.1 }),
+    { type = "select", label = "DM_NEW", desc = "DM_NEW_DESC", values = {
+        { value = "keep", label = "DM_NEW_KEEP" }, { value = "reset", label = "DM_NEW_RESET" }, { value = "ask", label = "DM_NEW_ASK" },
+    }, get = function(m) return m:NewRun() end, set = function(m, v) m:SetNewRun(v) end,
+      keywords = "instance dungeon raid reset auto new run clear data" },
     meter({ type = "button", label = "DM_RESET_ALL", desc = "DM_RESET_ALL_DESC", button = "DM_RESET",
       func = function(m) m:ResetData() end }),
     { type = "header", label = "DM_REPORT", icon = "chat" },

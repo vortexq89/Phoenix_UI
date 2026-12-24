@@ -74,6 +74,8 @@ ns:RegisterOptions("Tooltip", {
     { type = "toggle", key = "mount", label = "TOOLTIP_MOUNT", desc = "TOOLTIP_MOUNT_DESC" },
     { type = "toggle", key = "itemCount", label = "TOOLTIP_ITEM_COUNT", desc = "TOOLTIP_ITEM_COUNT_DESC",
       keywords = "bags bank warband count", descWithout = { feature = "warband", desc = "TOOLTIP_ITEM_COUNT_DESC_PLAIN" } },
+    { type = "toggle", key = "itemCountAlts", label = "TOOLTIP_ITEM_COUNT_ALTS", desc = "TOOLTIP_ITEM_COUNT_ALTS_DESC",
+      keywords = "alts characters account count who has", disabled = function(m) return not m.db.itemCount end },
     { type = "toggle", key = "vendorPrice", label = "TOOLTIP_VENDOR", desc = "TOOLTIP_VENDOR_DESC",
       keywords = "vendor sell price gold money" },
     { type = "toggle", key = "gathering", label = "TOOLTIP_GATHER_SHOW", desc = "TOOLTIP_GATHER_DESC",

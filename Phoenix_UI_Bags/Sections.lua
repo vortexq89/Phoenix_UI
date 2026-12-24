@@ -116,6 +116,7 @@ local function natural(itemID, bag)
     if Marks.IsGear(itemID) then return "equipment" end
     local classID = select(6, C_Item.GetItemInfoInstant(itemID))
     if classID == Enum.ItemClass.Consumable then return "consumables" end
+    if classID == Enum.ItemClass.Questitem then return "quest" end
     if REAGENTS[classID] or bag and bag > NUM_BAG_SLOTS and bag <= NUM_TOTAL_EQUIPPED_BAG_SLOTS then return "reagents" end
     return "other"
 end
@@ -215,9 +216,13 @@ function M:ByCategory(slots)
     return out
 end
 
+-- The views of the Phoenix window: "combined" (slot by slot), "categories", and "list" (the same categories, an item to a line).
+function M:IsList() return self.db.view == "list" end
+function M:InCategories() return self.db.view == "categories" or self:IsList() end
+
 -- The sections of the current view, in the order they are drawn.
 function M:Sections(slots)
-    if self.db.view == "categories" then return self:ByCategory(slots) end
+    if self:InCategories() then return self:ByCategory(slots) end
     local main, reagent = {}, {}
     for _, rec in ipairs(slots) do
         if self.db.reagents and rec.bag > NUM_BAG_SLOTS then reagent[#reagent + 1] = rec else main[#main + 1] = rec end
@@ -228,25 +233,25 @@ function M:Sections(slots)
 end
 
 ---------------------------------------------------------------- the plan
--- m: { cols, step (a slot and the gap after it), gap, between (two sections on one line), head (a heading), after (under a band),
---      label (section -> width of its heading), flow (small sections side by side) }
-local MAX_ROWS = 8 -- several sections side by side are never taller than this
-
-local function blockWidth(cols, min, m) return math.max(cols > 0 and cols * m.step - m.gap or 0, min) end
+-- m: { cols, wide and step (a cell with the gap beside it and under it), gap (the one beside it), between (two sections on one line),
+--      head (a heading), after (under a band), label (section -> width of its heading),
+--      rows (sections side by side are at most this tall; 0: one under the other) }
+local function span(cols, m) return cols * m.wide - m.gap end
+local function blockWidth(cols, min, m) return math.max(cols > 0 and span(cols, m) or 0, min) end
 -- how many cells wide a block is over so many rows: no narrower than its heading has room for
 local function blockCols(b, rows, m)
-    return math.min(b.n, m.cols, math.max(math.ceil(b.n / rows), math.floor((b.min + m.gap) / m.step)))
+    return math.min(b.n, m.cols, math.max(math.ceil(b.n / rows), math.floor((b.min + m.gap) / m.wide)))
 end
 
 -- The bands with the least height that keep the order: { { from, to, rows } }. blocks: { { n = cells, min = its heading's width } }.
 -- best[i] is the best way to set the blocks from i on; a tall and narrow block costs a little, so a natural shape wins a tie.
 function M.Pack(blocks, m)
-    local width, last = m.cols * m.step - m.gap, #blocks
+    local width, last = span(m.cols, m), #blocks
     local best = { [last + 1] = { cost = 0 } }
     for i = last, 1, -1 do
         local top = { from = i, to = i, rows = math.ceil(blocks[i].n / m.cols) }
         top.cost = m.head + m.after + top.rows * m.step + best[i + 1].cost
-        for rows = 1, m.flow and MAX_ROWS or 0 do
+        for rows = 1, m.rows do
             local used, tall, odd = -m.between, 0, 0
             for j = i, last do
                 local c = blockCols(blocks[j], rows, m)
@@ -281,7 +286,7 @@ end
 function M:Plan(sections, m)
     local blocks, plan = {}, { bands = {} }
     for i, sec in ipairs(sections) do blocks[i] = { n = sec.folded and 0 or #sec.slots, min = sec.label and m.label(sec) or 0 } end
-    local full = m.cols * m.step - m.gap
+    local full = span(m.cols, m)
     for _, b in ipairs(M.Pack(blocks, m)) do
         local band, x = { blocks = {} }, 0
         for i = b.from, b.to do
@@ -338,7 +343,7 @@ function M:Hold(plan, slots, sections, m)
         if sec.key == "free" then
             self:HoldFree(plan, b, slots, sat, m)
         elseif not b then
-            table.insert(plan.bands, { blocks = { block(sec, 0, m.cols, m.cols * m.step - m.gap) } })
+            table.insert(plan.bands, { blocks = { block(sec, 0, m.cols, span(m.cols, m)) } })
         elseif not sec.folded then
             for _, rec in ipairs(sec.slots) do if not sat[rec.id] then seat(b, rec) end end
         end
@@ -358,7 +363,7 @@ function M:HoldFree(plan, b, slots, sat, m)
     if not self.db.emptySlots then free = { free[1] }; if free[1] then free[1].stands = stands end end
     if not b then
         if #free == 0 then return end
-        b = block({ key = "free", label = LABEL.free, slots = {} }, 0, m.cols, m.cols * m.step - m.gap)
+        b = block({ key = "free", label = LABEL.free, slots = {} }, 0, m.cols, span(m.cols, m))
         table.insert(plan.bands, { blocks = { b } })
     end
     local still = {}

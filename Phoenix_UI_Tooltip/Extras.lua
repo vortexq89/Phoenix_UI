@@ -59,6 +59,48 @@ function M:AddItemCount(tt, data)
     if not plain(bags, bank, all) then return end
     local text = M.CountLine(bags, bank, all)
     if text then GameTooltip_AddColoredLine(tt, text, GRAY_FONT_COLOR) end
+    if self.db.itemCountAlts and tt ~= ShoppingTooltip1 and tt ~= ShoppingTooltip2 then self:AddOthers(tt, id, all) end
+end
+
+-- What the other characters of the account have of it (Core/Holdings.lua writes that down while this is on).
+function M:KeepCounts()
+    ns.Holdings:Keep("tooltip", self:IsEnabled() and self.db.itemCount and self.db.itemCountAlts)
+end
+
+-- "Worn: 1  Bags: 3  Bank: 10" (pure)
+function M.WhereText(e)
+    local parts = {}
+    for _, p in ipairs({ { e.worn, L.TOOLTIP_COUNT_WORN }, { e.bags, L.TOOLTIP_COUNT_BAGS }, { e.bank, L.TOOLTIP_COUNT_BANK } }) do
+        if p[1] > 0 then parts[#parts + 1] = p[2]:format(p[1]) end
+    end
+    return table.concat(parts, "  ")
+end
+
+-- A hearthstone, a quest item: everybody has one of his own, and nobody can hand it over.
+local function everybodys(id)
+    local _, _, _, _, _, _, _, stack, _, _, _, _, _, bind = C_Item.GetItemInfo(id)
+    return stack == 1 and (bind == Enum.ItemBind.OnAcquire or bind == Enum.ItemBind.Quest) and not ns.Marks.IsGear(id)
+end
+
+local MOST = 6 -- (characters on a tooltip)
+-- mine: how many of it you have yourself, the Warband bank included
+function M:AddOthers(tt, id, mine)
+    local others = ns.Holdings:Others(id)
+    if #others == 0 or everybodys(id) then return end
+    local sum, rest, realm = mine, 0, GetRealmName()
+    local r, g, b = GRAY_FONT_COLOR:GetRGB()
+    for i, e in ipairs(others) do
+        sum = sum + e.total
+        if i <= MOST then
+            local name = e.realm == realm and e.name or ("%s (%s)"):format(e.name, e.realm)
+            local cr, cg, cb = ns.Util.ClassColor(e.class)
+            tt:AddDoubleLine(name, M.WhereText(e), cr, cg, cb, r, g, b)
+        else
+            rest = rest + e.total
+        end
+    end
+    if rest > 0 then tt:AddDoubleLine(L.TOOLTIP_COUNT_MORE:format(#others - MOST), rest, r, g, b, r, g, b) end
+    tt:AddDoubleLine(L.TOOLTIP_COUNT_ALL, sum, r, g, b, 1, 1, 1)
 end
 
 ---------------------------------------------------------------- item extras (S17)

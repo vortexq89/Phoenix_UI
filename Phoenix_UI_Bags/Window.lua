@@ -1,7 +1,7 @@
 local _, ns = ...
 local L, W, Skin, Marks = ns.L, ns.Widgets, ns.Skin, ns.Marks
 
---[[ The Phoenix bag window (Bags "view" = combined or categories): one window for the backpack, the bags and the reagent bag, with
+--[[ The Phoenix bag window (every Bags "view" but "blizzard"): one window for the backpack, the bags and the reagent bag, with
     search, clean-up, sections by category (Sections.lua, Grid.lua), gold and currencies. While something is dragged its foot
     offers two places to drop it: a new category, and "keep" (Core/Marks.lua). Opened and closed by Blizzard's own bag calls: we
     post-hook them and follow whether Blizzard's bag frames are open, so keybinds, the bag bar, vendors, mail and the bank keep working.
@@ -84,7 +84,7 @@ end
 local function onCursor()
     if not (win and win:IsShown()) then return end
     local carried = M.Carried() ~= nil
-    win.addBox:SetShown(carried and M.db.view == "categories")
+    win.addBox:SetShown(carried and M:InCategories())
     win.keepBox:SetShown(carried)
     for _, r in ipairs({ win.free, win.currencies, win.money }) do r:SetShown(not carried) end
     grid:PaintHeads()
@@ -108,6 +108,11 @@ end
 local function arrangeHead()
     local left = win.bagBar and win.bagBar:IsShown() and win.bagBar or win.title
     local from = win.process:IsShown() and win.process or win.sort:IsShown() and win.sort or win.cog
+    win.chars:SetShown(M.db.characters)
+    if M.db.characters then
+        win.chars:SetPoint("RIGHT", from, "LEFT", -2, 0)
+        from = win.chars
+    end
     win.search:ClearAllPoints()
     win.search:SetPoint("RIGHT", from, "LEFT", -8, 0)
     win.search:SetWidth(math.max(80, math.min(210, win:GetWidth() - PAD * 2 - left:GetWidth() - 130
@@ -127,7 +132,7 @@ function M:Layout(force)
     if not (force or win:IsShown()) then return end
     warmed = slotTotal()
     local slots = self:ReadSlots()
-    local hold = win:IsShown() and self.db.hold and self.db.view == "categories" and GetTime() > (win.settled or 0)
+    local hold = win:IsShown() and self.db.hold and self:InCategories() and GetTime() > (win.settled or 0)
     local width, height = grid:Draw(slots, self:Sections(slots), self.db.columns, M.MostHeight(win), hold)
     win:SetSize(width + 2 * PAD, TOP + height + 4 + FOOT)
     self:UpdateFooter()
@@ -192,6 +197,7 @@ local function build()
     win.process = W:IconButton(win, "process", 22, L.BAGS_PROCESS)
     win.process:SetPoint("RIGHT", win.sort, "LEFT", -2, 0)
     win.process.onClick = function() M:ToggleProcess() end
+    win.chars = M.CharactersButton(win) -- Characters.lua
     win.search = M.SearchField(win, 160)
     win.content = CreateFrame("Frame", nil, win)
     win.content:SetPoint("TOPLEFT", PAD, -TOP)
@@ -392,7 +398,7 @@ local function tuck()
     end
 end
 M._TuckBags = tuck
-function M:UsesWindow() return self.db.view == "combined" or self.db.view == "categories" end
+function M:UsesWindow() return self.db.view ~= "blizzard" end
 
 local hooked
 function M:EnableWindow()

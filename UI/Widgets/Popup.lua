@@ -38,9 +38,10 @@ function W:Popup(title, width, height, icon)
     return f
 end
 
--- A question of Phoenix's own (no StaticPopup, so nothing of Blizzard's is tainted). o = { title, text, ok (label), icon,
--- input (a text to edit, or nil for none), onOk(value), onCancel() }.
+-- A question of Phoenix's own (no StaticPopup, so nothing of Blizzard's is tainted). o = { title, text, ok and cancel (labels),
+-- icon, input (a text to edit, or nil for none), onOk(value), onCancel() }.
 local question
+local function fit(b) b:SetWidth(math.max(120, math.ceil(b.label:GetUnboundedStringWidth()) + 24)) end
 function W.Ask(o)
     local q = question
     if not q then
@@ -61,6 +62,8 @@ function W.Ask(o)
     ns.Icons:Apply(q.icon, o.icon or "question", 14)
     q.text:SetText(o.text)
     q.ok:SetText(o.ok)
+    q.no:SetText(o.cancel or CANCEL)
+    fit(q.ok); fit(q.no)
     q.input:SetShown(o.input ~= nil)
     if o.input then q.input:SetValue(o.input) end
     q.ok.onClick = function() q:Hide(); o.onOk(o.input and q.input:GetValue() or nil) end

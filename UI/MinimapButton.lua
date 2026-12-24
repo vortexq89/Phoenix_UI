@@ -5,8 +5,7 @@ local L = ns.L
     the Options → AddOns landing page):
     * a minimap button (our own, LibDBIcon-style: round, on the minimap edge, drag to move around it,
       left-click opens, right-click opens Movers mode); its angle and visibility live in PhoenixUIDB.launcher
-    * a "Phoenix UI" button in the Game Menu (Esc), added through GameMenuFrame:AddButton each time the menu
-      builds its buttons
+    * "Phoenix UI" and "Reload UI" on the Game Menu (Esc)
     ]]
 local Launcher = ns.Launcher -- UI/Launcher.lua
 local owner = {}
@@ -106,40 +105,20 @@ function Launcher:Refresh()
 end
 
 ---------------------------------------------------------------- Game Menu (Esc)
-local function addMenuButton(menu)
-    if type(menu.AddButton) ~= "function" then return end
+-- A section of its own at the end of the menu, made with the menu's own calls (hooked: the menu makes its rows anew every time).
+local function addMenuRows(menu)
+    if store().noMenu then return end
+    menu:AddSection()
     menu:AddButton(L.LAUNCHER_TITLE, function()
         HideUIPanel(GameMenuFrame)
         ns.Config:Show()
     end)
+    menu:AddButton(L.RELOAD_UI, function() ReloadUI() end) -- (straight from the click: the game takes it no other way)
 end
 
--- A client whose Game Menu has no InitButtons / AddButton (older menu code) gets a plain button under the menu.
-local function fallbackMenuButton(menu)
-    if Launcher.menuButton then return end
-    local W = ns.Widgets
-    local b = W:Button(menu, L.LAUNCHER_TITLE, "primary", nil, 160)
-    b:SetPoint("TOP", menu, "BOTTOM", 0, -6)
-    b.onClick = function()
-        HideUIPanel(GameMenuFrame)
-        ns.Config:Show()
-    end
-    Launcher.menuButton = b
-end
-Launcher.FallbackMenuButton = fallbackMenuButton
+function Launcher:MenuShown() return not store().noMenu end
+function Launcher:SetMenuShown(on) store().noMenu = not on or nil end
 
-local function hookGameMenu()
-    local menu = GameMenuFrame
-    if type(menu) ~= "table" or Launcher.menuHooked then return end
-    Launcher.menuHooked = true
-    if type(menu.InitButtons) == "function" and type(menu.AddButton) == "function" then
-        hooksecurefunc(menu, "InitButtons", addMenuButton)
-    else
-        fallbackMenuButton(menu)
-    end
-end
+hooksecurefunc(GameMenuFrame, "InitButtons", addMenuRows) -- (hooked before the Skins plugin's own, which dresses the rows)
 
-ns.Events:On("PLAYER_LOGIN", owner, function()
-    ns.SafeCall(Launcher.Refresh, Launcher)
-    ns.SafeCall(hookGameMenu)
-end)
+ns.Events:On("PLAYER_LOGIN", owner, function() ns.SafeCall(Launcher.Refresh, Launcher) end)

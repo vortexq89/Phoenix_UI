@@ -488,7 +488,10 @@ shared OnUpdate that only runs while something moves; Reduce motion skips it.
 * **Bags and bank.** `Sections.lua` is lists and numbers only: `M:ReadSlots(bags)` makes a record per slot, `M:Categorize` finds its
   category (the player's own come first), `M:Sections` the sections of the view, and the plan says where they stand: `M.Pack` finds
   the bands with the least height that keep the player's order, `M:Plan` turns them into blocks with cells, `M:Hold` keeps every
-  item in its cell while the window is open. `Grid.lua` draws a plan (`M.NewGrid{ content, again, drop }`): one button per slot, made
+  item in its cell while the window is open. The view "list" is the same plan with wide cells (`M:Metrics`: `wide` beside, `step`
+  under); `Lines.lua` writes the name and the number beside each button, whose hit rect covers the line. A list that is too long
+  for the screen (`M:PlanWithin`) stands as tiles. `Grid.lua` draws a plan (`M.NewGrid{ content, again, drop, lines, tile, paint }`;
+  `tile` and `paint` for plain tiles instead of item buttons): one button per slot, made
   from the game's `ContainerFrameItemButtonTemplate` on a holder that carries the bag ID (`IsCombinedBagContainer` false), so clicks,
   drags, use and tooltips run the game's code; it is painted again only when what it shows changed (`signature`,
   `M.PaintAnew()`). These buttons are protected: in combat none is made, moved, shown or hidden (`Grid:Repaint` paints what
@@ -500,6 +503,15 @@ shared OnUpdate that only runs while something moves; Reduce motion skips it.
   `Enum.BagIndex.Characterbanktab` / `Accountbanktab`. `Bags.lua` dresses the slots, in these windows and in the game's own (whose
   frames are the Skins switch "Bags and bank"). The player's categories, and what was put into them, are account-wide
   (`globalDefaults`).
+* **What every character has** (`Core/Holdings.lua`, `ns.Holdings`). `PhoenixUIDB.global.holdings`: per character ("Name - Realm")
+  who it is (class, level, last played; the mail window's list of alts comes from here) and what it wears, has in its bags and in
+  its bank, and the Warband bank. A place is `{ [itemID] = number, or a list of links }`: things that are not all alike (gear,
+  profession tools, a keystone, a caged pet) keep their links. The bags are written two seconds after a change and out of combat, a
+  bank while it is open, and only while something shows it: `H:Keep(owner, on)` (the Tooltip's `itemCountAlts`, the Bags' `characters`).
+  `H:Characters`, `H:In(key, place)`, `H:Others(itemID)`, `H:Forget(key)`; `PUI_HOLDINGS_CHANGED` tells of news.
+  `Phoenix_UI_Bags/Characters.lua` is the window (plain tiles, sections as in the bags, one search over everybody).
+* **Large numbers** (`Core/Numbers.lua`, `ns.Numbers`): short (12.3K), full (12,345), East Asian. All three are C functions of the game
+  that take secret values, so whole numbers work in combat too. Unit frames and the meter write theirs through it.
 * **Marks on items** (`Core/Marks.lua`, `ns.Marks`). By item ID, account-wide (`PhoenixUIDB.global.marks`): "keep" is never sold with
   the junk, sold by a click in the bags (a pane of ours lies over the slot at a merchant), deleted (`DELETE_ITEM_CONFIRM` clears
   the pointer) or offered for disenchanting; "junk" counts as a grey item, and gear cannot have it. Whoever sells, deletes or

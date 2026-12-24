@@ -12,7 +12,8 @@ Grid.__index = Grid
 local HEAD_H = 20
 
 -- o: { content (the frame the buttons stand in), again() (lay the window out anew), drop() (optional: takes what the pointer
--- carries when it is let go on a heading; true: done) }
+-- carries when it is let go on a heading; true: done), lines (the least columns of a list, 1), tile(parent) and paint(tile, record)
+-- (optional: plain tiles instead of item buttons, for things that lie in no bag of yours) }
 function M.NewGrid(o)
     return setmetatable({ o = o, content = o.content, holders = {}, buttons = {}, heads = {} }, Grid)
 end
@@ -34,9 +35,13 @@ local function buttonFor(self, bag, slot)
     self.buttons[bag] = self.buttons[bag] or {}
     local b = self.buttons[bag][slot]
     if b then return b end
-    b = CreateFrame("ItemButton", nil, holderFor(self, bag), "ContainerFrameItemButtonTemplate")
-    -- 12.1.7 and Forever 1.60.1: Initialize(containerFrame, bag, slot) (the old (bag, slot) set the slot to nil)
-    b:Initialize(holderFor(self, bag), bag, slot)
+    if self.o.tile then
+        b = self.o.tile(self.content)
+    else
+        b = CreateFrame("ItemButton", nil, holderFor(self, bag), "ContainerFrameItemButtonTemplate")
+        -- 12.1.7 and Forever 1.60.1: Initialize(containerFrame, bag, slot) (the old (bag, slot) set the slot to nil)
+        b:Initialize(holderFor(self, bag), bag, slot)
+    end
     self.buttons[bag][slot] = b
     return b
 end
@@ -46,8 +51,8 @@ local rev = 0 -- (a new look, other gear or other marks: all of them are painted
 function M.PaintAnew() rev = rev + 1 end
 local function signature(rec)
     local i, s, q = rec.info, rec.s, rec.quest or {}
-    if not i then return rev .. ":" .. (rec.stands or 0) end
-    return table.concat({ rev, i.hyperlink or i.itemID or 0, i.iconFileID or 0, i.stackCount or 0, q.questID or 0,
+    if not i then return rev .. ":" .. (rec.stands or 0) .. tostring(rec.line) end
+    return table.concat({ rev, tostring(rec.line), i.hyperlink or i.itemID or 0, i.iconFileID or 0, i.stackCount or 0, q.questID or 0,
         tostring(i.isLocked), tostring(i.isFiltered), tostring(i.isBound), tostring(s.new), tostring(s.junk), tostring(s.keep),
         tostring(q.isActive), tostring(s.keep and M.AtMerchant()) }, ":")
 end
@@ -64,7 +69,7 @@ local function updateButton(b, rec)
     b:SetItemButtonTexture(texture)
     b:SetItemButtonQuality(info and info.quality, info and info.hyperlink, false, info and info.isBound)
     if b.Count then
-        local n = rec.stands or info and info.stackCount or 0
+        local n = not rec.line and (rec.stands or info and info.stackCount) or 0 -- (a line says it at its end)
         b.Count:SetText(n > 1 and n or "")
         b.Count:SetShown(n > 1)
     end
@@ -79,9 +84,9 @@ local function updateButton(b, rec)
     b:SetReadable(info and info.IsReadable)
     b:SetMatchesSearch(not (info and info.isFiltered))
     local loc = ItemLocation:CreateFromBagAndSlot(rec.bag, rec.slot)
-    M.StyleButton(b, loc, true)
+    M.StyleButton(b, loc, rec.line and "line" or "tile")
     local il = ns:Loaded("ItemLevel")
-    if il and il.PaintButton then il.PaintButton(b, not (rec.s and rec.s.junk) and loc or nil) end -- (the coin is enough)
+    if il and il.PaintButton then il.PaintButton(b, not (rec.s and rec.s.junk or rec.line) and loc or nil) end -- (the coin is enough)
 end
 M.UpdateItemButton = updateButton
 
@@ -100,7 +105,8 @@ end
 function Grid:Repaint(slots)
     for _, rec in ipairs(slots) do
         local b = self.buttons[rec.bag] and self.buttons[rec.bag][rec.slot]
-        if b then updateButton(b, rec) end
+        rec.line = self.m and self.m.list
+        if b then updateButton(b, rec); if rec.line then M.PaintLine(b, rec, self.m) end end
     end
 end
 
@@ -197,16 +203,27 @@ local function headWidth(sec)
     return math.ceil(measure:GetUnboundedStringWidth()) + 26
 end
 
-function M:Metrics(cols)
+function M:Metrics(cols, list)
     local db = self.db
-    return { cols = cols or db.columns, step = db.slotSize + db.spacing, gap = db.spacing, between = 14, head = HEAD_H, after = 6,
-        label = headWidth, flow = db.flow }
+    if list then
+        local size = math.floor(db.slotSize * 0.6 + 0.5)
+        return { list = true, cols = cols, size = size, wide = db.listWidth + 16, step = size + 2, gap = 16, between = 16, head = HEAD_H,
+            after = 6, label = headWidth, rows = db.flow and 40 or 0 }
+    end
+    return { cols = cols, size = db.slotSize, wide = db.slotSize + db.spacing, step = db.slotSize + db.spacing, gap = db.spacing,
+        between = 14, head = HEAD_H, after = 6, label = headWidth, rows = db.flow and 8 or 0 }
 end
 
-local MAX_COLS = 30
--- The plan in the player's columns, or in as many more as it takes to stay under a height.
-function M:PlanWithin(sections, cols, height)
+local MAX_COLS, MAX_LINES = 30, 6
+-- The plan in so many columns, or in as many more as it takes to stay under a height. lines: the least columns of a list (nil: tiles);
+-- what is too much for one screen as a list (a full bank) stands as tiles.
+function M:PlanWithin(sections, cols, height, lines)
     local plan, m
+    for n = lines or MAX_LINES + 1, MAX_LINES do
+        m = self:Metrics(n, true)
+        plan = self:Plan(sections, m)
+        if M.PlanHeight(plan, m) <= height then return plan, m end
+    end
     for n = cols, math.max(cols, MAX_COLS), 2 do
         m = self:Metrics(n)
         plan = self:Plan(sections, m)
@@ -216,17 +233,20 @@ function M:PlanWithin(sections, cols, height)
 end
 
 function Grid:Block(b, by, y, m, used)
-    local size = m.step - m.gap
     for n, id in ipairs(b.cells) do
         local rec = id and by[id]
         if rec then
             local btn = buttonFor(self, rec.bag, rec.slot)
             used[btn] = true
-            btn:SetSize(size, size)
+            btn:SetSize(m.size, m.size)
+            btn:SetHitRectInsets(0, m.size + m.gap - m.wide, 0, 0) -- (in a list the whole line is the button)
             btn:ClearAllPoints()
-            btn:SetPoint("TOPLEFT", self.content, "TOPLEFT", b.x + ((n - 1) % b.cols) * m.step, -y - math.floor((n - 1) / b.cols) * m.step)
+            btn:SetPoint("TOPLEFT", self.content, "TOPLEFT", b.x + ((n - 1) % b.cols) * m.wide, -y - math.floor((n - 1) / b.cols) * m.step)
             btn:Show()
-            updateButton(btn, rec)
+            rec.line = m.list
+            local paint = self.o.paint or updateButton
+            paint(btn, rec)
+            M.PaintLine(btn, rec, m)
         end
     end
 end
@@ -243,10 +263,12 @@ end
 -- Out of combat only.
 function Grid:Draw(slots, sections, cols, height, hold)
     local by, of, used, y, heads = {}, {}, {}, 0, 0
-    if self.plan and hold and self.m.cols >= cols then
+    local lines = M:IsList() and (self.o.lines or 1) or nil
+    if self.plan and hold and self.lines == lines and (self.m.list or self.m.cols >= cols) then
         M:Hold(self.plan, slots, sections, self.m)
     else
-        self.plan, self.m = M:PlanWithin(sections, cols, height)
+        self.plan, self.m = M:PlanWithin(sections, cols, height, lines)
+        self.lines = lines
     end
     for _, rec in ipairs(slots) do by[rec.id] = rec end
     for _, sec in ipairs(sections) do of[sec.key] = sec end
@@ -261,7 +283,7 @@ function Grid:Draw(slots, sections, cols, height, hold)
     end
     for i = heads + 1, #self.heads do self.heads[i]:Hide() end
     for _, list in pairs(self.buttons) do for _, b in pairs(list) do if not used[b] then b:Hide() end end end
-    local width = m.cols * m.step - m.gap
+    local width = m.cols * m.wide - m.gap
     self.content:SetSize(width, math.max(m.step, y))
     return width, y
 end

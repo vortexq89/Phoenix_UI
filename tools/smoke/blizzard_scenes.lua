@@ -449,15 +449,19 @@ return function(B, ctx)
         local f = g("GameMenuFrame")
         for _, k in ipairs({ "NewOptionsFrame", "NewExternalEventFrame", "FrameGlow" }) do hide(f[k]) end
         if f.Header then f.Header.Text:SetText("Game Menu") end
-        local names, list = { "Options", "Shop", "What's New", "Edit Mode", "Macros", "AddOns", "Phoenix UI", "Log Out", "Exit Game", "Return to Game" }, {}
-        f:SetSize(230, 470)
-        local top = 50
-        for i, n in ipairs(names) do
-            local b = B.Create("Button", nil, f, "MainMenuFrameButtonTemplate")
-            b:ClearAllPoints(); b:SetPoint("TOP", f, "TOP", 0, -top); b:SetText(n)
-            top = top + 36 + ((i == 3 or i == 7 or i == 9) and 12 or 0)
-            list[b] = true
+        -- (the game's own order and numbers: MainMenuFrameTemplates.xml, GameMenuFrame.lua; the last two are Phoenix's)
+        local list, top = {}, 48
+        for i, part in ipairs({ { "GAMEMENU_OPTIONS", "BLIZZARD_STORE" }, { "ADDONS", "GAMEMENU_NEW_BUTTON", "HUD_EDIT_MODE_MENU", "GAMEMENU_SUPPORT",
+            "MACROS" }, { "LOG_OUT", "EXIT_GAME" }, { "RETURN_TO_GAME" }, { ns.L.LAUNCHER_TITLE, ns.L.RELOAD_UI } }) do
+            if i > 1 then top = top + 20 end
+            for _, n in ipairs(part) do
+                local b = B.Create("Button", nil, f, "MainMenuFrameButtonTemplate")
+                b:ClearAllPoints(); b:SetPoint("TOP", f, "TOP", 0, -top); b:SetText(g(n) or n)
+                top = top + 36
+                list[b] = true
+            end
         end
+        f:SetSize(256, top + 34)
         rawset(f, "buttonPool", { EnumerateActive = function() return pairs(list) end })
         return function()
             local M = ns.modules.Skins

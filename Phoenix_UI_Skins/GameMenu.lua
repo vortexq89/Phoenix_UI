@@ -3,12 +3,10 @@ local L = ns.L
 local Skin, W = ns.Skin, ns.Widgets
 local M = ns:GetModule("Skins")
 
---[[ Game Menu (Esc), skins plan window 1: a centred card with the Phoenix emblem and an accent underline in
-    the header, and every button as a full-width row with a Phoenix line glyph on the left (menu chrome only),
-    the hover in the soft accent and the label turning accent on hover. The buttons come from the menu's own
-    pool every time it opens (GameMenuFrame:InitButtons), so a post-hook dresses whatever rows exist; their art
-    is faded with alpha, our regions sit on a child frame, and OnClick is never touched, so Logout / Exit stay
-    Blizzard's own secure-safe calls. Colours follow the live accent through Skin:Register. ]]
+--[[ Game Menu (Esc): the Phoenix emblem and an accent underline in the header, and every row as a key like Phoenix's own
+    buttons, with a line glyph on its left. The rows come from the menu's own pool every time it opens
+    (GameMenuFrame:InitButtons), so a post-hook dresses whatever rows exist; their art is faded with alpha, our regions sit on a
+    child frame, and OnClick is never touched, so Logout / Exit stay Blizzard's own calls. ]]
 
 local EMBLEM = "Interface\\AddOns\\Phoenix_UI\\Media\\Textures\\Emblem64"
 local BUTTON_ART = { "Left", "Middle", "Center", "Right" } -- ThreeSliceButtonTemplate: Left, Center, Right
@@ -31,7 +29,7 @@ function M.MenuIcon(text)
             local s = _G[p[1]]
             if type(s) == "string" then map[s] = p[2] end
         end
-        if L.LAUNCHER_TITLE then map[L.LAUNCHER_TITLE] = "skins" end
+        map[L.LAUNCHER_TITLE], map[L.RELOAD_UI] = "cat-phoenix", "reload"
         M.menuIcons = map
     end
     return map[text]
@@ -48,9 +46,12 @@ local function paintRow(button)
     -- muted and takes no hover accent, instead of looking like a live button.
     local off = button.IsEnabled and not button:IsEnabled()
     local hover = o.hover and not off
-    W.Color(o.bg, hover and "accent.primary" or "bg.raised", hover and 0.16 or (off and 0.6 or 1))
+    local round = math.min(6, Skin:CornerOf())
+    Skin:SetRound(o, round)
+    Skin:Border(o, "border.subtle") -- (its corners follow the round)
+    Skin:RoundFill(o, o.bg, round)
+    W.Color(o.bg, hover and "accent.primary" or "bg.control", hover and 0.18 or off and 0.35 or 0.8)
     Skin:SetBorderColor(o, hover and "accent.primary" or "border.subtle")
-    W.Color(o.bar, "accent.primary", hover and 1 or 0)
     if o.icon then ns.Icons:Tint(o.icon, hover and "accent.primary" or (off and "text.muted" or "text.secondary"), off and 0.6 or 1) end
     local fs = button.GetFontString and button:GetFontString()
     if fs then Skin:Text(fs, "body", hover and "accent.text" or (off and "text.muted" or "text.primary")) end
@@ -94,13 +95,10 @@ function M.SkinMenuButton(button)
     local o = rows[button]
     if not o then
         o = CreateFrame("Frame", nil, button)
-        o:SetAllPoints()
+        o:SetPoint("TOPLEFT", 0, -2); o:SetPoint("BOTTOMRIGHT", 0, 2) -- (the game's rows touch: these stand apart)
         o:SetFrameLevel(math.max(0, button:GetFrameLevel() - 1))
         o.bg = W.Texture(o, "BACKGROUND", 0)
-        o.bg:SetPoint("TOPLEFT", 1, -1); o.bg:SetPoint("BOTTOMRIGHT", -1, 1)
-        o.bar = W.Texture(o, "ARTWORK", 1)
-        o.bar:SetPoint("TOPLEFT", 1, -1); o.bar:SetPoint("BOTTOMLEFT", 1, 1); o.bar:SetWidth(2)
-        Skin:Border(o, "border.subtle")
+        o.bg:SetAllPoints()
         rows[button] = o
     end
     -- AddButton gives a disabled button with a reason its own OnEnter / OnLeave via SetScript, which drops our
@@ -122,7 +120,7 @@ function M.SkinMenuButton(button)
     local name = M.MenuIcon(button.GetText and button:GetText())
     if name and not o.icon then
         o.icon = W.Icon(o, name, 14, "text.secondary", "OVERLAY")
-        o.icon:SetPoint("LEFT", 10, 0)
+        o.icon:SetPoint("LEFT", 12, 0)
     elseif o.icon and name then
         ns.Icons:Apply(o.icon, name, 14)
     end
@@ -161,69 +159,18 @@ function M.UnskinMenuButton(button)
     o:Hide()
 end
 
--- Group breaks: Blizzard leaves a larger gap between sections (Game / Interface / Phoenix / Exit). Given the
--- buttons' { top, bottom } from top to bottom, returns the indexes after which a divider goes.
-function M.MenuBreaks(spans)
-    local gaps, smallest = {}, math.huge
-    for i = 2, #spans do
-        local gap = spans[i - 1].bottom - spans[i].top
-        gaps[i - 1] = gap
-        if gap < smallest then smallest = gap end
-    end
-    local out = {}
-    for i, gap in ipairs(gaps) do
-        if gap >= smallest + 6 then out[#out + 1] = i end
-    end
-    return out
-end
-
-local dividers = {}
-local function placeDividers(buttons)
-    for _, d in ipairs(dividers) do d:Hide() end
-    local spans = {}
-    for i, b in ipairs(buttons) do
-        local top, bottom = b:GetTop(), b:GetBottom()
-        if type(top) ~= "number" or type(bottom) ~= "number" then return end
-        spans[i] = { top = top, bottom = bottom }
-    end
-    for n, i in ipairs(M.MenuBreaks(spans)) do
-        local d = dividers[n]
-        if not d then
-            d = W.Texture(header, "ARTWORK", 1)
-            Skin:Hairline(d)
-            dividers[n] = d
-        end
-        local gap = spans[i].bottom - spans[i + 1].top
-        d:ClearAllPoints()
-        d:SetPoint("LEFT", buttons[i], "BOTTOMLEFT", 6, -gap / 2)
-        d:SetPoint("RIGHT", buttons[i], "BOTTOMRIGHT", -6, -gap / 2)
-        W.Color(d, "border.subtle")
-        d:Show()
-    end
-end
-
 function M:SkinGameMenu(menu)
     menu = menu or _G.GameMenuFrame
     if not menu then return end
     local on = self:IsEnabled() and self.db.gameMenu and true or false
     if not on then
         if header then header:Hide() end
-        for _, d in ipairs(dividers) do d:Hide() end
         for button in pairs(rows) do M.UnskinMenuButton(button) end
         return
     end
     skinHeader(menu)
     header:Show()
-    local pool, buttons = menu.buttonPool, {}
-    if pool and pool.EnumerateActive then
-        for button in pool:EnumerateActive() do M.SkinMenuButton(button); buttons[#buttons + 1] = button end
-    end
-    table.sort(buttons, function(a, b)
-        local ta, tb = tonumber((a:GetTop())) or 0, tonumber((b:GetTop())) or 0
-        if ta ~= tb then return ta > tb end
-        return (a.layoutIndex or 0) < (b.layoutIndex or 0)
-    end)
-    placeDividers(buttons)
+    for button in menu.buttonPool:EnumerateActive() do M.SkinMenuButton(button) end
 end
 
 local menuHooked
@@ -231,12 +178,5 @@ function M:SetupGameMenu()
     local menu = _G.GameMenuFrame
     if menuHooked or not menu then return end
     menuHooked = true
-    if type(menu.InitButtons) == "function" then
-        hooksecurefunc(menu, "InitButtons", function(self) M:SkinGameMenu(self) end)
-    end
-    menu:HookScript("OnShow", function(self)
-        M:SkinGameMenu(self)
-        -- the menu lays its buttons out after showing; place the dividers again once positions are final
-        if C_Timer then C_Timer.After(0, function() M:SkinGameMenu(self) end) end
-    end)
+    hooksecurefunc(menu, "InitButtons", function(self) M:SkinGameMenu(self) end)
 end

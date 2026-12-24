@@ -16,7 +16,7 @@ return function(T)
         [109] = { "Key", 1, "other" }, [110] = { "Torn robe", 0, "gear", 5 } }
     local NAMES = { "C_Container", "C_Item", "C_Bank", "C_NewItems", "C_Cursor", "C_CurrencyInfo", "C_MerchantFrame", "ItemLocation", "GetCursorInfo", "ClearCursor",
         "MerchantFrame", "ContainerFrameCombinedBags", "BankFrame", "BankPanel", "InCombatLockdown", "IsAltKeyDown", "NUM_BAG_SLOTS", "NUM_TOTAL_EQUIPPED_BAG_SLOTS",
-        "BACKPACK_CONTAINER", "GetMoney", "GetTime", "C_Timer", "CreateFrame" }
+        "BACKPACK_CONTAINER", "GetMoney", "GetTime", "C_Timer", "CreateFrame", "GetInventoryItemID", "GetInventoryItemLink" }
 
     -- Runs a test in it: put = { ["bag:slot"] = id }, size = { [bag] = slots }. Everything is as it was afterwards.
     local function world(put, size, fn)
@@ -32,11 +32,13 @@ return function(T)
         local function info(bag, slot)
             local h = w.held[key(bag, slot)]
             local t = h and THINGS[h.id]
-            return t and { itemID = h.id, itemName = t[1], quality = t[2], stackCount = h.n, iconFileID = h.id, hyperlink = "item:" .. h.id,
+            return t and { itemID = h.id, itemName = t[1], quality = t[2], stackCount = h.n, iconFileID = h.id,
+                hyperlink = ("|cnIQ%d:|Hitem:%d::%s:|h[%s]|h|r"):format(t[2], h.id, h.gem or "", t[1]),
                 isLocked = w.locked[key(bag, slot)] or false, isFiltered = false, isBound = true, hasNoValue = t.priceless or false } or nil
         end
         local function at(l) return l and l.bag and info(l.bag, l.slot) end
-        local function thing(id) return THINGS[tonumber(tostring(id):match("%d+")) or 0] end
+        local function idOf(id) return tonumber(tostring(id):match("item:(%d+)") or tostring(id):match("^%d+")) or 0 end
+        local function thing(id) return THINGS[idOf(id)] end
         env.Enum.BankType = { Character = 0, Guild = 1, Account = 2 }
         env.Enum.ItemQuality = Q
         for name, value in pairs({
@@ -69,10 +71,13 @@ return function(T)
                 IsBound = function() return true end, IsBoundToAccountUntilEquip = function() return false end,
                 GetCurrentItemLevel = function(l) local i = at(l); return i and THINGS[i.itemID][4] or 0 end,
                 GetItemQualityByID = function(id) local t = thing(id); return t and t[2] end,
-                GetItemInfo = function(id) local t = thing(id); if t then return t[1], "item:" .. id, t[2] end end,
+                GetItemInfo = function(id) local t = thing(id); if t then return t[1], "item:" .. idOf(id), t[2], t[4], 1, "", "", 20 end end,
+                GetItemNameByID = function(id) local t = thing(id); return t and t[1] end, RequestLoadItemDataByID = note("load"),
+                GetItemIconByID = idOf, GetDetailedItemLevelInfo = function(id) local t = thing(id); return t and t[4] end,
+                GetItemCount = function() return 0 end,
                 GetItemInfoInstant = function(id)
                     local t = thing(id)
-                    if t then return tonumber(tostring(id):match("%d+")), "", "", t[3] == "gear" and "INVTYPE_HEAD" or "", 1, CLASS[t[3]], 0 end
+                    if t then return idOf(id), "", "", t[3] == "gear" and "INVTYPE_HEAD" or "", 1, CLASS[t[3]], 0 end
                 end },
             ItemLocation = { CreateFromEquipmentSlot = function() return {} end, CreateFromBagAndSlot = function(_, bag, slot)
                 return { bag = bag, slot = slot, GetBagAndSlot = function() return bag, slot end }
@@ -89,7 +94,7 @@ return function(T)
                 { __index = T.CreateFrame("Frame", nil, env.UIParent) }),
             MerchantFrame = { IsShown = function() return w.merchant end }, C_MerchantFrame = { SellAllJunkItems = note("sell all") },
             InCombatLockdown = function() return w.combat end, IsAltKeyDown = function() return w.alt or false end,
-            GetMoney = function() return 12345 end, GetTime = function() return w.now or 100 end,
+            GetInventoryItemID = function() end, GetInventoryItemLink = function() end, GetMoney = function() return 12345 end, GetTime = function() return w.now or 100 end,
             C_CurrencyInfo = { GetCoinTextureString = function(v) return tostring(v) end, GetBackpackCurrencyInfo = function() end },
             C_Timer = { After = function(_, f) w.timers[#w.timers + 1] = f end, NewTicker = function() return { Cancel = function() end } end,
                 NewTimer = function() return { Cancel = function() end } end },
@@ -242,7 +247,7 @@ return function(T)
 
     ---------------------------------------------------------------- the plan
     -- heights as they are drawn: a heading, the slots, the gap
-    local METRICS = { cols = 12, step = 39, gap = 3, between = 14, head = 20, after = 6, label = function() return 60 end, flow = true }
+    local METRICS = { cols = 12, wide = 39, step = 39, gap = 3, between = 14, head = 20, after = 6, label = function() return 60 end, rows = 8 }
     try("bags: sections stand side by side where that saves room", function()
         local seed = 7
         local function random(n) seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n + 1 end
@@ -264,8 +269,8 @@ return function(T)
                     assert(#b.cells == #sections[at].slots, "slots lost")
                     assert(b.x >= right + METRICS.between - 0.01 or b.x == 0, "two sections over each other")
                     right = b.x + b.width
-                    assert(right <= METRICS.cols * METRICS.step - METRICS.gap + 0.01, "wider than the window: " .. right)
-                    assert(b.cols * METRICS.step - METRICS.gap <= b.width + 0.01 or #band.blocks == 1, "slots stand outside their section")
+                    assert(right <= METRICS.cols * METRICS.wide - METRICS.gap + 0.01, "wider than the window: " .. right)
+                    assert(b.cols * METRICS.wide - METRICS.gap <= b.width + 0.01 or #band.blocks == 1, "slots stand outside their section")
                 end
             end
             assert(at == #sections, "sections lost")
@@ -274,7 +279,7 @@ return function(T)
         local two = { { key = "a", label = "x", slots = { 1, 2 }, count = 2 }, { key = "b", label = "x", slots = { 1, 2 }, count = 2 } }
         for _, s in ipairs(two) do for i = 1, 2 do s.slots[i] = { id = s.key .. i } end end
         assert(#B:Plan(two, METRICS).bands == 1, "two small sections on two lines")
-        local off = setmetatable({ flow = false }, { __index = METRICS })
+        local off = setmetatable({ rows = 0 }, { __index = METRICS })
         assert(#B:Plan(two, off).bands == 2, "side by side although that is switched off")
     end)
     try("bags: nothing moves while the window is open", function()
@@ -359,6 +364,45 @@ return function(T)
             w.combat = false
             T.fire("PLAYER_REGEN_ENABLED")
             assert(drawn(win)["1:4"], "after the fight the new flask is there")
+        end)
+    end)
+    try("bags: as a list, every item a line with its name", function()
+        world(BAGS, SIZE, function(w)
+            B.db.view, B.db.listWidth, B.db.slotSize = "list", 200, 40
+            w.held["0:5"].n = 20
+            local win = openBags(w)
+            local seen, words = drawn(win), B._Lines
+            local flask, tea, blade = seen["0:4"], seen["0:5"], seen["0:1"]
+            assert(flask and tea and blade and win.grid.m.list, "no list")
+            assert(words[flask]:IsShown() and words[flask].name:GetText() == "Flask" and words[flask].info:GetText() == nil, "one flask")
+            assert(words[tea].info:GetText() == "20" and not (tea.Count and tea.Count:IsShown()), "twenty teas, said once")
+            assert(words[blade].info:GetText() == "720", "the item level of gear")
+            local inset
+            rawset(tea, "SetHitRectInsets", function(_, _, right) inset = right end)
+            win.grid:Forget(); B:Layout()
+            rawset(tea, "SetHitRectInsets", nil)
+            assert(inset == 24 - 200, "the whole line is not the button: " .. tostring(inset)) -- (an icon of 24 in a line of 200)
+            tea:GetScript("OnEnter")(tea)
+            assert(words[tea].glow:IsShown(), "the line under the pointer")
+            tea:GetScript("OnLeave")(tea)
+            assert(not words[tea].glow:IsShown(), "and no longer")
+            -- in a fight the words follow what the slot holds
+            w.combat, w.held["0:5"] = true, { id = 105, n = 3 }
+            B:Layout()
+            assert(words[tea].name:GetText() == "Flask" and words[tea].info:GetText() == "3", "the line tells of an item that is gone")
+            w.combat = false
+            T.fire("PLAYER_REGEN_ENABLED")
+            -- too much for one screen: tiles
+            local slots, height = B:ReadSlots(), 60
+            local sections = B:Sections(slots)
+            local _, m = B:PlanWithin(sections, 12, height, 1)
+            assert(not m.list, "a list taller than the screen")
+            _, m = B:PlanWithin(sections, 12, 2000, 1)
+            assert(m.list and m.cols == 1 and m.wide == 216, "a short list needs one column")
+            -- back to tiles, live: the words go, the numbers are on the icons again
+            B.db.view = "categories"
+            B:Refresh(); w.run()
+            assert(not win.grid.m.list and not words[tea]:IsShown(), "tiles with words beside them")
         end)
     end)
     try("bags: what the pointer carries can be dropped on the window", function()
@@ -511,4 +555,150 @@ return function(T)
             end)
         end)
     end
+
+    ---------------------------------------------------------------- what every character of the account has (Core/Holdings.lua)
+    local H = ns.Holdings
+    local ME = ns.Util.PlayerKey()
+    -- two others beside the one that is played
+    local function people(fn)
+        local g = ns.DB.sv.global
+        local keep, gold = g.holdings, g.gold
+        g.holdings = { warband = {}, chars = {
+            ["Aa - Realm"] = { name = "Aa", realm = "Realm", class = "ROGUE", level = 20, seen = 5, bags = { [105] = 3, [101] = { "item:101::7:" } }, worn = {},
+                bank = { [105] = 20, [107] = 4 }, bankSeen = 6 },
+            ["Bb - Far"] = { name = "Bb", realm = "Far", class = "MAGE", level = 90, seen = 9, bags = { [106] = 1 }, worn = { [101] = { "item:101:::" } } } } }
+        g.gold = { ["Aa - Realm"] = 77 }
+        local ok, err = pcall(fn, g.holdings)
+        g.holdings, g.gold = keep, gold
+        if not ok then error(err, 0) end
+    end
+    try("holdings: a character writes down what it has", function()
+        world(BANK, BANK_SIZE, function(w)
+            people(function(store)
+                rawset(env, "GetInventoryItemID", function(_, slot) return slot == 1 and 102 or nil end)
+                rawset(env, "GetInventoryItemLink", function() return "|cnIQ2:|Hitem:102::3:|h[Boots]|h|r" end)
+                w.held["0:3"], w.held["0:4"], w.held["0:2"].n = { id = 106, n = 5 }, { id = 101, n = 1, gem = 9 }, 15
+                H:Write()
+                local bags, worn = H:In(ME, "bags"), H:In(ME, "worn")
+                assert(bags[106] == 20, "two stacks of tea are one number")
+                assert(type(bags[101]) == "table" and #bags[101] == 2 and bags[101][1] ~= bags[101][2] and bags[101][1]:find("^item:101"), "two blades, each with its own link")
+                assert(worn[102][1] == "item:102::3:" and store.chars[ME].class == "MAGE" and store.chars[ME].seen, "what is worn, and who it is")
+                -- the bank only while it is open
+                H:Keep("bags", false); H:Keep("tooltip", false)
+                H:Keep("test", true)
+                w.run()
+                assert(not store.chars[ME].bank and H:IsOn(), "a bank nobody has opened")
+                T.fire("BANKFRAME_OPENED"); w.run()
+                assert(H:In(ME, "bank")[105] == 2 and store.chars[ME].bankSeen and H:In(H.WARBAND)[109] == 1 and H:WarbandSeen(), "both banks")
+                w.held["6:4"] = { id = 105, n = 7 }
+                T.fire("BAG_UPDATE_DELAYED")
+                assert(H:In(ME, "bank")[105] == 9, "a deposit is written down at once")
+                T.fire("BANKFRAME_CLOSED")
+                w.held["6:4"] = nil
+                T.fire("BAG_UPDATE_DELAYED")
+                assert(H:In(ME, "bank")[105] == 9, "after the visit it stays as it was")
+                -- in a fight nothing is read
+                w.held["0:2"], w.combat = nil, true
+                T.fire("BAG_UPDATE_DELAYED"); w.run()
+                assert(H:In(ME, "bags")[106] == 20, "read in combat")
+                w.combat = false; T.fire("PLAYER_REGEN_ENABLED")
+                assert(H:In(ME, "bags")[106] == 5, "and after it: " .. tostring(H:In(ME, "bags")[106]))
+                -- bags the client does not have yet are not empty bags
+                local size = w.size[0]; w.size[0] = 0
+                H:Write()
+                assert(H:In(ME, "bags")[106] == 5, "everything forgotten at a loading screen")
+                w.size[0] = size
+                H:Keep("test", false)
+                assert(not H:IsOn(), "still writing although nobody shows it")
+                w.held["0:3"] = nil; T.fire("BAG_UPDATE_DELAYED"); w.run()
+                assert(H:In(ME, "bags")[106] == 5, "off is off")
+            end)
+        end)
+        ns.modules.Tooltip:KeepCounts(); B:RefreshCharacters()
+    end)
+    try("holdings: who else has it, and on the item's tooltip", function()
+        world(BAGS, SIZE, function()
+            people(function(store)
+                H:Write()
+                local flasks, blades = H:Others(105), H:Others(101)
+                assert(#flasks == 1 and flasks[1].name == "Aa" and flasks[1].total == 23 and flasks[1].bank == 20, "23 flasks with Aa")
+                assert(#blades == 2 and #H:Others(104) == 0, "two others have a blade, nobody a pebble")
+                local TT, lines = ns.modules.Tooltip, {}
+                local tip = { AddDoubleLine = function(_, a, b) lines[#lines + 1] = a .. "=" .. b end, AddLine = function() end }
+                TT:AddOthers(tip, 101, 1)
+                assert(#lines == 3 and lines[1]:find("Aa=") and lines[2]:find("Bb %(Far%)=") and lines[3]:find("=3$"), "lines: " .. table.concat(lines, ", "))
+                lines = {}
+                TT:AddOthers(tip, 104, 0)
+                assert(#lines == 0, "nobody has it, nothing to say")
+                for i = 1, 8 do store.chars["C" .. i .. " - Realm"] = { name = "C" .. i, realm = "Realm", class = "MAGE", bags = { [109] = i } } end
+                TT:AddOthers(tip, 109, 1)
+                assert(#lines == 8 and lines[1]:find("^C8=") and lines[7]:find("=3$") and lines[8]:find("=37$"), "six of eight, the rest in one line: " .. table.concat(lines, ", "))
+                -- a hearthstone: everybody has one of his own
+                local info = env.C_Item.GetItemInfo
+                env.C_Item.GetItemInfo = function(id) return "Stone", "item:" .. id, 1, 1, 1, "", "", 1, "", 1, 1, 15, 0, env.Enum.ItemBind.OnAcquire end
+                lines = {}
+                TT:AddOthers(tip, 109, 1)
+                env.C_Item.GetItemInfo = info
+                assert(#lines == 0, "a line for every hearthstone")
+            end)
+        end)
+    end)
+    try("your characters: the window", function()
+        world(BAGS, SIZE, function(w)
+            people(function()
+                local L = ns.L
+                B:ToggleCharacters()
+                local win = B:GetCharactersWindow()
+                win:GetScript("OnShow")(win)
+                local function names() local out = {}; for _, r in ipairs(win.rows) do if r:IsShown() then out[#out + 1] = r.c.name end end return table.concat(out, " ") end
+                local function tiles()
+                    local out = {}
+                    for _, b in pairs(drawn(win)) do local n = b.name or "?"; out[n] = (out[n] or 0) + 1 end
+                    return out
+                end
+                assert(win:IsShown() and names() == "Tester Bb Aa", "yourself first, then the last played: " .. names())
+                assert(tiles().Blade == 1 and tiles().Flask == 1, "your own things")
+                B.PickCharacter("Aa - Realm")
+                local t = tiles()
+                assert(t.Blade == 1 and t.Flask == 1 and t.Ore == 1 and not t.Tea, "Aa's bags and bank")
+                local flask
+                for _, b in pairs(drawn(win)) do if b.name == "Flask" then flask = b end end
+                assert(flask.Count:GetText() == "23" and win.money:GetText() == "77", "3 in the bags and 20 in the bank; the gold")
+                win.tabs[4].onClick()
+                assert(not tiles().Blade and tiles().Ore == 1, "the bank alone")
+                win.tabs[1].onClick()
+                -- one search over everybody
+                win.search:SetText("BLA"); win.search:GetScript("OnTextChanged")(win.search, true)
+                assert(tiles().Blade == 3 and not tiles().Flask and win.rows[1].hits:GetText() == "1", "three blades with three characters")
+                assert(win.seen:GetText():find("3$") and not win.tabs[1]:IsShown(), "how many in all")
+                win.search:SetText("xyz"); win.search:GetScript("OnTextChanged")(win.search, true)
+                assert(win.empty:IsShown() and win.empty:GetText() == L.CHARS_NO_HIT, "nobody has it")
+                win.rows[2]:GetScript("OnClick")(win.rows[2], "LeftButton")
+                assert(win.search:GetText() == "" and tiles().Tea == 1 and tiles().Blade == 1, "a click on a name ends the search")
+                -- a name the client has not loaded yet is asked for once, and the window follows when it comes
+                local nameByID = env.C_Item.GetItemNameByID
+                env.C_Item.GetItemNameByID = function(id) if id ~= 107 then return nameByID(id) end end
+                B.PickCharacter("Aa - Realm"); B:LayoutCharacters()
+                assert(w.said("load") == 1 and not tiles().Ore, "asked " .. w.said("load") .. " times")
+                env.C_Item.GetItemNameByID = nameByID
+                T.fire("ITEM_DATA_LOAD_RESULT", 107, true); w.run()
+                assert(tiles().Ore == 1, "the name has come and the tile does not know it")
+                -- forgetting one asks first
+                local W, q = ns.Widgets, nil
+                local ask = W.Ask
+                W.Ask = function(o) q = o end
+                win.rows[1]:GetScript("OnClick")(win.rows[1], "RightButton")
+                assert(not q, "the one you play is not forgotten")
+                win.rows[2]:GetScript("OnClick")(win.rows[2], "RightButton")
+                W.Ask = ask
+                q.onOk(); w.run()
+                assert(names() == "Tester Aa", "Bb is still there: " .. names())
+                -- the switch closes the window and takes the buttons away
+                B.db.characters = false; B:RefreshCharacters()
+                assert(not win:IsShown(), "off")
+                B.db.characters = true; B:RefreshCharacters()
+                assert(B.Ago(env.time()) == L.CHARS_TODAY and B.Ago(env.time() - 86400) == L.CHARS_YESTERDAY and B.Ago(env.time() - 5 * 86400):find("5"), "how long ago")
+            end)
+        end)
+    end)
 end

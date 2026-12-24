@@ -20,4 +20,5 @@ DamageMeter.lua
 Threat.lua
 Group.lua
 Meter.lua
+Fresh.lua
 Extras.lua

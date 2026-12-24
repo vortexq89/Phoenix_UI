@@ -24,12 +24,14 @@ end
 
 local function phoenixOff(m) return not m:UsesWindow() end
 local function windowsOff(m) return not (m:UsesWindow() or m.db.bankWindow) end
-local function categoriesOff(m) return m.db.view ~= "categories" end
+local function categoriesOff(m) return not m:InCategories() end
+local function listOff(m) return not m:IsList() end
+local function listOn(m) return m:IsList() end
 local function skinOff(m) return not m.db.skin end
 
 local VIEWS = {
     { value = "blizzard", label = "BAGS_VIEW_BLIZZARD" }, { value = "combined", label = "BAGS_VIEW_COMBINED" },
-    { value = "categories", label = "BAGS_VIEW_CATEGORIES" },
+    { value = "categories", label = "BAGS_VIEW_CATEGORIES" }, { value = "list", label = "BAGS_VIEW_LIST" },
 }
 local CAT_SORT = {
     { value = "bag", label = "BAGS_SORT_BAG" }, { value = "quality", label = "BAGS_SORT_QUALITY" },
@@ -94,13 +96,15 @@ ns:RegisterOptions("Bags", {
     { type = "tab", label = "TRACKER_TAB_LAYOUT" },
     { type = "header", label = "BAGS_LAYOUT", icon = "items" },
     { type = "select", key = "view", label = "BAGS_VIEW", desc = "BAGS_VIEW_DESC", values = VIEWS,
-      keywords = "combined categories one bag window baganator" },
-    { type = "range", key = "columns", label = "BAGS_COLUMNS", min = 6, max = 24, step = 1, disabled = phoenixOff },
+      keywords = "combined categories one bag window list names lines baganator" },
+    { type = "range", key = "columns", label = "BAGS_COLUMNS", min = 6, max = 24, step = 1, disabled = phoenixOff, hidden = listOn },
+    { type = "range", key = "listWidth", label = "BAGS_LIST_WIDTH", desc = "BAGS_LIST_WIDTH_DESC", min = 160, max = 400, step = 5,
+      hidden = listOff, keywords = "list names lines" },
     { type = "range", key = "slotSize", label = "BAGS_SLOT_SIZE", min = 24, max = 56, step = 1, disabled = phoenixOff },
     { type = "range", key = "spacing", label = "BAGS_SPACING", min = 0, max = 8, step = 1, disabled = phoenixOff },
     { type = "range", key = "scale", label = "SCALE", min = 0.5, max = 1.5, step = 0.05, percent = true, disabled = phoenixOff },
     { type = "toggle", key = "reagents", label = "BAGS_REAGENTS", desc = "BAGS_REAGENTS_DESC", keywords = "reagent bag crafting",
-      disabled = function(m) return m.db.view ~= "combined" end },
+      hidden = function(m) return m.db.view ~= "combined" end },
     { type = "custom", key = "categories", label = "BAGS_CATEGORIES", desc = "BAGS_CATEGORIES_DESC", fullWidth = true, height = 60,
       resettable = true, keywords = "sections groups order drag", build = categoryRow, disabled = categoriesOff },
     { type = "select", key = "catSort", label = "BAGS_CAT_SORT", desc = "BAGS_CAT_SORT_DESC", values = CAT_SORT,
@@ -148,6 +152,11 @@ ns:RegisterOptions("Bags", {
     { type = "header", label = "BAGS_BEHAVIOUR", icon = "automation" },
     { type = "toggle", key = "bankWindow", label = "BAGS_BANK_WINDOW", desc = "BAGS_BANK_WINDOW_DESC",
       keywords = "bank warband own window" },
+    { type = "toggle", key = "characters", label = "BAGS_CHARS", desc = "BAGS_CHARS_DESC",
+      descWithout = { feature = "warband", desc = "BAGS_CHARS_DESC_PLAIN" },
+      keywords = "alts characters account other bags bank items who has search" },
+    { type = "button", label = "BAGS_CHARS_OPEN", button = "CHARS_TITLE", icon = "groupframes", func = function(m) m:ToggleCharacters() end,
+      disabled = function(m) return not m.db.characters end, keywords = "alts characters account items" },
     { type = "toggle", key = "openAuction", label = "BAGS_OPEN_AUCTION", desc = "BAGS_OPEN_AUCTION_DESC" },
     { type = "toggle", key = "openTrade", label = "BAGS_OPEN_TRADE", desc = "BAGS_OPEN_TRADE_DESC" },
     { type = "toggle", key = "process", label = "BAGS_PROCESS_OPT", desc = "BAGS_PROCESS_OPT_DESC", feature = "bagProcess",

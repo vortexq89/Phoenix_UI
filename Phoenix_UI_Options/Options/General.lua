@@ -201,6 +201,8 @@ local generalRows = {
     { type = "header", label = "GEN_ACCESS", icon = "home" },
     { type = "toggle", label = "GEN_MINIMAP_BUTTON", desc = "GEN_MINIMAP_BUTTON_DESC", keywords = "minimap icon launcher button open",
       get = function() return ns.Launcher:IsShown() end, set = function(_, v) ns.Launcher:SetShown(v) end },
+    { type = "toggle", label = "GEN_MENU_ROWS", desc = "GEN_MENU_ROWS_DESC", keywords = "escape game menu reload button",
+      get = function() return ns.Launcher:MenuShown() end, set = function(_, v) ns.Launcher:SetMenuShown(v) end },
     { type = "header", label = "GEN_SOUND", icon = "sound" },
     { type = "select", key = "theme.soundChannel", label = "GEN_CHANNEL", desc = "GEN_CHANNEL_DESC", values = CHANNELS,
       keywords = "sound channel master sfx volume" },

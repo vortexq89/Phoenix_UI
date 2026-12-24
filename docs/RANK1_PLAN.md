@@ -81,10 +81,10 @@ skin per window).
 16. **Forever extras**: on-next-swing glow, druid form mana bar, Shaman totem bar, classic talents/spellbook skins,
     pet happiness, flight timer polish (EllesmereUI Forever Essentials, NaowhForever). *Audited 6 Dec (turn 58): all present.*
 
-22. **What EllesmereUI 10.2.3 has and Phoenix has not** (read from its settings on the PC, 24 Dec): the meter starts anew in a new
-    instance (off, always, ask); whole numbers with separators; "Reload UI" on the game menu; bags, bank and item counts of your
-    other characters; bags as a list. *Done 24 Dec (turn 73)*: own categories, protected items, a junk mark, a bank by category, a
-    window that holds still while items leave it.
+22. ~~**What EllesmereUI 10.2.3 has and Phoenix has not**~~ (read from its settings on the PC, 24 Dec). *Done 24 Dec (turn 73)*: own
+    categories, protected items, a junk mark, a bank by category, a window that holds still while items leave it. *Done 24 Dec (turn 74)*:
+    the meter at a new instance (keep, anew, ask), whole numbers with separators, "Reload UI" on the game menu, bags, bank and item
+    counts of your other characters (with one search over all of them), bags as a list.
 
 ### T3: beyond
 17. **History scrubber and hold-to-compare** before/after on every page (Studio S5).

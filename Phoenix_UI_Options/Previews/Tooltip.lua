@@ -19,6 +19,8 @@ local function drawItem(item, m, db)
         { L.PREVIEW_TT_ITEM_LEVEL, "text.primary" },
         db.collected and { L.TOOLTIP_NOT_COLLECTED, "text.muted" } or false,
         db.itemCount and { m.CountLine(3, 13, 15), "text.muted" } or false,
+        db.itemCount and db.itemCountAlts and { ns.Util.WrapClass("PALADIN", L.PREVIEW_TT_HEALER) .. "  "
+            .. m.WhereText({ worn = 0, bags = 5, bank = 20 }), "text.muted" } or false,
         db.vendorPrice and { L.TOOLTIP_VENDOR_PRICE:format(tostring(C_CurrencyInfo.GetCoinTextureString(184520))), "text.primary" }
             or false,
         keyed and { L.TOOLTIP_KEY_TIMER:format(12, m.Clock(1980)), "text.primary" } or false,
@@ -56,7 +58,7 @@ P:Register("tooltip", {
         item.header = P.Text(item)
         item.header:SetPoint("TOPLEFT", 10, -10)
         item.lines = {}
-        for i = 1, 5 do
+        for i = 1, 6 do
             local fs = P.Text(item)
             fs:SetPoint("TOPLEFT", i == 1 and item.header or item.lines[i - 1], "BOTTOMLEFT", 0, -3)
             item.lines[i] = fs
@@ -97,7 +99,7 @@ P:Register("tooltip", {
             else tt.header:SetTextColor(Theme:Color("text.primary")) end
             local guild = L.PREVIEW_TT_GUILD
             if db.guildRank then guild = guild .. " " .. Theme:Wrap("(" .. L.PREVIEW_TT_RANK .. ")", "text.muted") end
-            local targeters = ns.Util.WrapClass("PRIEST", L.PREVIEW_TT_HEALER) .. ", " .. L.PREVIEW_TT_TARGETERS
+            local targeters = ns.Util.WrapClass("PALADIN", L.PREVIEW_TT_HEALER) .. ", " .. L.PREVIEW_TT_TARGETERS
             local lines = {
                 { guild, "state.success" }, { L.PREVIEW_TT_LEVEL, "text.primary" },
                 db.realm and { L.TOOLTIP_REALM_LINE:format(L.PREVIEW_TT_REALM), "text.primary" } or false,

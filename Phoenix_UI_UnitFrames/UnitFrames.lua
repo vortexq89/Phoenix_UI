@@ -274,38 +274,8 @@ function M.KeyOf(token)
 end
 
 ---------------------------------------------------------------- numbers
--- Breakpoints for AbbreviateNumbers (it accepts secret numbers): 1.2k with one decimal, 1k with none.
-local abbrev = {}
-function M.AbbrevOptions(decimals)
-    decimals = math.max(0, math.min(2, decimals or 1))
-    if abbrev[decimals] then return abbrev[decimals] end
-    local f = 10 ^ decimals
-    local data = {}
-    for _, step in ipairs({ { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } }) do
-        local n, letter = step[1], step[2]
-        data[#data + 1] = { breakpoint = n * 10, abbreviation = letter, significandDivisor = n, fractionDivisor = 1,
-            abbreviationIsGlobal = false }
-        data[#data + 1] = { breakpoint = n, abbreviation = letter, significandDivisor = n / f, fractionDivisor = f,
-            abbreviationIsGlobal = false }
-    end
-    abbrev[decimals] = { breakpointData = data }
-    return abbrev[decimals]
-end
-
-local ASIAN = { koKR = true, zhCN = true, zhTW = true }
--- A number for display: "short" (12.3K), "full" (12,345) or "asian" (万/億). Never compared or added.
-function M:Number(n)
-    local mode = self.db.numbers
-    if mode == "full" then
-        -- BreakUpLargeNumbers is Lua (string ops): a secret goes through the C-side AbbreviateNumbers instead
-        if ns.Secret.IsSecret(n) then return AbbreviateNumbers(n, M.AbbrevOptions(self.db.decimals)) end
-        return BreakUpLargeNumbers(n)
-    end
-    if mode == "asian" then
-        return AbbreviateNumbers(n, { locale = ASIAN[GetLocale()] and GetLocale() or "zhCN" })
-    end
-    return AbbreviateNumbers(n, M.AbbrevOptions(self.db.decimals))
-end
+-- A number for display, in the player's style (Core/Numbers.lua). Never compared or added.
+function M:Number(n) return ns.Numbers.Text(n, self.db.numbers, self.db.decimals) end
 
 ---------------------------------------------------------------- tags
 --[[ A tag string ("[name]  [health:percent]") compiles once into a format string and a list of value getters;

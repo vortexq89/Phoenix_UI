@@ -1,8 +1,8 @@
-Bags, drawn again: small sections stand side by side, so the window is much lower, and nothing moves under your mouse while it is open
-Make your own categories: drag an item onto "New category" or any heading, and it stays there on all your characters
-Keep an item: Alt-click it in your bags and Phoenix never sells or deletes it
-Drop an item on the Junk heading and it is sold with the grey ones. Gear can't be
-Phoenix's bank: your character's bank and the Warband's in the same look, everything at once or one tab at a time
-WoW Forever gets the new bank too, with its bank bags
-Prefer the game's own bags and bank? They wear the new look as well
+Bags, drawn again: sections side by side, your own categories (drag an item onto "New category"), and nothing moves under your mouse while they are open
+Prefer a list? Bags, Bag window: every item on a line with its name
+Phoenix's bank: your bank and the Warband's in the same look, everything at once or one tab at a time. WoW Forever gets it too, with its bank bags
+Your characters: one window with all they wear, carry and have in the bank, and one search over everybody. Item tooltips count them too
+Keep an item: Alt-click it and Phoenix never sells or deletes it. Drop one on the Junk heading and it is sold with the grey ones
+Damage meter: at a new instance it keeps its fights, starts anew or asks you, and it can write whole numbers like 1,234,567
+Phoenix UI and Reload UI are on the game's Escape menu
 Close the game fully and start it again to load the new files

@@ -2,29 +2,12 @@ local _, ns = ...
 local M, W, L = ns.modules.Skins, ns.Widgets, ns.L
 
 --[[ Mail: a button beside the recipient box lists your other characters on this realm; picking one fills
-    the box. Characters are remembered at login (name, class, level) in the account-wide saved table.
-    Skins option "mailAlts" (on by default), applied live. Nothing is sent for you. ]]
-local function altStore()
-    local g = ns.DB.sv.global
-    g.alts = type(g.alts) == "table" and g.alts or {}
-    return g.alts
-end
-
-function M:RememberCharacter()
-    local name, realm = UnitName("player"), GetRealmName()
-    if type(name) ~= "string" or type(realm) ~= "string" then return end
-    local _, classFile = UnitClass("player")
-    local list = altStore()
-    list[realm] = list[realm] or {}
-    list[realm][name] = { class = classFile, level = UnitLevel("player"), seen = time() }
-end
-
+    the box (Core/Holdings.lua knows them). Skins option "mailAlts" (on by default), applied live. Nothing is sent for you. ]]
 -- Other characters on this realm, highest level first: { { name, class, level } }.
 function M:MailAlts()
-    local me, realm = UnitName("player"), GetRealmName()
-    local out = {}
-    for name, c in pairs(altStore()[realm] or {}) do
-        if name ~= me then out[#out + 1] = { name = name, class = c.class, level = c.level or 0 } end
+    local out, realm = {}, GetRealmName()
+    for _, c in ipairs(ns.Holdings:Characters()) do
+        if c.realm == realm and not c.me then out[#out + 1] = c end
     end
     table.sort(out, function(a, b) if a.level ~= b.level then return a.level > b.level end return a.name < b.name end)
     return out
@@ -71,8 +54,4 @@ function M:RefreshMailAlts()
 end
 
 local owner = {}
-ns.Events:On("PLAYER_LOGIN", owner, function()
-    M:RememberCharacter()
-    if M:IsEnabled() then M:RefreshMailAlts() end
-end)
-ns.Events:On("PLAYER_LEVEL_UP", owner, function() M:RememberCharacter() end)
+ns.Events:On("PLAYER_LOGIN", owner, function() if M:IsEnabled() then M:RefreshMailAlts() end end)

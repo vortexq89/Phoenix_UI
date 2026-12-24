@@ -15,8 +15,8 @@ local M = ns:NewModule("Bags", {
     label = "BAGS", desc = "BAGS_DESC", icon = "items", category = "interface", order = 72, reloadOnToggle = true,
     defaults = {
         enabled = true, skin = true, quality = true, upgrade = true, simArrow = true,
-        -- window: "categories" or "combined" (the Phoenix window, default) or "blizzard" (Blizzard's windows, restyled)
-        view = "categories", columns = 12, slotSize = 36, spacing = 3, scale = 1, reagents = true,
+        -- window: "categories", "list" or "combined" (the Phoenix window) or "blizzard" (Blizzard's windows, restyled)
+        view = "categories", columns = 12, slotSize = 36, spacing = 3, listWidth = 230, scale = 1, reagents = true,
         categories = "new,equipment,consumables,reagents,quest,junk,other", hiddenCats = "", folded = "", catSort = "quality",
         flow = true, hold = true, emptySlots = false, search = true, sortButton = true, footer = true, currencies = true, freeCount = true,
         bagBar = false,                                    -- S17: the equipped bags beside the title
@@ -24,7 +24,7 @@ local M = ns:NewModule("Bags", {
         slotBorder = Style.Border({ shadow = "none" }),
         count = Style.Text(12, { outline = "OUTLINE", anchor = "BOTTOMRIGHT", x = -2, y = 2 }),
         junk = true, junkDim = false, newGlow = "phoenix", bind = true, cooldowns = true,
-        bankWindow = true, openAuction = false, openTrade = false, process = true,
+        bankWindow = true, characters = true, openAuction = false, openTrade = false, process = true,
     },
     -- the player's own categories and the items put into one, for every character (Sections.lua)
     globalDefaults = { own = {}, ownCount = 0, place = {} },
@@ -201,7 +201,7 @@ local function marks(button, d, s, own)
     if phoenixNew then Skin:BorderSpec(d.glow, { style = "ember", size = 1, round = db.slotBorder.round }) end
     d.glow:SetShown(phoenixNew or false)
     Skin:Text(d.bind, "small", "text.secondary", 9, "OUTLINE")
-    d.bind:SetText(db.bind and s.bind or "")
+    d.bind:SetText(db.bind and own ~= "line" and s.bind or "") -- (a line has room for it)
     d.bind:SetPoint("BOTTOMLEFT", s.keep and 19 or 2, 2)
     if own and button.Cooldown and not db.cooldowns then button.Cooldown:Hide() end
 end
@@ -220,7 +220,20 @@ local function upgradeOf(location, exists)
     return M:IsUpgrade(C_Item.GetCurrentItemLevel(location), equipLoc, classID, subclassID, itemID, classFile), false
 end
 
--- own = true for the Phoenix window's buttons: their count may be placed and their cooldown hidden.
+-- The frame of an item's icon: the player's border, in the colour of its quality, or yellow for a quest.
+function M.SlotFrame(button, icon, quality, quest)
+    local db, spec = M.db, {}
+    for k, v in pairs(db.slotBorder) do spec[k] = v end
+    local color = db.quality and type(quality) == "number" and quality >= QUALITY_MIN and ITEM_QUALITY_COLORS[quality]
+    if quest then color = QUEST_YELLOW end
+    if color then
+        spec.color = { r = color.r, g = color.g, b = color.b }
+        spec.size = math.max(2, spec.size or 1) -- (one line of colour is lost beside a busy icon)
+    end
+    return Skin:IconFrame(button, icon, spec, 0.08, "border.black")
+end
+
+-- own: a button of a Phoenix window ("tile" or "line"): its count may be placed and its cooldown hidden.
 local function styleButton(button, location, own)
     local db = M.db
     local d = decoFor(button)
@@ -232,16 +245,8 @@ local function styleButton(button, location, own)
         Skin:HideRegion(button.Background) -- (the wing art of an empty slot in the bank)
         d.bg:SetVertexColor(Theme:Color("bg.sunken"))
         d.bg:Show()
-        local spec = {}
-        for k, v in pairs(db.slotBorder) do spec[k] = v end
-        local color = db.quality and type(quality) == "number" and quality >= QUALITY_MIN and ITEM_QUALITY_COLORS[quality]
-        if s.quest then color = QUEST_YELLOW end
-        if color then
-            spec.color = { r = color.r, g = color.g, b = color.b }
-            spec.size = math.max(2, spec.size or 1) -- (one line of colour is lost beside a busy icon)
-        end
         if button.icon then
-            Skin:Clip(Skin:IconFrame(button, button.icon, spec, 0.08, "border.black"), d.bg, true)
+            Skin:Clip(M.SlotFrame(button, button.icon, quality, s.quest), d.bg, true)
             -- an empty slot's icon is Blizzard's emptyBackgroundAtlas (bags-item-slot64, the wing art); the
             -- skinned slot is the flat sunken square instead (t146 screenshot)
             button.icon:SetAlpha(exists and 1 or 0)
@@ -305,6 +310,7 @@ function M:Refresh()
     if self.RefreshWindow then self:RefreshWindow() end
     if self.RefreshChips then self:RefreshChips() end -- Chips.lua
     if self.RefreshBank then self:RefreshBank() end
+    if self.RefreshCharacters then self:RefreshCharacters() end
 end
 
 local hooked
@@ -325,6 +331,7 @@ function M:OnEnable()
     if self.RefreshChips then self:RefreshChips() end -- Chips.lua
     if self.SetupProcess then self:SetupProcess() end -- Process.lua
     if self.SetupBank then self:SetupBank() end -- Bank.lua
+    if self.RefreshCharacters then self:RefreshCharacters() end -- Characters.lua
     if hooked then self:Refresh(); return end
     hooked = true
     eachBag(function(frame) hooksecurefunc(frame, "UpdateItems", onUpdateItems) end)
@@ -340,4 +347,5 @@ function M:OnDisable()
         if d.shield then d.shield:Hide() end
         d.bind:SetText("")
     end
+    self:RefreshCharacters()
 end

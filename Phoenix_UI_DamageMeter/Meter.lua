@@ -21,7 +21,9 @@ M.meterWindows = wins
 local function plain(v) return v ~= nil and not Secret.IsSecret(v) end
 -- Blizzard's own meter writes its numbers with AbbreviateLargeNumbers, which rounds below a thousand; AbbreviateNumbers
 -- printed a rate as raw decimals on Forever ("9.1K (0.0021...)"). Both take secret values.
-local function abbr(v) return (AbbreviateLargeNumbers or AbbreviateNumbers)(v) end
+local function short(v) return (AbbreviateLargeNumbers or AbbreviateNumbers)(v) end
+-- in the player's style: 1.2M, or 1,234,567
+local function abbr(v) return M.db.meter.numbers == "full" and ns.Numbers.Full(v) or short(v) end
 local function plainNumber(v) return type(v) == "number" and not Secret.IsSecret(v) end
 -- The "never-secret" fields turned out secret on some clients (WoW Forever 1.60, bug report: specIconID):
 -- read them only through these, so a secret one counts as unknown instead of raising an error.
@@ -611,7 +613,7 @@ local function paintGraph(win, width, height)
                 b.fill:SetHeight(math.max(1, (height - 14) * frac))
                 local r, g, bl = Theme:Color("accent.primary")
                 b.fill:SetColorTexture(r, g, bl, i == n and 1 or 0.55)
-                b.label:SetText(i == n and abbr(p.amount) or "")
+                b.label:SetText(i == n and short(p.amount) or "")
             end
         end
     end

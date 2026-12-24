@@ -26,7 +26,7 @@ local M = ns:NewModule("Tooltip", {
         -- IDs and extras
         idKinds = { spell = true, item = true, unit = true, aura = true, currency = true, quest = true,
             achievement = true, mount = true },
-        itemCount = true,
+        itemCount = true, itemCountAlts = true,
         vendorPrice = true, collected = true, keystone = true, gathering = true,     -- S17 item extras
     },
 })
@@ -312,6 +312,7 @@ function M:OnEnable()
     GameTooltip:HookScript("OnShow", guarded(onShow))
     self:PlaceMover()
     self:EnableExtras()
+    self:KeepCounts()
     for _, name in ipairs(TOOLTIPS) do
         local tt = _G[name]
         if tt then
@@ -390,6 +391,7 @@ function M:ApplyScale()
 end
 
 function M:Refresh()
+    self:KeepCounts()
     self:ApplyScale()
     self:PlaceMover()
     for tt in pairs(skinned) do self:StyleFrame(tt); border(tt) end

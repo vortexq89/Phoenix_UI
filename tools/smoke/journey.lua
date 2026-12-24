@@ -145,6 +145,14 @@ function J.Install(ctx)
         if i == 1 then return { name = "Valorstones", quantity = 1250, iconFileID = 5868902, currencyTypesID = 3008 } end
     end
     rawset(env, "GetGameTime", function() return 20, 15 end)
+    -- what the player wears: a helmet and a sword, each with its own level and stats
+    local GEAR = { [1] = 9001, [16] = 9002 }
+    rawset(env, "GetInventoryItemID", function(unit, slot) return unit == "player" and GEAR[slot] or nil end)
+    rawset(env, "GetInventoryItemLink", function(unit, slot)
+        local id = unit == "player" and GEAR[slot]
+        return id and ("|cffa335ee|Hitem:%d::::::::80:::::|h[Item %d]|h|r"):format(id, id) or nil
+    end)
+    env.C_Item = setmetatable({ GetItemInfoInstant = function(id) return id, "Armor", "Plate", "INVTYPE_HEAD", 1, 4, 4 end }, { __index = env.C_Item })
     rawset(env, "BreakUpLargeNumbers", function(v) return tostring(v) end)
     env.C_MythicPlus.GetOwnedKeystoneChallengeMapID = function() return 499 end
     env.C_MythicPlus.GetOwnedKeystoneLevel = function() return 10 end
@@ -181,23 +189,23 @@ function J.wait(seconds)
 end
 
 ---------------------------------------------------------------- saving, as the game writes SavedVariables
-local function write(v, out)
+local function write(v, out, where)
     local t = type(v)
     if t == "string" then out[#out + 1] = ("%q"):format(v)
     elseif t == "number" then out[#out + 1] = v ~= v and "0/0" or (v == math.huge and "math.huge" or ("%.17g"):format(v))
     elseif t == "boolean" then out[#out + 1] = tostring(v)
     elseif t == "table" then
-        assert(getmetatable(v) == nil, "a stub or an object was saved")
+        assert(getmetatable(v) == nil, "a stub or an object was saved: " .. where)
         out[#out + 1] = "{"
         local keys = {}
         for k in pairs(v) do keys[#keys + 1] = k end
         table.sort(keys, function(a, b) if type(a) == type(b) then return a < b end return type(a) == "number" end)
         for _, k in ipairs(keys) do
-            assert(type(k) == "string" or type(k) == "number", "a " .. type(k) .. " key was saved")
-            out[#out + 1] = "["; write(k, out); out[#out + 1] = "]="; write(v[k], out); out[#out + 1] = ",\n"
+            assert(type(k) == "string" or type(k) == "number", "a " .. type(k) .. " key was saved in " .. where)
+            out[#out + 1] = "["; write(k, out, where); out[#out + 1] = "]="; write(v[k], out, where .. "/" .. k); out[#out + 1] = ",\n"
         end
         out[#out + 1] = "}"
-    else error("a " .. t .. " was saved") end
+    else error("a " .. t .. " was saved: " .. where) end
 end
 local SAVED = { "PhoenixUIDB", "PhoenixUIBugsDB" }
 local function save(path)
@@ -206,7 +214,7 @@ local function save(path)
         local v = rawget(env, name)
         if v ~= nil then
             local out = {}
-            local ok, e = pcall(write, v, out)
+            local ok, e = pcall(write, v, out, name)
             if not ok then errors[#errors + 1] = name .. ": " .. tostring(e) end
             f:write(name, " = ", ok and table.concat(out) or "nil", "\n")
         end
@@ -215,7 +223,7 @@ local function save(path)
 end
 local function saveServer(path)
     local out = {}
-    write(J.server, out)
+    write(J.server, out, "the server")
     local f = assert(io.open(path, "w")); f:write("return ", table.concat(out)); f:close()
 end
 

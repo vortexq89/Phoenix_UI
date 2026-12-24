@@ -20,7 +20,9 @@ Bridge.lua
 Bags.lua
 Sections.lua
 Grid.lua
+Lines.lua
 Window.lua
 Bank.lua
+Characters.lua
 Chips.lua
 Process.lua

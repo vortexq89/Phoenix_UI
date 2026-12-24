@@ -89,6 +89,7 @@ local function textLines(r)
 end
 local regionMethods = {
     SetText = function(self, t) rawset(self, "__text", t ~= nil and tostring(t) or "") end,
+    GetText = function(self) local t = rawget(self, "__text"); return t ~= "" and t or nil end, -- (nothing written: nil, as in the game)
     SetFormattedText = function(self, f, ...)
         local ok, t = pcall(string.format, tostring(f), ...)
         rawset(self, "__text", ok and t or tostring(f))
@@ -310,6 +311,7 @@ local api = {
     LEVEL = "Level", GetGuildInfo = function() return nil end,
     C_MerchantFrame = { GetNumJunkItems = function() return 0 end, SellAllJunkItems = function() end },
     CanMerchantRepair = function() return false end, GetRepairAllCost = function() return 0, false end,
+    GetInventoryItemID = function() return nil end, GetInventoryItemLink = function() return nil end, -- (an empty slot)
     C_Container = { GetContainerNumSlots = function() return 0 end, GetContainerItemInfo = function() return nil end,
         GetContainerNumFreeSlots = function() return 0 end, GetBackpackSellJunkDisabled = function() return false end,
         GetBagSlotFlag = function() return false end },
@@ -329,6 +331,27 @@ local api = {
     Constants = { EditModeConsts = { EditModeMaxLayoutsPerType = 5 } },
 }
 for k, v in pairs(api) do rawset(env, k, v) end
+-- the game menu as Blizzard_GameMenu makes it: its rows come from a pool and are made anew every time it opens
+do
+    local menu, used = CreateFrame("Frame", "GameMenuFrame"), {}
+    menu.buttonPool = { EnumerateActive = function() return next, used end }
+    function menu:AddSection() self.gap = true end
+    function menu:AddButton(text, fn)
+        local b = CreateFrame("Button", nil, self)
+        b:SetText(text); b:SetScript("OnClick", fn)
+        b.layoutIndex, b.gap, self.gap = #self.rows + 1, self.gap, nil
+        self.rows[b.layoutIndex], used[b] = b, true
+        return b
+    end
+    function menu:InitButtons()
+        self.rows, self.gap = {}, nil
+        for b in pairs(used) do used[b] = nil end
+        self:AddButton("Options", function() end)
+        self:AddSection()
+        self:AddButton("Return to Game", function() end)
+    end
+    rawset(env, "GameMenuFrame", menu)
+end
 env._G = env
 rawset(env, "getfenv", function(n) if n == 0 then return env end return getfenv(n) end)
 rawset(env, "PhoenixUIDB", nil)
@@ -3790,6 +3813,68 @@ try("blizzard plate stays faded under ours", function()
     uf:SetAlpha(0.5)
     assert(uf:GetAlpha() == 0.5, "a released plate is still forced see-through")
 end)
+-- a new instance: the meter keeps its fights, starts anew (the game's setting) or asks; only a really new run counts
+try("damage meter: entering a new instance", function()
+    local DM, W, L = ns.modules.DamageMeter, ns.Widgets, ns.L
+    local keep = {}
+    for _, k in ipairs({ "GetInstanceInfo", "C_CVar", "C_DamageMeter", "time", "C_Timer" }) do keep[k] = rawget(env, k) end
+    rawset(env, "C_Timer", setmetatable({ After = function(_, fn) fn() end }, { __index = keep.C_Timer }))
+    local ask, asked, resets, now, cvars = W.Ask, nil, 0, 1000, {}
+    W.Ask = function(o) asked = o; return {} end
+    local at = { "Deadmines", "party", 23, "", 5, 0, false, 36 }
+    rawset(env, "GetInstanceInfo", function() return unpack(at) end)
+    rawset(env, "time", function() return now end)
+    rawset(env, "C_CVar", { GetCVar = function(n) return cvars[n] or "0" end, GetCVarBool = function(n) return cvars[n] == "1" end,
+        SetCVar = function(n, v) cvars[n] = v end })
+    rawset(env, "C_DamageMeter", { GetAvailableCombatSessions = function() return { {} } end, GetCombatSessionFromType = function() return {} end,
+        ResetAllCombatSessions = function() resets = resets + 1 end })
+    local function enter(place, login, reload)
+        asked = nil
+        at = place
+        fire("PLAYER_ENTERING_WORLD", login or false, reload or false)
+        return asked
+    end
+    local ok, err = pcall(function()
+        DM.global.run = nil
+        local CVAR = "damageMeterResetOnNewInstance"
+        assert(DM:NewRun() == "keep", "as the game has it")
+        DM:SetNewRun("reset")
+        assert(cvars[CVAR] == "1" and DM:NewRun() == "reset", "the game's own setting starts it anew")
+        local dungeon, world = at, { "Elwynn", "none", 0, "", 0, 0, false, 0 }
+        assert(not enter(dungeon), "nobody asks while it is not wanted")
+        DM:SetNewRun("ask")
+        assert(cvars[CVAR] == "0" and DM:NewRun() == "ask", "asking: the game leaves it alone")
+        local q = enter(dungeon)
+        assert(q and q.text:find("Deadmines") and q.ok == L.DM_RESET and q.cancel == L.DM_NEW_KEEP, "a question at the first door")
+        q.onOk()
+        assert(resets == 1, "yes: every fight is gone")
+        enter(world); now = now + 60
+        assert(not enter(dungeon), "back after a death: the same run")
+        at = { "Deadmines", "party", 8, "", 5, 0, false, 36 } -- (the keystone went in)
+        enter(world); now = now + 60
+        assert(not enter({ "Deadmines", "party", 8, "", 5, 0, false, 36 }), "a started keystone is the same dungeon")
+        assert(not enter(dungeon, false, true) and not enter(dungeon, true, false), "never after a reload or a login")
+        fire("LFG_COMPLETION_REWARD")
+        enter(world)
+        assert(enter(dungeon), "the same dungeon after a finished run is a new one")
+        enter(world); now = now + 31 * 60
+        assert(enter(dungeon), "and half an hour later")
+        assert(enter({ "Stockades", "party", 1, "", 5, 0, false, 34 }), "another dungeon")
+        local arena = { "Nagrand", "arena", 0, "", 0, 0, false, 559 }
+        assert(enter(arena), "an arena"); enter(world)
+        assert(enter(arena), "is new every time"); enter(world)
+        env.C_DamageMeter.GetAvailableCombatSessions = function() return {} end
+        assert(not enter(dungeon), "nothing recorded, nothing to ask")
+        DM:SetNewRun("keep")
+        env.C_DamageMeter.GetAvailableCombatSessions = function() return { {} } end
+        assert(not enter(arena), "off again")
+    end)
+    W.Ask, DM.global.run = ask, nil
+    for k in pairs(keep) do rawset(env, k, keep[k]) end
+    DM.db.meter.askNew = false
+    DM:SetupNewRun(true); DM:SetupNewRun()
+    assert(ok, err)
+end)
 -- T1-6: on Forever the meter's rate showed as raw decimals ("9.1K (0.0021...)"); values go through
 -- AbbreviateLargeNumbers like Blizzard's own meter
 try("damage meter values rounded like Blizzard's", function()
@@ -4317,7 +4402,7 @@ try("game menu skin", function()
     _G.LOG_OUT, _G.MACROS = _G.LOG_OUT or "Log Out", _G.MACROS or "Macros"
     S.menuIcons = nil
     assert(S.MenuIcon(_G.LOG_OUT) == "user" and S.MenuIcon(_G.MACROS) == "terminal", "menu glyphs")
-    assert(S.MenuIcon(ns.L.LAUNCHER_TITLE) == "skins" and S.MenuIcon("Something else") == nil and S.MenuIcon("") == nil,
+    assert(S.MenuIcon(ns.L.LAUNCHER_TITLE) == "cat-phoenix" and S.MenuIcon("Something else") == nil and S.MenuIcon("") == nil,
         "phoenix row and unknown rows")
     local b = CreateFrame("Button", nil, UIParent)
     b.GetText = function() return _G.LOG_OUT end
@@ -4327,13 +4412,24 @@ try("game menu skin", function()
     menu.buttonPool = { EnumerateActive = function() local done; return function() if not done then done = true; return b end end end }
     S:SkinGameMenu(menu)
     ns.Events:Fire("PUI_THEME_CHANGED") -- live accent repaint reaches the rows
-    -- group breaks: 4 px between rows, 20 px between sections
-    local br = S.MenuBreaks({ { top = 100, bottom = 72 }, { top = 68, bottom = 40 }, { top = 20, bottom = -8 },
-        { top = -12, bottom = -40 }, { top = -60, bottom = -88 } })
-    assert(#br == 2 and br[1] == 2 and br[2] == 4, "dividers after rows 2 and 4")
-    assert(#S.MenuBreaks({ { top = 10, bottom = 0 } }) == 0, "one row, no divider")
     -- the switch reverts live and comes back
     S.db.gameMenu = false; S:Refresh(); S.db.gameMenu = true; S:Refresh(); S:SkinGameMenu(menu)
+end)
+try("Phoenix UI and Reload UI on the game menu", function()
+    local menu, L, S = env.GameMenuFrame, ns.L, ns.modules.Skins
+    menu:InitButtons()
+    local rows = menu.rows
+    assert(#rows == 4 and rows[3]:GetText() == L.LAUNCHER_TITLE and rows[3].gap and rows[4]:GetText() == L.RELOAD_UI, "two rows of ours at the end")
+    assert(S._MenuRow(rows[4]) and S._MenuRow(rows[4]).icon, "they are dressed like the game's rows")
+    local keep, times = rawget(env, "ReloadUI"), 0
+    rawset(env, "ReloadUI", function(...) times = times + 1; assert(select("#", ...) == 0, "ReloadUI takes nothing") end)
+    rows[4]:GetScript("OnClick")(rows[4], "LeftButton", false)
+    rawset(env, "ReloadUI", keep)
+    assert(times == 1, "one click reloads")
+    ns.Launcher:SetMenuShown(false); menu:InitButtons()
+    assert(#menu.rows == 2 and not ns.Launcher:MenuShown(), "off: the menu is the game's alone")
+    ns.Launcher:SetMenuShown(true); menu:InitButtons()
+    assert(#menu.rows == 4, "and on again")
 end)
 -- micro menu skin (plan window 2): every known micro button gets one tile with a Phoenix glyph, states follow hover
 try("micro menu skin", function()
@@ -6855,15 +6951,18 @@ try("quest xp overlay", function()
 end)
 -- mail: alts remembered at login are listed for the recipient box (never the current character)
 try("mail alts", function()
-    local M = ns.modules.Skins
-    M:RememberCharacter()
-    local g = ns.DB.sv.global.alts
-    local realm = next(g)
-    assert(realm, "character not remembered")
-    g[realm].Zzalt = { class = "MAGE", level = 80 }
+    local M, H = ns.modules.Skins, ns.Holdings
+    local g = ns.DB.sv.global
+    local keep = g.holdings
+    -- the list the mail window kept by itself until 24 Dec moves over
+    g.holdings, g.alts = nil, { Realm = { Zzalt = { class = "MAGE", level = 80, seen = 5 }, Aa = { class = "ROGUE", level = 20, seen = 6 } },
+        Elsewhere = { Far = { class = "MAGE", level = 90, seen = 7 } } }
+    fire("PLAYER_LOGIN")
+    assert(g.alts == nil and #H:Characters() == 4 and H:Characters()[1].me, "the old list was not taken over")
     local list = M:MailAlts()
-    assert(#list >= 1 and list[1].name == "Zzalt", "alt not listed")
-    g[realm].Zzalt = nil
+    assert(#list == 2 and list[1].name == "Zzalt" and list[2].name == "Aa", "this realm's, the highest first, without yourself")
+    assert(H:Forget("Aa - Realm") and not H:Forget(ns.Util.PlayerKey()) and #M:MailAlts() == 1, "one forgotten, never the one you play")
+    g.holdings = keep
 end)
 -- previews: a 0-width (not yet laid out) panel never reaches SetScale with 0 or less; it retries later
 try("preview zero-width panel", function()
@@ -7467,9 +7566,21 @@ try("unit frame tags", function()
     local many = M.CompileTags(("[name]"):rep(12), 0)
     assert(#many.getters == M.MAX_TAG_VALUES, "more than 8 values are dropped")
     for _, name in ipairs(M.TAG_LIST) do assert(M.TAGS[name], "listed tag missing: " .. name) end
-    local data = M.AbbrevOptions(1).breakpointData
+end)
+try("numbers are written in one place", function()
+    local N = ns.Numbers
+    local data = N.AbbrevOptions(1).breakpointData
     assert(#data == 8 and data[1].breakpoint == 1e13 and data[2].fractionDivisor == 10, "abbreviation breakpoints")
-    assert(M.AbbrevOptions(0).breakpointData[2].fractionDivisor == 1, "no-decimal breakpoints")
+    assert(N.AbbrevOptions(0).breakpointData[2].fractionDivisor == 1, "no-decimal breakpoints")
+    -- a plain number is rounded first, a secret one goes to the game's own code as it is and is never looked at
+    local keep, secret, seen = rawget(env, "BreakUpLargeNumbers"), {}, nil
+    local keepSecret = ns.Secret.IsSecret
+    ns.Secret.IsSecret = function(v) return v == secret end
+    rawset(env, "BreakUpLargeNumbers", function(v) seen = v; return "B" end)
+    local a = N.Text(26800.7, "full"); local plain = seen
+    local b = N.Text(secret, "full"); local raw = seen
+    rawset(env, "BreakUpLargeNumbers", keep); ns.Secret.IsSecret = keepSecret
+    assert(a == "B" and plain == 26801 and b == "B" and raw == secret, "whole numbers with separators")
 end)
 try("unit frame geometry", function()
     local M = ns.modules.UnitFrames
@@ -8099,7 +8210,6 @@ try("no feature needs a slash command (t191)", function()
     assert(ns.modules.PvP == nil or ns.modules.PvP.Surrender, "surrender button action")
     local Q = ns.modules.Quests
     assert(Q == nil or Q.db.wayText == "", "waypoint box default")
-    assert(ns.Launcher and ns.Launcher.FallbackMenuButton, "game menu fallback for older menus")
 end)
 
 try("upgrade calculator: crests and average gain", function()
@@ -11334,31 +11444,22 @@ try("combat text areas: power, icons, unlock", function()
 end)
 
 -- Live bugs 2026-10-29: each reproduced exactly as reported, then shown fixed
-try("live bugs: game menu sort, PUI_ event bus, keystones, spell history font, preview scale", function()
-    -- 1) GameMenu.lua:180: GetTop() returning nothing made tonumber() throw "value expected" on every Esc
-    local Skins = ns.modules.Skins
-    local function btn(i) local b = CreateFrame("Button"); b.layoutIndex = i; b.GetTop = function() end; return b end
-    local list = { btn(3), btn(1), btn(2) }
-    local menu = CreateFrame("Frame")
-    menu.buttonPool = { EnumerateActive = function() local i = 0; return function() i = i + 1; return list[i] end end }
-    local oldOn = Skins.db.gameMenu; Skins.db.gameMenu = true
-    local ok, err = pcall(Skins.SkinGameMenu, Skins, menu)
-    Skins.db.gameMenu = oldOn
-    assert(ok, "game menu sort still throws: " .. tostring(err))
-    -- 2) no PUI_* message may reach Frame:RegisterEvent; ns.Events:On routes them to the bus
+try("live bugs: PUI_ event bus, keystones, spell history font, preview scale", function()
+    local ok, err
+    -- 1) no PUI_* message may reach Frame:RegisterEvent; ns.Events:On routes them to the bus
     local got, owner = nil, {}
     ns.Events:On("PUI_HARNESS_PING", owner, function(_, _, v) got = v end)
     ns.Events:Fire("PUI_HARNESS_PING", 7)
     assert(got == 7, "a PUI_ message passed to Events:On did not arrive through the bus")
     ok, err = pcall(ns.Events.Fire, ns.Events, "PUI_SETTING_CHANGED", "General", "theme.emblemFX", true)
     assert(ok, "Emblem FX setting listener failed: " .. tostring(err))
-    -- 3) Keystones.lua:22: the keystone API returning nothing (no key owned) must read as 0
+    -- 2) Keystones.lua:22: the keystone API returning nothing (no key owned) must read as 0
     local oldMP = rawget(env, "C_MythicPlus")
     rawset(env, "C_MythicPlus", { GetOwnedKeystoneLevel = function() end, GetOwnedKeystoneChallengeMapID = function() end })
     ok, err = pcall(ns.modules.MythicPlus.Keystones.Own, ns.modules.MythicPlus.Keystones)
     rawset(env, "C_MythicPlus", oldMP)
     assert(ok, "Keystones:Own with no key throws: " .. tostring(err))
-    -- 4) SpellHistory.lua:27: SetText before a font is set ("Font not set")
+    -- 3) SpellHistory.lua:27: SetText before a font is set ("Font not set")
     local SH = ns.modules.SpellHistory
     local f = CreateFrame("Frame"); f.tex = f:CreateTexture()
     local realCFS = f.CreateFontString
@@ -11374,18 +11475,18 @@ try("live bugs: game menu sort, PUI_ event bus, keystones, spell history font, p
     end
     ok, err = pcall(SH.StyleIcon, SH, f)
     assert(ok, "Spell History icon still sets text before its font: " .. tostring(err))
-    -- 5) CastBars preview: SetScale(0) — every preview scale is clamped above zero
+    -- 4) CastBars preview: SetScale(0) — every preview scale is clamped above zero
     for _, v in ipairs({ 0, -1, 0 / 0, math.huge }) do
         local c = ns.Previews.ClampScale(v)
         assert(type(c) == "number" and c > 0 and c == c, "preview scale " .. tostring(v) .. " not clamped")
     end
-    -- 6) Action bars preview fits itself: the stage must not measure and zoom it again (t213 #1, shrank per visit)
+    -- 5) Action bars preview fits itself: the stage must not measure and zoom it again (t213 #1, shrank per visit)
     local abDef = ns.Previews.kinds and ns.Previews.kinds.actionbar
     assert(not abDef or abDef.selfFit, "action bars preview must be selfFit")
-    -- 7) the settings window moves from its top border, not only the logo (t213 #22)
+    -- 6) the settings window moves from its top border, not only the logo (t213 #22)
     ns.Config:Show("home")
     assert(ns.Config.frame and ns.Config.frame.topDrag, "settings window has no top-border drag strip")
-    print("  live bugs: game menu, PUI bus, keystones, spell history font, preview scale all hold")
+    print("  live bugs: PUI_ bus, keystones, spell history font, preview scale all hold")
 end)
 
 -- A "*.soft" token is a tint with its own low alpha; forcing alpha on it paints a solid block (nav rail, t146 a)

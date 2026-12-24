@@ -149,7 +149,7 @@ function M:BankSections()
     local ids = {}
     for _, t in ipairs(M.BankTabs(kind)) do if tabID == nil or t.ID == tabID then ids[#ids + 1] = t.ID end end
     local slots = self:ReadSlots(ids)
-    if tabID == nil then return slots, self:ByCategory(slots) end
+    if tabID == nil or self:IsList() then return slots, self:ByCategory(slots) end
     return slots, { { key = "tab", slots = slots, count = #slots } }
 end
 
@@ -182,7 +182,9 @@ function M:LayoutBank()
     win:SetSize(width + 2 * PAD, TOP + STRIP + height + 4 + FOOT)
     layoutStrip()
     layoutFoot()
-    win.search:SetWidth(math.max(80, math.min(200, win:GetWidth() - 430)))
+    win.chars:SetShown(self.db.characters)
+    win.search:SetPoint("RIGHT", self.db.characters and win.chars or win.sort, "LEFT", -8, 0)
+    win.search:SetWidth(math.max(80, math.min(200, win:GetWidth() - 454)))
     if win.settings:IsShown() then M:LayoutBankSettings() end
 end
 
@@ -209,8 +211,9 @@ local function buildHead()
         win.settled = GetTime() + 3
         C_Container.SortBank(kind)
     end
+    win.chars = M.CharactersButton(win) -- Characters.lua
+    win.chars:SetPoint("RIGHT", win.sort, "LEFT", -2, 0)
     win.search = M.SearchField(win, 160)
-    win.search:SetPoint("RIGHT", win.sort, "LEFT", -8, 0)
     for _, b in ipairs({ { "character", Enum.BankType.Character, L.BAGS_BANK_CHARACTER },
         { "warband", Enum.BankType.Account, L.BAGS_BANK_WARBAND } }) do
         local t = W:TabButton(win, b[3], 90)
@@ -294,7 +297,7 @@ local function build()
     M:BuildBankSettings()
     win.content = CreateFrame("Frame", nil, win)
     win.content:SetPoint("TOPLEFT", PAD, -TOP - STRIP)
-    grid = M.NewGrid({ content = win.content, again = function() M:LayoutBank() end, drop = putIn })
+    grid = M.NewGrid({ content = win.content, again = function() M:LayoutBank() end, drop = putIn, lines = 2 })
     win.grid = grid
     win.empty = W.Text(win, "body", "text.muted")
     win.empty:SetPoint("TOPLEFT", win.content, "TOPLEFT", 0, -4)

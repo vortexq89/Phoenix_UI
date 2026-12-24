@@ -172,6 +172,10 @@ local function paintBagButton(button, location)
     paint(button, wanted and location or nil)
 end
 M.PaintButton = paintBagButton
+-- The same for a thing that lies in no bag of yours: its link, or nil for no number.
+function M.PaintLink(button, link)
+    if M:IsEnabled() then paintLink(button, M.db.bags and gearLink(link) or nil) end
+end
 
 local function onBagUpdate(frame)
     if not M:IsEnabled() then return end

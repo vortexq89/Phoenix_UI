@@ -77,6 +77,8 @@ Audit of EllesmereUI Damage Meters 9.6.1 (defaults table and window code), with 
 | Header height, hide Reset | yes | yes |
 | Visibility always / combat / group, refresh rate | yes | yes, plus out-of-combat fade |
 | Keybinds (toggle, reset) | yes | yes (override bindings, out of combat) |
+| On entering a new instance: keep, start anew, ask | yes | yes (`Fresh.lua`; "start anew" is the game's `damageMeterResetOnNewInstance`) |
+| Whole numbers with separators | yes | yes (`meter.numbers`) |
 | Blizzard / classic look | yes | "Blizzard" engine keeps the skinned Blizzard meter |
 | Spell history | yes (own strip) | Phoenix's separate Spell History module |
 | Standalone big combat timer | yes | yes (t163: movable, combat-only option, Phoenix Font text spec) |

@@ -2,6 +2,7 @@
     <Script file="Namespace.lua"/>
     <Script file="Flavor.lua"/>
     <Script file="Util.lua"/>
+    <Script file="Numbers.lua"/>
     <Script file="Events.lua"/>
     <Script file="Secret.lua"/>
     <Script file="Errors.lua"/>
@@ -23,6 +24,7 @@
     <Script file="EditMode.lua"/>
     <Script file="Journal.lua"/>
     <Script file="Marks.lua"/>
+    <Script file="Holdings.lua"/>
     <Script file="Profiles.lua"/>
     <Script file="Share.lua"/>
     <Script file="ShareLink.lua"/>

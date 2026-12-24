@@ -1,5 +1,6 @@
 -- The bags and the bank with things in them, on the game's real item buttons (its templates, its code): the game's own windows
--- (scenes gamebags, onebag, gamebank, buytab) and Phoenix's (bags, bags_drag, bank, bank_tab, bank_warband: B.RunOwn).
+-- (scenes gamebags, onebag, gamebank, buytab) and Phoenix's (B.RunOwn: bags, bags_drag, bags_list, bank, bank_list, bank_tab,
+-- bank_warband, and everybody's: chars, chars_warband, chars_find, chars_list).
 -- python3 tools/windows.py retail|forever --out DIR --windows gamebags,bags
 return function(B, ctx, U)
     local env, ns = ctx.env, ctx.ns
@@ -65,6 +66,8 @@ return function(B, ctx, U)
         api("C_Item", { DoesItemExist = function(l) return at(l) ~= nil end, GetItemQuality = function(l) local i = at(l) return i and i.quality end,
             IsBound = function(l) local i = at(l) return i and i.isBound end, IsBoundToAccountUntilEquip = function() return false end,
             GetCurrentItemLevel = function(l) local i = at(l) return i and THINGS[i.itemID][5] or 0 end, GetItemLink = function(l) local i = at(l) return i and i.hyperlink end,
+            GetItemNameByID = function(id) local t = thing(id) return t and t[1] end, GetItemIconByID = function(id) return ICON:format(id * 7) end,
+            GetDetailedItemLevelInfo = function(id) local t = thing(id) return t and t[5] end,
             GetItemID = function(l) local i = at(l) return i and i.itemID end, GetItemQualityByID = function(id) local t = thing(id) return t and t[2] end,
             GetItemInfo = function(id) local t = thing(id) if t then return t[1], "item:" .. id, t[2], t[5], 1, "", "", 1, "", 1, 100, CLASS[t[3]], 0, t[3] == "gear" and 2 or 0 end end,
             GetItemInfoInstant = function(id)
@@ -345,9 +348,10 @@ return function(B, ctx, U)
     -- (each fills its window and returns it, and what to do afterwards)
     local M = function() return ns.modules.Bags end
     B.own = {}
-    local function bagWindow()
-        M().db.view = "categories"
+    local function bagWindow(view)
+        M().db.view = view or "categories"
         M():EnableWindow()
+        M():StyleWindow()
         local win = M():GetWindow()
         win:Show(); M():Layout()
         return win
@@ -371,7 +375,12 @@ return function(B, ctx, U)
         if tab then win.icons[tab]:GetScript("OnClick")(win.icons[tab]) end
         return win
     end
+    function B.own.bags_list() ns.Marks:Set(2, "keep"); return bagWindow("list"), function() M().db.view = "categories" end end
     function B.own.bank() return bankWindow() end
+    function B.own.bank_list()
+        M().db.view = "list"; M().PaintAnew()
+        return bankWindow(), function() M().db.view = "categories"; M().PaintAnew() end
+    end
     function B.own.bank_tab()
         local win = bankWindow(2)
         if win.cog:IsShown() then win.cog.onClick() end -- (WoW Forever: a tab that is a bag has nothing to set)
@@ -382,8 +391,51 @@ return function(B, ctx, U)
         win.warband.onClick()
         return win
     end
+    -- everybody's things: seven characters, two of them on another realm
+    local function people()
+        local chars, now = {}, env.time()
+        for i, c in ipairs({ { "Solaria", "PRIEST", 90 }, { "Emberlynn", "PALADIN", 90 }, { "Brontus", "WARRIOR", 88 }, { "Vexa", "WARLOCK", 80 },
+            { "Quill", "ROGUE", 71 }, { "Tidecaller", "SHAMAN", 80, "Silvermoon" }, { "Mosswick", "DRUID", 45, "Silvermoon" } }) do
+            local e = { name = c[1], realm = c[4] or "Realm", class = c[2], level = c[3], seen = now - (i - 1) ^ 2 * 86400, bags = {}, worn = {}, bank = {} }
+            for id, t in ipairs(THINGS) do
+                local n = (id * 7 + i * 11) % 5
+                if t[3] == "gear" then
+                    if n > 0 then e.worn[id] = { "item:" .. id .. "::::" .. i } end
+                    if n > 2 then e.bags[id] = { "item:" .. id, "item:" .. id .. "::::9" } end
+                else
+                    if n > 1 then e.bags[id] = t[4] * n end
+                    if n % 2 == 1 and i < 6 then e.bank[id] = t[4] * (n + 7) end
+                end
+            end
+            if i < 6 then e.bankSeen = e.seen - 86400 * i end
+            chars[c[1] .. " - " .. e.realm] = e
+        end
+        local shared = {}
+        for id, t in ipairs(THINGS) do if t[3] ~= "gear" and id % 3 > 0 then shared[id] = t[4] * 31 end end
+        rawset(env, "UnitName", function() return "Solaria" end); rawset(env, "GetRealmName", function() return "Realm" end)
+        rawset(env, "UnitClass", function() return "Priest", "PRIEST" end); rawset(env, "GetInventoryItemID", function() end)
+        ns.DB.sv.global.holdings = { chars = chars, warband = { items = shared, seen = now } }
+        ns.DB.sv.global.gold = { ["Solaria - Realm"] = 123456789, ["Vexa - Realm"] = 5e7 }
+    end
+    local function charsWindow(key, search, view)
+        people()
+        ns.Holdings.Write = function() end -- (nobody is played here)
+        M().db.view = view or "categories"
+        local win = M():GetCharactersWindow()
+        if not (win and win:IsShown()) then M():ToggleCharacters() end
+        win = M():GetCharactersWindow()
+        M().PickCharacter(key)
+        if search then win.search:SetText(search); win.search:GetScript("OnTextChanged")(win.search, true) end
+        M():StyleCharacters(); M():LayoutCharacters()
+        return win, function() M().db.view = "categories"; M().PickCharacter(key) end
+    end
+    function B.own.chars() return charsWindow("Solaria - Realm") end
+    function B.own.chars_warband() return charsWindow("warband") end
+    function B.own.chars_find() return charsWindow("Solaria - Realm", "o") end
+    function B.own.chars_list() return charsWindow("Emberlynn - Realm", nil, "list") end
     function B.RunOwn(wanted)
-        local names = { "bags", "bags_drag", "bank", "bank_tab", "bank_warband" }
+        local names = { "bags", "bags_drag", "bags_list", "bank", "bank_list", "bank_tab", "bank_warband", "chars", "chars_warband", "chars_find",
+            "chars_list" }
         local any = false
         for _, name in ipairs(names) do any = any or wanted(name) end
         if not any then return end
