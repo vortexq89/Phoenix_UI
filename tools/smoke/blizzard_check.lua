@@ -84,7 +84,9 @@ return function(B, ctx)
         each(f, function(o)
             local kind = o:GetObjectType()
             if not shown(o) then return end
-            if kind == "Texture" and alpha(o) > 0 and M.IsOldArt(M.D.artName(o)) then say("old art: " .. nameOf(o) .. " " .. M.D.artName(o)) end
+            -- (by its real name: a file that is missing in ArtFiles.lua has none for Phoenix)
+            local art = kind == "Texture" and alpha(o) > 0 and B.ArtOf(o)
+            if art and M.IsOldArt(art) then say("old art: " .. nameOf(o) .. " " .. art) end
             if kind == "FontString" and alpha(o) > 0 and (rawget(o, "__text") or "") ~= "" then
                 local face, c = rawget(o, "__font"), rawget(o, "__tcol")
                 if not (face and tostring(face[1]):find("Phoenix_UI", 1, true)) then say("the game's face: " .. nameOf(o) .. " \"" .. tostring(rawget(o, "__text")):sub(1, 30) .. '"') end
@@ -134,7 +136,7 @@ return function(B, ctx)
     function C.Art(f, say)
         each(f, function(o)
             if o:GetObjectType() ~= "Texture" or alpha(o) == 0 then return end
-            local a = M.D.artName(o)
+            local a = B.ArtOf(o)
             if not a or a:find("phoenix_ui", 1, true) or a:find("white8x8", 1, true) then return end
             local _, _, w, h = Geo.Rect(o)
             say(a, w or 0, h or 0, nameOf(o))

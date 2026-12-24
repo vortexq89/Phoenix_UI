@@ -116,6 +116,9 @@ def main():
     text = (r.stdout + r.stderr).strip()
     if a.check:
         found = [line for line in text.splitlines() if re.match(r"\s*(check|error): ", line)]
+        names = run([sys.executable, "tools/audit/art_files.py", "--check"])
+        if names.returncode:
+            found.append("  error: " + (names.stdout + names.stderr).strip()[-300:])
         seen = re.search(r"windows seen: (\d+)", text)
         if r.returncode or not seen:
             found.append("  error: it stopped before the end: " + text[-300:])

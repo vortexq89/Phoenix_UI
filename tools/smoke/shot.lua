@@ -61,6 +61,7 @@ function S.Install(ctx)
     -- masks: the rounded boxes of Core/Corners.lua
     rm.AddMaskTexture = function(self, m) local l = rawget(self, "__masks") or {}; l[m] = true; rawset(self, "__masks", l) end
     rm.RemoveMaskTexture = function(self, m) local l = rawget(self, "__masks"); if l then l[m] = nil end end
+    rm.SetMask = function(self, file) rawset(self, "__cut", type(file) == "string" and file ~= "" and file or nil) end -- (over the whole picture)
     fm.CreateMaskTexture = function(self)
         local t = fm.CreateTexture(self, nil, "ARTWORK")
         rawset(t, "__kind", "mask")
@@ -405,6 +406,11 @@ function S.Run(ctx)
                     list = list or {}
                     list[#list + 1] = { rect = { l, H0 - b - h, w, h }, tex = rawget(m, "__tex"), slice = rawget(m, "__slice") or 0 }
                 end
+            end
+            if rawget(r, "__cut") then
+                local l, b, w, h = Geo.Rect(r)
+                list = list or {}
+                if l then list[#list + 1] = { rect = { l, H0 - b - h, w, h }, tex = rawget(r, "__cut"), slice = 0 } end
             end
             return list
         end

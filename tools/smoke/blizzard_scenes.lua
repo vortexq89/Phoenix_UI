@@ -659,6 +659,7 @@ return function(B, ctx)
         step:SetText("Den of Nalorakk"); step:SetPoint("LEFT", f.navBar.home, "RIGHT", 0, 0); step:SetWidth(120); f.navBar.navList[2] = step
         for _, b in ipairs(i.creatureButtons or {}) do b:Hide() end
         i.LootContainer:Show()
+        i.instanceButton.icon:SetMask("Interface\\CharacterFrame\\TempPortraitAlphaMask"); i.instanceButton.icon:SetTexture(icon(90))
         i.encounterTitle:SetText("Loot"); i.instanceTitle:SetText("Den of Nalorakk")
         i.instanceTitle:ClearAllPoints(); i.instanceTitle:SetPoint("TOPLEFT", i, "TOPLEFT", 65, -20)
         rows(i.BossesScrollBox, "EncounterBossButtonTemplate", 4, 62, function(r, n)

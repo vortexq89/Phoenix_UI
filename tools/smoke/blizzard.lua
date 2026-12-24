@@ -527,9 +527,33 @@ function B.Load(ctx)
         if a and size then self:SetSize(a[1], a[2]) end
     end
     rm.GetAtlas = function(self) return rawget(self, "__atlas") end
-    rm.GetTextureFilePath = function(self)
+    -- Files have IDs: a texture never tells the path it was given (GetTextureFilePath answers "FileData ID 374155").
+    local ids, paths, last = {}, {}, 900000000
+    local function fileID(path)
+        local id = ids[path]
+        if id then return id end
+        local key = path:lower():gsub("/", "\\"):gsub("%.%w+$", "")
+        if not ids[key] then last = last + 1; ids[key], paths[last] = last, path end
+        ids[path] = ids[key]
+        return ids[key]
+    end
+    rawset(env, "GetFileIDFromPath", fileID)
+    local setTexture = rm.SetTexture
+    rm.SetTexture = function(self, t, ...)
+        set(self, "__atlas", nil)
+        return setTexture(self, paths[tonumber(t) or 0] or t, ...)
+    end
+    rm.GetTextureFileID = function(self)
         local t = rawget(self, "__tex")
-        return type(t) == "string" and not t:find("^atlas:") and t or nil
+        if type(t) ~= "string" or t == "WHITE" or t:find("^atlas:") then return nil end
+        return tonumber(t) or fileID(t)
+    end
+    rm.GetTexture = rm.GetTextureFileID
+    rm.GetTextureFilePath = function(self) local id = self:GetTextureFileID(); return id and "FileData ID " .. id or nil end
+    -- (what the pictures are drawn from, for the checks)
+    function B.ArtOf(o)
+        local t = rawget(o, "__atlas") or rawget(o, "__tex")
+        return type(t) == "string" and t ~= "WHITE" and t:lower():gsub("^atlas:", ""):gsub("/", "\\") or nil
     end
     rawset(env, "C_Texture", { GetAtlasInfo = function(name)
         local a = atlases[name] or atlases[tostring(name):lower()]

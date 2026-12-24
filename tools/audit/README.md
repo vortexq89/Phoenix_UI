@@ -36,6 +36,14 @@ Known limits: widget methods (`StatusBar:SetTimerDuration` …) are not in the s
 `Blizzard_APIDocumentationGenerated/*APIDocumentation.lua`. Colour globals (`*_FONT_COLOR`) come from the C colour DB
 and are whitelisted by pattern.
 
+## The game's picture files
+
+`python3 tools/audit/art_files.py` writes `Phoenix_UI_Skins/ArtFiles.lua`: every picture file of both games that a list in
+`Phoenix_UI_Skins/Art.lua` knows. A texture that was given a file tells only its file ID; in the game `GetFileIDFromPath` turns these
+paths into IDs. It reads the names of the files from `$PUI_REF/wow-ui-textures` (https://github.com/Gethe/wow-ui-textures, branches
+`live` and `forever`; a clone without contents is enough: `git clone --filter=blob:none --no-checkout`). Run it after a change of
+those lists; `tools/windows.py <game> --check` fails while the file is out of date.
+
 ## WoW Forever (1.60.1)
 
 The same scripts generate Forever's data when `PUI_FLAVOR=forever` (`tools/audit/flavor.py` picks the inputs,

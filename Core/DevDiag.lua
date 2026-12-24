@@ -292,6 +292,8 @@ local function auditState()
     local Skins = ns:Loaded("Skins")
     if Skins and Skins.MissingSkinFrames then
         for _, path in ipairs(Skins.MissingSkinFrames()) do issue(3, "skin-missing", path, "not found; stays unstyled") end
+        local lost, all = Skins.LostFiles()
+        if lost > 30 then issue(2, "skin-files", ("%d of %d"):format(lost, all), "picture files without an ID; old art stays in sight") end
     end
     for _, k in ipairs(localeOrder) do issue(3, "locale-missing", k, localeMiss[k] .. " lookups") end
 end

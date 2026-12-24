@@ -278,8 +278,10 @@ function M.Ring(box, face, on, bare)
     ring:Show()
     ring.back:SetShown(not bare)
     W.Color(ring.back, "bg.base")
-    W.Color(ring.line, "border.strong")
+    M.LightRing(face, false)
+    return ring
 end
+function M.LightRing(face, lit) if rings[face] then W.Color(rings[face].line, lit and "accent.primary" or "border.strong") end end
 
 -- Friends and books draw their round picture on the window itself and leave the portrait empty: it moves into the ring too.
 local LOOSE = { "battlenet-portrait", "ui-lfr-portrait", "spellbook-icon", "macroframe-icon", "guildcharter-icon" }

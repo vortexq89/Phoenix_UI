@@ -214,6 +214,15 @@ local api = {
             rawset(t, name, function(...) local r = { orig(...) }; fn(...); return unpack(r) end)
         end
     end,
+    -- a file of the game's has an ID, and a texture tells that and no path
+    GetFileIDFromPath = (function()
+        local ids, last = {}, 800000000
+        return function(path)
+            path = tostring(path):lower():gsub("/", "\\")
+            if not ids[path] then last = last + 1; ids[path] = last end
+            return ids[path]
+        end
+    end)(),
     bit = { band = band, bor = bor },
     NUM_CONTAINER_FRAMES = 6, TIMEMANAGER_AM = "AM", TIMEMANAGER_PM = "PM",
     NUM_BAG_SLOTS = 4, NUM_TOTAL_EQUIPPED_BAG_SLOTS = 5, BACKPACK_CONTAINER = 0, INVSLOT_HEAD = 1, INVSLOT_LAST_EQUIPPED = 19,

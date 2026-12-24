@@ -48,6 +48,7 @@ title band, no portrait) and Blizzard (the game's metal frame in the theme's col
 |---|---|
 | `Skins.lua` | the list of windows (`M.WINDOWS`), the shell around each, close button, tabs |
 | `Art.lua` | the names: what a picture is (`M.ArtKind`), what kind of control a frame is (`M.ControlOf`), where a frame of ours may live (`M.D.host`) and in which order things lie (`M.D.SUB`) |
+| `ArtFiles.lua` | the game's picture files those lists know, generated (`tools/audit/art_files.py`): a file has only an ID in the game |
 | `Dress.lua` | one walk over a window: each picture by its kind (`M.WEAR`), words take Phoenix's face, new rows are dressed as the game makes them; `M.Shell` draws frame, title band and the ring around the portrait |
 | `Controls.lua` | how each kind of control is drawn (`CONTROLS`): fields, buttons, checkboxes, sliders, dropdowns, tabs, headings, category pictures, scroll bars, insets … |
 | `Kit.lua` | rows, cards and plates that a window's own file puts under lists and pages |
@@ -69,7 +70,9 @@ Rules:
    whatever was changed on a piece, once, whoever asks first.
 2. **By the name of the art, not by window.** A new window needs a line in `M.WINDOWS`; what still looks old after that
    (`tools/windows.py <game> --art --windows <name>` lists it) is one more word in a list of `Art.lua` or one more kind in
-   `Controls.lua`.
+   `Controls.lua`. A texture made from an atlas tells its name; one made from a file tells its file ID and never the path. So
+   `M.D.artName` looks the ID up in `ArtFiles.lua`: run `tools/audit/art_files.py` after every change of a list. The offline game
+   answers with IDs as well, and the check names every old file that is missing there.
 3. **Words keep their size and meaning.** The game's yellow becomes the theme's text colour; item quality, quest difficulty, class
    colours and red warnings stay. Dark ink turns light only where its paper went.
 4. **Dark quest pages** use the game's own setting (`questTextContrast`), so quests, gossip and books are written light by the game.

@@ -38,7 +38,11 @@ return function(T)
         rawset(r, "SetVertexColor", function(_, x, y, z, a) c = { x, y, z, a or 1 } end); rawset(r, "GetVertexColor", function() return unpack(c) end)
         rawset(r, "SetAlpha", function(_, a) c[4] = a end); rawset(r, "GetAlpha", function() return c[4] end)
         rawset(r, "SetDesaturated", function(_, on) grey = on and true or false end); rawset(r, "IsDesaturated", function() return grey end)
-        property(r, "SetAtlas", "GetAtlas", art)
+        local atlas, file -- ("Interface\\…": a file, of which the texture tells the ID alone)
+        rawset(r, "SetAtlas", function(_, a) atlas, file = a, nil end); rawset(r, "GetAtlas", function() return atlas end)
+        rawset(r, "SetTexture", function(_, f) atlas, file = nil, type(f) == "string" and env.GetFileIDFromPath(f) or f end)
+        rawset(r, "GetTexture", function() return file end); rawset(r, "GetTextureFileID", function() return file end)
+        if art:find("^Interface") then r:SetTexture(art) else r:SetAtlas(art) end
         return r
     end
     local function words(owner, key, r, g, b)
@@ -104,7 +108,8 @@ return function(T)
     test("pictures fade, change colour and come back", function()
         local w = their("Frame")
         local metal, ring = picture(w, nil, "UI-Frame-Metal-EdgeTop"), picture(w, nil, "gold-divide")
-        local light, icon = picture(w, nil, "UI-Listbox-Highlight2"), picture(w, nil, "Quest-Campaign-Available")
+        local light, icon = picture(w, nil, "Interface\\Buttons\\UI-Listbox-Highlight2"), picture(w, nil, "Quest-Campaign-Available")
+        local stone, note = picture(w, nil, "Interface\\FrameGeneral\\UI-Background-Rock"), picture(w, nil, "Interface\\Icons\\INV_Misc_Note_01")
         ring:SetVertexColor(0.9, 0.8, 0.7, 0.5); light:SetVertexColor(0.11, 0.33, 0.48)
         S.Dress(w)
         assert(metal:GetAlpha() == 0, "the metal is still in sight")
@@ -112,15 +117,27 @@ return function(T)
         assert(ring:IsDesaturated() and wears(ring, "text.secondary") and ring:GetAlpha() == 0.5, "gold did not turn grey in its own strength")
         assert(light:IsDesaturated() and wears(light, "accent.primary"), "the light on a row has no accent")
         assert(not icon:IsDesaturated() and icon:GetAlpha() == 1 and near((icon:GetVertexColor()), 1), "a picture that means something changed")
+        assert(stone:GetAlpha() == 0 and note:GetAlpha() == 1, "a file is not known by its ID")
         metal:SetAtlas("Quest-Campaign-Available"); S.Dress(w)
         assert(metal:GetAlpha() == 1, "a picture that got other art is still hidden")
         metal:SetAtlas("UI-Frame-Metal-EdgeTop"); S.Dress(w)
         ns.Config:ApplyPreset("moonlight"); assert(wears(light, "accent.primary"), "the light keeps the accent of another theme")
-        ns.Config:ApplyPreset("ember"); assert(wears(light, "accent.primary"), "the light keeps the accent of another theme")
+        ns.Config:UndoPreset(); assert(wears(light, "accent.primary"), "the light keeps the accent of another theme")
         S.Undress(w)
         assert(metal:GetAlpha() == 1 and ring:GetAlpha() == 0.5 and not ring:IsDesaturated() and near((ring:GetVertexColor()), 0.9), "gold or metal not given back")
         assert(not light:IsDesaturated() and near((light:GetVertexColor()), 0.11), "the light on a row not given back")
         metal:SetAlpha(0.4); assert(metal:GetAlpha() == 0.4, "still held after the look went")
+    end)
+
+    test("a game that does not know our files says so in the report", function()
+        local lost, all = S.LostFiles()
+        assert(lost == 0 and all > 250, "the list of files is not read")
+        local ids, was = env.GetFileIDFromPath, env.PhoenixUIDevDB
+        env.GetFileIDFromPath = function() return 0 end
+        local issues, said = ns.DevDiag:Audit("test").issues, false
+        env.GetFileIDFromPath = ids; S.LostFiles(); env.PhoenixUIDevDB = was
+        for _, i in ipairs(issues) do said = said or i.kind == "skin-files" end
+        assert(said, "307 files without an ID, and not a word")
     end)
 
     ---------------------------------------------------------------- controls
@@ -136,7 +153,7 @@ return function(T)
         radio = function(p) return button(p, "Normal", "Interface\\Buttons\\UI-RadioButton") end,
         expand = function(p) return button(p, "Normal", "Interface\\Buttons\\UI-PlusButton-Up") end,
         item = function(p) return button(p, "Normal", "Interface\\Buttons\\UI-Quickslot2") end,
-        up = function(p) return button(p, "Normal", "Interface\\ChatFrame\\UI-MainMenu-ScrollUpButton-Up") end,
+        up = function(p) return button(p, "Normal", "Interface\\MainMenuBar\\UI-MainMenu-ScrollUpButton-Up") end,
         dropdown = function(p) local b = their("Button", p); picture(b, "Background", "common-dropdown-c-button") return b end,
         fold = function(p) local b = their("Button", p); picture(b, "CollapseIcon", "common-button-list-collapse-minus"); picture(b, "ExpandIcon", "common-button-list-collapse-plus") return b end,
         treecard = function(p) local b = their("Button", p); picture(b, "Background", "legacy-tree-frame-card"); picture(b, "SelectedGlow", "legacy-tree-frame-card-glow"):Hide() return b end,

@@ -121,7 +121,7 @@ local function painting(page, theirs, art, make)
     if art then Skin:Border(p, "border.strong") end
     return art and p
 end
--- a dungeon's, with a dark band under its name
+-- a dungeon's, with a dark band under its name and a shade behind the way to its map
 local INSIDE = { 36 / 512, 356 / 512, 47 / 512, 292 / 512 } -- (left, right, top, bottom)
 local function story(page, art)
     local theirs = page and page.loreBG
@@ -130,11 +130,18 @@ local function story(page, art)
         p.picture:SetTexCoord(unpack(INSIDE))
         p.band = W.Texture(p, "BACKGROUND", 3)
         p.band:SetPoint("TOPLEFT"); p.band:SetPoint("TOPRIGHT"); p.band:SetHeight(42)
+        p.foot = W.Texture(p, "BACKGROUND", 3)
+        p.foot:SetPoint("BOTTOMLEFT"); p.foot:SetPoint("BOTTOMRIGHT"); p.foot:SetHeight(56)
         hooksecurefunc(theirs, "SetTexture", function(_, file) p.picture:SetTexture(file) end)
     end)
+    local map = page and page.mapButton -- (its own shade is wider than the painting)
+    for _, r in ipairs(map and { map:GetRegions() } or {}) do
+        if D.is(r, "Texture") and r:GetDrawLayer() == "BACKGROUND" then M.KeepHidden(r, art) end
+    end
     if not p then return end
     p.picture:SetTexture(theirs:GetTexture())
     W.Color(p.band, "bg.base", 0.72)
+    Skin:Gradient(p.foot, "VERTICAL", "bg.base", "bg.base", 0.85, 0)
 end
 -- the way back into the game, for who was away for long: a mage, on parchment
 local MAGE = { 52, 250, 45, 270 } -- (left, right, top, bottom, in the units of the picture)
@@ -208,6 +215,21 @@ local function sideTabs(info, art)
     end
 end
 
+-- a round picture held by an iron clasp (a dungeon, the creatures of a boss): a thin ring, in the accent under the mouse
+local medals = setmetatable({}, { __mode = "k" })
+local function medal(b, art)
+    local face = b and (b.icon or b.creature)
+    if not face or not (art or medals[b]) then return end
+    M.KeepHidden(b:GetNormalTexture(), art); M.KeepHidden(b:GetHighlightTexture(), art)
+    local ring = M.Ring(b, face, art)
+    if medals[b] then return end
+    medals[b] = true
+    ring:SetFrameLevel(b:GetFrameLevel()) -- (one lower, and the creature's stage lies over it)
+    ring:SetPoint("TOPLEFT", face, "TOPLEFT", -2, 2); ring:SetPoint("BOTTOMRIGHT", face, "BOTTOMRIGHT", 2, -2)
+    b:HookScript("OnEnter", function() M.LightRing(face, true) end)
+    b:HookScript("OnLeave", function() M.LightRing(face, false) end)
+end
+
 function M:SkinJournal()
     local ej = _G.EncounterJournal
     if not ej then return end
@@ -230,14 +252,8 @@ function M:SkinJournal()
     local info = ej.encounter and ej.encounter.info
     if not info then return end
     sideTabs(info, dressed())
-    -- the way back to the dungeon: its picture in a grey ring instead of a brass one
-    for _, get in ipairs({ "GetNormalTexture", "GetHighlightTexture" }) do
-        local ring = info.instanceButton and info.instanceButton[get](info.instanceButton)
-        if ring then
-            ring:SetDesaturated(dressed())
-            if dressed() then Skin:TintRegion(ring, Theme:Color("text.secondary")) else Skin:Restore(ring) end
-        end
-    end
+    medal(info.instanceButton, dressed()) -- the way back to the dungeon
+    for _, b in ipairs(info.creatureButtons or {}) do medal(b, dressed()) end
 end
 
 local journalHooked

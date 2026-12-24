@@ -15,10 +15,34 @@ D.ARROW = "common-dropdown-a-button" -- (the small arrow a list without words op
 -- keep the order there: the window's own page (-8), a card or an inset, a row, a control, the accent of a primary button.
 D.SUB = { card = -6, row = -5, control = -4, primary = -3 }
 
+-- The name of a picture, in lower case. A texture that was given a file tells no more than the file's ID: the files that a list
+-- below knows are in ArtFiles.lua (M.ART_FILES), and the game turns their paths into IDs. nil: a plain colour.
+local files -- [file ID] = path
+local lost, all = 0, 0
+local function readFiles()
+    files, lost, all = {}, 0, 0
+    for folder, names in pairs(M.ART_FILES) do
+        for name in names:gmatch("[^|]+") do
+            local path = ("interface\\%s\\%s"):format(folder, name)
+            local id = GetFileIDFromPath(path) or 0
+            if id > 0 then files[id] = path else lost = lost + 1 end
+            all = all + 1
+        end
+    end
+end
+local function fileName(id)
+    if not files then readFiles() end
+    return files[id] or "file " .. id
+end
+-- For /pui report full: how many of them have no ID in this game. (Retail lacks 9 that only WoW Forever has.)
+function M.LostFiles() readFiles(); return lost, all end
+local function plain(v) return not ns.Secret.IsSecret(v) and v or nil end
 function D.artName(tex)
-    local a = tex.GetAtlas and tex:GetAtlas()
+    local a = tex.GetAtlas and plain(tex:GetAtlas())
     if type(a) == "string" and a ~= "" then return a:lower() end
-    local f = tex.GetTextureFilePath and tex:GetTextureFilePath()
+    local id = tex.GetTextureFileID and plain(tex:GetTextureFileID())
+    if type(id) == "number" and id ~= 0 then return fileName(id) end
+    local f = tex.GetTexture and plain(tex:GetTexture()) -- (a portrait has a name and no file)
     return type(f) == "string" and f:lower() or nil
 end
 function D.piece(t, k) local v = t[k]; return type(v) == "table" and v.GetObjectType ~= nil and v or nil end

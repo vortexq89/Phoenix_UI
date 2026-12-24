@@ -264,9 +264,24 @@ return function(B, ctx, U)
         e.info.instanceTitle:ClearAllPoints(); e.info.instanceTitle:SetPoint("TOPLEFT", e.info, "TOPLEFT", 65, -20)
         e.info.instanceTitle:SetText("Windrunner Spire"); e.instance.title:SetText("Windrunner Spire")
         e.instance.loreBG:SetTexture("Interface\\EncounterJournal\\UI-EJ-LOREBG-WindrunnerSpire"); e.instance.loreBG:SetTexCoord(0, 0.7617187, 0, 0.65625)
+        e.info.instanceButton.icon:SetMask("Interface\\CharacterFrame\\TempPortraitAlphaMask"); e.info.instanceButton.icon:SetTexture(icon(90))
         rows(e.info.BossesScrollBox, "EncounterBossButtonTemplate", 4, 62, function(r, n)
             r:Show(); r:SetHeight(55); r:SetText(({ "Emberdawn", "Derelict Duo", "Commander Kroluk", "The Restless Heart" })[n]); hide(r.DefeatedOverlay)
         end)
+    end)
+    page("journal_model", "journal_boss", { on = { "EncounterJournal.encounter.info.model" } }, function()
+        local i = g("EncounterJournal").encounter.info
+        hide(i.LootContainer, i.encounterTitle, i.difficulty, i.rightShadow)
+        for n, k in ipairs({ "overviewTab", "lootTab", "bossTab", "modelTab" }) do i[k].selected:SetShown(n == 4); i[k].unselected:SetShown(n ~= 4) end
+        i.model.imageTitle:SetText("Nalorakk")
+        for n = 1, 3 do
+            local b = i.creatureButtons[n]
+            if not b then
+                b = B.Create("Button", nil, i, "EncounterCreatureButtonTemplate")
+                b:SetPoint("TOPLEFT", i.creatureButtons[n - 1], "BOTTOMLEFT", 0, 8); i.creatureButtons[n] = b
+            end
+            b:Show(); b.creature:SetTexture(icon(60 + n)); b:SetEnabled(n > 1)
+        end
     end)
 
     ---------------------------------------------------------------- friends, guild, mail

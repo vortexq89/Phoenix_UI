@@ -26,6 +26,7 @@ WorldMap.lua
 Character.lua
 CharacterLists.lua
 Popups.lua
+ArtFiles.lua
 Art.lua
 Dress.lua
 Controls.lua
