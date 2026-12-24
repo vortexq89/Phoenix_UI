@@ -100,7 +100,9 @@ function Font:GetJustifyV() return self.jv end
 function Font:SetJustifyH(v) self.jh = v end
 function Font:SetJustifyV(v) self.jv = v end
 function Font:GetFontObjectForAlphabet() return self end
+function Font:GetFontObject() return self.behind end
 function Font:SetFontObject(o)
+    self.behind = o
     self.file, self.size, self.flags, self.color, self.shadow = o.file, o.size, o.flags, o.color, o.shadow
     o.down = o.down or {}
     o.down[#o.down + 1] = self
@@ -330,25 +332,31 @@ function frame(node, parent)
             return body
         end
         method(f, "SetText", function(self, t) words(self):SetText(t) end)
-        for _, k in ipairs({ "FontObject", "TextColor" }) do
-            -- (a kind of line nobody gave a font has one without a height, and is written in the font of the plain lines)
-            local heads = {}
-            local function head(tag) return k == "FontObject" and tag and tag ~= "P" end
-            method(f, "Set" .. k, function(self, tag, ...)
-                if head(tag) then heads[tag] = fontObject((...)) return end
-                local w = words(self)
-                w["Set" .. k](w, ...)
-                w:SetJustifyH("LEFT")
-            end)
-            method(f, "Get" .. k, function(self, tag)
-                if head(tag) then
-                    heads[tag] = heads[tag] or newFont("SimpleHTML" .. tag, { size = 0 })
-                    return heads[tag]
-                end
-                local w = words(self)
-                return w["Get" .. k](w)
-            end)
+        method(f, "SetTextColor", function(self, _, ...) words(self):SetTextColor(...) end)
+        method(f, "GetTextColor", function(self) return words(self):GetTextColor() end)
+        -- As in the game (seen there on 25 Dec): the page has a font of its own for each kind of line, and the game's object is the
+        -- one behind it. A kind nobody gave a font has nothing behind it and no height, and takes the font of the plain lines. The
+        -- page's own font cannot be handed back to it.
+        local kinds = {}
+        local function kind(self, tag)
+            if not kinds[tag] then
+                kinds[tag] = newFont(nil, { size = 0 })
+                if tag == "P" then kinds[tag]:SetFontObject(wearers[words(self)]) end
+            end
+            return kinds[tag]
         end
+        method(f, "GetFontObject", function(self, tag) return kind(self, tag or "P") end)
+        method(f, "SetFontObject", function(self, tag, o)
+            if o == nil then tag, o = "P", tag end
+            o = fontObject(o)
+            for _, own in pairs(kinds) do
+                if o == own then error("SimpleHTML:SetFontObject(): Can't create a font object loop", 2) end
+            end
+            kind(self, tag):SetFontObject(o)
+            if tag ~= "P" then return end
+            local w = words(self)
+            w:SetFontObject(o); w:SetJustifyH("LEFT")
+        end)
     end
     for _, which in ipairs({ "Normal", "Pushed", "Highlight", "Disabled" }) do
         method(f, "Set" .. which .. "Atlas", function(self, atlas)

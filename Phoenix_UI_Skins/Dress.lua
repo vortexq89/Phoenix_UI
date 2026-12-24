@@ -71,13 +71,13 @@ local function page(html, bare)
     local own = fonts[html] or {}
     fonts[html] = own
     for i, tag in ipairs(TAGS) do
-        own[tag] = own[tag] or html:GetFontObject(tag)
+        if own[tag] == nil then own[tag] = Skin.PageFont(html, tag) or false end
         if own[tag] then html:SetFontObject(tag, Skin:TwinFont(own[tag])) end
         if bare then html:SetTextColor(tag, Theme:Color(i == 1 and "text.secondary" or "text.primary")) end
     end
 end
 local function unpage(html)
-    for tag, font in pairs(fonts[html] or {}) do html:SetFontObject(tag, font) end
+    for tag, font in pairs(fonts[html] or {}) do if font then html:SetFontObject(tag, font) end end
     fonts[html] = nil
 end
 -- The same for every text in a frame whose paper is gone, after the game wrote it anew.

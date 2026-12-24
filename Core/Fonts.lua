@@ -53,7 +53,7 @@ function Skin:TwinFont(source, token, size)
     if not list then list = {}; twins[source] = list end
     local _, height, flags = source:GetFont()
     size = size or height
-    if (size or 0) <= 0 then return source end -- (a kind of line on a page of rich text that nobody gave a font)
+    if (size or 0) <= 0 then return source end -- (a font nobody gave a height: there is nothing to stand in for)
     local key = (token or "") .. size
     if not list[key] then
         count = count + 1
@@ -69,6 +69,13 @@ function Skin:TwinFont(source, token, size)
     return list[key]
 end
 ns.Events:Listen("PUI_THEME_CHANGED", records, function() for object in pairs(records) do paint(object) end end)
+
+-- The game's font object for one kind of line ("P", "H1" …) of a page of rich text. The page keeps a font of its own for each kind,
+-- which cannot be handed back to it; the game's object is the one behind that. Nil: a kind of line nobody gave a font.
+function Skin.PageFont(html, tag)
+    local own = html:GetFontObject(tag)
+    return own and own:GetFontObject() or nil
+end
 
 ---------------------------------------------------------------- names
 --[[ A player's name can be written in any of the game's alphabets, whatever language the client speaks. A text that shows names wears

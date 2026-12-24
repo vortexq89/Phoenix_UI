@@ -20,7 +20,7 @@ local function letter(isOn)
     local read, write = _G.OpenMailBodyText, _G.SendMailBodyEditBox
     if not (read and write) or (not isOn and not ink) then return end
     for _, name in ipairs(PAPER) do if isOn then Skin:HideRegion(_G[name]) else Skin:Restore(_G[name]) end end
-    ink = ink or { { read:GetTextColor("P") }, { write:GetTextColor() }, read:GetFontObject("P") }
+    ink = ink or { { read:GetTextColor("P") }, { write:GetTextColor() }, Skin.PageFont(read, "P") }
     local r, g, b = ns.Theme:Color("text.primary")
     if isOn then
         if ink[3] then read:SetFontObject("P", Skin:TwinFont(ink[3])) end

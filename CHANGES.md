@@ -4,7 +4,7 @@
 
 ### Fixed
 - **Buffs and debuffs on your target, focus, boss, party and raid frames** (25 Dec): in the real game they did not show at all since the day before, and the bug window got an error each time such a frame came up. Found by looking at the game itself; they show again.
-- **Seven errors at login** (25 Dec) are gone: the window of the game's shop, which no addon may touch, and pages of text whose headings have no font of their own. Mail, quest text and the windows after them wear the Phoenix look in full again, and Shift-drag moves the game's windows again.
+- **Seven errors at login** (25 Dec) are gone: the window of the game's shop, which no addon may touch, and pages of text (a letter, a book, a quest) whose headings have no font of their own. Those windows wear the Phoenix look in full again, switching the look off gives a letter its own font back, and Shift-drag moves the game's windows again.
 - **The away screen** (25 Dec) goes at any key, as it says, and when the mouse moves. It stayed over the settings and Layout mode until your character moved or you clicked on it.
 - **The two handles under a sample in the settings** (25 Dec) stay in the corner of the sample's box. Beside a small sample they stood in the middle of nothing.
 - **Undo after changing the profile** (24 Dec) no longer writes a value of the last profile into the new one.

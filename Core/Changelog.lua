@@ -26,7 +26,7 @@ ns.CHANGELOG = {
         },
         fixed = {
             { "25 Dec", "Buffs and debuffs on your target, focus, boss, party and raid frames", "In the real game they did not show at all since the day before, and the bug window got an error each time such a frame came up" },
-            { "25 Dec", "Seven errors at login", "Are gone: the window of the game's shop, which no addon may touch, and pages of text whose headings have no font of their own" },
+            { "25 Dec", "Seven errors at login", "Are gone: the window of the game's shop, which no addon may touch, and pages of text (a letter, a book, a quest) whose headings have no font of their own" },
             { "25 Dec", "The away screen", "Goes at any key, as it says, and when the mouse moves" },
             { "25 Dec", "The two handles under a sample in the settings", "Stay in the corner of the sample's box" },
             { "24 Dec", "Undo after changing the profile", "No longer writes a value of the last profile into the new one" },
