@@ -63,7 +63,7 @@ local function drawResources(m, view, built, st)
     end
 end
 
--- The real unit when it exists: its own name, class, level and reaction, and no made-up auras.
+-- The real unit when it exists: its own name, class, level and reaction.
 local function applyReal(m, key, s)
     local token = type(m.TOKENS[key]) == "string" and m.TOKENS[key] or key
     local real = P.RealUnit(token)
@@ -71,7 +71,6 @@ local function applyReal(m, key, s)
     s.name, s.level = real.name or s.name, real.level or s.level
     if real.class then s.class = real.class end
     if real.reaction then s.reaction = real.reaction end
-    s.buffs, s.debuffs = nil, nil
 end
 
 local function drawArena(m, view, built, key, st)
@@ -186,12 +185,12 @@ function partHots(view, f)
         P.Hot(view, f.ClassPower, "classPower.height", L.UF_TAB_RESOURCES, { "classPower.show", "classPower.height",
             "classPower.spacing", "classPower.shape", "classPower.orientation", "classPower.separators", "classPower.fade" })
     end
-    -- buffs and debuffs are parts of their own (both open the auras section; the quick bar holds their place,
-    -- size and filter)
-    local kinds = { { "Buffs", "units.@.auras.buffs", L.UF_BUFFS }, { "Debuffs", "units.@.auras.debuffs", L.UF_DEBUFFS } }
-    for _, k in ipairs(kinds) do
-        local first = f[k[1]].buttons and f[k[1]].buttons[1]
-        if first then P.Hot(view, first, k[2], k[3]) end
+    -- every icon leads to the settings of its kind (the quick bar holds their place, size and filter)
+    for _, set in ipairs(f.auras) do
+        for _, b in ipairs(set.tiles) do
+            local buff = b:IsShown() and b.row.kind == "buffs"
+            if b:IsShown() then P.Hot(view, b, "units.@.auras." .. (buff and "buffs" or "debuffs"), buff and L.UF_BUFFS or L.UF_DEBUFFS) end
+        end
     end
 end
 

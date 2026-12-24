@@ -358,6 +358,7 @@ function P.Hot(stage, part, key, tip, quick)
         if stage.attachHot then stage.attachHot(hot) end
     end
     hot.key, hot.tip, hot.quick, hot.part = key, tip, quick, part
+    hot.on, hot.first, hot.inset = nil, nil, nil -- (P.HotIndicator)
     hot.unitKey = stage.hotUnit -- a part of the dimmed partner frame: a click switches the page to that unit
     hot:ClearAllPoints()
     hot:SetAllPoints(part)
@@ -379,15 +380,15 @@ function P.HotIndicator(stage, health, prefix, slot, part, first)
     hot.on, hot.first, hot.inset = health, first, 1
 end
 
--- The spots of a sample (Unit Frames' Spots.lua): those of an indicator, and every other one where rest(button) leads.
+-- The spots of a sample (UI/Auras/Set.lua): those of an indicator, and every other one where rest(button, spot) leads.
 -- (A colour of the health bar and an outline have no place of their own: they would lie over everything else.)
 function P.HotSpots(stage, set, prefix, rest)
-    local first, placeless = {}, ns.modules.UnitFrames.WHOLE_LOOKS
+    local first, placeless = {}, ns.AuraLooks.WHOLE
     for i, spot in ipairs(set.spots) do
         local b, slot = set.buttons[i], spot.slot
         if slot then first[slot] = first[slot] or b end
         if b:IsShown() and not placeless[spot.style] then
-            if slot then P.HotIndicator(stage, set.health, prefix, slot, b, first[slot]) else rest(b) end
+            if slot then P.HotIndicator(stage, set.health, prefix, slot, b, first[slot]) else rest(b, spot) end
         end
     end
 end

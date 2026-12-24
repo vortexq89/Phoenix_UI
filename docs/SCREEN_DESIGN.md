@@ -70,7 +70,11 @@ themes differ in shape as well as colour.
   under a sliced mask the game draws them blank or as one small tile. `tools/screen.py` fails on one.
 - One pixel is `Skin.Pixels(region, 1)`. `PixelUtil.ConvertPixelsToUIForRegion` rounds UI units to whole pixels: it gives two
   pixels at scale 1 on a 1440p screen and none on a very small frame.
-- The corners of an icon are never rounder than a quarter of its side (`UF.StyleAuraButton`): a small one became a blob.
+- The corners of an icon are never rounder than a quarter of its side (`ns.AuraLooks.FrameIcon`): a small one became a blob.
+- Auras are shown by the game's own container (`ns.AuraSet`, UI/Auras/Set.lua), never read: in a fight a read is an error. On an
+  enemy yours stand first and others' after them in grey; buffs begin a line of their own beyond the debuffs. Of several things that
+  share a place the most urgent lies on top (`over`): crowd control over a big defensive over an important buff.
+- A sample in the settings shows icons wherever a frame has some switched on, also on frames that usually have none.
 - Shadows and glows are halos (`Skin:Shadow`, `Skin:Glow`, a border's style and shadow): full strength right outside the outline,
   nothing inside it, and round where the frame is round. A frame that only glows, around another one, passes that one's corner:
   `round = Skin:CornerOf(border)`. The sheets come from tools/media/gen_textures.py, and the smoke test "halos" looks at them.

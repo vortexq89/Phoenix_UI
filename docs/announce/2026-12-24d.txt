@@ -1,8 +1,8 @@
-Raid and party frames: each of your heals and shields has its own place, in fights too, with its time running
-Nameplates: your debuffs always stand in the same order, in fights too, and each glows from the moment you can cast it again without losing time
-If you like, every spell you fight with gets a fixed place on nameplates, in grey on enemies that don't have it yet
-Raid frames and nameplates can show any spell you pick as an icon, a square, a bar that runs out, an outline or the colour of the health bar
-Set it all up on a large sample in the settings: click a part to change it, use the wheel to size it, drag it where you want it
+Buffs and debuffs are back in fights. Since patch 12.1 the game no longer tells addons who carries what while you fight; target, focus, boss, arena, party and raid frames show it all again, live
+Your debuffs come first on every enemy and nameplate, always in the same order, and glow from the moment you can cast them again without losing time
+Raid and party frames: each of your heals and shields has its own place, with its time running. Big defensives and debuffs you can remove stand out in the middle of a fight
+Raid frames and nameplates can show any spell you pick as an icon, a square, a bar that runs out, an outline or the colour of the health bar. Set it up on a large sample: click a part, drag it, size it with the wheel
 You can now see the red glow on whoever has aggro, the glow on your target's nameplate and on important enemy casts, and the ready check marks. They were invisible before
+The aura bars of the Cooldown Manager run through fights, and reminders no longer ask for a flask you already have between two pulls of a Mythic+ run
 A click on a buff or debuff icon heals the player under it, and nothing on a nameplate covers anything else any more
 Close the game fully and start it again to load the new files

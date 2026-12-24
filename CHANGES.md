@@ -3,6 +3,10 @@
 ## 2.0.0-beta2 (in progress, 30–31 Oct 2026)
 
 ### Fixed
+- **Reminders in Mythic+** (24 Dec): between two pulls they no longer ask for a flask or food you have. The game keeps your buffs to itself in a run, so Phoenix says nothing instead of guessing.
+- **The bar of your specialization** (24 Dec): Ironfur, Ignore Pain, Sweeping Strikes, Soul Fragments and Ebon Might run on in fights.
+- **Boss frames** (24 Dec): a raid marker no longer lies on the cast bar of the boss above.
+- **Paladin blessings** (24 Dec): the window follows in fights, with the picture and the time of the blessing that lasts longest.
 - **The sample nameplate in the settings** (24 Dec) shows every change at once. It kept its old size and colours until you switched between enemy and friendly plates.
 - **Icons on a nameplate** (24 Dec): debuffs no longer lie on the name. The raid marker, the elite and quest signs, the arrows of your target and an enemy's buffs stand side by side, not on top of each other.
 - **Four signs you never saw** (24 Dec): the red glow around whoever has aggro, the glow around your target's nameplate, the one on important casts and the marks of a ready check were switched on and stayed invisible. You see them now. On your target frame the red glow shows when it turns to you, or when it leaves you if you are the tank. While you are alone it stays dark.
@@ -65,6 +69,11 @@
 - **Phoenix no longer damages the game's own interface** (6 Dec, owner): the world map and quest log are no longer covered by a backdrop; talent borders keep their colours; the calendar, premade group finder and currency tab are no longer overlapped by Phoenix additions; the objective tracker, Blizzard's fonts, the tooltip fonts, the micro menu and the minimap stay as the game draws them unless you turn Phoenix's restyle on; Blizzard nameplates no longer show through under Phoenix's; totems show in combat; the player cast bar can no longer disappear; turning a Phoenix unit frame or action bar off gives Blizzard's back; settings Phoenix changes (damage meter, boss timeline, cooldown text) are restored exactly.
 
 ### New
+- **Buffs and debuffs in fights** (24 Dec): since patch 12.1 the game no longer tells an addon who carries what while you fight, so the icons on target, focus, boss, arena, party and raid frames stood still or stayed away. They follow every fight now, from the pull to the last hit: the game itself fills them in.
+- **Your debuffs first on every frame** (24 Dec): on an enemy yours come first, always in the same order, and each glows from the moment you can cast it again without losing time. Others' follow in grey. Unit Frames > Auras also has a list of what you never want to see.
+- **Dispels and big defensives in fights** (24 Dec): a party or raid button takes the colour of a debuff you can remove, and a big defensive lies over the role icon, in the middle of a fight too.
+- **What matters on an arena enemy** (24 Dec): crowd control, a big defensive or an important buff covers the class icon while it lasts, in fights too.
+- **Aura bars with their time** (24 Dec): the aura bars of the Cooldown Manager say how long an aura lasts, keep your order and run through fights. A cooldown you tied to an aura lights up in fights too.
 - **Your debuffs on nameplates keep their order** (24 Dec): the same one always comes first, in fights too, from the middle of the plate. Each glows from the moment you can cast it again without losing time.
 - **Each spell in its own place on nameplates** (24 Dec): Nameplates > Auras > "Which debuffs" gives every spell you fight with a fixed spot, if you like in grey on an enemy that doesn't have it. The game's Cooldown Manager says which spells those are, so there is nothing to type in.
 - **Signs of your own on nameplates** (24 Dec): four indicators for any spell, crowd control or a buff you can remove. An icon, a coloured square, a bar that runs out, an outline, or the colour of the whole health bar.

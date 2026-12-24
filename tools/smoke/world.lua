@@ -313,6 +313,7 @@ end
 
 function World.Scenes(c)
     local mods, ns = c.ns.modules, c.ns
+    rawset(c.env.C_Spell, "GetSpellName", function(id) return id == 1459 and "Arcane Intellect" or "Living Bomb" end)
     c.window:Hide()
     local function test(name, on, ...) local m = mods[name]; if m and m.ShowTest then local ok, e = pcall(m.ShowTest, m, on, ...); if not ok then print("  " .. name, e) end end end
     placeBars(c)

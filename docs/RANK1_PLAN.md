@@ -79,7 +79,8 @@ skin per window).
     cast loses nothing, a list of spells never shown, each spell you fight with in a place of its own and in grey while it is
     missing (the list comes from the game's Cooldown Manager, no spell IDs to type), and four indicators with the looks of the
     raid frames, the bar's own colour among them. All of it clickable and draggable on a plate seen up close. Left: a studio
-    for whole plates.
+    for whole plates. *Turn 78*: every other frame follows its buffs and debuffs in fights the same way (target, focus, boss,
+    arena, raid; aura bars, glows on cooldowns, spec bars, blessings), yours first and in a fixed order on every enemy.
 12. **Cooldown Manager depth**: per-spell glows and sounds, bars or icons, gear-slot on-use tracking, potion presets
     (EllesmereUI CDM, Coolinator). *Done* (checked 24 Dec): each row as icons or bars, glow, ready colour and sound per row, rows of
     your own with spells, items and trinkets, bars for any aura, reminders. Left: a sound or glow for one single spell.

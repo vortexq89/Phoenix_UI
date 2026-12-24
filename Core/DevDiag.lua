@@ -299,8 +299,7 @@ local function auditState()
 end
 
 local function listSpells() -- (what the raid frames and nameplates find your spells by)
-    local UF = ns:Loaded("UnitFrames")
-    report.spells = UF and UF.SpellReport()
+    report.spells = ns.SpellAuras.Report()
 end
 
 local function auditPerf()

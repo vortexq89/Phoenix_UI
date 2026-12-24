@@ -118,7 +118,7 @@ local function dispelOptions(kind)
 end
 
 local function textOptions()
-    local o = { textFormatter = M:Formatter() }
+    local o = { textFormatter = ns.AuraTime.Formatter(M.db.durationFormat, M.db.precise) }
     local curve = M.db.colorByTime and M:TimeCurve()
     if curve and TEXT_PROP.RemainingDuration then o.textColor = { curve = curve, property = TEXT_PROP.RemainingDuration } end
     return o
@@ -408,7 +408,7 @@ function M:ShowSample(b, s, kind)
     b.Cooldown:Clear()
     if s.total and self.db.swipe then b.Cooldown:SetCooldown(GetTime() - (s.total - s.left), s.total) end
     if b.binding then pcall(b.binding.SetEnabled, b.binding, false) end
-    b.Duration:SetText(self.FormatDuration(self.db.durationFormat, self.db.precise, s.left))
+    b.Duration:SetText(ns.AuraTime.Text(self.db.durationFormat, self.db.precise, s.left))
     b.Duration:SetTextColor(self:TimeColor(s.left))
     local col = s.dispel and rawget(_G, SAMPLE_DISPEL[s.dispel])
     local typed = self.db.typeBorder and (kind == "debuffs" or self.db.buffTypes)

@@ -1,4 +1,4 @@
--- Tests of auras by spell: Phoenix_UI_UnitFrames/Spots.lua and SpellIDs.lua, and what Group Frames makes of them (Spells.lua).
+-- Tests of auras by spell: UI/Auras/Set.lua and Spells.lua, and what Group Frames makes of them (its Spells.lua).
 -- The aura container is the game's own code (tools/smoke/aura_container.lua), so what shows here is what its rules let through.
 return function(T)
     local env, ns, try, fire = T.env, T.ns, T.try, T.fire
@@ -18,35 +18,35 @@ return function(T)
         local b = w.W.CreateFrame("Button")
         local health = w.W.CreateFrame("StatusBar", nil, b)
         health:SetStatusBarTexture("bar")
-        return UF.Spots(b, health), b, health
+        return ns.AuraSet.New(b, health), b, health
     end
 
     -- (first of all: until the game has told which buffs you hide, those it hides by itself count)
     try("spots: which auras a spell has", function()
         world(function(w)
-            local list = UF.GroupSpells()
+            local list = ns.SpellAuras.Group()
             assert(#list == 5 and list[1].id == 774, "a buff the game hides by itself is in the list")
             w.hidden = { 8936 }
             fire("HIDDEN_GROUP_BUFFS_CHANGED", w.hidden); w.later()
-            list = UF.GroupSpells()
+            list = ns.SpellAuras.Group()
             local ids = {}
             for _, s in ipairs(list) do ids[s.id] = true end
             assert(not ids[8936] and ids[1126], "the choice in the Cooldown Manager does not count")
             w.hidden = {}
-            ids = UF.AuraIDs(774)
+            ids = ns.SpellAuras.IDs(774)
             assert(ids[774] and (ids[1430] ~= nil) == FOREVER, "ranks: only on WoW Forever, and all of them")
             -- a spell that leaves an aura with another ID: learned from the first cast outside a fight
             local asked = 0
             ns.Events:Listen("PUI_AURA_IDS", w, function() asked = asked + 1 end)
-            UF.WatchAuras({ 102342 })
-            assert(not UF.AuraIDs(102342)[999], "known before it was seen")
+            ns.SpellAuras.Watch({ 102342 })
+            assert(not ns.SpellAuras.IDs(102342)[999], "known before it was seen")
             w.near.target = { Ironbark = { spellId = 999 } }
             w.combat = true
             fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 102342); w.later()
-            assert(not UF.AuraIDs(102342)[999], "auras were read in a fight")
+            assert(not ns.SpellAuras.IDs(102342)[999], "auras were read in a fight")
             w.combat = false
             fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 102342); w.later()
-            assert(UF.AuraIDs(102342)[999] and asked == 1, "the aura of the spell was not learned")
+            assert(ns.SpellAuras.IDs(102342)[999] and asked == 1, "the aura of the spell was not learned")
             fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 102342); w.later()
             assert(asked == 1, "it is learned again with every cast")
             ns.Events:OffAll(w)
@@ -173,7 +173,7 @@ return function(T)
         local ok, e = pcall(fn, p)
         for k in pairs(p) do p[k] = nil end
         for k, v in pairs(keep) do p[k] = v end
-        GF.ResetSpots()
+        GF.ResetAuras()
         assert(ok, e)
     end
 
@@ -209,7 +209,7 @@ return function(T)
             w.list = {}
             fire("SPELLS_CHANGED"); w.later()
             ind.kind = "off"
-            assert(GF.BuffMode(p) == "corners" and where() == "", "no fallback")
+            assert(GF.BuffMode(p) == "row" and where() == "" and GF:AurasOf("group.party", p).more[1].part == "buffs", "no fallback")
         end) end)
     end)
 
@@ -225,15 +225,20 @@ return function(T)
                 local root, pool = env.CreateFrame("Frame", nil, UI), {}
                 root:SetPoint("BOTTOMLEFT", UI, "BOTTOMLEFT", 100, 100)
                 root:SetSize(400, 400)
-                GF:DrawSampleGroup(root, key, 1, pool, { { everySpell = true } })
+                local many = {}
+                for i = 1, GF:Profile(key).groupAuras.debuffs.max do many[i] = { icon = i } end
+                GF:DrawSampleGroup(root, key, 1, pool, { { everySpell = true, debuffs = many } })
                 local f, parts = pool[1], {}
                 local function add(name, o)
                     local l, b, wide, high = Geo.Rect(o)
                     parts[#parts + 1] = { name, assert(l, key .. ": " .. name .. " has no place"), b, l + wide, b + high }
                 end
-                add("role", f.Role); add("marker", f.Marker); add("defensive", f.Defensive.buttons[1])
-                for i = 1, GF:Profile(key).groupAuras.debuffs.max do add("debuff " .. i, f.DebuffRow.buttons[i]) end
-                for i = 1, GF:Profile(key).groupAuras.buffs.places do add("spell " .. i, f.Spots.buttons[i]) end
+                add("role", f.Role); add("marker", f.Marker)
+                for i in ipairs(many) do add("debuff " .. i, f.Spots.tiles[i]) end
+                for i, s in ipairs(f.Spots.spots) do
+                    if s.part == "defensive" and s.over == 2 then add("defensive", f.Spots.ours[i]) elseif s.spell then add("spell " .. i, f.Spots.ours[i]) end
+                end
+                assert(#parts == 3 + #many + GF:Profile(key).groupAuras.buffs.places, "something is missing: " .. #parts)
                 for i, a in ipairs(parts) do
                     for j = i + 1, #parts do
                         local b = parts[j]
@@ -254,23 +259,15 @@ return function(T)
             local b = env.CreateFrame("Button", name, h)
             h.PhoenixInit(h, name)
             GF:SetButtonUnit(b, "party1")
-            assert(b.Spots.native and #b.Spots.buttons == 4 and not b.HoTs:IsShown(), "no container, or the old corners are on as well")
+            assert(b.Spots.native and #b.Spots.buttons == 4 + 3 and #b.flows == 0, "four spells, two kinds of defensives and the dispel edge")
             w.auras("party1", { 8936 })
             local spots = b.Spots.buttons
             assert(w.state(spots[2]).shown and not w.state(spots[1]).shown, "a heal did not show in its corner")
-            -- indicators that track by filter follow the auras too
-            p.indicators[1].kind = "hots"
             p.groupAuras.buffs.size, p.groupAuras.private.size = 21, 33
             local anchored
             env.C_UnitAuras.AddPrivateAuraAnchor = function(a) anchored = a.iconInfo.iconWidth; return 1 end
             GF:Refresh()
             assert(w.state(spots[2]).w == 21 and anchored == 33, "a changed size waits for a reload on the real frames")
-            local filled = 0
-            local fill = GF.FillAuras
-            GF.FillAuras = function(...) filled = filled + 1; return fill(...) end
-            GF.OnUnitEvent(b, "auras", "UNIT_AURA")
-            GF.FillAuras = fill
-            assert(filled == 1, "an indicator does not notice new auras")
             -- the group changes: the same unit, another player
             w.W.auras.party1 = {}
             w.guid.party1 = "somebody else"
@@ -301,18 +298,19 @@ return function(T)
         end) end)
     end)
 
-    try("your spells: icons on a party button leave every click to the player under them", function()
-        profile(function(p)
-            p.auras.tooltips = true
-            local clicks, pool = {}, {}
-            GF:DrawSampleGroup(env.UIParent, "party", 5, pool)
-            for _, c in ipairs(pool[4].groupContainers) do
-                for _, btn in ipairs(c.buttons or {}) do rawset(btn, "SetMouseClickEnabled", function(_, on) clicks[btn] = on end) end
+    -- The game hands every click on an aura icon on to the frame underneath; the mouse only counts for its tooltip.
+    try("your spells: a tooltip only if you want one, and never on a colour of the whole bar", function()
+        world(function() profile(function(p)
+            p.indicators[1].kind, p.indicators[1].spells, p.indicators[1].style = "spells", "Ironbark", "fill"
+            for _, on in ipairs({ true, false }) do
+                p.auras.tooltips = on
+                GF.ResetAuras()
+                local what = GF:AurasOf("group.party", p)
+                for _, s in ipairs(what.spots) do
+                    assert((s.tips == "always") == (on and not ns.AuraLooks.WHOLE[s.style]), (s.part or s.spell.name) .. ": " .. tostring(s.tips))
+                end
+                assert((what.rows[1].tips == "always") == on, "debuffs")
             end
-            pool[4].partsDone = nil
-            GF:LayoutParts(pool[4])
-            assert(next(clicks), "no icon was looked at")
-            for _, on in pairs(clicks) do assert(on == false, "an icon takes the click") end
-        end)
+        end) end)
     end)
 end

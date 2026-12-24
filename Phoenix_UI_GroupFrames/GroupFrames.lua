@@ -7,8 +7,8 @@ local Style, Secret = ns.Style, ns.Secret
                      variants, loaded on retail and WoW Forever alike) make SecureUnitButtonTemplate buttons; each
                      button is dressed by Unit Frames' own build code (UnitFrames:Build with opts.frame), so bars,
                      absorbs, heal prediction, tags, indicators, aura buttons and range fade are its code too, read
-                     through UnitFrames.UNIT_SOURCES ("group.party" …). Group-only parts (dispel highlight, private
-                     aura anchors, HoT corners, debuff row, big defensive, phase, role-based power bar) are here.
+                     through UnitFrames.UNIT_SOURCES ("group.party" …). Group-only parts (its auras, private aura
+                     anchors, phase, role-based power bar) are here.
     mode "blizzard"  Blizzard's CompactUnitFrames, dressed by the 2.0 skin (Blizzard.lua).
 
     Three layout profiles: party (up to 5), raid (6-20, also Mythic) and large (21-40). The raid headers switch
@@ -22,7 +22,7 @@ local Style, Secret = ns.Style, ns.Secret
 
 local UF = ns.modules.UnitFrames
 
--- placeable aura indicators (Indicators.lua): six slots per profile, all off until picked
+-- placeable aura indicators (Auras.lua): six slots per profile, all off until picked
 local INDICATOR_SLOTS = 6
 local function defaultIndicators()
     local t = {}
@@ -292,7 +292,7 @@ end
 function M:OnDisable() self:ShowTest(false) end
 
 function M:Refresh()
-    M.ResetSpots()
+    M.ResetAuras()
     if self:IsPhoenix() then self:RefreshPhoenix(); self:ApplyAllClickCast() else self:RefreshBlizzard() end
     self:EnableMarkers()
     if self.testShown then self:ShowTest(true) end

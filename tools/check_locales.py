@@ -26,10 +26,13 @@ USE_PATTERNS = [
 ]
 # Locale keys built dynamically: prefix .. VALUE
 DYNAMIC = re.compile(r"(?:L\[|LocaleHas\()\"(" + KEY + r"_)\"\s*\.\.")
+# "UF_" .. a unit is one of these: as a prefix it would cover up every forgotten UF_ word
+UNITS = {"UF_" + u for u in ("PLAYER", "TARGET", "TARGETTARGET", "FOCUS", "FOCUSTARGET", "PET", "BOSS", "ARENA", "ARENAPET")}
 
-used, dynamic_prefixes = {}, set()
+used, dynamic_prefixes, literals = dict.fromkeys(UNITS, "a unit's name"), set(), set()
 for path in SRC:
     text = path.read_text(encoding="utf-8")
+    literals.update(re.findall(r"\"(UF_[A-Z0-9_]+)\"", text))
     for pat in USE_PATTERNS:
         for m in pat.finditer(text):
             used.setdefault(m.group(1), str(path.relative_to(ROOT)))
@@ -44,7 +47,8 @@ dupes = sorted({k for k in re.findall(r"^\s*(" + KEY + r")\s*=", en, re.M)
                 if len(re.findall(r"^\s*" + k + r"\s*=", en, re.M)) > 1})
 
 missing = sorted(k for k in used if k not in defined)
-unused = sorted(k for k in defined if k not in used and not any(k.startswith(p) for p in dynamic_prefixes))
+dynamic_prefixes.discard("UF_")
+unused = sorted(k for k in defined if k not in used and k not in literals and not any(k.startswith(p) for p in dynamic_prefixes))
 for k in missing:
     print(f"missing: {k}  (first used in {used[k]})")
 for k in unused:

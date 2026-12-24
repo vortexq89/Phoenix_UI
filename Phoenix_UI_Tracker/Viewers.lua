@@ -295,8 +295,8 @@ local function onAlert(_, frame)
 end
 
 ---------------------------------------------------------------- aura glows
--- "Glow this cooldown while an aura is on me": "spellID=auraID, …" (Cooldown Manager > Aura glows). Only the
--- aura's presence is used (GetPlayerAuraBySpellID returns a table or nil); nothing inside it is read.
+-- "Glow this cooldown while an aura is on me": "spellID=auraID, …" (Cooldown Manager > Aura glows). The game's aura container
+-- lights the icon up, in fights too (UI/Auras/Set.lua).
 function M.ParseAuraGlows(text)
     local out = {}
     for spell, aura in tostring(text or ""):gmatch("(%d+)%s*=%s*(%d+)") do
@@ -307,34 +307,50 @@ function M.ParseAuraGlows(text)
     return out
 end
 
-local function hasAura(id)
-    if not (C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID) then return false end
-    local ok, data = pcall(C_UnitAuras.GetPlayerAuraBySpellID, id)
-    return ok and data ~= nil
+local NONE = {}
+local lights = setmetatable({}, { __mode = "k" }) -- item frame -> its aura set
+local rules, lit = NONE, {} -- lit: what lights up a spell's icon, the same table until a setting changes
+
+local function litBy(key, spell)
+    local at = key .. tostring(spell)
+    if not lit[at] then
+        local ids, r, g, b = {}, M:GlowColor(key, "procColor")
+        for _, id in ipairs(rules[spell]) do for aura in pairs(ns.SpellAuras.IDs(id)) do ids[aura] = true end end
+        lit[at] = { { ids = ids, filter = "HELPFUL", style = "edge", width = 2, halo = 8, flash = true,
+            color = { r = r, g = g, b = b, a = 1 } } }
+    end
+    return lit[at]
+end
+
+-- One icon; holder: the frame around its picture. -> its aura set, if it has one
+function M:LightIcon(frame, key, holder)
+    local base = frame.GetBaseSpellID and frame:GetBaseSpellID() -- (the spell it is now may be another one for a moment)
+    local spell = rules[base] and base or spellOf(frame)
+    local spots = rules[spell] and litBy(key, spell) or NONE
+    if spots ~= NONE or lights[frame] then
+        lights[frame] = lights[frame] or ns.AuraSet.New(holder, holder)
+        lights[frame]:Layout(spots)
+        lights[frame]:SetUnit("player", "player")
+    end
+    return lights[frame]
 end
 
 local auraQueued = false
 function M:UpdateAuraGlows()
     auraQueued = false
-    local rules = M.ParseAuraGlows(self.db.auraGlows)
+    if not self:IsEnabled() then return end
     for frame, key in pairs(itemKey) do
-        local auras = rules[spellOf(frame) or -1]
-        local on = false
-        if auras and self:IsEnabled() then
-            for _, id in ipairs(auras) do if hasAura(id) then on = true; break end end
-        end
-        if on then
-            local r, g, b, a = M:GlowColor(key, "procColor")
-            ns.Glow:Show(frame, "pixel", r, g, b, a, "aura")
-        else
-            ns.Glow:Hide(frame, "aura")
-        end
+        if parts[frame] then self:LightIcon(frame, key, parts[frame].border) end
     end
 end
 local function queueAuraGlows()
     if auraQueued then return end
     auraQueued = true
-    C_Timer.After(0, function() M:UpdateAuraGlows() end)
+    C_Timer.After(0, function() ns.SafeCall(M.UpdateAuraGlows, M) end)
+end
+function M:ResetAuraGlows()
+    rules, lit = M.ParseAuraGlows(self.db.auraGlows), {}
+    queueAuraGlows()
 end
 
 ---------------------------------------------------------------- layout on Phoenix's grid
@@ -513,6 +529,7 @@ local function onAcquire(viewerFrame, frame)
     itemKey[frame] = key
     ns.SafeCall(hookItem, frame)
     ns.SafeCall(styleItem, key, frame)
+    queueAuraGlows() -- (its spell comes after this)
 end
 
 local function eachItem(key, fn)
@@ -616,7 +633,7 @@ function M:EnableViewers()
         for key in pairs(viewers) do eachItem(key, updateKeybind) end
     end
     self:On("UPDATE_BINDINGS", rebind)
-    self:On("UNIT_AURA", function(_, _, unit) if unit == "player" and M.db.auraGlows ~= "" then queueAuraGlows() end end)
+    ns.Events:Listen("PUI_AURA_IDS", itemKey, function() M:ResetAuraGlows() end)
     self:On("ACTIONBAR_SLOT_CHANGED", rebind)
     self:On("PLAYER_LOGIN", rebind)
     M.RebuildSlotKeys()
@@ -630,12 +647,13 @@ function M:DisableViewers()
         if ct and ct.Claim and frame.Cooldown then ct:Claim(frame.Cooldown, false) end
         ns.Glow:Hide(frame, "proc")
         ns.Glow:Hide(frame, "ready")
-        ns.Glow:Hide(frame, "aura")
     end
+    ns.Events:OffAll(itemKey)
+    for _, light in pairs(lights) do light:Layout(NONE) end
 end
 
 function M:RefreshViewers()
-    queueAuraGlows()
+    self:ResetAuraGlows()
     for key in pairs(viewers) do
         styleViewer(key)
         self:QueueLayout(key)

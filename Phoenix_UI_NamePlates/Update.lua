@@ -495,7 +495,7 @@ local function debuffs(icons) -- your own spells where the game lists them
         { icon = icons.pain, duration = 18, elapsed = 6, dispel = "Magic" }, { icon = icons.flame, count = 3, duration = 12, elapsed = 4 },
         { icon = icons.bomb, duration = 8, elapsed = 6, glow = true },
     }
-    for i, s in ipairs(UF.DebuffSpells()) do
+    for i, s in ipairs(ns.SpellAuras.Debuffs()) do
         if list[i] then list[i].icon = s.icon end
     end
     return list

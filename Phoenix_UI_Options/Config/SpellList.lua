@@ -192,11 +192,11 @@ function ns.Opt.TalentSpells()
     return out
 end
 
--- Your buffs right now (out of combat only: aura data can be secret in a fight).
+-- Your buffs right now, when the game tells.
 function ns.Opt.PlayerBuffs()
     local out, seen = {}, {}
-    local get = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
-    if not get or InCombatLockdown() then return out end
+    if ns.Secret.AurasClosed() then return out end
+    local get = C_UnitAuras.GetAuraDataByIndex
     local secret = ns.Secret and ns.Secret.IsSecret or function() return false end
     for i = 1, 40 do
         local ok, a = pcall(get, "player", i, "HELPFUL")

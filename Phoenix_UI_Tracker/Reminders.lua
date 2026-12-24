@@ -61,6 +61,7 @@ local readyUntil = 0
 local function plain(v) return not Secret.IsSecret(v) end
 
 local function hasAura(id)
+    if Secret.AuraClosed(id) then return true end
     local ok, aura = pcall(C_UnitAuras.GetPlayerAuraBySpellID, id)
     if not ok or not plain(aura) then return true end -- unknown counts as present
     return aura ~= nil
@@ -73,7 +74,7 @@ end
 
 local function hasFood()
     local name = C_Spell.GetSpellName(WELL_FED)
-    if not (name and C_UnitAuras.GetAuraDataBySpellName) then return hasAura(WELL_FED) end
+    if not name or Secret.AurasClosed() then return hasAura(WELL_FED) end
     local ok, aura = pcall(C_UnitAuras.GetAuraDataBySpellName, "player", name, "HELPFUL")
     if not ok or not plain(aura) then return true end
     return aura ~= nil
@@ -138,7 +139,7 @@ end
 local function beaconOut()
     local names = {}
     for _, id in ipairs(BEACONS) do names[#names + 1] = C_Spell.GetSpellName(id) end
-    if #names == 0 or not C_UnitAuras.GetAuraDataBySpellName then return true end
+    if #names == 0 or Secret.AurasClosed() then return true end
     for _, unit in ipairs(groupUnits()) do
         local isMe = UnitIsUnit(unit, "player")
         if not (plain(isMe) and isMe) then

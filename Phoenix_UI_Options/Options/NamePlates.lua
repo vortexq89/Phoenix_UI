@@ -58,7 +58,7 @@ local function place(look, m, u)
     return { point = "LEFT", x = -24, y = 0, size = 20, grow = "LEFT" }
 end
 local function debuffsToPick()
-    local mine = ns.modules.UnitFrames.DebuffSpells()
+    local mine = ns.SpellAuras.Debuffs()
     return Opt.SpellsToPick(mine, mine.more)
 end
 local INDICATORS = Opt.IndicatorRows({ path = "styles.@.indicators.", slots = 4, kinds = IND_KIND, place = place, source = debuffsToPick,

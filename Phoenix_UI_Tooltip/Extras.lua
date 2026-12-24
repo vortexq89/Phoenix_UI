@@ -339,7 +339,7 @@ end
 
 ---------------------------------------------------------------- mount
 local function addMount(tt, unit)
-    if InCombatLockdown() then return end
+    if ns.Secret.AurasClosed() then return end
     for i = 1, 40 do
         local aura = C_UnitAuras.GetAuraDataByIndex(unit, i, "HELPFUL")
         if not (plain(aura) and aura) then return end

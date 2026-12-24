@@ -2,7 +2,7 @@ local _, ns = ...
 local M = ns.modules.NamePlates
 local UF = ns.modules.UnitFrames
 
---[[ The auras of a plate, on the game's own aura container (Spots.lua in Unit Frames): in fights too, without reading one.
+--[[ The auras of a plate, on the game's own aura container (UI/Auras/Set.lua): in fights too, without reading one.
 
     the row      what Auras > Debuffs picks, over the name: crowd control first, then the debuffs, without the spells you never
                  want to see and those with a place of their own. "Each of my spells in its own place" gives every spell you
@@ -33,7 +33,7 @@ function M.ResetAuras() wipe(cache) end
 
 -- How debuffs show: each spell in its place needs spells the game knows.
 function M.DebuffMode(a)
-    return a.debuffs == "spells" and #UF.DebuffSpells() == 0 and "mine" or a.debuffs
+    return a.debuffs == "spells" and #ns.SpellAuras.Debuffs() == 0 and "mine" or a.debuffs
 end
 
 ---------------------------------------------------------------- what a plate shows
@@ -57,7 +57,7 @@ local function roomBeside(spots, side)
     local room, out = 0, side == "LEFT" and -1 or 1
     for _, s in ipairs(spots) do
         local wide = s.style == "bar" and s.length or s.size
-        if s.point == side and not UF.WHOLE_LOOKS[s.style] and s.x * out >= wide and math.abs(s.y) < s.size then
+        if s.point == side and not ns.AuraLooks.WHOLE[s.style] and s.x * out >= wide and math.abs(s.y) < s.size then
             room = math.max(room, s.x * out)
         end
     end
@@ -66,10 +66,9 @@ end
 
 -- [spellID] = true: the spells you never want to see, and those with a place of their own
 local function hidden(a, spots)
-    local out = {}
-    for _, id in ipairs(UF.SpellsIn(a.hide)) do for aura in pairs(UF.AuraIDs(id)) do out[aura] = true end end
+    local out = ns.SpellAuras.IDsIn(a.hide)
     for _, s in ipairs(spots) do
-        for aura in pairs(not UF.WHOLE_LOOKS[s.style] and s.ids or {}) do out[aura] = true end
+        for aura in pairs(not ns.AuraLooks.WHOLE[s.style] and s.ids or {}) do out[aura] = true end
     end
     return out
 end
@@ -77,7 +76,7 @@ end
 -- Each spell you fight with in its own place, line by line from the middle or from one end of the bar.
 local function ownPlaces(out, a, hide, y)
     local at, step, list = ALIGN[a.align], a.size + a.spacing, {}
-    for _, s in ipairs(UF.DebuffSpells()) do
+    for _, s in ipairs(ns.SpellAuras.Debuffs()) do
         if #list < a.max and not hide[s.id] then list[#list + 1] = s.id end
     end
     for i, id in ipairs(list) do
@@ -139,7 +138,7 @@ end
 -- A kind has its own icons on a plate: what turns from friend to foe in a fight can wear them at once.
 local function setsOf(p, kind)
     if not p.auras[kind] then
-        p.auras[kind] = { main = UF.Spots(p, p.Health, p.Health), buffs = UF.Spots(p, p.Health, p.Health) }
+        p.auras[kind] = { main = ns.AuraSet.New(p, p.Health, p.Health), buffs = ns.AuraSet.New(p, p.Health, p.Health) }
     end
     return p.auras[kind]
 end

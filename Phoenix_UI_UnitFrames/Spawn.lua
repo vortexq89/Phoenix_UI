@@ -260,7 +260,6 @@ local UNIT_EVENTS = {
     power = { "UNIT_POWER_UPDATE", "UNIT_MAXPOWER", "UNIT_DISPLAYPOWER", "UNIT_POWER_BAR_SHOW", "UNIT_POWER_BAR_HIDE" },
     texts = { "UNIT_NAME_UPDATE", "UNIT_LEVEL", "UNIT_CLASSIFICATION_CHANGED", "UNIT_FACTION" },
     portrait = { "UNIT_PORTRAIT_UPDATE", "UNIT_MODEL_CHANGED" },
-    auras = { "UNIT_AURA" },
     threat = { "UNIT_THREAT_SITUATION_UPDATE", "UNIT_THREAT_LIST_UPDATE" }, -- (the first for friends, the second for enemies)
     cast = { "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED",
              "UNIT_SPELLCAST_SUCCEEDED" },
@@ -272,12 +271,12 @@ local HANDLER = {
         M:UpdatePower(f, s); M:UpdateTexts(f, s)
         if f.ClassPower then M:UpdateClassPower(f) end
     end,
-    texts = function(f) local s = M:SourceOf(f); M:UpdateTexts(f, s); M:UpdateHealth(f, s); M:UpdateIndicators(f, s) end,
-    portrait = function(f) M:UpdatePortrait(f, M:SourceOf(f)) end,
-    auras = function(f)
-        M:UpdateAuras(f)
-        if f.ClassIcon then M:UpdateArena(f) end -- the class icon's CC / defensive aura
+    texts = function(f)
+        local s = M:SourceOf(f)
+        M:UpdateTexts(f, s); M:UpdateHealth(f, s); M:UpdateIndicators(f, s)
+        M:UpdateAuras(f) -- (a friend may have turned foe)
     end,
+    portrait = function(f) M:UpdatePortrait(f, M:SourceOf(f)) end,
     threat = function(f) M:UpdateIndicators(f, M:SourceOf(f)) end,
     -- spell cost prediction: only the player frame with the option on listens further
     cast = function(f, unit, _, spellID)
@@ -379,7 +378,11 @@ local function registerEvents()
     E:On("PLAYER_SPECIALIZATION_CHANGED", M, function() updateKey("player") end)
     E:On("UNIT_ENTERED_VEHICLE", M, function(_, _, unit) if unit == "player" then vehicleSwap() end end)
     E:On("UNIT_EXITED_VEHICLE", M, function(_, _, unit) if unit == "player" then vehicleSwap() end end)
-    E:Listen("PUI_THEME_CHANGED", M, function() M.ResetDispelCurve(); M:RefreshPhoenix() end)
+    E:Listen("PUI_THEME_CHANGED", M, M.Refresh)
+    E:Listen("PUI_AURA_IDS", M, function()
+        M.ResetAuras()
+        eachFrame(function(f) M:LayoutAuras(f, M:Unit(f.unitKey)); M:UpdateAuras(f) end)
+    end)
     if not tickers then tickers = C_Timer.NewTicker(0.2, function() ns.SafeCall(tick) end) end
 end
 
@@ -459,6 +462,11 @@ local ICON = {
     sentry = I .. "Spell_Holy_MagicalSentry", sheep = I .. "Spell_Nature_Polymorph",
 }
 M.SAMPLE_ICONS = ICON
+M.SAMPLE_AURAS = {
+    buffs = { { icon = ICON.shield, duration = 30, elapsed = 8 }, { icon = ICON.shout, count = 3 } },
+    debuffs = { { icon = ICON.pain, duration = 18, elapsed = 3, dispel = "Magic" },
+                { icon = ICON.storm, notMine = true, dispel = "Curse" } },
+}
 local function sample(key, i)
     i = i or 1
     local _, class = UnitClass("player")

@@ -1,18 +1,23 @@
 local _, ns = ...
 local Secret = ns.Secret
-local M = ns.modules.UnitFrames
+local S = {}
+ns.SpellAuras = S
 
---[[ Which auras a spell has. An aura is found by its spell ID (Spots.lua), and that is not always the ID of the spell in the
+--[[ Which auras a spell has. An aura is found by its spell ID (Set.lua), and that is not always the ID of the spell in the
     book: some spells leave an aura of their own, and on WoW Forever every rank has one. The game's Cooldown Manager knows most
     of it, for the class and specialization you play.
 
-    M.GroupSpells()   the spells of yours that stay on other players (Cooldown Manager > Group Buffs), without those hidden
-                      there: { { id, shown = the rank you use, name, icon, known }, … }
-    M.DebuffSpells()  what you fight with and that stays on an enemy, without crowd control, in the order of the Cooldown
-                      Manager: { { id, name, icon }, … }; .more = the rest of what stays on an enemy, for a list to pick from
-    M.SpellInfo(id)   { id, name, icon }
-    M.AuraIDs(id)     { [spellID] = true, … }: the spell, its ranks, what the game says it leaves, and what it was seen to leave
-    M.WatchAuras(ids) the spells somebody looks for on players: what they leave is learned when you cast them outside a fight
+    ns.SpellAuras
+        .Group()     the spells of yours that stay on other players (Cooldown Manager > Group Buffs), without those hidden
+                     there: { { id, shown = the rank you use, name, icon, known }, … }
+        .Debuffs()   what you fight with and that stays on an enemy, without crowd control, in the order of the Cooldown
+                     Manager: { { id, name, icon }, … }; .more = the rest of what stays on an enemy, for a list to pick from
+        .Info(id)    { id, name, icon }
+        .IDs(id)     { [spellID] = true, … }: the spell, its ranks, what the game says it leaves, and what it was seen to leave
+        .In(text)    the spells a list names: "774, Regrowth" -> { 774, 8936 }
+        .IDsIn(text) the auras of all of them
+        .Watch(ids)  the spells somebody looks for on players: what they leave is learned when you cast them outside a fight
+        .Report()    what the Cooldown Manager says about the spells you know, a line for each (for /pui report)
 
     PUI_AURA_IDS fires when any of these answers changed. ]]
 local groupSpells, signature
@@ -39,7 +44,7 @@ local function hidden(items)
     return out
 end
 
-function M.GroupSpells()
+function S.Group()
     if groupSpells then return groupSpells end
     groupSpells, signature = {}, ""
     local items = C_CooldownViewer.GetGroupBuffItems() or {}
@@ -91,13 +96,12 @@ local function readBook()
     end
 end
 
-function M.DebuffSpells()
+function S.Debuffs()
     if not book then readBook() end
     return book.debuffs
 end
 
--- For the in-game report: what the Cooldown Manager says about the spells you know, a line for each.
-function M.SpellReport()
+function S.Report()
     local out = {}
     for _, e in ipairs(entries()) do
         if e.known then
@@ -109,8 +113,8 @@ function M.SpellReport()
     return out
 end
 
-function M.SpellInfo(id)
-    for _, s in ipairs(M.GroupSpells()) do if s.id == id then return s end end
+function S.Info(id)
+    for _, s in ipairs(S.Group()) do if s.id == id then return s end end
     return { id = id, name = C_Spell.GetSpellName(id), icon = C_Spell.GetSpellTexture(id) }
 end
 
@@ -135,9 +139,9 @@ local function learned() -- name -> { [spellID] = true }, for the account
     return g.auraIDs
 end
 
-function M.AuraIDs(id)
+function S.IDs(id)
     local out = { [id] = true }
-    for _, spell in ipairs(M.GroupSpells()) do
+    for _, spell in ipairs(S.Group()) do
         if spell.id == id then out[spell.shown] = true end
     end
     if not book then readBook() end
@@ -149,7 +153,23 @@ function M.AuraIDs(id)
     return out
 end
 
-function M.WatchAuras(ids)
+function S.In(text)
+    local out = {}
+    for part in tostring(text or ""):gmatch("[^,;\n]+") do
+        part = strtrim(part)
+        local id = tonumber(part) or part ~= "" and C_Spell.GetSpellIDForSpellIdentifier(part)
+        if id then out[#out + 1] = id end
+    end
+    return out
+end
+
+function S.IDsIn(text)
+    local out = {}
+    for _, id in ipairs(S.In(text)) do for aura in pairs(S.IDs(id)) do out[aura] = true end end
+    return out
+end
+
+function S.Watch(ids)
     for _, id in ipairs(ids) do
         local name = nameOf(id)
         if name then watched[name] = true end
@@ -188,7 +208,7 @@ local function lookAgain()
     local before, knew = signature, book and book.signature
     groupSpells, book = nil, nil
     wipe(ranks)
-    M.GroupSpells()
+    S.Group()
     if knew then readBook() end
     if signature ~= before or knew and book.signature ~= knew then ns.Events:Fire("PUI_AURA_IDS") end
 end

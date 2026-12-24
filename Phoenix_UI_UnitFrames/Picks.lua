@@ -1,11 +1,11 @@
 local _, ns = ...
+local Spells, WHOLE = ns.SpellAuras, ns.AuraLooks.WHOLE
 local M = ns.modules.UnitFrames
 
---[[ Spells you pick: an indicator of the raid frames or the nameplates, from its settings to spots (Spots.lua).
+--[[ Spells you pick: an indicator of the raid frames or the nameplates, from its settings to spots (UI/Auras/Set.lua).
 
     M.NewIndicator(o)                 the settings of one, switched off; o: how it starts
     M.IndicatorOffset(ind, i)         where its icon i goes: point, x, y on the health bar
-    M.SpellsIn(text)                  the spells a list names: "774, Regrowth" -> { 774, 8936 }
     M.SpellSpot(ids, look) -> spot    one place for whichever of these spells is there; spot.spell = { id, name, icon } of the first
     M.IndicatorSpots(out, ind, o)     adds a spot for each of its spells, or one for all of them, and returns the spells;
                                       o = { slot = its number, filter = "HELPFUL", texture =, shade = of the health bar }
@@ -31,21 +31,11 @@ function M.IndicatorOffset(ind, i)
     return ind.point, dx + (ind.x or 0) + s[1] * d, dy + (ind.y or 0) + s[2] * d
 end
 
-function M.SpellsIn(text)
-    local out = {}
-    for part in text:gmatch("[^,;\n]+") do
-        part = strtrim(part)
-        local id = tonumber(part) or part ~= "" and C_Spell.GetSpellIDForSpellIdentifier(part)
-        if id then out[#out + 1] = id end
-    end
-    return out
-end
-
 function M.SpellSpot(ids, look)
-    look.ids, look.spell, look.style = {}, M.SpellInfo(ids[1]), look.style or "icon"
+    look.ids, look.spell, look.style = {}, Spells.Info(ids[1]), look.style or "icon"
     look.icon = look.spell.icon
     for _, id in ipairs(ids) do
-        for aura in pairs(M.AuraIDs(id)) do look.ids[aura] = true end
+        for aura in pairs(Spells.IDs(id)) do look.ids[aura] = true end
     end
     return look
 end
@@ -61,7 +51,7 @@ end
 local function apart(out, s, ind)
     local l, b, w, h = box(s)
     for _, o in ipairs(out) do
-        if o.point == s.point and o.on == s.on and not M.WHOLE_LOOKS[o.style] then
+        if o.point == s.point and o.on == s.on and not WHOLE[o.style] then
             local ol, ob, ow, oh = box(o)
             if l < ol + ow and ol < l + w and b < ob + oh and ob < b + h then
                 local gap = ind.spacing or 1
@@ -77,15 +67,15 @@ local function apart(out, s, ind)
 end
 
 function M.KeepApart(out, spot, ind)
-    if not M.WHOLE_LOOKS[spot.style] then
+    if not WHOLE[spot.style] then
         for _ = 1, #out do if apart(out, spot, ind) then break end end
     end
     out[#out + 1] = spot
 end
 
 function M.IndicatorSpots(out, ind, o)
-    local ids = M.SpellsIn(ind.spells)
-    local one = ind.together or M.WHOLE_LOOKS[ind.style]
+    local ids = Spells.In(ind.spells)
+    local one = ind.together or WHOLE[ind.style]
     for i = 1, one and math.min(1, #ids) or #ids do
         local point, x, y = M.IndicatorOffset(ind, i)
         M.KeepApart(out, M.SpellSpot(one and ids or { ids[i] }, { filter = o.filter .. (ind.mine and "|PLAYER" or ""), point = point,

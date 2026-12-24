@@ -23,7 +23,6 @@ Update.lua
 Spawn.lua
 Arena.lua
 Resources.lua
-SpellIDs.lua
-Spots.lua
 Picks.lua
+Auras.lua
 Imbues.lua

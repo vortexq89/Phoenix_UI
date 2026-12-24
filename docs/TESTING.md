@@ -23,12 +23,16 @@ Before you start: `/console scriptErrors 1`, `/console taintLog 2`, a copy of `W
 - `/console secretCombatRestrictionsForced 1`, fight for a minute, then set it back to 0.
 - Health, power, class resource and cast bar move; keybinds, cooldowns, charges and out-of-range colours on the bars are right.
 - Buffs and debuffs show time and colour; right-click still removes a buff in combat.
+- Target: your debuffs come first and in the same order all through the fight, others' stand after them in grey, and one glows from
+  the moment a new cast loses nothing. The same on focus and boss frames.
+- Cooldown Manager: a bar for a buff you listed runs down in the fight, and the glow of an aura on its cooldown comes and goes.
 - The damage meter counts, and Reset empties it.
 - Change stance, form or page while fighting: the bar follows.
 
 ## 3. A dungeon or a battleground (10 minutes)
 
-- Party frames: health, range fade, dispel colour, aggro glow, ready check, summon and resurrection icons.
+- Party frames: health, range fade, aggro glow, ready check, summon and resurrection icons. In the fight: debuffs appear, one you can
+  remove colours the frame, a big defensive has its icon.
 - As a healer: each of your heals has its own place on the party frames, in the fight too, and its time runs. A click on such an icon
   heals the player under it. Pick a spell for an indicator (Group Frames > Auras) and try the looks bar, health colour and outline.
 - Nameplates: threat colours, casts, target line; no drop in frame rate on a big pull. Your debuffs keep one order, and each

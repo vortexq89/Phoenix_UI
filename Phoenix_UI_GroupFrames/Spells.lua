@@ -2,11 +2,11 @@ local _, ns = ...
 local M = ns.modules.GroupFrames
 local UF = ns.modules.UnitFrames
 
---[[ Your spells on the party and raid buttons, in a fight too (Spots.lua in Unit Frames).
+--[[ Your spells on the party and raid buttons, in a fight too (UI/Auras/Set.lua).
 
     Buffs > "Each spell in its own place"   the spells the game lists for your class and specialization, in its order: the
-                                            two corners on the right, then beside them. Where it lists none, the corners
-                                            fill up with whatever there is (Update.lua).
+                                            two corners on the right, then beside them. Where it lists none, a row of
+                                            whatever you put on players takes their place (Auras.lua).
     Indicators > "Spells you pick"          any spell, where and how you like. It is not shown in a corner as well, and
                                             the corners leave out the one it sits in.
 
@@ -25,21 +25,21 @@ function M.ResetSpots() wipe(cache) end
 -- Your spells that stay on other players: { { id, name, icon, … }, … }
 function M.KnownSpells()
     local out = {}
-    for _, s in ipairs(UF.GroupSpells()) do if s.known then out[#out + 1] = s end end
+    for _, s in ipairs(ns.SpellAuras.Group()) do if s.known then out[#out + 1] = s end end
     return out
 end
 
 -- How buffs show: each spell in its place needs spells the game knows.
 function M.BuffMode(p)
     local mode = p.groupAuras.buffs.mode
-    return (mode ~= "spells" or #M.KnownSpells() > 0) and mode or "corners"
+    return (mode ~= "spells" or #M.KnownSpells() > 0) and mode or "row"
 end
 
 -- The first two corners without an indicator (the right side when every one has its own).
 local function freePlaces(p)
     local used, free = {}, {}
     for _, ind in ipairs(p.indicators) do
-        local placeless = ind.kind == "spells" and (UF.WHOLE_LOOKS[ind.style] or #UF.SpellsIn(ind.spells) == 0)
+        local placeless = ind.kind == "spells" and (ns.AuraLooks.WHOLE[ind.style] or #ns.SpellAuras.In(ind.spells) == 0)
         if ind.kind ~= "off" and not placeless then used[ind.point] = true end
     end
     for _, at in ipairs(PLACES) do if not used[at[1]] and #free < CORNERS then free[#free + 1] = at end end
@@ -70,8 +70,11 @@ function M:SpotsOf(key, p)
         end
     end
     if M.BuffMode(p) == "spells" then cornerSpots(spots, p, taken) end
-    for i, s in ipairs(spots) do ids[i] = s.spell.id end
-    UF.WatchAuras(ids)
+    for i, s in ipairs(spots) do
+        ids[i] = s.spell.id
+        s.tips = p.auras.tooltips and not ns.AuraLooks.WHOLE[s.style] and "always" or nil
+    end
+    ns.SpellAuras.Watch(ids)
     cache[key] = { spots = spots, of = p }
     return spots
 end
@@ -80,7 +83,7 @@ end
 function M.SpotSamples(spots, player)
     local out, i = {}, player.index
     for k, s in ipairs(spots) do
-        if player.everySpell or (i * 5 + k * 3) % 7 < 3 then
+        if s.spell and (player.everySpell or (i * 5 + k * 3) % 7 < 3) then
             local duration = 12 + k % 3 * 3
             local elapsed = (i * 2 + k * 4) % duration
             out[k] = { icon = s.icon, duration = duration, elapsed = elapsed, glow = elapsed > duration * 0.7 }

@@ -1,13 +1,11 @@
--- Tests of whole rows on the game's aura container (Phoenix_UI_UnitFrames/Spots.lua), of what is shown as missing, of indicators
+-- Tests of whole rows on the game's aura container (UI/Auras/Set.lua), of what is shown as missing, of indicators
 -- that share a place (Picks.lua), and of what the nameplates make of all that (Phoenix_UI_NamePlates/Auras.lua).
 return function(T)
     local env, ns, try, fire = T.env, T.ns, T.try, T.fire
     local UF, NP = ns.modules.UnitFrames, ns.modules.NamePlates
-    local world, SPELLS, cooldown = T.world, T.SPELLS, T.cooldown
+    local world, SPELLS, cooldown, seen, names = T.world, T.SPELLS, T.cooldown, T.seen, T.names
     local LOOK = NP:Style("enemy").auras
     local MINE, CC = "HARMFUL|PLAYER|!CROWD_CONTROL", "HARMFUL|CROWD_CONTROL"
-    local NAME = {} -- picture -> spell
-    for _, s in pairs(SPELLS) do NAME[s[2]] = s[1] end
 
     -- Crowd control (two at most), then yours.
     local function rowsOf(o, mine)
@@ -22,34 +20,15 @@ return function(T)
         local p = w.W.CreateFrame("Frame")
         local health = w.W.CreateFrame("StatusBar", nil, p)
         health:SetStatusBarTexture("bar")
-        return UF.Spots(p, health, health), p, health
-    end
-    -- The buttons of a set's rows that show, as they stand: { { name, x, y, b }, … }
-    local function seen(w, set)
-        local out = {}
-        for _, line in ipairs(set.lines) do
-            for _, b in ipairs(line) do
-                local s = w.state(b)
-                if s.shown then
-                    out[#out + 1] = { name = NAME[w.state(b.Icon or b.bare).texture], x = s.points[1][4], y = s.points[1][5], b = b }
-                end
-            end
-        end
-        table.sort(out, function(a, b) if a.y ~= b.y then return a.y < b.y end return a.x < b.x end)
-        return out
-    end
-    local function names(w, set)
-        local out = {}
-        for i, s in ipairs(seen(w, set)) do out[i] = s.name end
-        return table.concat(out, ", ")
+        return ns.AuraSet.New(p, health, health), p, health
     end
 
     try("rows: crowd control first, then yours, always in the same order, in the middle", function()
         world(function(w)
-            local curve, set = UF.DispelCurve, plate(w)
-            UF.DispelCurve = function() return {} end
+            local curve, set, tokens = ns.Util.DispelCurve, plate(w), ns.Theme.tokens
+            ns.Util.DispelCurve, tokens["dispel.Magic"] = function() return {} end, { 0, 0, 1, 1 } -- (a new theme, a new curve)
             set:Layout({}, LOOK, rowsOf())
-            UF.DispelCurve = curve
+            ns.Util.DispelCurve = curve
             set:SetUnit("target", "a")
             local rake, bash = { 155722, bad = true, mine = false }, { 5211, bad = true, control = true, mine = false }
             w.auras("target", { 164815, bad = true, type = "Magic" }, rake, { 164812, bad = true }, bash)
@@ -153,6 +132,24 @@ return function(T)
         end)
     end)
 
+    try("rows: a frame nobody is on yet has no container, in a fight either", function()
+        world(function(w)
+            local set = plate(w)
+            set:Layout({}, LOOK, rowsOf())
+            assert(not set.native, "made for nobody")
+            w.W.secret, w.combat = true, true
+            w.auras("target", { 164812, bad = true })
+            set:SetUnit("target", "a")
+            w.W.Tick()
+            assert(names(w, set) == "Moonfire", "the first enemy of the evening has no icons")
+            set:SetUnit(nil)
+            set:Layout({}, LOOK, rowsOf({ size = 24 }))
+            set:SetUnit("target", "b")
+            w.W.Tick()
+            assert(names(w, set) == "Moonfire", "nor has the second")
+        end)
+    end)
+
     try("rows: a sample stands exactly as the game lays it out", function()
         world(function(w)
             for _, o in ipairs({ {}, { perRow = 3 }, { perRow = 2, gap = 0, up = false }, { perRow = 4, gap = 7, left = true, point = "BOTTOMRIGHT" } }) do
@@ -166,7 +163,7 @@ return function(T)
                         for i = 1, cc do list[#list + 1] = { i == 1 and 5211 or 339, bad = true, control = true } end
                         for i = 1, mine do list[#list + 1] = { all[i], bad = true } end
                         w.auras("target", unpack(list))
-                        local places, wide, high = UF.RowPlaces(rows, { cc, mine })
+                        local places, wide, high = ns.AuraSet.Places(rows, { cc, mine })
                         local at = seen(w, real)
                         assert(#at == #places, "how many")
                         local sign, updown = rows.left and -1 or 1, rows.up and 1 or -1
@@ -253,27 +250,27 @@ return function(T)
 
     try("which spells stay on an enemy", function()
         world(function(w)
-            assert(#UF.DebuffSpells() == 0, "out of nothing")
+            assert(#ns.SpellAuras.Debuffs() == 0, "out of nothing")
             w.cooldowns = {
                 Essential = { cooldown(8921, { links = { 164812 } }), cooldown(1822, { aura = false, links = { 155722 } }), cooldown(774),
                     cooldown(93402, { known = false, links = { 164815 } }), cooldown(5211), cooldown(1079, { self = true }) },
                 TrackedBuff = { cooldown(1822), cooldown(770) },
             }
             fire("COOLDOWN_VIEWER_DATA_LOADED"); w.later()
-            local list, out, more = UF.DebuffSpells(), {}, {}
+            local list, out, more = ns.SpellAuras.Debuffs(), {}, {}
             for i, s in ipairs(list) do out[i] = s.name end
             for i, s in ipairs(list.more) do more[i] = s.name end
             -- (one list does not know that Rake stays, the other one not what it leaves)
             assert(table.concat(out, ", ") == "Moonfire, Rake", table.concat(out, ", "))
             assert(table.concat(more, ", ") == "Sunfire, Mighty Bash, Faerie Fire", "to pick from: " .. table.concat(more, ", "))
-            assert(UF.AuraIDs(8921)[164812] and UF.AuraIDs(1822)[155722] and not UF.AuraIDs(8921)[155722], "the auras they leave")
+            assert(ns.SpellAuras.IDs(8921)[164812] and ns.SpellAuras.IDs(1822)[155722] and not ns.SpellAuras.IDs(8921)[155722], "the auras they leave")
             local fired = 0
             ns.Events:Listen("PUI_AURA_IDS", w, function() fired = fired + 1 end)
             fire("SPELLS_CHANGED"); w.later()
             assert(fired == 0, "nothing changed, and everybody is told to look again")
             w.cooldowns.Essential[4].isKnown = true
             fire("PLAYER_SPECIALIZATION_CHANGED", "player"); w.later()
-            assert(fired == 1 and #UF.DebuffSpells() == 3, "a new talent")
+            assert(fired == 1 and #ns.SpellAuras.Debuffs() == 3, "a new talent")
             ns.Events:OffAll(w)
         end)
     end)

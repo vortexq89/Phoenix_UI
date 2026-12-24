@@ -93,67 +93,16 @@ function M:TimeCurve()
     if ok and c then timeCurve = c end
     return timeCurve or nil
 end
-function M:ResetCurves() timeCurve = nil; self.formatter = nil end
+function M:ResetCurves() timeCurve = nil end
 
 ---------------------------------------------------------------- pure helpers
--- Plain seconds as text: "short" 2h / 14m / 28 / 4.2, "clock" 1:02:03 / 4:05 / 28 / 4.2, "seconds" 845 / 4.2.
-function M.FormatDuration(kind, precise, s)
-    if type(s) ~= "number" or s <= 0 then return "" end
-    precise = precise or 0
-    if s < precise then return ("%.1f"):format(s) end
-    if kind == "seconds" then return ("%d"):format(math.ceil(s)) end
-    if kind == "clock" then
-        if s >= 3600 then return ("%d:%02d:%02d"):format(math.floor(s / 3600), math.floor(s % 3600 / 60), math.floor(s % 60)) end
-        if s >= 60 then return ("%d:%02d"):format(math.floor(s / 60), math.floor(s % 60)) end
-        return ("%d"):format(math.ceil(s))
-    end
-    if s >= 86400 then return ("%dd"):format(math.ceil(s / 86400)) end
-    if s >= 3600 then return ("%dh"):format(math.ceil(s / 3600)) end
-    if s >= 60 then return ("%dm"):format(math.ceil(s / 60)) end
-    return ("%d"):format(math.ceil(s))
-end
-
--- The same formats as NumericRuleFormatter breakpoints, for secret durations (DurationTextBinding).
-function M.Breakpoints(kind, precise)
-    local R = Enum.NumericRuleFormatRounding or { Nearest = 0, Up = 1, Down = 2 }
-    local out = {}
-    if (precise or 0) > 0 then out[#out + 1] = { threshold = 0, format = "%.1f", rounding = R.Nearest } end
-    out[#out + 1] = { threshold = precise or 0, step = 1, rounding = R.Up, format = "%d" }
-    if kind == "seconds" then return out end
-    if kind == "clock" then
-        out[#out + 1] = { threshold = 60, format = "%d:%02d", rounding = R.Down,
-            components = { { div = 60, step = 1, rounding = R.Down }, { mod = 60, step = 1, rounding = R.Down } } }
-        out[#out + 1] = { threshold = 3600, format = "%d:%02d:%02d", rounding = R.Down,
-            components = { { div = 3600, step = 1, rounding = R.Down }, { div = 60, mod = 60, step = 1, rounding = R.Down },
-                           { mod = 60, step = 1, rounding = R.Down } } }
-        return out
-    end
-    out[#out + 1] = { threshold = 60, format = "%dm", rounding = R.Up, components = { { div = 60, step = 1, rounding = R.Up } } }
-    out[#out + 1] = { threshold = 3600, format = "%dh", rounding = R.Up, components = { { div = 3600, step = 1, rounding = R.Up } } }
-    out[#out + 1] = { threshold = 86400, format = "%dd", rounding = R.Up, components = { { div = 86400, step = 1, rounding = R.Up } } }
-    return out
-end
-
-function M:Formatter()
-    if self.formatter ~= nil then return self.formatter or nil end
-    self.formatter = false
-    if not (C_StringUtil and C_StringUtil.CreateNumericRuleFormatter) then return nil end
-    local ok, f = pcall(function()
-        local fmt = C_StringUtil.CreateNumericRuleFormatter()
-        fmt:SetBreakpoints(M.Breakpoints(self.db.durationFormat, self.db.precise))
-        return fmt
-    end)
-    if ok and f then self.formatter = f end
-    return self.formatter or nil
-end
-
--- Where the header puts the first button and which way the next one and the next row go.
 -- Button height: "wide" buttons are 70 % as tall as they are wide (the icon is cropped to fit).
 function M.Height(h)
     if M.db and M.db.shape == "wide" then return math.floor(h.size * 0.7 + 0.5) end
     return h.size
 end
 
+-- Where the header puts the first button and which way the next one and the next row go.
 local START = { LEFT = { DOWN = "TOPRIGHT", UP = "BOTTOMRIGHT" }, RIGHT = { DOWN = "TOPLEFT", UP = "BOTTOMLEFT" } }
 function M.Layout(h)
     local growth = h.growth == "RIGHT" and "RIGHT" or "LEFT"

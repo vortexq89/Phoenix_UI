@@ -102,7 +102,7 @@ function M:SetButtonUnit(b, unit)
     if unit == unitOf(b) and b.watching then return end
     b.watching = unit ~= nil
     UF.WatchUnit(b, unit, EXTRA_EVENTS)
-    b.Spots:SetUnit(unit, unit and UnitGUID(unit))
+    self:WatchAuras(b, unit) -- Auras.lua
     self:AnchorPrivate(b) -- Update.lua
     if unit then self:UpdateButton(b) end
 end
@@ -117,8 +117,6 @@ end
 local function setKey(b, key)
     if b.unitKey == key and b.layoutDone then return end
     b.unitKey = key
-    b.Buffs.key, b.Debuffs.key = key, key
-    for _, c in ipairs(b.groupContainers or {}) do c.key = key end
     b.layoutDone = nil
 end
 
@@ -269,7 +267,7 @@ local function layoutNow()
     if not spawned then return end
     local raid, was = inRaid(), M.raidProfile
     M.raidProfile = raid and M.ProfileFor(true, members()) or (was == "large" and "large" or "raid")
-    if M.raidProfile ~= was then M.ResetSpots() end -- tanks and pets are drawn with that profile
+    if M.raidProfile ~= was then M.ResetAuras() end -- tanks and pets are drawn with that profile
     -- party
     local pp = M:Profile("party")
     local ph = headers.party
@@ -384,7 +382,7 @@ local function registerEvents()
         E:On(ev, M, all)
     end
     E:On("READY_CHECK_FINISHED", M, function() C_Timer.After(6, all) end)
-    -- other spells of yours, or another aura of one of them (SpellIDs.lua)
+    -- other spells of yours, or another aura of one of them (UI/Auras/Spells.lua)
     E:Listen("PUI_AURA_IDS", M, function() ns.Combat:Run("gf.spells", M.Refresh, M) end)
     for _, ev in ipairs({ "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "PLAYER_DIFFICULTY_CHANGED" }) do
         E:On(ev, M, function()

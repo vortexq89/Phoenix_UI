@@ -34,6 +34,11 @@ local function cpOff(m) return m.db.classPower.show == "off" end
 local function noFonts(m) return blizzard(m) and not m.db.fonts end
 local function legacyAuras(m) return not m.db.auras.style end
 local function auraOff(m, unit) local a = m.db.units[unit or "player"].auras; return a.buffs == "off" and a.debuffs == "off" end
+local function noDebuffs(m, unit) return m.db.units[unit or "player"].auras.debuffs == "off" end
+local function aurasToPick()
+    local mine = ns.SpellAuras.Debuffs()
+    return Opt.SpellsToPick(mine, ns.SpellAuras.Group(), mine.more)
+end
 
 local MODE = { { value = "phoenix", label = "UF_MODE_PHOENIX" },
     { value = "blizzard", label = "UF_MODE_BLIZZARD" } }
@@ -71,6 +76,8 @@ local AURA_POS = { { value = "above", label = "UF_AURA_ABOVE" }, { value = "belo
     { value = "off", label = "OFF" } }
 local AURA_FILTER = { { value = "all", label = "UF_FILTER_ALL" }, { value = "player", label = "UF_FILTER_MINE" },
     { value = "raid", label = "UF_FILTER_RAID" } }
+local AURA_ORDER = { { value = "name", label = "NP_ORDER_NAME" }, { value = "game", label = "NP_ORDER_GAME" },
+    { value = "time", label = "NP_ORDER_TIME" } }
 local AURA_GROW = { { value = "RIGHT", label = "GROW_RIGHT" }, { value = "LEFT", label = "GROW_LEFT" } }
 local GROWTH = { { value = "DOWN", label = "GROW_DOWN" }, { value = "UP", label = "GROW_UP" },
     { value = "RIGHT", label = "GROW_RIGHT" }, { value = "LEFT", label = "GROW_LEFT" } }
@@ -448,6 +455,12 @@ ns:RegisterOptions("UnitFrames", arenaRows({
     px({ type = "select", key = "units.@.auras.debuffs", label = "UF_DEBUFFS", values = AURA_POS, combat = true }),
     px({ type = "select", key = "units.@.auras.buffFilter", label = "UF_BUFF_FILTER", values = AURA_FILTER, disabled = auraOff }),
     px({ type = "select", key = "units.@.auras.debuffFilter", label = "UF_DEBUFF_FILTER", values = AURA_FILTER, disabled = auraOff }),
+    px({ type = "select", key = "units.@.auras.order", label = "NP_ORDER", desc = "NP_ORDER_DESC", values = AURA_ORDER, disabled = auraOff,
+      keywords = "sort order" }),
+    px({ type = "toggle", key = "units.@.auras.glow", label = "GF_SPELL_GLOW", desc = "GF_SPELL_GLOW_DESC", disabled = noDebuffs,
+      keywords = "pandemic refresh dot" }),
+    px(Opt.SpellList({ key = "units.@.auras.hide", label = "NP_HIDE", desc = "UF_AURA_HIDE_DESC", rows = 1, source = aurasToPick,
+      disabled = auraOff, keywords = "blacklist hide filter spell" })),
     px({ type = "range", key = "units.@.auras.size", label = "ICON_SIZE", min = 10, max = 48, step = 1, disabled = auraOff,
       combat = true }),
     px({ type = "range", key = "units.@.auras.debuffSize", label = "UF_DEBUFF_SIZE", desc = "UF_DEBUFF_SIZE_DESC", min = 0, max = 48,
@@ -460,8 +473,8 @@ ns:RegisterOptions("UnitFrames", arenaRows({
         combat = true }),
     px({ type = "range", key = "units.@.auras.debuffY", label = "UF_DEBUFF_Y", min = -100, max = 100, step = 1, disabled = auraOff,
         combat = true }),
-    px({ type = "range", key = "units.@.auras.max", label = "UF_AURA_MAX", min = 1, max = 32, step = 1, disabled = auraOff,
-      combat = true }),
+    px({ type = "range", key = "units.@.auras.max", label = "UF_AURA_MAX", desc = "UF_AURA_MAX_DESC", min = 1, max = 32, step = 1,
+      disabled = auraOff, combat = true }),
     px({ type = "range", key = "units.@.auras.perRow", label = "UF_AURA_PER_ROW", min = 1, max = 16, step = 1, disabled = auraOff,
       combat = true }),
     px({ type = "range", key = "units.@.auras.spacing", label = "ICON_SPACING", min = 0, max = 10, step = 1, disabled = auraOff,

@@ -27,18 +27,66 @@ return function(T)
             linkedSpellIDs = o.links or {} }
     end
 
+    -- The game's own list of questions about auras: those it refuses an addon while they are secret, and those it does not answer.
+    local REFUSED, SILENT = {}, {}
+    do
+        local f = assert(io.open(T.ADDONS .. "/Blizzard_APIDocumentationGenerated/UnitAuraDocumentation.lua"))
+        local name
+        for line in f:lines() do
+            name = line:match('Name = "(%w+)"') or name -- (a function's rules follow its name, before its arguments)
+            if line:find("RequiresUnitAuraAccess = true") then REFUSED[name] = true
+            elseif line:find("RequiresNonSecretAura = true") then SILENT[name] = true end
+        end
+        f:close()
+        assert(REFUSED.GetUnitAuras and REFUSED.GetAuraDataByIndex and SILENT.GetPlayerAuraBySpellID, "the game's rules read differently now")
+    end
+    local function guarded(W, answers)
+        for name in pairs(REFUSED) do
+            local fn = answers[name] or function() end
+            answers[name] = function(...) assert(not W.secret, name .. ": auras are secret"); return fn(...) end
+        end
+        for name in pairs(SILENT) do
+            local fn = answers[name] or function() end
+            answers[name] = function(...) if not W.secret then return fn(...) end end
+        end
+        return answers
+    end
+
+    -- The buttons of a set's rows that show, as they stand: { { name, x, y, b }, … }, and their names in that order
+    local NAME = {} -- picture -> spell
+    for _, s in pairs(SPELLS) do NAME[s[2]] = s[1] end
+    function T.seen(w, set)
+        local out = {}
+        for _, line in ipairs(set.lines) do
+            for _, b in ipairs(line) do
+                local s = w.state(b)
+                if s.shown then
+                    out[#out + 1] = { name = NAME[w.state(b.Icon or b.bare).texture], x = s.points[1][4], y = s.points[1][5], b = b }
+                end
+            end
+        end
+        table.sort(out, function(a, b) if a.y ~= b.y then return a.y < b.y end return a.x < b.x end)
+        return out
+    end
+    function T.names(w, set)
+        local out = {}
+        for i, s in ipairs(T.seen(w, set)) do out[i] = s.name end
+        return table.concat(out, ", ")
+    end
+
     -- A druid in a group, who hides Mark of the Wild (hidden: another list). fn(w): w.W the game's container,
-    -- w.auras(unit, { id, mine = , left =, whole =, bad = true, control = true, type = "Magic" }, …), w.later() runs timers,
-    -- w.cooldowns = { Essential = { T.cooldown(…), … }, … }
+    -- w.auras(unit, { id, mine = , left =, whole =, bad = true, control = true, type = "Magic", flags = {} }, …), w.later() runs
+    -- timers, w.fight(on) starts or ends a fight, w.friend[unit] = true, w.cooldowns = { Essential = { T.cooldown(…), … }, … }
     function T.world(fn, hidden)
         local names = { "CreateFrame", "C_Timer", "C_CooldownViewer", "C_UnitAuras", "C_Spell", "InCombatLockdown", "UnitExists", "UnitGUID", "GetTime",
-            "AuraContainerSortMethod", "AuraContainerSortDirection", "AnchorUtil", "UnitAffectingCombat" }
+            "AuraContainerSortMethod", "AuraContainerSortDirection", "AnchorUtil", "UnitAffectingCombat", "UnitCanAttack",
+            "C_Secrets" }
         local saved = {}
         for _, n in ipairs(names) do saved[n] = rawget(env, n) end
         rawset(env.Enum, "GroupBuffItemFlags", { HideByDefault = 1 })
         rawset(env.Enum, "StatusBarTimerDirection", { ElapsedTime = 0, RemainingTime = 1 })
         local W = dofile(T.ROOT .. "/tools/smoke/aura_container.lua")(T.ADDONS)
-        local w = { W = W, state = W.state, timers = {}, hidden = hidden or { 1126 }, guid = {}, near = {}, combat = false, cooldowns = {}, fighting = {} }
+        local w = { W = W, state = W.state, timers = {}, hidden = hidden or { 1126 }, guid = {}, near = {}, combat = false, cooldowns = {}, fighting = {}, friend = {} }
         local item = T.item
         w.list = { item(1126, true, true), item(774, true), item(8936, true), item(33763, true), item(48438, true), item(155777, false) }
         for _, n in ipairs({ "AuraContainerSortMethod", "AuraContainerSortDirection", "AnchorUtil" }) do rawset(env, n, W.G[n]) end
@@ -60,8 +108,9 @@ return function(T)
             end,
             GetCooldownViewerCooldownInfo = function(id) return w.cooldowns[LISTS[math.floor(id / 100)]][id % 100] end,
         }, { __index = saved.C_CooldownViewer }))
-        rawset(env, "C_UnitAuras", setmetatable({ GetHiddenGroupBuffs = function() return w.hidden end, GetUnitAuras = function() return {} end,
-            GetAuraDataBySpellName = function(unit, name) return w.near[unit] and w.near[unit][name] end }, { __index = saved.C_UnitAuras }))
+        rawset(env, "C_UnitAuras", setmetatable(guarded(W, { GetHiddenGroupBuffs = function() return w.hidden end,
+            GetUnitAuras = function(unit) return W.auras[unit] or {} end, GetAuraDataByIndex = function(unit, i) return (W.auras[unit] or {})[i] end,
+            GetAuraDataBySpellName = function(unit, name) return w.near[unit] and w.near[unit][name] end }), { __index = saved.C_UnitAuras }))
         rawset(env, "C_Spell", setmetatable({ GetSpellName = function(id) return SPELLS[id] and SPELLS[id][1] end,
             GetSpellTexture = function(id) return SPELLS[id] and SPELLS[id][2] end,
             GetSpellSubtext = function(id) return SPELLS[id] and (FOREVER and "Rank 1" or "") end,
@@ -74,6 +123,9 @@ return function(T)
             end }, { __index = saved.C_Spell }))
         rawset(env, "InCombatLockdown", function() return w.combat end)
         rawset(env, "UnitAffectingCombat", function(unit) return w.fighting[unit] or false end)
+        rawset(env, "UnitCanAttack", function(_, unit) return not w.friend[unit] end)
+        local function closed() return W.secret end
+        rawset(env, "C_Secrets", { ShouldAurasBeSecret = closed, ShouldSpellAuraBeSecret = closed })
         rawset(env, "GetTime", function() return W.now end)
         rawset(env, "UnitExists", function() return true end)
         rawset(env, "UnitGUID", function(unit) return w.guid[unit] or unit end)
@@ -84,14 +136,22 @@ return function(T)
                 for _, f in ipairs(list) do f() end
             end
         end
+        function w.fight(on)
+            W.secret, w.combat = on, on
+            fire(on and "PLAYER_REGEN_DISABLED" or "PLAYER_REGEN_ENABLED")
+            w.later()
+            W.Tick()
+        end
         local instance = 0
         function w.auras(unit, ...)
             W.auras[unit] = {}
             for _, a in ipairs({ ... }) do
                 instance = instance + 1
+                local flags = { CROWD_CONTROL = a.control }
+                for k, v in pairs(a.flags or {}) do flags[k] = v end
                 table.insert(W.auras[unit], { auraInstanceID = instance, spellId = a[1], name = SPELLS[a[1]][1], icon = SPELLS[a[1]][2],
                     isHelpful = not a.bad, mine = a.mine ~= false, duration = a.whole or 15, expirationTime = W.now + (a.left or 10),
-                    applications = a.count or 0, dispelName = a.type, flags = { CROWD_CONTROL = a.control } })
+                    applications = a.count or 0, dispelName = a.type, flags = flags })
             end
             W.Update(unit)
         end
@@ -102,9 +162,8 @@ return function(T)
         fire("SPELLS_CHANGED")
         w.later()
         for _, n in ipairs(names) do rawset(env, n, saved[n]) end
-        GF.ResetSpots()
-        NP.ResetAuras()
-        assert(ok, e)
+        for _, m in ipairs({ GF, NP, ns.modules.UnitFrames }) do m.ResetAuras() end
+        assert(ok, ok or tostring(e) .. (W.errors[1] and " (in the container: " .. W.errors[1] .. ")" or ""))
         assert(#W.errors == 0, W.errors[1])
     end
 end

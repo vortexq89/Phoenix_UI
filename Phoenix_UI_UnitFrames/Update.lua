@@ -768,107 +768,6 @@ function M:UpdateRange(f, src)
     end
 end
 
----------------------------------------------------------------- auras
-local FILTERS = {
-    buffs = { all = "HELPFUL", player = "HELPFUL|PLAYER", raid = "HELPFUL|RAID" },
-    debuffs = { all = "HARMFUL", player = "HARMFUL|PLAYER", raid = "HARMFUL|RAID" },
-}
-
-local dispelCurve
-function M.DispelCurve()
-    if dispelCurve == nil then dispelCurve = ns.Util.DispelCurve() or false end
-    return dispelCurve or nil
-end
--- rebuilt on the next use after a dispel colour changes (theme change)
-function M.ResetDispelCurve() dispelCurve = nil end
-
-local function showAura(b, unit, aura, kind, a)
-    b.unit, b.auraInstanceID = unit, aura.auraInstanceID
-    b.Icon:SetTexture(aura.icon)
-    Skin:ArtChanged(b.Icon)
-    local id = aura.auraInstanceID
-    pcall(function()
-        b.Count:SetText(C_UnitAuras.GetAuraApplicationDisplayCount(unit, id, 2, 99))
-    end)
-    local okD, duration = pcall(C_UnitAuras.GetAuraDuration, unit, id)
-    if okD and duration then
-        b.Cooldown:SetCooldownFromDurationObject(duration)
-        b.Cooldown:Show()
-    else
-        b.Cooldown:Clear()
-    end
-    if kind == "debuffs" and a.dispel then
-        local curve = M.DispelCurve()
-        local ok, color = false, nil
-        if curve then ok, color = pcall(C_UnitAuras.GetAuraDispelTypeColor, unit, id, curve) end
-        if ok and color then
-            b.Dispel:SetVertexColor(color:GetRGBA())
-            b.Dispel:Show()
-        else
-            b.Dispel:Hide()
-        end
-    else
-        b.Dispel:Hide()
-    end
-    if kind == "debuffs" and a.desat then
-        local ok, notMine = pcall(C_UnitAuras.IsAuraFilteredOutByInstanceID, unit, id, "HARMFUL|PLAYER")
-        if ok then b.Icon:SetDesaturated(notMine) end
-    else
-        b.Icon:SetDesaturated(false)
-    end
-    b:Show()
-end
-
-M.ShowAura = showAura
-
-local function showSample(b, s, kind, a, i)
-    b.unit, b.auraInstanceID = nil, nil
-    b.Icon:SetTexture(s.icon or M.SAMPLE_ICONS.fireball)
-    b.Count:SetText((s.count or 0) > 1 and s.count or "")
-    b.Cooldown:Clear()
-    if s.duration then b.Cooldown:SetCooldown(GetTime() - (s.elapsed or 0), s.duration) end
-    local r, g, bl
-    if kind == "debuffs" and a.dispel and s.dispel then r, g, bl = ns.Util.DispelColor(s.dispel) end
-    if r then b.Dispel:SetVertexColor(r, g, bl, 1); b.Dispel:Show() else b.Dispel:Hide() end
-    b.Icon:SetDesaturated(kind == "debuffs" and a.desat and s.notMine or false)
-    b.index = i
-    b:Show()
-end
-M.ShowSampleAura = showSample
-
-function M:UpdateAuras(f)
-    local u = self:Unit(f.unitKey)
-    local a = u.auras
-    for _, kind in ipairs({ "buffs", "debuffs" }) do
-        local container = kind == "buffs" and f.Buffs or f.Debuffs
-        local where = a[kind]
-        local buttons = container.buttons or {}
-        local shown = 0
-        if where ~= "off" then
-            if f.sample then
-                for i, s in ipairs(f.sample[kind] or {}) do
-                    if i > a.max then break end
-                    showSample(M.AuraButton(container, i), s, kind, a, i)
-                    shown = i
-                end
-            elseif C_UnitAuras and C_UnitAuras.GetUnitAuras then
-                local filter = FILTERS[kind][a[kind == "buffs" and "buffFilter" or "debuffFilter"]] or FILTERS[kind].all
-                local ok, list = pcall(C_UnitAuras.GetUnitAuras, unitOf(f), filter, a.max)
-                if ok and type(list) == "table" then
-                    for i = 1, math.min(#list, a.max) do
-                        local aura = list[i]
-                        if aura then
-                            ns.SafeCall(showAura, M.AuraButton(container, i), unitOf(f), aura, kind, a)
-                            shown = i
-                        end
-                    end
-                end
-            end
-        end
-        for i = shown + 1, #buttons do buttons[i]:Hide() end
-    end
-end
-
 ---------------------------------------------------------------- class resource (player)
 --[[ The player's own resource: pips for combo points, holy power, chi, soul shards, arcane charges and essence;
     runes with their recharge; Brewmaster stagger as a bar. When the count or maximum is secret the pips cannot be
@@ -1167,21 +1066,6 @@ local RACIAL_COOLDOWN = {
 }
 M.RACIALS, M.RACIAL_COOLDOWN = RACIALS, RACIAL_COOLDOWN
 
---[[ The class icon's aura: crowd control on the enemy first, then its big defensive, then an important buff.
-    Each kind is one filtered list (C_UnitAuras.GetUnitAuras); the first entry is drawn. ]]
-local ICON_AURAS = { { "HARMFUL|CROWD_CONTROL", "cc" }, { "HELPFUL|BIG_DEFENSIVE", "defensive" },
-    { "HELPFUL|IMPORTANT", "important" } }
-M.ICON_AURAS = ICON_AURAS
-
-function M.FindIconAura(unit)
-    if not (C_UnitAuras and C_UnitAuras.GetUnitAuras) then return nil end
-    for _, entry in ipairs(ICON_AURAS) do
-        local ok, list = pcall(C_UnitAuras.GetUnitAuras, unit, entry[1], 1)
-        if ok and type(list) == "table" and list[1] then return list[1], entry[2] end
-    end
-    return nil
-end
-
 local function classIcon(f, u, src)
     local ci = f.ClassIcon
     if not (ci and u.classIcon) then return end
@@ -1193,34 +1077,6 @@ local function classIcon(f, u, src)
     elseif specID then
         local _, _, _, icon = GetSpecializationInfoByID(specID)
         if icon then ci.Icon:SetTexture(icon) end
-    end
-    -- the aura on top
-    local aura, kind
-    if not u.classIconAuras then
-        aura = nil
-    elseif f.sample then
-        local sa = f.sample.iconAura
-        if sa then aura, kind = sa, sa.kind end
-    else
-        aura, kind = M.FindIconAura(unitOf(f))
-    end
-    ci.Aura:SetShown(aura ~= nil)
-    ci.Glow:SetShown(aura ~= nil and u.auraGlow)
-    if not aura then ci.Cooldown:Clear(); return end
-    ci.Aura:SetTexture(aura.icon)
-    if f.sample then
-        ci.Cooldown:SetCooldown(GetTime() - (aura.elapsed or 0), aura.duration or 6)
-    else
-        local ok, d = pcall(C_UnitAuras.GetAuraDuration, unitOf(f), aura.auraInstanceID)
-        if ok and d then ci.Cooldown:SetCooldownFromDurationObject(d) else ci.Cooldown:Clear() end
-    end
-    if u.auraGlow then
-        Skin:BorderSpec(ci.Glow, { style = "solid", size = 2, color = false, shadow = "none", round = -1 },
-            M.COLOR_TOKENS[kind] or "state.danger")
-        local c = M.db.colors[kind]
-        if type(c) == "table" then
-            Skin:BorderSpec(ci.Glow, { style = "solid", size = 2, color = c, shadow = "none", round = -1 }, "state.danger")
-        end
     end
 end
 

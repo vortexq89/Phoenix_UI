@@ -9,9 +9,8 @@ local M = ns.modules.UnitFrames
                    a frame of ours) and a spec bar. Rows that have nothing to show collapse when `collapse` is on, so
                    the block shifts up. Health and power are secret in combat: they only reach SetMinMaxValues /
                    SetValue and the tag format strings (the same tags as the frames).
-    Spec bars      Ironfur, Ignore Pain, Sweeping Strikes, Soul Fragments and Ebon Might: the player's own aura
-                   (C_UnitAuras.GetPlayerAuraBySpellID), drawn as its stacks or its remaining time (a duration
-                   object handed to StatusBar:SetTimerDuration), with its stacks or absorb as text. Retail only.
+    Spec bars      Ironfur, Ignore Pain, Sweeping Strikes, Soul Fragments and Ebon Might: an aura on you, as its stacks or
+                   the time it has left. The game's aura container fills them in, in fights too (UI/Auras/Set.lua). Retail only.
     Totem bar      Four secure buttons (SecureActionButtonTemplate, type "destroytotem" on right click: DestroyTotem
                    is protected) showing GetTotemInfo's icon and GetTotemDuration's swipe; empty slots fade
                    through SetAlphaFromBoolean (the "have totem" flag can be secret). Built, sized and placed out of
@@ -23,7 +22,6 @@ local M = ns.modules.UnitFrames
 
 local Enum_ = Enum or {}
 local TIMER = Enum_.StatusBarTimerDirection or {}
-local INTERP = Enum_.StatusBarInterpolation or {}
 local PT = Enum_.PowerType or {}
 local plain = M.plain
 
@@ -84,7 +82,10 @@ local function bar(parent, absorbs)
     b.bg = b:CreateTexture(nil, "BACKGROUND")
     b.bg:SetAllPoints()
     b.bg:SetTexture(Media.textures.WHITE)
-    b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    local over = CreateFrame("Frame", nil, b) -- (absorbs and the aura of a spec bar are frames of their own)
+    over:SetAllPoints()
+    over:SetFrameLevel(b:GetFrameLevel() + 4)
+    b.text = over:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     b.text:SetWordWrap(false)
     if absorbs then
         b:SetClipsChildren(true)
@@ -365,6 +366,47 @@ function M:LayoutResources(f)
     f.compiledPower = M.CompileTags(r.power.tag, d)
 end
 
+---------------------------------------------------------------- the spec bar
+-- A button of the container lies over the row, with a fill of its own.
+local SpecLook, specSpots = {}, {} -- specSpots: spec bar -> what shows it, the same table until a setting changes
+function SpecLook.Paint(set, b)
+    local r = M.db.resources
+    if not b.fill then
+        b.fill = CreateFrame("StatusBar", nil, b)
+        b.fill:SetAllPoints()
+        b.text = b.fill:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    end
+    b:ClearAllPoints()
+    b:SetAllPoints(set.health)
+    b:SetFrameLevel(set.owner:GetFrameLevel() + 1)
+    b.fill:SetStatusBarTexture(texture(r))
+    b.fill:SetStatusBarColor(Theme:Color("state.warning"))
+    Skin:LiveEdge(b.fill, nil, 0.4, { line = false })
+    for _, t in ipairs({ b.fill:GetStatusBarTexture(), b.fill.puiTail, b.fill.puiSpark }) do Skin:Clip(set.owner, t) end
+    Skin:TextSpec(b.text, r.power.text, "number", "text.primary")
+    Skin:Place(b.text, b, { anchor = "RIGHT" })
+end
+
+function SpecLook.Hook(b, s)
+    if s.max then b:SetApplicationBar(b.fill, { maxApplications = s.max })
+    else b:SetDurationBar(b.fill, { direction = TIMER.RemainingTime }) end
+    if s.counts then b:SetApplicationCount(b.text) end
+    b:EnableMouse(false)
+end
+
+local function spotsOf(def)
+    specSpots[def] = specSpots[def] or { { ids = ns.SpellAuras.IDs(def.spell), filter = "HELPFUL", look = SpecLook,
+        max = def.mode == "stacks" and (def.max or 5) or nil, counts = def.text == "stacks" } }
+    return specSpots[def]
+end
+
+-- How much damage it still takes: the container has no place for that number, so it is there when the game tells.
+local function absorbLeft(spell)
+    local ok, aura = pcall(C_UnitAuras.GetPlayerAuraBySpellID, spell)
+    local left = ok and aura and aura.points and aura.points[1]
+    return plain(left) and left and M:Number(left) or ""
+end
+
 local function drawSpec(f, b)
     local s = f.sample
     local def = s and s.specBar or M.SPEC_BARS[playerSpec() or 0]
@@ -372,32 +414,13 @@ local function drawSpec(f, b)
     local r, g, bl = Theme:Color("state.warning")
     b:SetStatusBarColor(r, g, bl)
     b.bg:SetVertexColor(r * 0.2, g * 0.2, bl * 0.2, 0.9)
-    if s then
-        b:SetMinMaxValues(0, 1)
-        b:SetValue(def.value or 0.6)
-        b.text:SetText(def.label or "")
-        return
-    end
-    local ok, aura = pcall(C_UnitAuras.GetPlayerAuraBySpellID, def.spell)
-    if not ok or aura == nil then b:SetMinMaxValues(0, 1); b:SetValue(0); b.text:SetText(""); return end
-    if def.mode == "stacks" then
-        b:SetMinMaxValues(0, def.max or 5)
-        b:SetValue(aura.applications or 0)
-    else
-        local okD, d = pcall(C_UnitAuras.GetAuraDuration, "player", aura.auraInstanceID)
-        if okD and d and b.SetTimerDuration then
-            pcall(b.SetTimerDuration, b, d, INTERP.Immediate, TIMER.RemainingTime)
-        else
-            b:SetMinMaxValues(0, 1); b:SetValue(1)
-        end
-    end
-    if def.text == "stacks" then
-        pcall(function() b.text:SetText(C_UnitAuras.GetAuraApplicationDisplayCount("player", aura.auraInstanceID, 1, 99)) end)
-    elseif def.text == "absorb" then
-        pcall(function() b.text:SetText(M:Number(aura.points and aura.points[1] or 0)) end)
-    else
-        b.text:SetText("")
-    end
+    b:SetMinMaxValues(0, 1)
+    b:SetValue(s and (def.value or 0.6) or 0)
+    if s then b.text:SetText(def.label or ""); return end
+    b.text:SetText(def.text == "absorb" and absorbLeft(def.spell) or "")
+    b.aura = b.aura or ns.AuraSet.New(b, b)
+    b.aura:Layout(spotsOf(def))
+    b.aura:SetUnit("player", "player")
 end
 
 local function drawHealth(f, h, r, src)
@@ -659,6 +682,7 @@ function M:SpawnResources()
 end
 
 function M:RefreshResources()
+    wipe(specSpots)
     if block then placeBlock() end
     ns.Combat:Run("uf.totembar", placeTotemBar)
     M:UpdateImbues()

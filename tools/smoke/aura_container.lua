@@ -69,7 +69,7 @@ return function(ADDONS)
         return true
     end
     methods.SetAlpha, methods.SetFrameLevel, methods.SetTexture, methods.SetText = set("alpha"), set("level"), set("texture"), set("text")
-    methods.EnableMouse, methods.SetMouseClickEnabled = set("mouse"), set("clicks")
+    methods.EnableMouse, methods.SetMouseClickEnabled, methods.SetDesaturated = set("mouse"), set("clicks"), set("grey")
     methods.GetFrameLevel = function(o) return state[o].level end
     methods.GetTexture = function(o) return state[o].texture end
     methods.GetText = function(o) return state[o].text end
@@ -125,7 +125,7 @@ return function(ADDONS)
 
     ---------------------------------------------------------------- the client's functions
     local function copy(v)
-        if type(v) ~= "table" or getmetatable(v) == mt then return v end
+        if type(v) ~= "table" or getmetatable(v) then return v end -- (a frame, another object of the client)
         local out = {}
         for k, x in pairs(v) do out[copy(k)] = copy(x) end
         return out
@@ -188,12 +188,20 @@ return function(ADDONS)
     G.C_StringUtil = { CreateSecondsFormatter = soft }
     G.C_CurveUtil = { CreateCurve = soft }
     G.CVarCallbackRegistry, G.EventRegistry, G.PrivateAurasTooltipMixin = soft(), soft(), {}
-    G.C_AuraContainerUtil = setmetatable({ ProcessCustomAuraButtonDispelTypeTextureOptions = function(o)
-        if o.showWhenHarmful == nil then o.showWhenHarmful = true end -- (its defaults: AuraContainerUtilDocumentation.lua)
-        return o
-    end }, { __index = function() return function(o) return o or {} end end })
+    G.C_AuraContainerUtil = setmetatable({ -- (its defaults: AuraContainerUtilDocumentation.lua)
+        ProcessCustomAuraButtonDispelTypeTextureOptions = function(o)
+            if o.showWhenHarmful == nil then o.showWhenHarmful = true end
+            return o
+        end,
+        ProcessCustomAuraButtonApplicationBarOptions = function(o) o.minApplications = o.minApplications or 0; return o end,
+    }, { __index = function() return function(o) return o or {} end end })
     G.C_FunctionContainers = { CreateCallback = function(fn) return fn end }
-    G.C_DurationUtil = { CreateDurationTextBinding = soft, CreateDuration = function()
+    G.C_DurationUtil = { CreateDurationTextBinding = function() -- who writes the time on a text
+        local writer, text = nil, nil
+        local function note() if text then state[text].writer = writer end end
+        return setmetatable({ SetFormatter = function(_, f) writer = f; note() end, SetFontString = function(_, t) text = public[t] or t; note() end },
+            { __index = function() return function() end end })
+    end, CreateDuration = function()
         return { SetTimeFromEnd = function(d, ends, whole) d.ends, d.whole = ends, whole end,
             SetTimeSpan = function(d) d.ends, d.whole = nil, nil end, IsZero = function(d) return d.ends == nil end }
     end }
@@ -296,7 +304,8 @@ return function(ADDONS)
             containers[#containers + 1] = own
             return pub
         elseif kind == "AuraButton" then
-            local _, own = partition(kind, parent, S.CustomAuraButtonPrivateMixin, S.CustomAuraButtonInboundMixin)
+            local inbound = G.CreateFromMixins(S.AuraButtonInboundMixin, S.CustomAuraButtonInboundMixin) -- (of the intrinsic, of the template)
+            local _, own = partition(kind, parent, S.CustomAuraButtonPrivateMixin, inbound)
             own.tooltipAnchorPoint, own.tooltipOffsetX, own.tooltipOffsetY, own.tooltipHideInCombat = "ANCHOR_BOTTOMLEFT", 0, 0, false
             gameRuns(own.OnLoad_Intrinsic, own)
             return own

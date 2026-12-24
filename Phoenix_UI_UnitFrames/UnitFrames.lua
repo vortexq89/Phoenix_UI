@@ -17,14 +17,16 @@ local function unitOf(f) return f.puiUnit or f.unit end
 
     Files: UnitFrames.lua (saved shape, tags, colours and geometry: pure functions shared with the preview and
     the smoke test), Build.lua (one frame's widgets and layout; the preview builds the very same frame without the
-    secure template), Update.lua (every element's update, fed either by the game or by plain sample data),
-    Spawn.lua (secure buttons, Blizzard parking, events, Test frames, Layout-mode movers), Blizzard.lua.
+    secure template), Update.lua (every element's update, fed either by the game or by plain sample data), Auras.lua
+    (buffs and debuffs: what each frame shows, on the shared engine of UI/Auras), Spawn.lua (secure buttons,
+    Blizzard parking, events, Test frames, Layout-mode movers), Blizzard.lua.
 
-    Secret values (12.x): health, power, absorbs, auras and many unit facts can be secret in combat. They only ever
+    Secret values (12.x): health, power, absorbs and many unit facts can be secret in combat. They only ever
     reach sinks that accept them (StatusBar:SetValue/SetMinMaxValues, FontString:SetFormattedText,
     Texture:SetSpriteSheetCell, Region:SetAlphaFromBoolean, Cooldown:SetCooldownFromDurationObject), through
-    APIs built for them (UnitHealthPercent with a curve, AbbreviateNumbers, C_UnitAuras.Get*). We never compare,
-    add or test one; a value we must branch on goes through `plain()` first and falls back when it is secret.
+    APIs built for them (UnitHealthPercent with a curve, AbbreviateNumbers). We never compare, add or test one; a
+    value we must branch on goes through `plain()` first and falls back when it is secret. Auras are not even
+    readable in a fight: the game's own container draws them.
     Switching mode needs a reload: parked Blizzard frames are only handed back by a fresh UI. ]]
 
 local UNITS = { "player", "target", "targettarget", "focus", "focustarget", "pet", "boss", "arena", "arenapet" }
@@ -103,6 +105,7 @@ local function unit(o)
             buffs = o.buffs or "off", debuffs = o.debuffs or "off", size = o.auraSize or 20, perRow = 8, max = o.auraMax or 8,
             spacing = 2, growth = "RIGHT", gap = 3, buffFilter = "all", debuffFilter = "all",
             debuffSize = 0, buffX = 0, buffY = 0, debuffX = 0, debuffY = 0, -- 0: debuffs as big as buffs, no nudge
+            order = "name", glow = true, hide = "", -- hide: spells that never show
             dispel = true, desat = true, zoom = 0.08, swipe = true, tooltips = true,
             border = Style.Border({ shadow = "none" }),
             duration = Style.Text(9, { outline = "OUTLINE", shadow = false, anchor = "CENTER" }),
@@ -165,7 +168,8 @@ local DEFAULTS = {
                      ph = 4, range = true,
                      leader = false,
                      healthTag = "", nameLength = 12, color = "reaction" }),
-        boss = unit({ point = "RIGHT", w = 200, h = 32, x = -100, y = -16, spacing = 24, text = 12, portrait = "game",
+        -- (spacing: a cast bar, and room for the raid marker on the next frame's edge)
+        boss = unit({ point = "RIGHT", w = 200, h = 32, x = -100, y = -8, spacing = 27, text = 12, portrait = "game",
                       portraitPos = "right",
                       color = "reaction", cast = "below",
                       debuffs = "left", auraSize = 22, auraMax = 4, range = true, healthTag = "[health:percent]" }),
@@ -578,21 +582,6 @@ function M.Pips(n, w, s)
     return out
 end
 
--- Aura slot offsets for n icons of size `size`, `perRow` per line, growing along `growth` ("RIGHT"/"LEFT"), lines
--- stacking away from the frame (up when the row sits above, down otherwise).
-function M.AuraSlots(n, size, perRow, spacing, growth, up)
-    local out = {}
-    perRow = math.max(1, perRow)
-    for i = 1, n do
-        local col, row = (i - 1) % perRow, math.floor((i - 1) / perRow)
-        local x = col * (size + spacing)
-        if growth == "LEFT" then x = -x end
-        local y = row * (size + spacing)
-        out[i] = { x, up and y or -y }
-    end
-    return out
-end
-
 ---------------------------------------------------------------- lifecycle
 function M:OnEnable()
     ns.Events:Listen("PUI_SPECICON_STYLE", self, function() self:Refresh() end) -- arena spec icons (UI/SpecIcon.lua)
@@ -611,6 +600,7 @@ end
 
 function M:Refresh()
     self:ResetCurves()
+    M.ResetAuras()
     if self:IsPhoenix() then self:RefreshPhoenix() else self:RefreshBlizzard() end
     if self.testShown then self:ShowTest(true) end
 end

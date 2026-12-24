@@ -52,8 +52,8 @@ while the folder loads. File names are **case-exact**. Picture files are never e
 | `General` | Init theme/fonts | Theme preset and accent, fonts, bar texture, reduce motion (locked on) |
 | `Skins` | Skins/* | Game menu, popups and ready check, applied lazily |
 | `ActionBars` | ActionBars | Phoenix-owned secure bars 1–8, pet, stance and an item bar (layout, paging, visibility/fade, Layout-mode positions), button shapes/borders/glows, range/power/unusable tints, hotkey/macro/count text, extra/zone/vehicle-exit, micro and bag menus; Blizzard mode keeps Edit Mode bars (`ActionBars.lua` pure layout + drivers, `Bars.lua` secure engine, `Buttons.lua` styling hooks, `Extras.lua`) |
-| `UnitFrames` | UnitFrames (`UnitFrames.lua` core/tags/colours/geometry, `Build.lua` frame parts and layout, `Update.lua` secret-safe updates, `Spawn.lua` secure buttons/events/parking/test, `Blizzard.lua` 1.x skin for Blizzard mode) | Phoenix-owned player/target/ToT/focus/focus-target/pet/boss/arena frames; Blizzard-frame skin fallback |
-| `GroupFrames` | RaidFrames (`GroupFrames.lua` saved shape/size profiles/pure header-attribute helpers/lifecycle, `Headers.lua` secure group headers/button init/parking/movers/events, `Update.lua` group-only parts (dispel, phase, aura rows, defensive, private auras) and samples/test, `Spells.lua` your spells in their places, `Indicators.lua` the six indicators, `Blizzard.lua` 1.x skin) | Phoenix-owned party/raid/main tank/pet frames on secure group headers; compact-frame skin fallback |
+| `UnitFrames` | UnitFrames (`UnitFrames.lua` core/tags/colours/geometry, `Build.lua` frame parts and layout, `Update.lua` secret-safe updates, `Auras.lua` buffs, debuffs and the arena class icon, `Picks.lua` indicators, `Spawn.lua` secure buttons/events/parking/test, `Blizzard.lua` 1.x skin for Blizzard mode) | Phoenix-owned player/target/ToT/focus/focus-target/pet/boss/arena frames; Blizzard-frame skin fallback |
+| `GroupFrames` | RaidFrames (`GroupFrames.lua` saved shape/size profiles/pure header-attribute helpers/lifecycle, `Headers.lua` secure group headers/button init/parking/movers/events, `Update.lua` group-only parts (phase, private auras, power by role) and samples/test, `Auras.lua` every aura on a button (debuffs, dispel, defensives, the six indicators), `Spells.lua` your spells in their places, `Blizzard.lua` 1.x skin) | Phoenix-owned party/raid/main tank/pet frames on secure group headers; compact-frame skin fallback |
 | `CastBars` | CastBars (`CastBars.lua` defaults/helpers/interrupts, `Bar.lua` bar parts and geometry, `Update.lua` secret-safe cast updates and samples, `Spawn.lua` holders/movers/events/parking/test, `Extras.lua` GCD and swing timer, `Blizzard.lua` 1.x skin) | Phoenix-owned player/target/focus/pet/boss/arena cast bars; Blizzard-bar skin fallback |
 | `Auras` | Buffs (`Auras.lua` defaults and layout helpers, `Containers.lua` aura containers/parking/private anchors/test, `Blizzard.lua` 1.x skin) | Player buffs/debuffs/weapon enchants on aura containers; BuffFrame/DebuffFrame skin fallback |
 | `NamePlates` | NamePlates (`NamePlates.lua` saved shape/colours/pure helpers/CVars/size/contexts, `Plate.lua` plate parts and layout, `Auras.lua` debuffs, buffs and indicators, `Update.lua` secret-safe updates/live plates/samples/test, `Blizzard.lua` 2.0 restyle) | Phoenix-drawn enemy/friendly plates (health, cast bar from the CastBars engine, tags, auras, indicators, highlights, execute, threat, per-zone styles), Mythic+ enemy forces per mob (`C_ScenarioInfo.GetUnitCriteriaProgressValues`, shown through `C_StringUtil`); Blizzard-plate restyle fallback |
@@ -330,10 +330,11 @@ shared OnUpdate that only runs while something moves; Reduce motion skips it.
   breakpoints, `BreakUpLargeNumbers`); health colour by health left and "hide at full" use
   `UnitHealthPercent(unit, true, curve)` colour/alpha curves; range uses `SetAlphaFromBoolean`; possibly-secret
   facts (class, leader, role, PvP, threat, AFK, power) are read through `Secret.IsSecret` guards and skipped when
-  secret. Aura icons come from `C_UnitAuras.GetUnitAuras` with dispel colours from `GetAuraDispelTypeColor` and a
-  curve; counts from `GetAuraApplicationDisplayCount`; durations from `GetAuraDuration` duration objects. Class
-  pips fall back to one bar when the count is secret. Not built: arena diminishing returns (secret payloads), spell
-  cost prediction.
+  secret. Buffs and debuffs (`Auras.lua`) are rows on the game's container (Auras in a fight, below): `M:AurasOf(key)` turns the
+  settings into one flow of icons per side; on a foe your debuffs come first (`HARMFUL|PLAYER`), others' follow
+  (`HARMFUL|!PLAYER`, in grey if you like), on a friend everybody's together, so the side of a unit (`set:SetUnit(unit, who, side)`)
+  decides which rows count. An arena frame's class icon carries three spots on top of each other: important buff, big defensive,
+  crowd control. Class pips fall back to one bar when the count is secret.
 * **Unit Frames II (2.0 S18).** `Phoenix_UI_UnitFrames/Arena.lua` owns arena clicks, quick focus and the game's DR and
   trinket parts; `Resources.lua` the detached resource block and the totem bar. Diminishing returns are never computed
   by Phoenix: when Blizzard builds `CompactArenaFrame` (`CompactArenaFrame_Generate`, post-hooked) Phoenix parks it and,
@@ -370,37 +371,42 @@ shared OnUpdate that only runs while something moves; Reduce motion skips it.
   and adds it to `ClickCastFrames` for click-cast addons. Buttons are precreated out of combat (`startingIndex = 1 -
   n`, then `1`), so the header never makes one under lockdown. A button's `unit` attribute change re-points its
   events through `UnitFrames.WatchUnit(f, unit, extra)` (extra: `UNIT_PHASE`, `UNIT_OTHER_PARTY_CHANGED`,
-  `UNIT_IN_RANGE_UPDATE`). Unit Frames exports used: `NewUnitSettings`, `WatchUnit`, `DispelCurve`, `ShowAura`,
-  `ShowSampleAura`, `UNIT_SOURCES["group.<profile>"]` (the tanks/pets keys proxy the raid profile with their own
+  `UNIT_IN_RANGE_UPDATE`). Unit Frames exports used: `NewUnitSettings`, `WatchUnit`, the indicators (`Picks.lua`),
+  `UNIT_SOURCES["group.<profile>"]` (the tanks/pets keys proxy the raid profile with their own
   size). Secret values: health/absorbs/heals and range as in Unit Frames (`SetValue`, `UnitInRange` through
-  `SetAlphaFromBoolean`); dispel colours come from a `C_UnitAuras.GetAuraDispelTypeColor` curve and only reach
-  `SetVertexColor`; auras are listed with filter words (`HELPFUL|PLAYER|RAID_IN_COMBAT`, `HELPFUL|RAID`,
-  `HARMFUL|RAID` (yours to dispel), `HARMFUL|RAID_PLAYER_DISPELLABLE` (the group's), `HARMFUL|CROWD_CONTROL`, `HELPFUL|BIG_DEFENSIVE`,
-  `HELPFUL|EXTERNAL_DEFENSIVE`) and never compared; `UnitPhaseReason` and roles pass `Secret.IsSecret` first.
-  Private auras: `C_UnitAuras.AddPrivateAuraAnchor` per slot, removed when the unit changes.
-  **Your spells** (`Phoenix_UI_GroupFrames/Spells.lua`): `M:SpotsOf(key, p)` turns the settings into spots (Auras by spell, below):
+  `SetAlphaFromBoolean`); `UnitPhaseReason` and roles pass `Secret.IsSecret` first.
+  Auras (`Auras.lua`): `M:AurasOf(key, p)` turns the settings into spots and rows (Auras in a fight, below), found by filter words
+  (`HELPFUL|PLAYER|RAID_IN_COMBAT`, `HELPFUL|RAID`, `HARMFUL|RAID` (yours to dispel), `HARMFUL|RAID_PLAYER_DISPELLABLE` (the
+  group's), `HARMFUL|CROWD_CONTROL`, `HELPFUL|BIG_DEFENSIVE`, `HELPFUL|EXTERNAL_DEFENSIVE`): the debuff row, a line or a wash in the
+  colour of the type that can be removed, defensives over the role icon, and the indicators; one with several icons is a flow of its
+  own (`b.flows`). Private auras: `C_UnitAuras.AddPrivateAuraAnchor` per slot, removed when the unit changes.
+  **Your spells** (`Phoenix_UI_GroupFrames/Spells.lua`): `M:SpotsOf(key, p)` turns the settings into spots:
   the game's list of your group buffs (`C_CooldownViewer.GetGroupBuffItems`) in the corners on the right, picked spells where their
   indicator says; what is missing shows in grey on the living who are online. Parking:
   `PartyFrame`, `CompactRaidFrameContainer` (and `CompactRaidFrameManager` on request) are reparented to a hidden
   frame out of combat and re-parked on zone/difficulty changes. Not built: placing yourself first/last (only show or
   hide yourself).
-* **Auras by spell** (`Phoenix_UI_UnitFrames/Spots.lua`, `Picks.lua`, `SpellIDs.lua`; raid frames and nameplates). Which spell an
-  aura is stays secret in a fight, so the game does the looking: `UF.Spots(owner, health, shape)` puts one
-  `CustomAuraContainerTemplate` on a frame. **Spots** are its aura slots, one aura each in a place of its own (`includeSpellIDs`):
-  an icon, a square, a bar that runs out, the colour of the health bar, a line around the frame; with a glow when a new cast loses
-  nothing (`AddPandemicRegion`), a flash when it lands, and in grey while it is missing (`set:Missing`: the grey picture lies right
-  under the button, the button covers it). **Rows** are its aura groups, every aura a filter string lets through, in the game's
-  flow layout; `UF.RowPlaces` puts a sample's icons where that layout does. `set:Layout(spots, auras, rows)` says what to look for
-  and how it looks (the same tables again: nothing to do), `set:SetUnit(unit, who)` whose, `set:Samples(list, lists)` draws the same
-  without a unit. Spell lists work for helpful auras on friends and harmful ones on enemies, to include and to leave out.
-  The container's own buttons may be touched while they are made (`initializeFrame`, in a fight too) and while auras are not secret
-  (`Skin.Reachable`), so a new look waits (`waiting`); a new spell, filter or unit does not. The game makes a row's buttons ten at a
-  time and hands them out from the end, so with a limit the first ones never show: they stay bare. A type's own edge colour goes
-  through a colour curve (`customDispelColorCurve`), which takes a secret type.
-  `Picks.lua` holds what an indicator is (`NewIndicator`, `IndicatorOffset`, `IndicatorSpots`) and keeps indicators off each other
-  (`KeepApart`). `SpellIDs.lua` knows the spells and the auras they leave: the lists of the game's Cooldown Manager
-  (`linkedSpellIDs`: Moonfire leaves 164812), every rank on Forever, and what your first cast outside a fight showed (kept
-  account-wide). `PUI_AURA_IDS` fires when an answer changed.
+* **Auras in a fight** (`UI/Auras/Set.lua`, `Looks.lua`, `Spells.lua`, `Time.lua`; unit frames, raid frames, nameplates, aura bars
+  and glows, spec bars, blessings). In a fight, an encounter, a Mythic+ run and a PvP match auras are closed to addons since 12.1:
+  every function of `C_UnitAuras` that lists or names them raises an error (`RequiresUnitAuraAccess`), and a look-up by spell
+  answers nothing (`RequiresNonSecretAura`), which reads like "not there". `Secret.AurasClosed()` tells; the few places that still
+  ask look first, and `tools/check_api.py` lets nobody else ask. So the game does the looking: `ns.AuraSet.New(owner, health,
+  shape)` puts one `CustomAuraContainerTemplate` on a frame. **Spots** are its aura slots, one aura each in a place of its own
+  (`includeSpellIDs`): an icon, a square, a bar that runs out, the colour of the health bar, a line around the frame; with a glow
+  when a new cast loses nothing (`AddPandemicRegion`), a flash when it lands, and in grey while it is missing (`set:Missing`: the
+  grey picture lies right under the button, the button covers it). **Rows** are its aura groups, every aura a filter string lets
+  through, in the game's flow layout; `ns.AuraSet.Places` puts a sample's icons where that layout does. `set:Layout(spots, auras,
+  rows)` says what to look for and how it looks (the same tables again: nothing to do), `set:SetUnit(unit, who, side)` whose,
+  `set:Samples(list, lists)` draws the same without a unit. Spell lists work for helpful auras on friends and harmful ones on
+  enemies, to include and to leave out. A spot or a row may bring a look of its own (`look = { Paint, Hook, Fill }`): aura bars,
+  spec bars, blessings. The container's own buttons may be touched while they are made (`initializeFrame`, in a fight too) and while
+  auras are not secret (`Skin.Reachable`), so a new look waits (`waiting`); a new spell, filter or unit does not. The game makes a
+  row's buttons ten at a time and hands them out from the end, so with a limit the first ones never show: they stay bare. A type's
+  own edge colour goes through a colour curve (`customDispelColorCurve`), which takes a secret type.
+  `Phoenix_UI_UnitFrames/Picks.lua` holds what an indicator is (`NewIndicator`, `IndicatorOffset`, `IndicatorSpots`) and keeps
+  indicators off each other (`KeepApart`). `ns.SpellAuras` (`Spells.lua`) knows the spells and the auras they leave: the lists of
+  the game's Cooldown Manager (`linkedSpellIDs`: Moonfire leaves 164812), every rank on Forever, and what your first cast outside a
+  fight showed (kept account-wide). `PUI_AURA_IDS` fires when an answer changed.
 * **Cooldown Manager (2.0 S12).** `Phoenix_UI_Tracker` builds on Blizzard's `Blizzard_CooldownViewer` (loaded on
   "standard, camelot", so retail and WoW Forever): the four viewers are `GridLayoutFrame` Edit Mode systems whose
   items come from `itemFramePool`. Phoenix never moves, sizes or reparents a viewer (Edit Mode owns it, and the
@@ -417,7 +423,8 @@ shared OnUpdate that only runs while something moves; Reduce motion skips it.
   → `SetCooldownFromDurationObject`, `C_Spell.GetSpellDisplayCount` → `SetText`, `duration:IsZero()` →
   `C_CurveUtil.EvaluateColorValueFromBoolean` → `SetDesaturation` and `SetAlphaFromBoolean` (show modes, ready
   glow); items use plain `C_Item.GetItemCooldown`. Visibility (always/combat/target/either/never, mounted, vehicle,
-  spec 1-4) and the fade set viewer and anchor alpha only. Reminders run out of combat; the aura-ID ones (flask,
+  spec 1-4) and the fade set viewer and anchor alpha only. Aura bars (`AuraBars.lua`) and "glow while an aura is
+  on you" are aura sets (Auras in a fight, above). Reminders run out of combat and call nothing missing the game keeps to itself; the aura-ID ones (flask,
   food, rune, raid buff) are behind `ns:Supports("cdmReminders")` (retail); oil, pet, healthstone and ready-check
   mana work on both clients.
 * **Chat, Minimap, Tooltips (2.0 S13a).** `Phoenix_UI_Chat` is four files: `Chat.lua` (defaults, URLs, copy, history,
@@ -556,12 +563,12 @@ shared OnUpdate that only runs while something moves; Reduce motion skips it.
   stay Blizzard's. Blizzard's `UnitFrame` is faded to alpha 0 and back on removal. One event owner per
   `nameplateN` token (`ns.Events:OnUnit`). Target, focus and mouseover are found by comparing plate frames, never
   `UnitIsUnit` on a secret answer. The cast bar is a `CastBars:BuildBar` bar with key `plate.<kind>`; CastBars reads
-  its settings through `CastBars.SOURCES` (the NamePlates style), Unit Frames' tags/class power/aura buttons through
+  its settings through `CastBars.SOURCES` (the NamePlates style), Unit Frames' tags/class power through
   `UnitFrames.UNIT_SOURCES` and its exported helpers. Secret values: health and absorbs go to `SetValue`, texts to
   tag format strings, health colour by health left and the execute overlay to `UnitHealthPercent(unit, true,
   curve)` colour/alpha curves; a secret reaction falls back to `SetStatusBarColor(UnitSelectionColor(unit))`;
   threat, role, classification and quest facts pass `Secret.IsSecret` first. Auras (`Auras.lua`) are spots and rows on the game's
-  container (Auras by spell, above): `M:AurasOf(kind)` turns the settings into tables all plates of a kind share, until
+  container (Auras in a fight, above): `M:AurasOf(kind)` turns the settings into tables all plates of a kind share, until
   `M.ResetAuras`. A kind has its own containers on a plate, so what turns from friend to foe in a fight wears its own icons at once.
   `M:PlaceBeside` sets indicators, raid marker, badges and an enemy's buffs side by side on the bar's line. Important casts use
   `C_Spell.IsSpellImportant` through `EvaluateColorFromBoolean`. Plate size (`C_NamePlate.SetNamePlateSize`) and

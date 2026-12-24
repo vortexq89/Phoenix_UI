@@ -3,20 +3,77 @@ local _, ns = ...
 local L, Skin = ns.L, ns.Skin
 local M = ns.modules.Tracker
 
---[[ Aura bars: one timer bar per watched player aura (spell IDs in auraBars.list), shown while the aura is up.
-    Presence comes from C_UnitAuras.GetPlayerAuraBySpellID; the aura table and its duration object are handed to
-    the widgets as they are (StatusBar:SetTimerDuration, FontString:SetText), never compared, so secret auras in
-    combat still drive the bar. Refreshes are batched on C_Timer after UNIT_AURA; nothing runs per frame. ]]
-
-local holder, bars = nil, {}
-
-function M.ParseAuraBarList(text)
-    local out = {}
-    for id in tostring(text or ""):gmatch("%d+") do out[#out + 1] = tonumber(id) end
-    return out
-end
+--[[ Aura bars: a bar for every aura of your list that is on you, in the order you gave them, with its time running
+    (auraBars.list). The game's aura container finds them and fills the bars in, in fights too (UI/Auras/Set.lua). ]]
+local NONE = {}
+local Look = {} -- how a bar looks, on a button of the container and in a sample
+local holder, set
 
 local function db() return M.db.auraBars end
+
+---------------------------------------------------------------- a bar
+local function build(b)
+    b.Icon = b.bare or b:CreateTexture(nil, "ARTWORK")
+    b.Icon:ClearAllPoints()
+    b.Icon:SetPoint("TOPLEFT")
+    b.timer = CreateFrame("StatusBar", nil, b)
+    b.timer:SetPoint("TOPLEFT", b.Icon, "TOPRIGHT", 2, 0)
+    b.timer:SetPoint("BOTTOMRIGHT")
+    b.timer:SetMinMaxValues(0, 1)
+    b.timer:SetValue(1)
+    b.time = b.timer:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    b.time:SetPoint("RIGHT", -4, 0)
+    b.name = b.timer:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    b.name:SetPoint("LEFT", 4, 0)
+    b.name:SetPoint("RIGHT", b.time, "LEFT", -4, 0)
+    b.name:SetJustifyH("LEFT")
+    b.name:SetWordWrap(false)
+end
+
+function Look.Paint(_, b, s)
+    if not b.timer then build(b) end
+    b:SetSize(s.width, s.size)
+    b.Icon:SetSize(s.size, s.size)
+    M:StyleBar("bars", b.timer, b.name, b.time)
+    local border = M:Viewer("bars").border
+    Skin:IconFrame(b, b.Icon, border, 0.08)
+    Skin:LiveEdge(b.timer, nil, 0.5)
+    for _, t in ipairs({ b.timer:GetStatusBarTexture(), b.timer.puiTail, b.timer.puiSpark }) do Skin:Clip(b.timer, t) end
+    Skin:Backdrop(b.timer, { alpha = 0.7, color = false, style = "solid" }, "bg.sunken")
+    Skin:BorderSpec(b.timer, border, "border.black")
+end
+
+function Look.Hook(b)
+    b:SetIcon(b.Icon)
+    b:SetDurationBar(b.timer, { direction = Enum.StatusBarTimerDirection.RemainingTime })
+    b:SetSpellName(b.name)
+    ns.AuraTime.Hook(b, b.time)
+    b:EnableMouse(false)
+end
+
+function Look.Fill(b, _, sample)
+    b.Icon:SetTexture(sample.icon)
+    b.timer:SetMinMaxValues(0, sample.duration)
+    b.timer:SetValue(sample.duration - sample.elapsed)
+    b.name:SetText(sample.name)
+    b.time:SetText(ns.AuraTime.Usual(sample.duration - sample.elapsed))
+end
+
+---------------------------------------------------------------- the bars of a list of spells
+local function rowsOf(spells)
+    local p = db()
+    local up = p.grow == "UP"
+    local corner = up and "BOTTOMLEFT" or "TOPLEFT"
+    local rows = { size = p.width, spacing = p.spacing, perRow = 1, gap = 0, left = false, up = up, point = corner, on = corner,
+        x = 0, y = 0 }
+    for _, id in ipairs(spells) do
+        local ids = ns.SpellAuras.IDs(id)
+        for _, filter in ipairs({ "HELPFUL", "HARMFUL" }) do -- (on yourself the game finds few harmful ones by their spell: Sated, …)
+            rows[#rows + 1] = { ids = ids, filter = filter, max = 1, width = p.width, size = p.height, newLine = #rows > 0, look = Look }
+        end
+    end
+    return rows
+end
 
 local function store()
     return {
@@ -35,141 +92,62 @@ local function store()
     }
 end
 
-local function ensureHolder()
-    if holder then return holder end
-    holder = CreateFrame("Frame", "PhoenixUI_CDM_auraBars", UIParent)
-    holder:SetSize(200, 18)
-    local movers = ns:GetModule("Movers")
-    if movers then movers:Register("cdm.auraBars", holder, L.TRACKER_AURABARS, store()) end
-    return holder
-end
-
-local function barFor(i)
-    if bars[i] then return bars[i] end
-    local f = CreateFrame("Frame", nil, holder)
-    f.Icon = f:CreateTexture(nil, "ARTWORK")
-    f.Icon:SetPoint("TOPLEFT")
-    f.Bar = CreateFrame("StatusBar", nil, f)
-    f.Bar:SetMinMaxValues(0, 1)
-    f.Bar:SetValue(1)
-    f.Bar.name = f.Bar:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    f.Bar.name:SetPoint("LEFT", 4, 0)
-    f.Bar.name:SetJustifyH("LEFT")
-    bars[i] = f
-    return f
-end
-
-local function aura(id)
-    local api = C_UnitAuras
-    if not (api and api.GetPlayerAuraBySpellID) then return nil end
-    local ok, a = pcall(api.GetPlayerAuraBySpellID, id)
-    if ok and type(a) == "table" then return a end
-    return nil
-end
-
-local function duration(a)
-    local api = C_UnitAuras
-    if not (api and api.GetAuraDuration and a.auraInstanceID) then return nil end
-    local ok, d = pcall(api.GetAuraDuration, "player", a.auraInstanceID)
-    return ok and d or nil
-end
-
-local function fill(b, d)
-    if d and b.SetTimerDuration then
-        local ok = pcall(b.SetTimerDuration, b, d, Enum.StatusBarInterpolation and Enum.StatusBarInterpolation.Immediate,
-            Enum.StatusBarTimerDirection and Enum.StatusBarTimerDirection.RemainingTime)
-        if ok then return end
-    end
-    b:SetMinMaxValues(0, 1)
-    b:SetValue(1)
-end
-
-local function style(f, p)
-    local h = p.height
-    f:SetSize(p.width, h)
-    f.Icon:SetSize(h, h)
-    f.Bar:ClearAllPoints()
-    f.Bar:SetPoint("TOPLEFT", f.Icon, "TOPRIGHT", 2, 0)
-    f.Bar:SetPoint("BOTTOMRIGHT")
-    M:StyleBar("bars", f.Bar, f.Bar.name)
-    local border = M:Viewer("bars").border
-    Skin:IconFrame(f, f.Icon, border, 0.08)
-    Skin:LiveEdge(f.Bar, nil, 0.5)
-    for _, t in ipairs({ f.Bar:GetStatusBarTexture(), f.Bar.puiTail, f.Bar.puiSpark }) do Skin:Clip(f.Bar, t) end
-    Skin:Backdrop(f.Bar, { alpha = 0.7, color = false, style = "solid" }, "bg.sunken")
-    Skin:BorderSpec(f.Bar, border, "border.black")
-end
-
--- (list of { id, aura }) for what is up now; the smoke test reads it.
-function M:ActiveAuraBars()
-    local out = {}
+local function place()
     local p = db()
-    if not (self:IsEnabled() and p.enabled) then return out end
-    for _, id in ipairs(M.ParseAuraBarList(p.list)) do
-        local a = aura(id)
-        if a then out[#out + 1] = { id = id, aura = a } end
+    if not holder then
+        holder = CreateFrame("Frame", "PhoenixUI_CDM_auraBars", UIParent)
+        set = ns.AuraSet.New(holder, holder)
+        local movers = ns:GetModule("Movers")
+        if movers then movers:Register("cdm.auraBars", holder, L.TRACKER_AURABARS, store()) end
     end
-    return out
-end
-
-local function draw(list)
-    ensureHolder()
-    local p = db()
-    local step = p.height + p.spacing
-    holder:SetSize(p.width, math.max(p.height, #list * step - p.spacing))
+    holder:SetSize(p.width, p.height)
     holder:ClearAllPoints()
     holder:SetPoint(p.point, UIParent, p.point, p.x, p.y)
-    for i, e in ipairs(list) do
-        local f = barFor(i)
-        style(f, p)
-        f:ClearAllPoints()
-        local y = (i - 1) * step
-        if p.grow == "UP" then f:SetPoint("BOTTOMLEFT", holder, "BOTTOMLEFT", 0, y)
-        else f:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, -y) end
-        f.Icon:SetTexture(e.aura.icon or (C_Spell and C_Spell.GetSpellTexture and C_Spell.GetSpellTexture(e.id)))
-        f.Bar.name:SetText(e.aura.name or (C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(e.id)) or "")
-        fill(f.Bar, e.aura.duration or duration(e.aura))
-        f:Show()
-    end
-    for i = #list + 1, #bars do bars[i]:Hide() end
-    holder:SetShown(#list > 0)
 end
+
+function M.AuraBarSet() return set end -- (for the tests)
 
 function M:RefreshAuraBars()
     if self.auraBarTest then return end
-    local list = self:ActiveAuraBars()
-    if #list > 0 or holder then draw(list) end
+    local on = self:IsEnabled() and db().enabled
+    if not (on or holder) then return end
+    place()
+    holder.sample = nil
+    holder:SetShown(on)
+    set:Layout(NONE, nil, on and rowsOf(ns.SpellAuras.In(db().list)) or NONE)
+    set:SetUnit(on and "player" or nil, "player")
 end
 
+-- Test frames: the auras of your list, or two examples.
+local PICTURES = { 135932, 136078 }
 function M:DrawAuraBarTest()
     self.auraBarTest = true
-    draw({ { id = 1459, aura = { name = L.TRACKER_AURABARS, icon = 135932 } },
-        { id = 1126, aura = { name = L.TRACKER_AURABARS, icon = 136078 } } })
+    place()
+    holder.sample = true
+    holder:Show()
+    local spells = ns.SpellAuras.In(db().list)
+    local yours = #spells > 0
+    if not yours then spells = { 0, 0 } end
+    local rows, lists = rowsOf(spells), {}
+    for i, id in ipairs(spells) do
+        local spell = yours and ns.SpellAuras.Info(id) or { icon = PICTURES[i], name = L.TRACKER_AURABARS }
+        lists[2 * i - 1] = { { icon = spell.icon, name = spell.name or "", duration = 30, elapsed = i * 7 % 30 } }
+    end
+    set:Layout(NONE, nil, rows)
+    set:Samples(NONE, lists)
 end
 
 function M:HideAuraBarTest()
     self.auraBarTest = nil
-    if holder then holder:Hide() end
-    if self:IsEnabled() then self:RefreshAuraBars() end
-end
-
-local pending = false
-local function queue()
-    if pending then return end
-    pending = true
-    C_Timer.After(0.2, function()
-        pending = false
-        if M:IsEnabled() then ns.SafeCall(M.RefreshAuraBars, M) end
-    end)
+    if holder then self:RefreshAuraBars() end
 end
 
 function M:EnableAuraBars()
-    ensureHolder()
-    self:On("UNIT_AURA", function(_, _, unit) if unit == "player" then queue() end end)
-    self:On("PLAYER_ENTERING_WORLD", queue)
-    queue()
+    ns.Events:Listen("PUI_AURA_IDS", Look, function() M:RefreshAuraBars() end)
+    self:RefreshAuraBars()
 end
 
 function M:DisableAuraBars()
-    if holder then holder:Hide() end
+    ns.Events:OffAll(Look)
+    if holder then holder:Hide(); set:SetUnit(nil) end
 end

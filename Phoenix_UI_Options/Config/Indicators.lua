@@ -34,7 +34,7 @@ local function brings(o, i, k)
 end
 
 local function slotRows(o, i)
-    local k, placeless = o.path .. i .. ".", ns.modules.UnitFrames.WHOLE_LOOKS
+    local k, placeless = o.path .. i .. ".", ns.AuraLooks.WHOLE
     local function ind(m, u) return o.of(m, u)[i] end
     local function off(m, u) return ind(m, u).kind == "off" end
     local function notSpells(m, u) return ind(m, u).kind ~= "spells" end

@@ -7,3 +7,8 @@ ns.Secret = {
     -- Forever 1.60.1 has issecretvalue too; the fallback keeps an older or stripped client from erroring
     IsSecret = issecretvalue or function() return false end,
 }
+
+-- In a fight, an encounter, a Mythic+ run and a PvP match auras are closed to addons: asking for one by its number is an error, and
+-- a question for a certain spell gets no answer, which looks like "not there". (To show auras then: UI/Auras/Set.lua.)
+function ns.Secret.AurasClosed() return C_Secrets.ShouldAurasBeSecret() end
+function ns.Secret.AuraClosed(spellID) return C_Secrets.ShouldSpellAuraBeSecret(spellID) end -- (a few spells never are)

@@ -29,64 +29,6 @@ local function texture(parent, layer, sub)
     return t
 end
 
----------------------------------------------------------------- aura icons
--- The parts of an aura icon on a frame: ours, or one the game's aura container made (Spots.lua).
-function M.DressAura(b)
-    b.dressed, b.Dispel, b.DispelShape = true, false, false
-    b.Icon = b.bare or b:CreateTexture(nil, "ARTWORK")
-    b.Icon:SetAllPoints()
-    b.Cooldown = CreateFrame("Cooldown", nil, b, "CooldownFrameTemplate")
-    b.Cooldown:SetAllPoints(b.Icon)
-    b.Cooldown:SetDrawEdge(false)
-    b.Cooldown:SetReverse(true)
-    b.Over = CreateFrame("Frame", nil, b)
-    b.Over:SetAllPoints()
-    b.Over:SetFrameLevel(b.Cooldown:GetFrameLevel() + 2)
-    b.Count = b.Over:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    Skin:ClipIcon(b, b.Icon)
-end
-
--- The edge around it in the colour of the aura's type, with the icon's corners.
-function M.TypeEdge(b)
-    if b.Dispel then return end
-    b.Dispel = b:CreateTexture(nil, "BACKGROUND")
-    b.Dispel:SetTexture(WHITE)
-    b.Dispel:SetPoint("TOPLEFT", -1, 1)
-    b.Dispel:SetPoint("BOTTOMRIGHT", 1, -1)
-    b.Dispel:Hide()
-    b.DispelShape = CreateFrame("Frame", nil, b)
-    b.DispelShape:SetAllPoints(b.Dispel)
-    Skin:Clip(b.DispelShape, b.Dispel, true)
-end
-
-local function auraButton(container, index)
-    local b = CreateFrame("Button", nil, container)
-    b:SetSize(20, 20)
-    M.DressAura(b)
-    M.TypeEdge(b)
-    b.index = index
-    b:SetScript("OnEnter", function(self)
-        if not (self.unit and self.auraInstanceID) or not M:Unit(container.key).auras.tooltips then return end
-        GameTooltip_SetDefaultAnchor(GameTooltip, self)
-        pcall(GameTooltip.SetUnitAuraByAuraInstanceID, GameTooltip, self.unit, self.auraInstanceID)
-        GameTooltip:Show()
-    end)
-    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    b:EnableMouse(false)
-    b:Hide()
-    return b
-end
-
-function M.AuraButton(container, i)
-    container.buttons = container.buttons or {}
-    local b = container.buttons[i]
-    if not b then
-        b = auraButton(container, i)
-        container.buttons[i] = b
-    end
-    return b
-end
-
 ---------------------------------------------------------------- build
 --[[ opts: { secure = bool, name = global name|nil, token = unit token (secure frames), sample = table (plain data),
     frame = an existing (header-made) button to dress instead of creating one }
@@ -106,7 +48,7 @@ function M:Build(parent, key, opts)
     -- header children: the header owns their size and place (protected), so Layout leaves both alone and may run in combat
     f.headerChild = opts.frame and true or nil
     f.box = type(key) == "string" and key:find("^group%.") ~= nil -- a party or raid button (a test one too)
-    local up = f.box and 1 or 0 -- one frame level kept free right on its health, for the colour of a spell (Spots.lua)
+    local up = f.box and 1 or 0 -- one frame level kept free right on its health, for the colour of a spell (UI/Auras)
 
     -- a bar texture under everything (the background's texture: any LibSharedMedia statusbar)
     f.BgTex = texture(f, "BACKGROUND", 2)
@@ -237,12 +179,6 @@ function M:Build(parent, key, opts)
     f.TargetMark:SetFrameLevel(f:GetFrameLevel() + 7 + up)
     f.TargetMark:Hide()
 
-    -- auras
-    f.Buffs = CreateFrame("Frame", nil, f)
-    f.Buffs.key, f.Buffs.kind = key, "buffs"
-    f.Debuffs = CreateFrame("Frame", nil, f)
-    f.Debuffs.key, f.Debuffs.kind = key, "debuffs"
-
     -- cast bars attach here (M:CastBarAnchor); until then Blizzard's own target/focus/boss cast bar does
     f.CastAnchor = CreateFrame("Frame", nil, f)
     f.CastAnchor:SetSize(1, 1)
@@ -260,25 +196,13 @@ function M:Build(parent, key, opts)
         f.ClassPower:Hide()
     end
 
-    -- arena: class icon (with its CC / defensive / important aura), PvP trinket, racial, specialization, the DR
+    -- arena: class icon (Auras.lua puts what matters on it), PvP trinket, racial, specialization, the DR
     -- tray's holder, the focus mark and the "who targets this enemy" pips
     f.ClassIcon, f.Racial, f.DR, f.FocusMark, f.Targets = false, false, false, false, false
     if key == "arena" then
         f.ClassIcon = CreateFrame("Frame", nil, f)
         f.ClassIcon.Icon = f.ClassIcon:CreateTexture(nil, "ARTWORK")
         f.ClassIcon.Icon:SetAllPoints()
-        f.ClassIcon.Aura = f.ClassIcon:CreateTexture(nil, "ARTWORK", nil, 1)
-        f.ClassIcon.Aura:SetAllPoints()
-        f.ClassIcon.Aura:Hide()
-        f.ClassIcon.Cooldown = CreateFrame("Cooldown", nil, f.ClassIcon, "CooldownFrameTemplate")
-        f.ClassIcon.Cooldown:SetAllPoints()
-        f.ClassIcon.Cooldown:SetDrawEdge(false)
-        f.ClassIcon.Cooldown:SetReverse(true)
-        f.ClassIcon.Glow = CreateFrame("Frame", nil, f.ClassIcon)
-        f.ClassIcon.Glow:SetPoint("TOPLEFT", -2, 2)
-        f.ClassIcon.Glow:SetPoint("BOTTOMRIGHT", 2, -2)
-        f.ClassIcon.Glow:SetFrameLevel(f.ClassIcon.Cooldown:GetFrameLevel() + 2)
-        f.ClassIcon.Glow:Hide()
         f.ClassIcon:Hide()
         f.Racial = CreateFrame("Frame", nil, f)
         f.Racial.Icon = f.Racial:CreateTexture(nil, "ARTWORK")
@@ -342,107 +266,6 @@ local function indicator(region, parent, anchor, size, x, y)
     region:ClearAllPoints()
     region:SetPoint("CENTER", parent, anchor, x or 0, y or 0)
     if region.SetSize then region:SetSize(size, size) end
-end
-
--- The border of an icon with that side: its corners are never rounder than a quarter of it, or a small one becomes a blob.
-local trimmed = setmetatable({}, { __mode = "k" }) -- [border spec] = { [radius] = the same with that radius }
-local function borderFor(spec, side)
-    local most = side / 4
-    if Skin:CornerOf(spec) <= most then return spec end
-    trimmed[spec] = trimmed[spec] or {}
-    trimmed[spec][most] = trimmed[spec][most] or setmetatable({ round = most }, { __index = spec })
-    return trimmed[spec][most]
-end
-
--- The picture of an aura on a frame with that side: crop and border.
-function M.FrameIcon(b, a, side)
-    local border = borderFor(a.border, side)
-    Skin:IconZoom(b.Icon, a.zoom)
-    Skin:BorderSpec(b, border, "border.black")
-    if b.DispelShape then Skin:SetCorners(b.DispelShape, border) end
-    return border
-end
-
-local function styleAuraButton(b, a, side)
-    Skin:Swipe(b.Cooldown, M.FrameIcon(b, a, side))
-    Skin:TextSpec(b.Count, a.count, "number", "text.primary")
-    Skin:Place(b.Count, b.Over, a.count)
-    b.Cooldown:SetDrawSwipe(a.swipe)
-    local cd = b.Cooldown.GetCountdownFontString and b.Cooldown:GetCountdownFontString()
-    if cd then
-        Skin:TextSpec(cd, a.duration, "number", "text.primary")
-        b.Cooldown:SetHideCountdownNumbers(not a.duration.show)
-    end
-    b:EnableMouse(a.tooltips)
-end
-
-M.StyleAuraButton = styleAuraButton
-
--- Icon size of one aura group: debuffs may have their own (debuffSize 0 = the same as buffs).
-local function auraSize(a, kind)
-    local d = tonumber(a.debuffSize) or 0
-    if kind == "debuffs" and d > 0 then return d end
-    return a.size
-end
-M.AuraSize = auraSize
-
-local function layoutAuraButtons(container, a, up, leftGrow)
-    local size = auraSize(a, container.kind)
-    local slots = M.AuraSlots(a.max, size, a.perRow, a.spacing, leftGrow and "LEFT" or "RIGHT", up)
-    local anchor = (up and "BOTTOM" or "TOP") .. (leftGrow and "RIGHT" or "LEFT")
-    for i = 1, a.max do
-        local b = M.AuraButton(container, i)
-        b:SetSize(size, size)
-        b:ClearAllPoints()
-        b:SetPoint(anchor, container, anchor, slots[i][1], slots[i][2])
-        styleAuraButton(b, a, size)
-    end
-    for i = a.max + 1, #(container.buttons or {}) do container.buttons[i]:Hide() end
-end
-
--- the vertical room a row needs to clear: the class resource above, the hanging power bar and cast bar below
-local function auraOffset(f, u, container, where, other, rows)
-    local a = u.auras
-    local stacked = other == where and container.kind == "debuffs" and (auraSize(a, "buffs") + a.spacing) * rows or 0
-    if where == "above" then
-        local cp = f.ClassPower and M.db.classPower
-        local lift = (cp and cp.show == "attached" and f.classPowerActive) and (cp.height + 2) or 0
-        return lift + stacked
-    end
-    local castBelow = u.cast.attach == "below" and not M.SMALL[f.unitKey] and f.unitKey ~= "player"
-    return M.Hanging(u) + (castBelow and (u.cast.height + u.cast.gap) or 0) + stacked
-end
-
-local function layoutAuras(f, u, container, where, other)
-    local a = u.auras
-    container:ClearAllPoints()
-    if where == "off" then container:Hide(); return end
-    container:Show()
-    local gap = a.gap
-    local size = auraSize(a, container.kind)
-    local rows = math.max(1, math.ceil(a.max / math.max(1, a.perRow)))
-    local width = math.min(a.max, a.perRow) * (size + a.spacing) - a.spacing
-    container:SetSize(math.max(1, width), rows * (size + a.spacing) - a.spacing)
-    -- each group can be nudged from its place (buffs and debuffs on their own)
-    local debuffs = container.kind == "debuffs"
-    local ox = tonumber(debuffs and a.debuffX or a.buffX) or 0
-    local oy = tonumber(debuffs and a.debuffY or a.buffY) or 0
-    local leftGrow = a.growth == "LEFT"
-    local edge = leftGrow and "RIGHT" or "LEFT"
-    if where == "above" then
-        container:SetPoint("BOTTOM" .. edge, f, "TOP" .. edge, ox, gap + auraOffset(f, u, container, where, other, rows) + oy)
-    elseif where == "below" then
-        container:SetPoint("TOP" .. edge, f, "BOTTOM" .. edge, ox, -(gap + auraOffset(f, u, container, where, other, rows)) + oy)
-    elseif where == "left" then
-        container:SetPoint("TOPRIGHT", f, "TOPLEFT", -gap + ox, oy)
-        leftGrow = true
-    else -- right
-        container:SetPoint("TOPLEFT", f, "TOPRIGHT", gap + ox, oy)
-        leftGrow = false
-    end
-    container.up = where == "above"
-    container.leftGrow = leftGrow
-    layoutAuraButtons(container, a, where == "above", leftGrow)
 end
 
 local function layoutBgTexture(f, u)
@@ -702,18 +525,6 @@ function M.ArenaSides(u)
     return "RIGHT", "LEFT"
 end
 
--- How far a side's aura row reaches out of the frame (the DR tray starts past it).
-function M.AuraReach(u, side)
-    local a = u.auras
-    local reach = 0
-    for _, kind in ipairs({ "buffs", "debuffs" }) do
-        if a[kind] == side:lower() then
-            reach = math.max(reach, math.min(a.max, a.perRow) * (auraSize(a, kind) + a.spacing) - a.spacing + a.gap)
-        end
-    end
-    return reach
-end
-
 local function chainIcon(region, prev, f, side, size, first)
     region:ClearAllPoints()
     if side == "RIGHT" then
@@ -743,14 +554,13 @@ local function layoutArena(self, f, u)
         Skin:IconZoom(r.Icon, zoom)
         Skin:BorderSpec(r, u.border, "border.black")
     end
-    Skin:IconZoom(f.ClassIcon.Aura, zoom)
     -- the spec badge sits on the class icon's corner, or joins the row when there is no class icon
     f.Spec:ClearAllPoints()
     local small = math.max(10, math.floor(size * 0.45 + 0.5))
     if u.classIcon then
         f.Spec:SetPoint("BOTTOMRIGHT", f.ClassIcon, "BOTTOMRIGHT", 2, -2)
         f.Spec:SetSize(small, small)
-        f.Spec:SetFrameLevel(f.ClassIcon.Glow:GetFrameLevel() + 1)
+        f.Spec:SetFrameLevel(f:GetFrameLevel() + 30) -- (over the auras on the icon)
     else
         add(f.Spec, u.spec, small)
     end
@@ -805,9 +615,8 @@ function M:Layout(f)
     layoutIndicators(f, u)
     layoutStrip(f, u)
     self:LayoutCastAnchor(f, u)
-    layoutAuras(f, u, f.Buffs, u.auras.buffs, u.auras.debuffs)
-    layoutAuras(f, u, f.Debuffs, u.auras.debuffs, u.auras.buffs)
     layoutExtras(self, f, u, g, key)
+    self:LayoutAuras(f, u) -- Auras.lua
     f.layoutDone, f.partsDone = true, nil -- (Group Frames lays its own parts out again after this)
 end
 

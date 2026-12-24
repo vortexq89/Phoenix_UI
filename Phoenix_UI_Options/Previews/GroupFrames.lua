@@ -62,12 +62,12 @@ end
 
 ---------------------------------------------------------------- the parts that can be clicked, dragged and sized
 local A = "profiles.@.groupAuras."
-local AURAS = {
-    HoTs = { key = "buffs.size", tip = L.UF_BUFFS, quick = { "buffs.mode", "buffs.size", "buffs.max", "buffs.filter" } },
-    DebuffRow = { key = "debuffs.size", tip = L.UF_DEBUFFS, quick = { "debuffs.mode", "debuffs.size", "debuffs.max", "debuffs.filter" } },
-    Defensive = { key = "defensive.size", tip = L.GF_DEFENSIVE_SHOW, quick = { "defensive.enabled", "defensive.size" } },
+local AURAS = { -- by the part they stand for (Group Frames' Auras.lua)
+    spells = { key = "buffs.size", tip = L.UF_BUFFS, quick = { "buffs.mode", "buffs.size", "buffs.places", "buffs.glow", "buffs.flash" } },
+    buffs = { key = "buffs.size", tip = L.UF_BUFFS, quick = { "buffs.mode", "buffs.size", "buffs.max", "buffs.filter" } },
+    debuffs = { key = "debuffs.size", tip = L.UF_DEBUFFS, quick = { "debuffs.mode", "debuffs.size", "debuffs.max", "debuffs.filter" } },
+    defensive = { key = "defensive.size", tip = L.GF_DEFENSIVE_SHOW, quick = { "defensive.enabled", "defensive.size" } },
 }
-local CORNERS = { A .. "buffs.mode", A .. "buffs.size", A .. "buffs.places", A .. "buffs.glow", A .. "buffs.flash" }
 for _, def in pairs(AURAS) do
     def.key = A .. def.key
     for i, k in ipairs(def.quick) do def.quick[i] = A .. k end
@@ -75,18 +75,22 @@ end
 local INDICATORS = "profiles.@.indicators."
 
 -- Every icon on a sample player leads to its settings; an indicator can be dragged to where it should sit.
+local function hotRow(stage, f, set)
+    local slot, def = set.rows.slot, AURAS[set.rows.part]
+    for _, b in ipairs(set.tiles) do
+        if b:IsShown() then
+            if slot then P.HotIndicator(stage, f.Health, INDICATORS, slot, b, set.tiles[1])
+            else P.Hot(stage, b, def.key, def.tip, def.quick) end
+        end
+    end
+end
 local function hotIcons(stage, f)
-    for name, def in pairs(AURAS) do
-        for _, b in ipairs(f[name]:IsShown() and f[name].buttons or {}) do
-            if b:IsShown() then P.Hot(stage, b, def.key, def.tip, def.quick) end
-        end
-    end
-    P.HotSpots(stage, f.Spots, INDICATORS, function(b) P.Hot(stage, b, A .. "buffs.size", L.UF_BUFFS, CORNERS) end)
-    for slot, c in ipairs(f.Indicators or {}) do
-        for _, b in ipairs(c:IsShown() and c.buttons or {}) do
-            if b:IsShown() then P.HotIndicator(stage, f.Health, INDICATORS, slot, b, c.buttons[1]) end
-        end
-    end
+    P.HotSpots(stage, f.Spots, INDICATORS, function(b, spot)
+        local def = AURAS[spot.part or "spells"]
+        P.Hot(stage, b, def.key, def.tip, def.quick)
+    end)
+    hotRow(stage, f, f.Spots)
+    for _, set in ipairs(f.flows) do hotRow(stage, f, set) end
 end
 
 -- { part, setting, name, the settings of its quick bar }

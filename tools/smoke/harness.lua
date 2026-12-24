@@ -323,6 +323,7 @@ local api = {
         return { text = "Sample %s", casterName = "Boss", targetName = "You", iconFileID = 1, severity = sev, duration = 4 }
     end },
     C_PartyInfo = { DoCountdown = function() return true end },
+    C_Secrets = { ShouldAurasBeSecret = function() return false end, ShouldSpellAuraBeSecret = function() return false end },
     -- IsSpecSelectionEnabled is Forever-only; the stub Forever character's class has spec choice switched off
     C_SpecializationInfo = { GetSpecialization = function() return 1 end,
         IsSpecSelectionEnabled = not RETAIL and function() return false end or nil,
@@ -4684,7 +4685,7 @@ do -- auras by spell, against the game's own aura container (needs the reference
     if ref and ref ~= "" then
         local T = { env = env, ns = ns, try = try, fire = fire, ROOT = ROOT, Geo = Geo, scripts = scripts,
             ADDONS = ref .. (RETAIL and "/wow-ui-source" or "/wow-ui-source-forever") .. "/Interface/AddOns" }
-        for _, file in ipairs({ "aura_world", "spot_tests", "row_tests" }) do dofile(ROOT .. "/tools/smoke/" .. file .. ".lua")(T) end
+        for _, file in ipairs({ "aura_world", "spot_tests", "row_tests", "aura_tests" }) do dofile(ROOT .. "/tools/smoke/" .. file .. ".lua")(T) end
     elseif not ONLY then
         print("  auras by spell: not tested, PUI_REF is not set")
     end
@@ -5858,9 +5859,6 @@ try("settings quality pass", function()
         if at.TAB_BEHAVIOUR and at.TAB_BEHAVIOUR ~= #tabs then problems[#problems + 1] = key .. ": Behaviour not last" end
         if at.TRACKER_TAB_LAYOUT and at.TRACKER_TAB_LAYOUT ~= 1 then problems[#problems + 1] = key .. ": Layout not first" end
         if at.TAB_APPEARANCE and at.TAB_TEXT and at.TAB_APPEARANCE > at.TAB_TEXT then problems[#problems + 1] = key .. ": Text before Appearance" end
-        if at.UF_TAB_INDICATORS and (at.NP_AURAS or at.UF_AURAS) and at.UF_TAB_INDICATORS > (at.NP_AURAS or at.UF_AURAS) then
-            problems[#problems + 1] = key .. ": Auras before Indicators"
-        end
         for _, label in ipairs(tabs) do if tostring(label):find("_LOOK$") then problems[#problems + 1] = key .. ": " .. label end end
     end
     assert(#problems == 0, table.concat(problems, "; "))
@@ -7831,8 +7829,6 @@ try("unit frame geometry", function()
     assert(not g.portrait and not g.power and g.health[3] == 200, "no portrait, no power")
     local pips = M.Pips(5, 100, 2)
     assert(#pips == 5 and pips[1][2] == 18 and pips[5][1] + pips[5][2] == 100, "pips fill the width")
-    local slots = M.AuraSlots(10, 20, 8, 2, "LEFT", true)
-    assert(slots[2][1] == -22 and slots[9][1] == 0 and slots[9][2] == 22, "aura slots wrap and grow")
     assert(M.ClassPowerKind("ROGUE") == "ComboPoints" and M.ClassPowerKind("DRUID", nil, "ENERGY") == "ComboPoints"
         and M.ClassPowerKind("DRUID", nil, "MANA") == nil
         and (ns.flavor == "forever" or M.ClassPowerKind("MONK", 268) == "Stagger") -- (no Monks on Forever)
@@ -7989,11 +7985,11 @@ try("aura helpers", function()
     assert(#M.Slots(up, 20) == 8, "slots stop at rows x per row")
     local w, ht = M.HolderSize(up)
     assert(w == 126 and ht == 70, "holder size")
-    assert(M.FormatDuration("short", 5, 7300) == "3h" and M.FormatDuration("short", 5, 125) == "3m", "short hours/minutes")
-    assert(M.FormatDuration("short", 5, 4.25) == "4.2" or M.FormatDuration("short", 5, 4.25) == "4.3", "tenths")
-    assert(M.FormatDuration("clock", 0, 3723) == "1:02:03" and M.FormatDuration("clock", 0, 245) == "4:05", "clock")
-    assert(M.FormatDuration("seconds", 0, 844.2) == "845" and M.FormatDuration("short", 0, 0) == "", "seconds / none")
-    assert(#M.Breakpoints("short", 5) >= 3, "duration breakpoints")
+    assert(ns.AuraTime.Text("short", 5, 7300) == "3h" and ns.AuraTime.Text("short", 5, 125) == "3m", "short hours/minutes")
+    assert(ns.AuraTime.Text("short", 5, 4.25) == "4.2" or ns.AuraTime.Text("short", 5, 4.25) == "4.3", "tenths")
+    assert(ns.AuraTime.Text("clock", 0, 3723) == "1:02:03" and ns.AuraTime.Text("clock", 0, 245) == "4:05", "clock")
+    assert(ns.AuraTime.Text("seconds", 0, 844.2) == "845" and ns.AuraTime.Text("short", 0, 0) == "", "seconds / none")
+    assert(#ns.AuraTime.Breakpoints("short", 5) >= 3, "duration breakpoints")
     M.db.shape = "wide"; assert(M.Height({ size = 40 }) == 28, "wide buttons"); M.db.shape = "square"
 end)
 try("auras phoenix", function()
@@ -8192,7 +8188,7 @@ try("group frames phoenix", function()
     local h = M.headers.party
     local b = env.CreateFrame("Button", "PhoenixUI_GF_partyUnitButton1", h)
     h.PhoenixInit(h, "PhoenixUI_GF_partyUnitButton1")
-    assert(b.dressed and b.Health and b.DispelHL and b.HoTs and b.Private and h.buttons[#h.buttons] == b, "the button was not dressed")
+    assert(b.dressed and b.Health and b.Spots and b.flows and b.Private and h.buttons[#h.buttons] == b, "the button was not dressed")
     assert(rawget(env, "ClickCastFrames") and env.ClickCastFrames[b], "the button is not offered to click-cast addons")
     M:SetButtonUnit(b, "party1")
     assert(b.puiUnit == "party1" and b.layoutDone and b.partsDone, "the button did not lay out for its unit")
@@ -8205,7 +8201,7 @@ try("group frames phoenix", function()
     -- every look and layout switch re-lays the buttons out
     local p = M:Profile("party")
     for _, mode in ipairs({ "overlay", "gradient", "off", "border" }) do p.dispel.mode = mode; M:Refresh() end
-    for _, mode in ipairs({ "row", "off", "corners" }) do p.groupAuras.buffs.mode = mode; M:Refresh() end
+    for _, mode in ipairs({ "row", "off", "spells" }) do p.groupAuras.buffs.mode = mode; M:Refresh() end
     for _, mode in ipairs({ "center", "off", "row" }) do p.groupAuras.debuffs.mode = mode; M:Refresh() end
     for _, by in ipairs({ "class", "name", "index", "group", "role" }) do M:Profile("raid").sortBy = by; M:Refresh() end
     p.roleCombat = true; M:UpdateButton(b); p.roleCombat = false
@@ -8279,12 +8275,39 @@ try("group frames aura indicators", function()
     p.indicators[1].kind, p.indicators[1].style = "hots", "square"
     p.indicators[2].kind, p.indicators[2].style, p.indicators[2].point = "dispellable", "dispel", "CENTER"
     p.indicators[3].kind, p.indicators[3].max = "externals", 3
+    M.ResetAuras()
+    local what, found = M:AurasOf("group.party", p), {}
+    for _, s in ipairs(what.spots) do if s.slot then found[s.slot] = s end end
+    assert(found[1].style == "square" and found[1].filter == "HELPFUL|PLAYER|RAID_IN_COMBAT" and not found[1].types, "indicator 1: your heals")
+    assert(found[2].style == "square" and found[2].types and found[2].point == "CENTER", "indicator 2: in the colour of its type")
+    assert(not found[3] and what.more[1].slot == 3 and what.more[1][1].max == 3 and not found[4], "indicator 3: several in a line; 4 is off")
+    -- the first icon of a line sits where a single one would, whichever way the line grows
+    for _, grow in ipairs({ "LEFT", "RIGHT", "UP", "DOWN" }) do
+        for _, point in ipairs({ "TOPLEFT", "TOP", "TOPRIGHT", "LEFT", "CENTER", "RIGHT", "BOTTOMLEFT", "BOTTOM", "BOTTOMRIGHT" }) do
+            local ind = p.indicators[3]
+            ind.point, ind.grow, ind.x, ind.y, ind.size, ind.spacing = point, grow, 3, -2, 14, 2
+            M.ResetAuras()
+            local rows = M:AurasOf("group.party", p).more[1]
+            local places, wide, high = ns.AuraSet.Places(rows, { 3 })
+            local function middle(at, w, h) -- the offset of the middle of a box hung on that point of itself
+                local dx = at:find("LEFT") and w / 2 or at:find("RIGHT") and -w / 2 or 0
+                return dx, at:find("TOP") and -h / 2 or at:find("BOTTOM") and h / 2 or 0
+            end
+            for i = 1, 3 do
+                local _, x, y = UF.IndicatorOffset(ind, i)
+                local cx, cy = middle(point, 14, 14)
+                -- the line as the engine draws it: its box hangs on rows.point, its icons start in the corner they grow from
+                local bx, by = middle(rows.point, wide, high)
+                local ix = rows.x + bx + (rows.left and wide / 2 - places[i][1] - 7 or -wide / 2 + places[i][1] + 7)
+                local iy = rows.y + by + (rows.up and -high / 2 + places[i][2] + 7 or high / 2 - places[i][2] - 7)
+                assert(rows.on == point and math.abs(x + cx - ix) < 0.01 and math.abs(y + cy - iy) < 0.01,
+                    ("%s %s, icon %d: %.1f %.1f, not %.1f %.1f"):format(point, grow, i, ix, iy, x + cx, y + cy))
+            end
+        end
+    end
     local pool = {}
     M:DrawSampleGroup(env.UIParent, "party", 5, pool)
-    local b = pool[2] -- the sample with HoTs
-    assert(b.Indicators and b.Indicators[1]:IsShown() and b.Indicators[1].max == 1, "indicator 1 laid out")
-    assert(not b.Indicators[4]:IsShown(), "an off slot hides")
-    assert(b.Indicators[3].max == 3, "indicator count")
+    assert(#pool[2].flows == 2 and pool[2].partsDone, "the sample does not wear them (and the row of buffs, without spells of yours)")
     local opts = ns.options and ns.options.GroupFrames
     local found = 0
     for _, r in ipairs(opts or {}) do if type(r.label) == "string" and r.label:find("^GF_IND_SLOT_") then found = found + 1 end end
@@ -8367,11 +8390,8 @@ try("aura reminders and aura bars", function()
     T.db.reminders.style = "icons"
     T:DrawReminderTest()
     T:HideReminderTest()
-    local ids = T.ParseAuraBarList("1459, 1126 x")
-    assert(#ids == 2 and ids[2] == 1126, "aura bar list parses")
     T.db.auraBars.enabled = true
     T.db.auraBars.list = "1459"
-    assert(type(T:ActiveAuraBars()) == "table", "aura bar scan is safe")
     T:RefreshAuraBars()
     T:DrawAuraBarTest()
     T:HideAuraBarTest()
@@ -9159,17 +9179,6 @@ try("live bugs 1 Nov: quest log count with two returns, Skin:Restore(nil)", func
     if S and S.QuestRows then S.QuestRows() end
     rawset(env, "C_QuestLog", saved)
     ns.Skin:Restore(nil)
-end)
-
-try("paladin blessings (NaowhForever)", function()
-    local A = ns.modules.Automation
-    local auras = { { name = "Blessing of Might", expirationTime = 400, duration = 300 }, { name = "Blessing of Kings", expirationTime = 900, duration = 600 } }
-    local b = A.BlessingOn("party1", function(_, i) return auras[i] end, 100)
-    assert(b and b.name == "Blessing of Kings" and b.left == 800, "longest blessing")
-    assert(A.BlessingOn("party1", function() return nil end, 100) == nil, "missing")
-    local was = A.db.blessings
-    A.db.blessings = true; A:UpdateBlessings()
-    A.db.blessings = was; A:UpdateBlessings()
 end)
 
 try("gear swap bar (NaowhForever gear and trinkets)", function()
@@ -10854,7 +10863,6 @@ try("gap rows: bars, data texts and colours (S17)", function()
     r = ns.Util.DispelColor("Magic")
     assert(math.abs(r - 0.9) < 1e-6, "dispel colour override")
     th.dispelColors.Magic = nil
-    ns.modules.UnitFrames.ResetDispelCurve()
     ns.Previews:Create("theme", env.CreateFrame("Frame"), ns.modules.General, {}):Redraw()
     for _, p in ipairs(ns.Theme.POWERS) do assert(ns.Theme.tokens["power." .. p], "power token " .. p) end
     for _, k in ipairs(ns.Theme.DISPELS) do assert(ns.Theme.tokens["dispel." .. k], "dispel token " .. k) end
@@ -11374,12 +11382,12 @@ try("group frame sorting and party flags", function()
 end)
 try("aura duration edges", function()
     local M = ns.modules.Auras
-    assert(M.FormatDuration("short", 0, 90000) == "2d", "days round up")
-    assert(M.FormatDuration("short", 0, -1) == "" and M.FormatDuration("clock", 0, "x") == "", "bad input is empty")
-    assert(M.FormatDuration("seconds", 10, 3.21) == "3.2", "tenths below the precise threshold")
-    local b = M.Breakpoints("clock", 0)
+    assert(ns.AuraTime.Text("short", 0, 90000) == "2d", "days round up")
+    assert(ns.AuraTime.Text("short", 0, -1) == "" and ns.AuraTime.Text("clock", 0, "x") == "", "bad input is empty")
+    assert(ns.AuraTime.Text("seconds", 10, 3.21) == "3.2", "tenths below the precise threshold")
+    local b = ns.AuraTime.Breakpoints("clock", 0)
     assert(#b == 3 and b[2].threshold == 60 and b[3].threshold == 3600, "clock breakpoints")
-    assert(#M.Breakpoints("seconds", 0) == 1 and #M.Breakpoints("seconds", 3) == 2, "seconds breakpoints")
+    assert(#ns.AuraTime.Breakpoints("seconds", 0) == 1 and #ns.AuraTime.Breakpoints("seconds", 3) == 2, "seconds breakpoints")
     local h = { size = 20, perRow = 1, rows = 1, hSpacing = 0, vSpacing = 0, growth = "LEFT", wrap = "DOWN" }
     assert(#M.Slots(h, 5) == 1 and M.Slots(h, 0)[1] == nil, "single slot")
 end)

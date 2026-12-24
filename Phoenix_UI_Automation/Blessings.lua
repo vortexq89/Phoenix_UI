@@ -1,19 +1,16 @@
 -- © 2026 VortexQ8 / ABDULRAHMAN ALYOUSEF. Phoenix UI. All rights reserved.
 local _, ns = ...
-local L, W, Skin, Theme, Secret = ns.L, ns.Widgets, ns.Skin, ns.Theme, ns.Secret
+local L, W, Skin, Theme = ns.L, ns.Widgets, ns.Skin, ns.Theme
 local M = ns.modules.Automation
 
---[[ Paladin blessings (NaowhForever's paladin blessings): for paladins, a small window with you and your group
-    and your blessing on each one, its time left, or "Missing" in the danger colour. A blessing is a helpful aura
-    you cast on that member (C_UnitAuras "HELPFUL|PLAYER"; your own Righteous Fury and auras are not counted on
-    yourself). Click a row to target that member (a secure target button, made and placed out of combat). Aura
-    values that are secret are shown as "On", never compared. Events only (UNIT_AURA, roster, combat end). ]]
+--[[ Paladin blessings: for paladins, a small window with you and your group, and your blessing on each one with the time it has
+    left, or "Missing". The game's aura container finds the blessing, in fights too (UI/Auras/Set.lua): the one of yours that
+    lasts longest, without auras that never end. It covers the word "Missing". Click a row to target that member (a secure target
+    button, made and placed out of combat). ]]
 
 local OWNER = {}
 local ROW_H, ROWS = 18, 40
 local win
-
-local function plain(v) return v ~= nil and not Secret.IsSecret(v) end
 
 local function members()
     local out = { "player" }
@@ -27,27 +24,41 @@ local function members()
     return out
 end
 
--- Your longest blessing on a unit: { name, left } (left nil = unknown or secret), or nil when missing.
-function M.BlessingOn(unit, auraAt, now)
-    local best
-    for i = 1, 40 do
-        local a = auraAt(unit, i)
-        if not a then break end
-        local name, exp = a.name, a.expirationTime
-        if plain(name) and not (unit == "player" and plain(a.duration) and a.duration == 0) then
-            local left = plain(exp) and exp > 0 and (exp - now) or nil
-            if not best or (left and (not best.left or left > best.left)) then best = { name = name, left = left } end
-        end
-    end
-    return best
-end
-
-local function auraAt(unit, i)
-    local U = C_UnitAuras
-    return U and U.GetAuraDataByIndex and U.GetAuraDataByIndex(unit, i, "HELPFUL|PLAYER")
-end
-
 function M.IsPaladin() local _, c = UnitClass("player"); return c == "PALADIN" end
+
+---------------------------------------------------------------- the blessing on a row
+local Look = {}
+function Look.Paint(set, b)
+    if not b.time then
+        b.ground = b:CreateTexture(nil, "BACKGROUND")
+        b.ground:SetAllPoints()
+        b.pic = b:CreateTexture(nil, "ARTWORK")
+        b.pic:SetPoint("LEFT", 2, 0)
+        b.pic:SetSize(ROW_H - 6, ROW_H - 6)
+        b.time = W.Text(b, "small", "text.primary", "RIGHT")
+        b.time:SetPoint("RIGHT", -4, 0)
+        b.name = W.Text(b, "small", "text.secondary", "LEFT")
+        b.name:SetPoint("LEFT", b.pic, "RIGHT", 5, 0)
+        b.name:SetPoint("RIGHT", b.time, "LEFT", -5, 0)
+        b.name:SetWordWrap(false)
+    end
+    b:SetFrameLevel(set.owner:GetFrameLevel() + 3)
+    b:ClearAllPoints()
+    b:SetPoint("TOPLEFT", set.owner.value, "TOPLEFT")
+    b:SetPoint("BOTTOMRIGHT", set.owner)
+    b.ground:SetColorTexture(Theme:Color("bg.raised"))
+    Skin:IconZoom(b.pic, 0.08)
+end
+
+function Look.Hook(b)
+    b:SetIcon(b.pic)
+    b:SetSpellName(b.name)
+    ns.AuraTime.Hook(b, b.time)
+    b:EnableMouse(false)
+end
+
+local HOURS = 3600
+local SPOTS = { { filter = "HELPFUL|PLAYER", within = 8 * HOURS, sort = "last", look = Look } }
 
 local function row(i)
     local r = CreateFrame("Button", nil, win, "SecureActionButtonTemplate")
@@ -58,11 +69,18 @@ local function row(i)
     r:SetPoint("RIGHT", -4, 0)
     r.bg = r:CreateTexture(nil, "BACKGROUND")
     r.bg:SetAllPoints()
+    r.bg:SetColorTexture(0, 0, 0, 0.35)
+    r.value = CreateFrame("Frame", nil, r) -- (its left edge is where the blessing begins)
+    r.value:SetPoint("TOPRIGHT")
+    r.value:SetPoint("BOTTOMRIGHT")
+    r.missing = W.Text(r, "small", "state.danger", "RIGHT")
+    r.missing:SetPoint("RIGHT", -4, 0)
+    r.missing:SetText(L.BLESS_MISSING)
     r.name = W.Text(r, "small", "text.primary", "LEFT")
     r.name:SetPoint("LEFT", 4, 0)
-    r.value = W.Text(r, "small", "text.secondary", "RIGHT")
-    r.value:SetPoint("RIGHT", -4, 0)
     r.name:SetPoint("RIGHT", r.value, "LEFT", -4, 0)
+    r.name:SetWordWrap(false)
+    r.aura = ns.AuraSet.New(r, r)
     win.rows[i] = r
     return r
 end
@@ -95,7 +113,6 @@ local function build()
 end
 
 local function paint(list)
-    local now = GetTime()
     for i, r in ipairs(win.rows) do
         local u = list[i]
         if u and r:IsShown() then
@@ -103,18 +120,13 @@ local function paint(list)
             local c = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
             if c then r.name:SetTextColor(c.r, c.g, c.b) else W.Color(r.name, "text.primary") end
             r.name:SetText(UnitName(u) or "?")
-            local b = UnitExists(u) and M.BlessingOn(u, auraAt, now)
-            r.bg:SetColorTexture(0, 0, 0, 0.35)
-            if b then
-                r.value:SetText(b.left and (b.name .. "  " .. SecondsToTime(math.floor(b.left), true)) or L.BLESS_ON)
-                r.value:SetTextColor(Theme:Color("text.secondary"))
-            else
-                r.value:SetText(L.BLESS_MISSING)
-                r.value:SetTextColor(Theme:Color("state.danger"))
-            end
+            r.aura:Layout(SPOTS)
+            r.aura:SetUnit(u, UnitGUID(u))
         end
     end
 end
+
+function M.BlessingRows() return win and win.rows end -- (for the tests)
 
 function M:UpdateBlessings()
     local d = self.db
@@ -133,6 +145,7 @@ function M:UpdateBlessings()
         for i = 1, shown do
             local r = win.rows[i] or row(i)
             r:SetAttribute("unit", list[i])
+            r.value:SetWidth(d.blessWidth * 0.6)
             r:Show()
         end
         for i = shown + 1, #win.rows do win.rows[i]:Hide() end
@@ -151,7 +164,6 @@ function M:SetupBlessings()
     for _, e in ipairs({ "GROUP_ROSTER_UPDATE", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD" }) do
         ns.Events:On(e, OWNER, update)
     end
-    ns.Events:On("UNIT_AURA", OWNER, function() if win and win:IsShown() then update() end end)
     update()
 end
 

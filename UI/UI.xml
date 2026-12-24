@@ -3,6 +3,10 @@
     <Script file="Anim.lua"/>
     <Script file="Glow.lua"/>
     <Script file="EmblemFX.lua"/>
+    <Script file="Auras\Time.lua"/>
+    <Script file="Auras\Looks.lua"/>
+    <Script file="Auras\Set.lua"/>
+    <Script file="Auras\Spells.lua"/>
     <Script file="Widgets\Core.lua"/>
     <Script file="Widgets\Button.lua"/>
     <Script file="Widgets\Toggle.lua"/>

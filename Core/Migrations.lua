@@ -117,6 +117,13 @@ Mg.CONVERTS = {
     { "Minimap", "square", "shape", function(v) if v == false then return "ROUND" elseif v == true then return "SQUARE" end end },
 }
 
+-- Choices that are gone: { module, { its settings }, { [old value] = the nearest one left } }.
+local BUFFS = "profiles.%s.groupAuras.buffs.mode"
+Mg.RETIRED = {
+    -- "Corners" took whatever came first, and was empty in a fight
+    { "GroupFrames", { BUFFS:format("party"), BUFFS:format("raid"), BUFFS:format("large") }, { corners = "spells" } },
+}
+
 local function convert(modules)
     for _, row in ipairs(Mg.CONVERTS) do
         local db = modules[row[1]]
@@ -124,6 +131,12 @@ local function convert(modules)
             local value = row[4](db[row[2]])
             if value ~= nil and db[row[3]] == nil then db[row[3]] = value end
             db[row[2]] = nil
+        end
+    end
+    for _, row in ipairs(Mg.RETIRED) do
+        for _, path in ipairs(row[2]) do
+            local ok, value = pcall(ns.Util.GetPath, modules[row[1]], path)
+            if ok and value ~= nil and row[3][value] then ns.Util.SetPath(modules[row[1]], path, row[3][value]) end
         end
     end
 end
@@ -301,6 +314,7 @@ Mg.steps = {
     { version = 9, run = phoenixColors }, -- Phoenix colours: ember default accent, graphite surfaces
     { version = 10, run = keepAutomation }, -- audit C14: repair / sell junk default off, existing profiles keep theirs
     { version = 11, run = keepPlaces },  -- new default places; frames the player moved stay where they were
+    { version = 12, run = moveKeys },  -- Group Frames: buffs in "corners" -> each spell in its own place (RETIRED)
 }
 
 function Mg:Run(sv)

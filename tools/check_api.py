@@ -55,6 +55,26 @@ FORBIDDEN = [
     (re.compile(r"\b_G\s*\[[^\]]+\]\s*=(?!=)"), "no global writes"),
 ]
 
+# Auras are closed to addons in a fight, an encounter, a Mythic+ run and a PvP match (Core/Secret.lua). The first of these are an
+# error then, the others say nothing, which reads like "not there": what shows auras uses the game's container instead
+# (UI/Auras/Set.lua). Only these files ask, after looking whether the game answers.
+AURA_READS = re.compile(r"\b(?:GetUnitAuras|GetUnitAuraInstanceIDs|GetAuraDataBy(?:Index|Slot|AuraInstanceID)|GetAuraSlots|GetBuffDataByIndex"
+                        r"|GetDebuffDataByIndex|GetAuraDuration|GetAuraBaseDuration|GetAuraApplicationDisplayCount|GetAuraDispelTypeColor"
+                        r"|GetAuraCasterGUID|GetRefresh(?:CarryOver|Extended)Duration|DoesAuraHaveExpirationTime|IsAuraFilteredOutByInstanceID"
+                        r"|CancelAuraByInstanceID|C_TooltipInfo\.GetUnit(?:Aura|Buff|Debuff)\w*|ForEachAura)\b")
+AURA_LOOKUPS = re.compile(r"\b(?:GetPlayerAuraBySpellID|GetUnitAuraBySpellID|GetAuraDataBySpellName)\b")
+AURA_READERS = {"Phoenix_UI_Tooltip/Extras.lua", "Phoenix_UI_Options/Config/SpellList.lua"}
+AURA_ASKERS = {"Phoenix_UI_Tracker/Reminders.lua", "Phoenix_UI_UnitFrames/Resources.lua", "UI/Auras/Spells.lua"}
+# who has to look first whether the game answers: an error, or no answer that would be taken for "you do not have it"
+AURA_LOOKS_FIRST = AURA_READERS | {"Phoenix_UI_Tracker/Reminders.lua"}
+
+
+def looks_first(code, at):
+    """The function around `at` has asked ns.Secret.AurasClosed() or AuraClosed(id) before that point."""
+    start = max(code.rfind("\nfunction ", 0, at), code.rfind("\nlocal function ", 0, at), 0)
+    return re.search(r"\bAuras?Closed\(", code[start:at]) is not None
+
+
 PLUGIN_DIRS = tuple(sorted(d.name for d in ROOT.glob("Phoenix_UI_*") if d.is_dir()
                            and d.name not in ("Phoenix_UI_Options", "Phoenix_UI_Data")))
 CODE_DIRS = ("Core", "UI", "Modules", "Locales", "Phoenix_UI_Options", "Phoenix_UI_Data") + PLUGIN_DIRS
@@ -109,6 +129,13 @@ for path in sources:
     for pat, why in FORBIDDEN:
         for m in pat.finditer(code):
             report(path, code, m.start(), f"forbidden: {m.group(0).strip()} ({why})")
+    name = path.relative_to(ROOT).as_posix()
+    for pat, allowed, why in ((AURA_READS, AURA_READERS, "an error in a fight"), (AURA_LOOKUPS, AURA_ASKERS, "no answer in a fight")):
+        for m in pat.finditer(code):
+            if name not in allowed:
+                report(path, code, m.start(), f"{m.group(0)}: {why}; show auras with ns.AuraSet (UI/Auras/Set.lua)")
+            elif name in AURA_LOOKS_FIRST and not looks_first(code, m.start()):
+                report(path, code, m.start(), f"{m.group(0)}: {why}; look at ns.Secret.AurasClosed() first")
 
 # ---------------------------------------------------------------- load chain
 loaded = []

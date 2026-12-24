@@ -54,8 +54,8 @@ local MARKER_ANCHOR = { { value = "TOP", label = "ANCHOR_TOP" }, { value = "CENT
     { value = "LEFT", label = "ANCHOR_LEFT" }, { value = "RIGHT", label = "ANCHOR_RIGHT" } }
 local DISPEL = { { value = "border", label = "GF_DISPEL_BORDER" }, { value = "overlay", label = "GF_DISPEL_OVERLAY" },
     { value = "gradient", label = "GF_DISPEL_GRADIENT" }, { value = "off", label = "OFF" } }
-local BUFF_MODE = { { value = "spells", label = "GF_BUFFS_SPELLS" }, { value = "corners", label = "GF_BUFFS_CORNERS" },
-    { value = "row", label = "GF_BUFFS_ROW" }, { value = "off", label = "OFF" } }
+local BUFF_MODE = { { value = "spells", label = "GF_BUFFS_SPELLS" }, { value = "row", label = "GF_BUFFS_ROW" },
+    { value = "off", label = "OFF" } }
 local DEBUFF_MODE = { { value = "row", label = "GF_BUFFS_ROW" }, { value = "center", label = "GF_DEBUFFS_CENTER" },
     { value = "off", label = "OFF" } }
 local BUFF_FILTER = { { value = "mine", label = "GF_FILTER_HOTS" }, { value = "raid", label = "GF_FILTER_RAID_BUFFS" },
@@ -96,7 +96,7 @@ local function place(style, m, unit)
 end
 local INDICATORS = Opt.IndicatorRows({ path = "profiles.@.indicators.", slots = 6, kinds = IND_KIND, old = IND_STYLE, place = place,
     of = function(m, u) return prof(m, u).indicators end,
-    source = function() return Opt.SpellsToPick(ns.modules.UnitFrames.GroupSpells()) end,
+    source = function() return Opt.SpellsToPick(ns.SpellAuras.Group()) end,
     desc = "GF_INDICATORS_DESC", list = { desc = "GF_IND_LIST_DESC" }, missing = { desc = "GF_SPELL_MISSING_DESC" } })
 
 local function ccOff(m) return not m.db.clickCast.enabled end
