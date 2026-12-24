@@ -69,6 +69,9 @@ Rules:
    header and chips (`BuildSchemaPage(…, plain)`) for the chosen part. It has no rows of its own, so a new setting needs nothing there.
 10. **Every change can be looked at from both sides.** Undo takes back the last one, a right-click on it any of the last 15, and
     "Before" shows the screen without them for as long as it is held (`Values.lua`).
+11. **What stands in for a page takes it out of sight** (search results, `Config/Search.lua`). A page's title, tabs and sample lie
+    twenty and more frame levels above its rows, so anything merely put over the page lets them show through. A list of results has
+    two lines to a row, each hung on the row's own edges: the name above, where it is found below.
 
 ## Phoenix's versions of the game's windows
 

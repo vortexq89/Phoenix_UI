@@ -175,7 +175,7 @@ local function smallGroups(stage, m, root)
             end
             if g then g:SetShown(on) end
             if on then
-                local n = (key == "pets" or db.assist) and 3 or 2
+                local n = m:SmallCount(key)
                 local _, w, h = m:SampleSize(key, n)
                 local scale = P.ClampScale(db.scale / root:GetScale())
                 g:SetScale(scale)

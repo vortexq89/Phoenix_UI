@@ -8,6 +8,7 @@
 - **Search in the settings** (25 Dec): the results stand alone. In the game the title, the tabs and the sample of the page that was open showed through them, and a result's name ran into the line under it.
 - **"/pui report full"** (25 Dec) works right after a login. Until the settings had been open once it said it was checking and did nothing.
 - **Combat Text, power gains** (25 Dec): the row for an Evoker's Essence is called Essence, not ESSENCE.
+- **The sample of the main tanks** (25 Dec) in the settings shows one more tank while "Every tank" is on.
 - **The away screen** (25 Dec) goes at any key, as it says, and when the mouse moves. It stayed over the settings and Layout mode until your character moved or you clicked on it.
 - **The two handles under a sample in the settings** (25 Dec) stay in the corner of the sample's box. Beside a small sample they stood in the middle of nothing.
 - **Undo after changing the profile** (24 Dec) no longer writes a value of the last profile into the new one.

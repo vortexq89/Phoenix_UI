@@ -295,7 +295,8 @@ local function json(v)
     return "null"
 end
 
--- Before login: the player is a healer, so the raid frames have spells to show.
+-- Before login: the player is a healer, so the raid frames have spells to show, and fights with three spells that stay on an enemy,
+-- so a nameplate has a place for each.
 function S.Before(env)
     S.env = env
     -- the game's own words, where the reference checkouts are at hand (AGENTS.md 2): without them such a text reads "<stub>"
@@ -311,7 +312,22 @@ function S.Before(env)
     for i, icon in ipairs({ "Spell_Nature_Rejuvenation", "Spell_Nature_ResistNature", "INV_Misc_Herb_Felblossom", "Ability_Druid_Flourish" }) do
         list[i] = { spellID = i, displaySpellID = i, name = icon, iconID = "Interface\\Icons\\" .. icon, flags = 0, isKnown = true }
     end
-    rawset(env, "C_CooldownViewer", setmetatable({ GetGroupBuffItems = function() return list end }, { __index = env.C_CooldownViewer }))
+    local dots = { { 589, "Shadow Word: Pain", "Spell_Shadow_ShadowWordPain" }, { 34914, "Vampiric Touch", "Spell_Holy_Stoicism" },
+        { 335467, "Devouring Plague", "Spell_Shadow_DevouringPlague" } }
+    local byID = {}
+    for _, d in ipairs(dots) do byID[d[1]] = d end
+    local essential = env.Enum.CooldownViewerCategory.Essential
+    rawset(env, "C_CooldownViewer", setmetatable({ GetGroupBuffItems = function() return list end,
+        GetCooldownViewerCategorySet = function(category) return category == essential and { 1, 2, 3 } or {} end,
+        GetCooldownViewerCooldownInfo = function(n)
+            return dots[n] and { spellID = dots[n][1], isKnown = true, hasAura = true, selfAura = false, linkedSpellIDs = {} }
+        end }, { __index = env.C_CooldownViewer }))
+    local spell = env.C_Spell
+    rawset(env, "C_Spell", setmetatable({
+        GetSpellName = function(id) if byID[id] then return byID[id][2] end return spell.GetSpellName(id) end,
+        GetSpellTexture = function(id) if byID[id] then return "Interface\\Icons\\" .. byID[id][3] end return spell.GetSpellTexture(id) end,
+        IsSpellHarmful = function(id) return byID[id] ~= nil end,
+        IsSpellCrowdControl = function() return false end }, { __index = spell }))
 end
 
 function S.Run(ctx)

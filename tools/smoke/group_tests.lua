@@ -111,6 +111,11 @@ return function(T)
         local a = filter()
         own.assist, own.role = false, true
         local b = filter()
+        -- the sample in the settings shows one more for each of the two
+        local few = GF:SmallCount("tanks")
+        own.assist = true
+        local all, _, _, _, shown = GF:SmallCount("tanks"), GF:SampleSize("tanks", GF:SmallCount("tanks"))
+        assert(few == 3 and all == 4 and shown == 4, ("the sample shows %d and %d (%s) tanks"):format(few, all, tostring(shown)))
         own.assist, own.role = assist, role
         GF:Layout()
         assert(a == "MAINTANK,MAINASSIST" and b == "MAINTANK,TANK", tostring(a) .. " / " .. tostring(b))

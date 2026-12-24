@@ -443,16 +443,24 @@ function F.Run(c)
             later()
         end
         local was = {}
-        for _, s in ipairs(open) do was[s.item] = true end
+        local function new(s) -- (a row of several colours is a setting for each: every one of them has its turn)
+            local keys = was[s.item] or {}
+            was[s.item] = keys
+            if keys[s.key or 1] then return false end
+            keys[s.key or 1] = true
+            return true
+        end
+        for _, s in ipairs(open) do new(s) end
         local function opened() -- (what is not grey any more)
             for _, s in ipairs(fresh((settings(page, m)))) do
-                if not was[s.item] then was[s.item] = true; left[#left + 1] = s; tried = tried + 1 end
+                if new(s) then left[#left + 1] = s; tried = tried + 1 end
             end
         end
         opened()
         if #left > 0 then left = round(left, still()) end
-        -- a colour of one's own counts for one way of colouring: that way, and nothing else
-        for _, s in ipairs(grey and settings(page, m) or {}) do
+        -- a colour of one's own counts for one way of colouring: that way, and nothing else (the rounds below change every way at
+        -- once, and "one colour" may fall on the round that hides the bar). Asked of every tab: a grey row in a cog is not counted.
+        for _, s in ipairs((settings(page, m))) do
             local of = s.item.type == "select" and s.key and s.key:match("^(.+)%.color$")
             if of and not seen[m.key .. " " .. of .. ".fixed"] and read(page, m, s) ~= "fixed"
                 and U.GetPath(m.db, C.Page.Path(page, of .. ".fixed")) ~= nil then

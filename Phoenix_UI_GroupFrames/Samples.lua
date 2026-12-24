@@ -86,8 +86,11 @@ end
 -- The main tanks and a main assist, two pinned players, and somebody's pets, in their own small groups.
 local SMALL = {}
 function SMALL.tanks(n)
-    local out = {}
-    for i = 1, n do out[i] = member(i, 40, i < 3 and "TANK" or "DAMAGER", i == 1 and "WARRIOR" or i == 2 and "PALADIN" or "ROGUE") end
+    local own, out = M.db.tanks, {}
+    local who = { { "TANK", "WARRIOR" }, { "TANK", "PALADIN" } }
+    if own.role then who[#who + 1] = { "TANK", "DRUID" } end -- (has the role, and nobody made them a main tank)
+    if own.assist then who[#who + 1] = { "DAMAGER", "ROGUE" } end
+    for i = 1, math.min(n, #who) do out[i] = member(i, 40, who[i][1], who[i][2]) end
     return out
 end
 function SMALL.pinned(n)
@@ -99,6 +102,13 @@ function SMALL.pets(n)
     local out = {}
     for i = 1, n do out[i] = { name = L.PREVIEW_UNIT_PET, hp = 500 - 120 * i, hpMax = 500, power = 60, powerMax = 100, index = i } end
     return out
+end
+
+-- How many a small group shows in a sample: the two main tanks, one more with every tank and one more with the assists.
+function M:SmallCount(key)
+    local own = self.db[key]
+    if key == "tanks" then return 2 + (own.role and 1 or 0) + (own.assist and 1 or 0) end
+    return key == "pets" and 3 or 2
 end
 
 ---------------------------------------------------------------- the order and the room
