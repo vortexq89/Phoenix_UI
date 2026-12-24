@@ -16,8 +16,7 @@ local SHEET = "Interface\\TargetingFrame\\UI-RaidTargetingIcons"
 local WORLD_OF = { 5, 6, 3, 2, 7, 1, 4, 8 }
 M.WORLD_OF = WORLD_OF
 
-local bar
-local targetButtons, worldButtons, extraButtons = {}, {}, {}
+local bar -- { frame =, target = { nine buttons }, world = { nine }, extra = { ready check, pull } }
 
 local function iconCoords(tex, i)
     local col, row = (i - 1) % 4, math.floor((i - 1) / 4)
@@ -52,102 +51,106 @@ local function tip(b, text)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
 end
 
-local function newButton(secure)
-    local b = CreateFrame("Button", nil, bar, secure and "SecureActionButtonTemplate" or nil)
-    b:RegisterForClicks("AnyUp", "AnyDown")
+-- glyph: one of our icons, drawn as sharp as the button's size allows (arrange); otherwise the picture fills the button.
+local function newButton(parent, secure, glyph)
+    local b = CreateFrame("Button", nil, parent, secure and "SecureActionButtonTemplate" or nil)
     b.tex = b:CreateTexture(nil, "ARTWORK")
-    b.tex:SetPoint("TOPLEFT", 2, -2)
-    b.tex:SetPoint("BOTTOMRIGHT", -2, 2)
+    b.glyph = glyph
+    if glyph then
+        b.tex:SetPoint("CENTER")
+    else
+        b.tex:SetPoint("TOPLEFT", 2, -2)
+        b.tex:SetPoint("BOTTOMRIGHT", -2, 2)
+    end
     return b
 end
 
-local function build()
-    bar = CreateFrame("Frame", "PhoenixUI_Markers", UIParent, "SecureHandlerStateTemplate")
-    M.markerBar = bar
+-- The buttons of a marker bar. live: they do what they say; otherwise they only look like it (the settings' sample).
+local function newBar(frame, live)
+    local set = { frame = frame, target = {}, world = {}, extra = {} }
     for i = 1, 9 do
-        local b = newButton(false)
-        b:RegisterForClicks("AnyUp")
-        if i <= 8 then
-            iconCoords(b.tex, i)
-            b:SetScript("OnClick", function(_, button) SetRaidTarget("target", button == "RightButton" and 0 or i) end)
-            tip(b, L.GF_MARK_TARGET_TIP)
-        else
-            ns.Icons:Apply(b.tex, "close")
-            b:SetScript("OnClick", function() RemoveRaidTargets() end)
-            tip(b, L.GF_MARK_CLEAR_TARGETS)
-        end
-        targetButtons[i] = b
+        local clear = i == 9 and "close" or nil
+        set.target[i], set.world[i] = newButton(frame, nil, clear), newButton(frame, live, clear)
+        if i <= 8 then iconCoords(set.target[i].tex, i); iconCoords(set.world[i].tex, i) end
     end
-    for i = 1, 9 do
-        local b = newButton(true)
-        for k, v in pairs(M.WorldMarkerAttributes(i <= 8 and i or nil)) do b:SetAttribute(k, v) end
-        if i <= 8 then iconCoords(b.tex, i) else ns.Icons:Apply(b.tex, "close") end
-        tip(b, i <= 8 and L.GF_MARK_WORLD_TIP or L.GF_MARK_CLEAR_WORLD)
-        worldButtons[i] = b
-    end
-    local ready = newButton(false)
-    ready:RegisterForClicks("AnyUp")
-    ns.Icons:Apply(ready.tex, "check")
-    ready:SetScript("OnClick", function() if C_PartyInfo and C_PartyInfo.DoReadyCheck then C_PartyInfo.DoReadyCheck() end end)
-    tip(ready, L.GF_MARK_READY)
-    local pull = newButton(false)
-    pull:RegisterForClicks("AnyUp")
+    local ready, pull = newButton(frame, nil, "check"), newButton(frame)
     pull.text = pull:CreateFontString(nil, "OVERLAY")
     pull.text:SetPoint("CENTER")
-    pull:SetScript("OnClick", function(_, button)
-        if C_PartyInfo and C_PartyInfo.DoCountdown then C_PartyInfo.DoCountdown(button == "RightButton" and 0 or 10) end
-    end)
-    tip(pull, L.GF_MARK_PULL)
-    extraButtons[1], extraButtons[2] = ready, pull
+    set.extra[1], set.extra[2] = ready, pull
+    return set
 end
 
--- Places every button for the settings (out of combat).
-local function layout()
+local function onClick(b, text, fn)
+    b:RegisterForClicks("AnyUp")
+    b:SetScript("OnClick", fn)
+    tip(b, text)
+end
+
+local function build()
+    local frame = CreateFrame("Frame", "PhoenixUI_Markers", UIParent, "SecureHandlerStateTemplate")
+    M.markerBar = frame
+    bar = newBar(frame, true)
+    for i = 1, 8 do
+        onClick(bar.target[i], L.GF_MARK_TARGET_TIP, function(_, button) SetRaidTarget("target", button == "RightButton" and 0 or i) end)
+    end
+    onClick(bar.target[9], L.GF_MARK_CLEAR_TARGETS, function() RemoveRaidTargets() end)
+    for i, b in ipairs(bar.world) do
+        b:RegisterForClicks("AnyUp", "AnyDown")
+        for k, v in pairs(M.WorldMarkerAttributes(i <= 8 and i or nil)) do b:SetAttribute(k, v) end
+        tip(b, i <= 8 and L.GF_MARK_WORLD_TIP or L.GF_MARK_CLEAR_WORLD)
+    end
+    onClick(bar.extra[1], L.GF_MARK_READY, function()
+        if C_PartyInfo and C_PartyInfo.DoReadyCheck then C_PartyInfo.DoReadyCheck() end
+    end)
+    onClick(bar.extra[2], L.GF_MARK_PULL, function(_, button)
+        if C_PartyInfo and C_PartyInfo.DoCountdown then C_PartyInfo.DoCountdown(button == "RightButton" and 0 or 10) end
+    end)
+end
+
+-- Puts the buttons of a bar where the settings want them: a row each, the extras behind the first one.
+local function arrange(set)
     local s = M.db.markers
-    local size, gap = s.size, s.spacing
-    local rows = {}
-    if s.target then rows[#rows + 1] = targetButtons end
-    if s.world then rows[#rows + 1] = worldButtons end
-    local longest = 0
-    for _, b in ipairs(targetButtons) do b:Hide() end
-    for _, b in ipairs(worldButtons) do b:Hide() end
-    for _, b in ipairs(extraButtons) do b:Hide() end
+    local step = s.size + s.spacing
+    for _, list in ipairs({ set.target, set.world, set.extra }) do for _, b in ipairs(list) do b:Hide() end end
+    local function put(b, along, across)
+        b:SetSize(s.size, s.size)
+        b:ClearAllPoints()
+        if s.vertical then b:SetPoint("TOPLEFT", across * step, -along * step) else b:SetPoint("TOPLEFT", along * step, -across * step) end
+        Skin:Border(b, "border.strong")
+        if b.glyph then ns.Icons:Apply(b.tex, b.glyph, s.size - 4) end
+        b:Show()
+    end
+    local rows, longest = {}, 0
+    if s.target then rows[#rows + 1] = set.target end
+    if s.world then rows[#rows + 1] = set.world end
     for r, list in ipairs(rows) do
-        for i, b in ipairs(list) do
-            b:SetSize(size, size)
-            b:ClearAllPoints()
-            local along, across = (i - 1) * (size + gap), (r - 1) * (size + gap)
-            if s.vertical then b:SetPoint("TOPLEFT", bar, "TOPLEFT", across, -along)
-            else b:SetPoint("TOPLEFT", bar, "TOPLEFT", along, -across) end
-            Skin:Border(b, "border.strong")
-            b:Show()
-        end
+        for i, b in ipairs(list) do put(b, i - 1, r - 1) end
         longest = math.max(longest, #list)
     end
-    local n = #rows
     if s.extras then
-        for i, b in ipairs(extraButtons) do
-            b:SetSize(size, size)
-            b:ClearAllPoints()
-            local along, across = (longest + i - 1) * (size + gap), 0
-            if n == 0 then along = (i - 1) * (size + gap) end
-            if s.vertical then b:SetPoint("TOPLEFT", bar, "TOPLEFT", across, -along)
-            else b:SetPoint("TOPLEFT", bar, "TOPLEFT", along, -across) end
-            Skin:Border(b, "border.strong")
-            b:Show()
-        end
-        if extraButtons[2].text then
-            Skin:Text(extraButtons[2].text, "number", "text.primary", math.max(9, math.floor(size * 0.45)))
-            extraButtons[2].text:SetText("10")
-        end
-        longest = (n == 0 and 0 or longest) + #extraButtons
+        for i, b in ipairs(set.extra) do put(b, longest + i - 1, 0) end
+        local pull = set.extra[2].text
+        Skin:Text(pull, "number", "text.primary", math.max(9, math.floor(s.size * 0.45)))
+        pull:SetText("10")
+        longest = longest + #set.extra
     end
-    local along = math.max(1, longest) * (size + gap) - gap
-    local across = math.max(1, n) * (size + gap) - gap
-    if s.vertical then bar:SetSize(across, along) else bar:SetSize(along, across) end
-    bar:ClearAllPoints()
-    bar:SetPoint(s.point, UIParent, s.point, s.x, s.y)
-    RegisterStateDriver(bar, "visibility", M.MarkerVisibility(M:IsEnabled() and s.show, s.where))
+    local along, across = math.max(1, longest) * step - s.spacing, math.max(1, #rows) * step - s.spacing
+    if s.vertical then set.frame:SetSize(across, along) else set.frame:SetSize(along, across) end
+end
+
+-- (out of combat)
+local function layout()
+    local s = M.db.markers
+    arrange(bar)
+    bar.frame:ClearAllPoints()
+    bar.frame:SetPoint(s.point, UIParent, s.point, s.x, s.y)
+    RegisterStateDriver(bar.frame, "visibility", M.MarkerVisibility(M:IsEnabled() and s.show, s.where))
+end
+
+-- The settings' sample of the bar: the frame, and the function that lays it out.
+function M:BuildMarkerPreview(parent)
+    local set = newBar(CreateFrame("Frame", nil, parent))
+    return set.frame, function() arrange(set) end
 end
 
 function M:UpdateMarkers()
@@ -177,6 +180,6 @@ function M:EnableMarkers()
     if bar and not self.markersRegistered then
         self.markersRegistered = true
         local movers = ns:GetModule("Movers")
-        if movers then movers:Register("gf.markers", bar, L.GF_MARKERS, store()) end
+        if movers then movers:Register("gf.markers", bar.frame, L.GF_MARKERS, store()) end
     end
 end

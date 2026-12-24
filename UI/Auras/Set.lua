@@ -292,10 +292,26 @@ local function placesIn(rows, how)
     return out, wide, high
 end
 
-local function sampleRows(set, lists)
-    local rows, how, n, any = set.rows, {}, 0, 0
+-- The samples of a row in the order the game would give the auras: what is over first, or by name (of the picture).
+local ORDER = {
+    time = function(a) return (a.duration or math.huge) - (a.elapsed or 0) end,
+    name = function(a) return tostring(a.icon):match("[^_]+$") end,
+}
+local function sorted(list, by)
+    local key, out = ORDER[by], {}
+    for i, aura in ipairs(list) do out[i] = { aura, key and key(aura), i } end
+    if key then
+        table.sort(out, function(a, b) if a[2] ~= b[2] then return a[2] < b[2] end return a[3] < b[3] end)
+    end
+    for i, e in ipairs(out) do out[i] = e[1] end
+    return out
+end
+
+local function sampleRows(set, given)
+    local rows, how, n, any, lists = set.rows, {}, 0, 0, {}
     for r, row in ipairs(rows) do
-        how[r] = math.min(row.max, #(lists[r] or NONE))
+        lists[r] = sorted(given[r] or NONE, row.sort)
+        how[r] = math.min(row.max, #lists[r])
         any = any + how[r]
     end
     if any > 0 then

@@ -58,7 +58,13 @@ Rules:
 5. **What can be seen can be taken hold of.** A click on a part of the sample (`P.Hot`) opens its settings, also when they are in a
    row's cog (`Config.ItemFor`); the wheel sizes it, dragging moves it at the pointer's pace whatever the sample's scale. A part with
    a place setting (`hot.on`) hangs on the nearest of nine points of its frame, so it stays put when the frame changes size.
-6. **A window follows its contents.** A choice that shows or hides rows closes the gap at once, in an open cog too.
+6. **A sample is as large as the real frame and follows every setting of its page.** Its own Scale included; only the band makes it
+   smaller (`stage:Fit`). A setting the sample cannot show is grey while it has no say, or stands in the list of
+   `tools/smoke/follow.lua` with the reason. `tools/follow.py` changes every one of them and looks.
+7. **Chips say what they do.** A tab with settings for the picked element has the chips, "Edit all" and "Copy settings from". On a tab
+   that counts for all of them, one line says so in place of the two tools, and the chips only choose the sample; without a sample
+   they go. A page finds that out by itself: does any key of the tab contain "@"?
+8. **A window follows its contents.** A choice that shows or hides rows closes the gap at once, in an open cog too.
 
 ## Phoenix's versions of the game's windows
 
@@ -132,6 +138,7 @@ Rules:
 ```bash
 python3 tools/pages.py retail                                                        # every settings page and tab: errors, samples out of place, text on text
 python3 tools/pages.py retail --out /tmp/p --pages Bags,UnitFrames__tab2             # those two as pictures (--focus KEY, --theme moonlight, --locale deDE)
+python3 tools/follow.py retail --pages CastBars --unit boss                          # does the sample follow every setting (all pages without --pages)
 PUI_SHOT_OUT=/tmp/w PUI_SHOT_WINDOWS=1 lua5.1 tools/smoke/harness.lua . retail       # Phoenix's versions of the game's windows
 python3 tools/screen.py retail --out /tmp/s                                          # the game screen in four situations
 python3 tools/windows.py retail --out /tmp/b --windows character,worldmap            # Blizzard's windows, built from the game's own XML

@@ -199,6 +199,7 @@ function M:Build(parent, key, opts)
     -- arena: class icon (Auras.lua puts what matters on it), PvP trinket, racial, specialization, the DR
     -- tray's holder, the focus mark and the "who targets this enemy" pips
     f.ClassIcon, f.Racial, f.DR, f.FocusMark, f.Targets = false, false, false, false, false
+    f.RangeIn, f.RangeOut = false, false
     if key == "arena" then
         f.ClassIcon = CreateFrame("Frame", nil, f)
         f.ClassIcon.Icon = f.ClassIcon:CreateTexture(nil, "ARTWORK")
@@ -296,9 +297,21 @@ local function layoutStrip(f, u)
     f.compiledStrip = M.CompileTags(st.tag, M.db.percentDecimals)
 end
 
--- Everything drawn inside the frame ends in the frame's own corners.
-local function shape(f, inside)
-    for _, bar in ipairs({ f.Health, f.HealPred, f.HealMine, f.Absorb, f.HealAbsorb }) do Skin:Clip(f, bar:GetStatusBarTexture()) end
+-- How far (px) incoming heals may draw past the end of a health bar w wide: the "overheal shown" share, only for
+-- left-to-right bars (the prediction follows the fill's right edge).
+function M.OverhealWidth(u, w)
+    local share = u.absorb and tonumber(u.absorb.overheal) or 0
+    if share <= 0 or u.bar.vertical or u.bar.reverse then return 0 end
+    return math.floor(w * math.min(share, 0.5) + 0.5)
+end
+
+-- Everything drawn inside the frame ends in the frame's own corners. Heals past full health do not: they reach over its edge.
+local function shape(f, u)
+    local inside, past = u.powerBar.position == "inside", M.OverhealWidth(u, 100) > 0
+    for _, bar in ipairs({ f.Health, f.HealAbsorb }) do Skin:Clip(f, bar:GetStatusBarTexture()) end
+    for _, bar in ipairs({ f.HealPred, f.HealMine, f.Absorb }) do
+        if past then Skin:Unclip(bar:GetStatusBarTexture()) else Skin:Clip(f, bar:GetStatusBarTexture()) end
+    end
     for _, t in ipairs({ f.Health.bg, f.Shade, f.Highlight, f.Portrait, f.PortraitFade, f.BgTex }) do Skin:Clip(f, t) end
     local power = inside and f or f.Power -- a power bar outside the frame is a shape of its own
     for _, t in ipairs({ f.Power:GetStatusBarTexture(), f.Power.bg, f.CostPred:GetStatusBarTexture() }) do Skin:Clip(power, t) end
@@ -322,14 +335,6 @@ local function layoutHealth(self, f, u, g, key)
     f.Highlight:SetVertexColor(hr, hg, hb, u.highlightAlpha or 0.12)
     local fill = f.Health:GetStatusBarTexture()
     if fill then fill:SetAlpha(u.bar.alpha or 1) end
-end
-
--- How far (px) incoming heals may draw past the end of a health bar w wide: the "overheal shown" share, only for
--- left-to-right bars (the prediction follows the fill's right edge).
-function M.OverhealWidth(u, w)
-    local share = u.absorb and tonumber(u.absorb.overheal) or 0
-    if share <= 0 or u.bar.vertical or u.bar.reverse then return 0 end
-    return math.floor(w * math.min(share, 0.5) + 0.5)
 end
 
 -- prediction and absorbs follow the health bar's own fill texture (no maths on health)
@@ -391,9 +396,11 @@ local function layoutPower(self, f, u, g, key)
         f.CostPred:SetStatusBarColor(1, 1, 1)
         f.CostPred:SetAlpha(0.45)
     end
-    f.AltPower:ClearAllPoints()
-    f.AltPower:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 0, -((g.power and not inside) and (pb.height + 4) or 2))
-    f.AltPower:SetSize(u.width, math.max(3, pb.height - 2))
+    f.AltPower:ClearAllPoints() -- (along the lower edge of the health bar: under the frame hangs the cast bar)
+    f.AltPower:SetPoint("BOTTOMLEFT", f.Health, "BOTTOMLEFT")
+    f.AltPower:SetPoint("BOTTOMRIGHT", f.Health, "BOTTOMRIGHT")
+    f.AltPower:SetHeight(math.max(3, pb.height - 2))
+    f.AltPower:SetFrameLevel(f.Health:GetFrameLevel() + 3)
     f.AltPower:SetStatusBarTexture(self:BarTexture(key, "power"))
     Skin:BorderSpec(f.AltPower, u.border, "border.black")
 end
@@ -579,8 +586,8 @@ local function layoutArena(self, f, u)
     f.DR:SetSize(dr.size, dr.size)
     f.DR.side = drSide
     f.DR:SetShown(dr.show)
-    Skin:BorderSpec(f.FocusMark, { style = "solid", size = 1, color = false, shadow = "none", round = Skin:CornerOf(u.border) },
-        "state.info")
+    Skin:BorderSpec(f.FocusMark, { style = "solid", size = 1, color = self.db.colors.focus, shadow = "none",
+        round = Skin:CornerOf(u.border) }, M.COLOR_TOKENS.focus)
     f.Targets:ClearAllPoints()
     f.Targets:SetPoint("TOPRIGHT", f.Health, "TOPRIGHT", -2, -2)
 end
@@ -603,7 +610,7 @@ function M:Layout(f)
     local cp = key == "player" and self.db.classPower or nil
     local g = M.Geometry(u, { classPower = cp and f.ClassPower and f.classPowerActive and cp or nil, noPower = f.noPower })
     if not f.headerChild then f:SetSize(u.width, u.height) end
-    shape(f, u.powerBar.position == "inside")
+    shape(f, u)
     Skin:Backdrop(f, u.background, "bg.sunken")
     Skin:BorderSpec(f, u.border, "border.black")
     layoutBgTexture(f, u)

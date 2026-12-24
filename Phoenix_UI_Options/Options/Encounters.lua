@@ -5,6 +5,7 @@ local M = ns.modules.Encounters
 
 local function notBars(m) return m.db.timeline.display ~= "phoenix" end
 local function notBanner(m) return m.db.warnings.display ~= "phoenix" end
+local function ours(m) return m.db.timeline.display == "phoenix" end -- (marks only the game's own timeline has)
 local function noVoice(m) return not m.db.countdown.enabled end
 local function noEmphasis(m) return notBars(m) or not m.db.timeline.emphasize end
 local function noBig(m) return noEmphasis(m) or not m.db.timeline.emphasizeMove end
@@ -105,7 +106,7 @@ ns:RegisterOptions("Encounters", flat({
     testRow({ desc = "ENC_TEST_TIMERS_DESC", status = "ENC_TEST_PULL_RUNNING", feature = "!encounterTimeline" }),
     { type = "description", text = status },
 
-    { type = "tab", label = "ENC_TAB_TIMELINE", feature = "encounterTimeline" },
+    { type = "tab", label = "ENC_TAB_TIMELINE", feature = "encounterTimeline", close = "timeline" },
     { type = "header", label = "ENC_TIMELINE", icon = "encounters" },
     { type = "select", key = "timeline.display", label = "ENC_TIMELINE_DISPLAY", desc = "ENC_TIMELINE_DISPLAY_DESC",
       keywords = "boss timers bars timeline bigwigs dbm", values = {
@@ -113,8 +114,8 @@ ns:RegisterOptions("Encounters", flat({
     cvarToggle("encounterTimelineHideLongCountdowns", { label = "ENC_HIDE_LONG", desc = "ENC_HIDE_LONG_DESC" }),
     cvarToggle("encounterTimelineHideQueuedCountdowns", { label = "ENC_HIDE_QUEUED", desc = "ENC_HIDE_QUEUED_DESC" }),
     cvarToggle("encounterTimelineHideForOtherRoles", { label = "ENC_HIDE_ROLES", desc = "ENC_HIDE_ROLES_DESC" }),
-    cvarToggle("encounterTimelineShowSequenceCount", { label = "ENC_SEQUENCE", desc = "ENC_SEQUENCE_DESC" }),
-    cvarToggle("encounterTimelineIconographyEnabled", { label = "ENC_ICONOGRAPHY", desc = "ENC_ICONOGRAPHY_DESC", cog = {
+    cvarToggle("encounterTimelineShowSequenceCount", { label = "ENC_SEQUENCE", desc = "ENC_SEQUENCE_DESC", disabled = ours }),
+    cvarToggle("encounterTimelineIconographyEnabled", { label = "ENC_ICONOGRAPHY", desc = "ENC_ICONOGRAPHY_DESC", disabled = ours, cog = {
         iconSet(ICON_SETS.TankAlert, { label = "ENC_ICONS_TANK" }), iconSet(ICON_SETS.HealerAlert, { label = "ENC_ICONS_HEALER" }),
         iconSet(ICON_SETS.DamageAlert, { label = "ENC_ICONS_DAMAGE" }), iconSet(ICON_SETS.Dispel, { label = "ENC_ICONS_DISPEL" }),
         iconSet(ICON_SETS.Enrage, { label = "ENC_ICONS_ENRAGE" }), iconSet(ICON_SETS.Deadly, { label = "ENC_ICONS_DEADLY" }),
@@ -183,7 +184,7 @@ ns:RegisterOptions("Encounters", flat({
     { type = "select", label = "ENC_BOSS_CHOICE", desc = "ENC_BOSS_CHOICE_DESC", values = CHOICES,
       hidden = function() return not pick.spell end,
       get = function(m) return m:AbilityChoice(pick.spell) end, set = function(m, v) m:SetAbilityChoice(pick.spell, v) end },
-    { type = "tab", label = "ENC_TAB_WARNINGS", feature = "encounterWarnings" },
+    { type = "tab", label = "ENC_TAB_WARNINGS", feature = "encounterWarnings", close = "warnings" },
     { type = "header", label = "ENC_WARNINGS", icon = "warning" },
     { type = "select", key = "warnings.display", label = "ENC_WARN_DISPLAY", desc = "ENC_WARN_DISPLAY_DESC",
       keywords = "boss alerts raid warning banner text", values = {
@@ -205,7 +206,7 @@ ns:RegisterOptions("Encounters", flat({
       keywords = "flash screen edge red critical bigwigs" },
     Opt.Text("warnings.text", "ENC_WARN_FONT", { max = 40, row = { disabled = notBanner } }),
 
-    { type = "tab", label = "ENC_TAB_TIMERS", preview = false },
+    { type = "tab", label = "ENC_TAB_TIMERS", close = "timers" },
     { type = "header", label = "ENC_PULL", icon = "encounters" },
     { type = "range", key = "pull.seconds", label = "ENC_PULL_SECONDS", min = 3, max = 30, step = 1 },
     { type = "button", label = "ENC_PULL_START", desc = "ENC_PULL_START_DESC", button = "ENC_PULL_BUTTON", icon = "encounters",

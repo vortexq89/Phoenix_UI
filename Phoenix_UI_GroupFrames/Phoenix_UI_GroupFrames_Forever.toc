@@ -25,3 +25,4 @@ ClickCast.lua
 Auras.lua
 Spells.lua
 Markers.lua
+Samples.lua

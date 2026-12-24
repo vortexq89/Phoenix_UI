@@ -1,95 +1,135 @@
 local _, ns = ...
-local L, P, W = ns.L, ns.Previews, ns.Widgets
+local L, P = ns.L, ns.Previews
 
---[[ Boss mod live preview, one section per bar group: Messages (the warning banner), Bars (the
-    normal timeline stack), Emphasised bars (their own stack) and Pull and break bars. Every part is built
-    and styled by the module's own CreateBar / StyleBar and CreateWarningLine / StyleWarningLine, the code that
-    draws a real encounter, and a click on a part jumps to its settings. Sample data only; nothing here
-    touches the encounter APIs. A client without the game's timeline (WoW Forever) shows the pull and break
-    bars only. ]]
-local BARS = {
-    { label = "PREVIEW_ENC_2", icon = 5, left = 11, total = 40 },
-    { label = "PREVIEW_ENC_3", icon = 8, left = 24, total = 45 },
+--[[ The boss timers' sample. Each tab shows its own part, at its real size: the timeline its bars (and the emphasised ones, when
+    they have a stack of their own), the warnings their banner, the timers the pull and break bars. All of it is built and styled
+    by the module's own CreateBar / StyleBar and CreateWarningLine / StyleWarningLine, the code of a real encounter, and follows
+    the module's rules: what is hidden, how far ahead it looks, how many bars there are. A click on a part jumps to its settings.
+    Sample data only; nothing here touches the encounter APIs. ]]
+local EVENTS = { -- the soonest first; off: the game's own switch that leaves such a one out
+    { label = "PREVIEW_ENC_1", icon = 3, left = 0, total = 30, off = "encounterTimelineHideQueuedCountdowns" },
+    { label = "PREVIEW_ENC_1", icon = 3, left = 3.4, total = 30 },
+    { label = "PREVIEW_ENC_2", icon = 5, left = 4.8, total = 40 },
+    { label = "PREVIEW_ENC_3", icon = 8, left = 24, total = 45, off = "encounterTimelineHideForOtherRoles" },
+    { label = "PREVIEW_ENC_1", icon = 3, left = 33, total = 60 },
+    { label = "PREVIEW_ENC_2", icon = 5, left = 51, total = 60 },
+    { label = "PREVIEW_ENC_3", icon = 8, left = 84, total = 90, off = "encounterTimelineHideLongCountdowns" },
 }
-local BIG = { label = "PREVIEW_ENC_1", icon = 3, left = 3.4, total = 30 }
-local TIMER_BARS = {
-    { label = "ENC_PULL_BAR", icon = 9, left = 4.2, total = 10 },
-    { label = "ENC_BREAK_BAR", icon = 2, left = 272, total = 300 },
-}
-local COL_W, MAX_H = 220, 26
+local function from(ability) return L.ENC_CAST_ANNOUNCE:format(L.PREVIEW_MOB_BOSS, L[ability]) end
+local WARNINGS = { { "high", L.PREVIEW_ENC_WARN, 6 }, { "medium", from("PREVIEW_ENC_2"), 5 }, { "low", from("PREVIEW_ENC_3"), 8 },
+    { "medium", from("PREVIEW_ENC_1"), 3 }, { "low", from("PREVIEW_ENC_2"), 5 } }
+local SEVERITY = { low = 0, medium = 1, high = 2 }
+local GAP = 30
 
-local function sample(m, list, defs, group, emphasized)
-    for i, f in ipairs(list.bars) do
-        local def, db = defs[i], m:BarGroup(group)
-        m:StyleBar(f, emphasized or (group == "bars" and m.db.timeline.emphasize and def.left <= m.db.timeline.emphasizeAt), group)
-        local w, h = math.min(db.width, COL_W), math.min(db.height, MAX_H)
-        f:SetSize(w, h)
-        f.iconHolder:SetSize(h, h)
-        f:ClearAllPoints()
-        f:SetPoint("TOPLEFT", 0, -(i - 1) * (h + math.min(db.spacing, 6)))
-        f.bar:SetMinMaxValues(0, def.total)
-        f.bar:SetValue(m.BarValue(m.db.timeline.fill, def.left, def.total))
-        f.name:SetText(L[def.label])
-        f.time:SetText(m.FormatTime(def.left))
-    end
+local function gameShows() return C_CVar.GetCVarBool("combatWarningsEnabled") end -- (its master switch for all boss alerts)
+
+-- The bars of one stack, grown its way.
+local function drawStack(m, stack, list, group)
     local db = m:BarGroup(group)
-    list:SetSize(math.min(db.width, COL_W), #defs * (math.min(db.height, MAX_H) + 6))
+    local n, step = math.min(#list, db.max), db.height + db.spacing
+    for i = 1, math.max(n, #stack.bars) do
+        local f, e = stack.bars[i], list[i]
+        if i <= n and not f then
+            f = m:CreateBar(stack)
+            stack.bars[i] = f
+        end
+        f:SetShown(i <= n)
+        if i <= n then
+            m:StyleBar(f, e.big, group)
+            f.icon:SetTexture(P.SAMPLE.icons[e.icon])
+            f.bar:SetMinMaxValues(0, e.total)
+            f.bar:SetValue(m.BarValue(m.db.timeline.fill, e.left, e.total))
+            f.name:SetText(L[e.label])
+            f.time:SetText(e.left > 0.05 and m.FormatTime(e.left) or L.ENC_SOON)
+            f:ClearAllPoints()
+            if db.grow == "DOWN" then f:SetPoint("TOPLEFT", 0, -(i - 1) * step) else f:SetPoint("BOTTOMLEFT", 0, (i - 1) * step) end
+        end
+    end
+    stack:SetShown(n > 0)
+    stack:SetSize(db.width, math.max(1, n * step - db.spacing))
 end
 
-local function section(stage, m, title, defs, hotKey, quick)
-    local s = CreateFrame("Frame", nil, stage)
-    s.title = W.Text(s, "small", "text.secondary", "LEFT")
-    s.title:SetPoint("TOPLEFT")
-    s.title:SetText(title)
-    s.list = CreateFrame("Frame", nil, s)
-    s.list:SetPoint("TOPLEFT", 0, -16)
-    s.list.bars = {}
-    for i, def in ipairs(defs) do
-        local f = m:CreateBar(s.list)
-        f.icon:SetTexture(P.SAMPLE.icons[def.icon])
-        s.list.bars[i] = f
+local function newStack(parent)
+    local f = CreateFrame("Frame", nil, parent)
+    f.bars = {}
+    return f
+end
+
+local function timeline(box, m)
+    local bars, big = newStack(box), newStack(box)
+    return function(stage)
+        local db = m.db.timeline
+        local small, own = {}, {}
+        for _, e in ipairs(EVENTS) do
+            if not (e.off and C_CVar.GetCVarBool(e.off)) and (db.horizon <= 0 or e.left <= db.horizon) then
+                e.big = db.emphasize and e.left <= db.emphasizeAt
+                table.insert(e.big and db.emphasizeMove and own or small, e)
+            end
+        end
+        drawStack(m, bars, small, "bars")
+        drawStack(m, big, own, "big")
+        bars:ClearAllPoints(); big:ClearAllPoints()
+        bars:SetPoint("LEFT")
+        big:SetPoint("LEFT", db.width + GAP, 0)
+        box:SetSize(db.width + (#own > 0 and GAP + db.big.width or 0), math.max(bars:GetHeight(), #own > 0 and big:GetHeight() or 0))
+        box:SetAlpha(db.display == "phoenix" and gameShows() and 1 or P.OFF)
+        P.Hot(stage, bars, "timeline.width", L.ENC_PREVIEW_BARS)
+        P.Hot(stage, big, "timeline.big.width", L.ENC_BIG_STACK, { "timeline.emphasizeMove", "timeline.emphasize", "timeline.emphasizeAt" })
     end
-    s:SetSize(COL_W, 16 + #defs * (MAX_H + 6))
-    P.Hot(stage, s, hotKey, title, quick)
-    return s
+end
+
+local function warnings(box, m)
+    local lines, shown = {}, {}
+    return function(stage)
+        local db = m.db.warnings
+        local least = tonumber((C_CVar.GetCVar("encounterWarningsLevel"))) or 0
+        wipe(shown)
+        for i, w in ipairs(WARNINGS) do
+            local f = lines[i] or m:CreateWarningLine(box)
+            lines[i] = f
+            f:Hide()
+            if #shown < db.lines and SEVERITY[w[1]] >= least then
+                shown[#shown + 1] = f
+                m:StyleWarningLine(f, w[1])
+                m:SetWarning(f, w[2], P.SAMPLE.icons[w[3]])
+                f:Show()
+            end
+        end
+        m.StackWarnings(shown, box)
+        local h = 0
+        for _, f in ipairs(shown) do h = h + f.text:GetStringHeight() + 4 end
+        box:SetSize(db.width, math.max(24, h))
+        box:SetAlpha(db.display == "phoenix" and gameShows() and 1 or P.OFF)
+        P.Hot(stage, box, "warnings.width", L.ENC_PREVIEW_MSG, { "warnings.width", "warnings.lines", "warnings.text.size" })
+    end
+end
+
+local function timers(box, m)
+    local stack = newStack(box)
+    stack:SetPoint("CENTER")
+    return function(stage)
+        local pull, pause = m.db.pull.seconds, m.db.breaks.minutes * 60
+        drawStack(m, stack, { { label = "ENC_PULL_BAR", icon = 9, left = pull * 0.42, total = pull },
+            { label = "ENC_BREAK_BAR", icon = 2, left = pause * 0.9, total = pause } }, m.db.timeline.timerBars.move and "timers" or "bars")
+        box:SetSize(stack:GetSize())
+        P.Hot(stage, stack, "timeline.timerBars.width", L.ENC_TIMER_STACK, { "timeline.timerBars.move", "pull.seconds", "breaks.minutes" })
+    end
 end
 
 P:Register("encounters", {
     module = "Encounters",
-    width = 480,
-    height = 236,
+    height = 160,
     build = function(stage, m)
-        local timeline = m:HasFeature("timeline")
-        local warn = m:CreateWarningLine(stage)
-        warn:SetPoint("TOP", 0, -12)
-        warn:SetWidth(460)
-        warn.icon:SetTexture(P.SAMPLE.icons[6])
-        P.Hot(stage, warn, "warnings.lines", L.ENC_PREVIEW_MSG)
-        local bars = section(stage, m, L.ENC_PREVIEW_BARS, BARS, "timeline.width")
-        bars:SetPoint("TOPLEFT", 12, -64)
-        local big = section(stage, m, L.ENC_BIG_STACK, { BIG }, "timeline.big.width", { "timeline.emphasizeMove",
-            "timeline.emphasize", "timeline.emphasizeAt" })
-        big:SetPoint("TOPRIGHT", -12, -64)
-        local timers = section(stage, m, L.ENC_TIMER_STACK, TIMER_BARS, "timeline.timerBars.width",
-            { "timeline.timerBars.move", "pull.seconds", "breaks.minutes", "countdown.pull" })
-        timers:SetPoint("TOPRIGHT", -12, -128)
-        return function()
-            local db = m.db.timeline
-            m:StyleWarningLine(warn, "high")
-            warn.text:SetText(L.PREVIEW_ENC_WARN)
-            warn:SetShown(m:HasFeature("warnings") and m.db.warnings.display == "phoenix")
-            local phoenixBars = db.display == "phoenix"
-            sample(m, bars.list, BARS, "bars")
-            bars:SetShown(timeline)
-            bars:SetAlpha(phoenixBars and 1 or 0.35)
-            local moved = db.emphasizeMove
-            sample(m, big.list, { BIG }, moved and "big" or "bars", true)
-            big:SetShown(timeline)
-            big:SetAlpha(phoenixBars and moved and 1 or 0.35)
-            sample(m, timers.list, TIMER_BARS, db.timerBars.move and "timers" or "bars")
-            timers:SetAlpha(db.timerBars.move and 1 or 0.6)
-            timers:ClearAllPoints()
-            if timeline then timers:SetPoint("TOPRIGHT", -12, -128) else timers:SetPoint("TOP", 0, -64) end
+        local parts, draw = {}, {}
+        for part, make in pairs({ timeline = timeline, warnings = warnings, timers = timers }) do
+            parts[part] = CreateFrame("Frame", nil, stage)
+            parts[part]:SetPoint("CENTER")
+            draw[part] = make(parts[part], m)
+        end
+        return function(self)
+            local open = parts[self.close] and self.close or "timeline"
+            for part, box in pairs(parts) do box:SetShown(part == open) end
+            draw[open](self)
         end
     end,
 })

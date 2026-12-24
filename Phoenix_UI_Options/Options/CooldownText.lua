@@ -9,7 +9,7 @@ ns:RegisterOptions("CooldownText", {
     { type = "header", label = "CD_COUNTDOWN", icon = "cooldowntext" },
     { type = "toggle", label = "CD_NUMBERS", desc = "CD_NUMBERS_DESC", get = cdGet, set = cdSet, combat = true,
       keywords = "countdown omnicc timer" },
-    { type = "font", key = "font", label = "CD_FONT", allowDefault = true, keywords = "font countdown" },
+    { type = "font", key = "font", label = "FONT", allowDefault = true, keywords = "font countdown" },
     { type = "range", key = "size", label = "FONT_SIZE", min = 6, max = 40, step = 1 },
     { type = "select", key = "outline", label = "FONT_OUTLINE", values = Opt.OUTLINE },
     { type = "toggle", key = "shadow", label = "FONT_SHADOW" },

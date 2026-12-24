@@ -227,7 +227,7 @@ return function(T)
                 root:SetSize(400, 400)
                 local many = {}
                 for i = 1, GF:Profile(key).groupAuras.debuffs.max do many[i] = { icon = i } end
-                GF:DrawSampleGroup(root, key, 1, pool, { { everySpell = true, debuffs = many } })
+                GF:DrawSampleGroup(root, key, 1, pool, { { spells = "all", debuffs = many } })
                 local f, parts = pool[1], {}
                 local function add(name, o)
                     local l, b, wide, high = Geo.Rect(o)

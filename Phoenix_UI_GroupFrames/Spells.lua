@@ -79,13 +79,16 @@ function M:SpotsOf(key, p)
     return spots
 end
 
--- What a sample player carries of them: a different few on everybody, at different times.
+-- What a sample player carries of them: a different few on everybody, at different times (or player.spells = "all" | "none").
 function M.SpotSamples(spots, player)
-    local out, i = {}, player.index
+    local out, i, all = {}, player.index, player.spells == "all"
+    if player.spells == "none" then return out end
+    local lit = {} -- (whoever has all of them shows what glows: one of each indicator)
     for k, s in ipairs(spots) do
-        if s.spell and (player.everySpell or (i * 5 + k * 3) % 7 < 3) then
+        if s.spell and (all or (i * 5 + k * 3) % 7 < 3) then
             local duration = 12 + k % 3 * 3
             local elapsed = (i * 2 + k * 4) % duration
+            if all and s.glow and not lit[s.slot or 0] then elapsed, lit[s.slot or 0] = duration - 2, true end
             out[k] = { icon = s.icon, duration = duration, elapsed = elapsed, glow = elapsed > duration * 0.7 }
         end
     end

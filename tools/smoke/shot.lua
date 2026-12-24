@@ -16,7 +16,7 @@ function S.Install(ctx)
         return function(self, _, layer, _, sub)
             local r = newRegion()
             keep[#keep + 1] = r
-            Geo.parent[r] = self
+            Geo.Adopt(r, self)
             rawset(r, "__kind", kind); rawset(r, "__layer", layer or "ARTWORK"); rawset(r, "__sub", tonumber(sub) or 0)
             rawset(r, "__seq", nextSeq())
             return r
@@ -55,7 +55,7 @@ function S.Install(ctx)
     end
     local function held(self, kind)
         local out = {}
-        for o, p in pairs(Geo.parent) do if p == self and (rawget(o, "__kind") ~= nil) == kind then out[#out + 1] = o end end
+        for _, o in ipairs(Geo.Children(self)) do if (rawget(o, "__kind") ~= nil) == kind then out[#out + 1] = o end end
         return unpack(out)
     end
     fm.GetChildren = function(self) return held(self, false) end
@@ -70,7 +70,7 @@ function S.Install(ctx)
     fm.SetVerticalScroll = function(self, v)
         rawset(self, "__scroll", v)
         local pts = self.child and Geo.points[self.child]
-        if pts then pts[1].y = v end
+        if pts then pts[1].y = v; Geo.Touch() end
     end
     -- edit boxes draw their own text
     fm.SetText = function(self, t) rawset(self, "__text", t ~= nil and tostring(t) or "") end
@@ -79,6 +79,7 @@ function S.Install(ctx)
     fm.SetTextColor = function(self, r, g, b, a) rawset(self, "__tcol", { r or 1, g or 1, b or 1, a or 1 }) end
     fm.SetTextInsets = function(self, l, r) rawset(self, "__ins", { l or 0, r or 0 }) end
     fm.SetJustifyH = function(self, j) rawset(self, "__jh", j) end
+    fm.GetJustifyH = function(self) return rawget(self, "__jh") or "LEFT" end
     -- status bars: texture, colour and fill
     fm.SetStatusBarTexture = function(self, t) rawset(self, "__sbtex", type(t) == "string" and t or "WHITE") end
     -- the fill is a texture of its own (sparks hang on it, masks are put on it): one per bar, sized by the camera
@@ -91,6 +92,25 @@ function S.Install(ctx)
         end
         return t
     end
+    -- a cooldown writes the seconds that are left itself, on a text it hands out (where somebody asked for that text)
+    fm.GetCountdownFontString = function(self)
+        local t = rawget(self, "__numbers")
+        if not t then
+            t = fm.CreateFontString(self, nil, "OVERLAY")
+            t:SetPoint("CENTER")
+            t:SetFont("BLIZZARD", 14, "OUTLINE")
+            rawset(self, "__numbers", t)
+        end
+        return t
+    end
+    local function count(self)
+        local t, cd = rawget(self, "__numbers"), rawget(self, "__cooldown")
+        local left = cd and not rawget(self, "__noNumbers") and cd[1] + cd[2] - S.env.GetTime() or 0
+        if t then t:SetText(left <= 0 and "" or left >= 90 and ("%dm"):format(math.floor(left / 60 + 0.5)) or ("%d"):format(math.ceil(left))) end
+    end
+    fm.SetCooldown = function(self, start, duration) rawset(self, "__cooldown", { tonumber(start) or 0, tonumber(duration) or 0 }); count(self) end
+    fm.Clear = function(self) rawset(self, "__cooldown", nil); count(self) end
+    fm.SetHideCountdownNumbers = function(self, v) rawset(self, "__noNumbers", v and true or false); count(self) end
     -- masks: the rounded boxes of Core/Corners.lua
     rm.AddMaskTexture = function(self, m) local l = rawget(self, "__masks") or {}; l[m] = true; rawset(self, "__masks", l) end
     rm.RemoveMaskTexture = function(self, m) local l = rawget(self, "__masks"); if l then l[m] = nil end end
@@ -105,12 +125,17 @@ function S.Install(ctx)
     rm.GetShadowColor = function(self) return 0, 0, 0, rawget(self, "__sha") or 1 end
     rm.GetShadowOffset = function(self) return rawget(self, "__shx") or 0, rawget(self, "__shy") or 0 end
     rm.SetTextureSliceMargins = function(self, n) rawset(self, "__slice", n) end
-    fm.SetStatusBarColor = function(self, r, g, b, a) rawset(self, "__sbcol", { r or 1, g or 1, b or 1, a or 1 }) end
-    fm.SetMinMaxValues = function(self, lo, hi) rawset(self, "__min", tonumber(lo) or 0); rawset(self, "__max", tonumber(hi) or 1) end
+    fm.SetStatusBarColor = function(self, r, g, b, a) -- (the colour of its texture, which a gradient or another tint may have now)
+        rawset(self, "__sbcol", { r or 1, g or 1, b or 1, a or 1 })
+        local fill = rawget(self, "__sbfill")
+        if fill then fill:SetVertexColor(r, g, b, a) end
+    end
+    fm.SetMinMaxValues = function(self, lo, hi) rawset(self, "__min", tonumber(lo) or 0); rawset(self, "__max", tonumber(hi) or 1); Geo.Touch() end
     fm.GetMinMaxValues = function(self) return rawget(self, "__min") or 0, rawget(self, "__max") or 1 end
-    fm.SetValue = function(self, v) rawset(self, "__sbval", tonumber(v)) end
+    fm.SetValue = function(self, v) rawset(self, "__sbval", tonumber(v)); Geo.Touch() end
     fm.GetValue = function(self) return rawget(self, "__sbval") or 0 end
-    fm.SetReverseFill = function(self, v) rawset(self, "__rev", v and true or false) end
+    fm.SetReverseFill = function(self, v) rawset(self, "__rev", v and true or false); Geo.Touch() end
+    fm.SetOrientation = function(self, v) rawset(self, "__upright", v == "VERTICAL"); Geo.Touch() end
     fm.SetClipsChildren = function(self, v) rawset(self, "__clips", v and true or false) end
     fm.SetAlpha = function(self, a) rawset(self, "__alpha", a) end
     fm.GetAlpha = function(self) return rawget(self, "__alpha") or 1 end
@@ -147,17 +172,39 @@ function S.Install(ctx)
     rm.GetParent = function(self) return Geo.parent[self] end
     rm.SetAlpha = fm.SetAlpha
     rm.GetAlpha = fm.GetAlpha
-    rm.SetFont = function(self, path, size, flags) rawset(self, "__font", { path, size, flags }); return true end
-    rm.GetFont = function(self) local f = rawget(self, "__font"); if f then return f[1], f[2], f[3] end return "font", 12, "" end
+    local checked = rm.SetFont
+    rm.SetFont = function(self, path, size, flags) checked(self, path, size); rawset(self, "__font", { path, size, flags }); return true end
+    rm.GetFont = function(self) local f = rawget(self, "__font"); if f then return f[1], f[2], f[3] end return nil, 0, "" end
     rm.SetTextColor = function(self, r, g, b, a) rawset(self, "__tcol", { r or 1, g or 1, b or 1, a or 1 }) end
     rm.GetTextColor = function(self) local c = rawget(self, "__tcol") or { 1, 1, 1, 1 }; return c[1], c[2], c[3], c[4] end
     rm.SetJustifyH = function(self, j) rawset(self, "__jh", j) end
+    rm.GetJustifyH = function(self) return rawget(self, "__jh") or "CENTER" end
     rm.SetJustifyV = function(self, j) rawset(self, "__jv", j) end
     rm.SetMaxLines = function(self, n) rawset(self, "__maxl", tonumber(n) or 0) end
+    -- "|4item:items;" is the word that goes with the number before it: the game writes it while it draws
+    local function counted(t)
+        return (t:gsub("(%d+)([^%d|]*)|4([^:;]*):([^;]*);", function(n, between, one, many)
+            return n .. between .. (tonumber(n) == 1 and one or many)
+        end))
+    end
+    for _, name in ipairs({ "SetText", "SetFormattedText" }) do
+        local was = rm[name]
+        rm[name] = function(self, ...)
+            was(self, ...)
+            local t = rawget(self, "__text")
+            if t and t:find("|4", 1, true) then rawset(self, "__text", counted(t)) end
+        end
+    end
     -- text measured with the real advance widths (PUI_SHOT_METRICS, tools/smoke/shot_metrics.py)
     local mpath = os.getenv("PUI_SHOT_METRICS")
     local metrics = mpath and dofile(mpath) or {}
-    local function plain(t) return (tostring(t or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "  ")) end
+    -- (a picture in the text takes as many no-break spaces as fit in its width: shot_render.py does the same and draws it there)
+    local function plain(t, size)
+        return (tostring(t or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T[^:|]*:(%d+):?(%d*).-|t", function(h, w)
+            local wide = tonumber(w) or 0
+            return ("\194\160"):rep(math.max(2, math.floor((wide > 0 and wide or tonumber(h)) / (size * 0.25) + 0.5)))
+        end))
+    end
     local function measure(self, line)
         local f = rawget(self, "__font")
         local size = f and tonumber(f[2]) or 12
@@ -168,7 +215,8 @@ function S.Install(ctx)
         return w * size / m.upm
     end
     local function lines(self)
-        local t = plain(rawget(self, "__text"))
+        local font = rawget(self, "__font")
+        local t = plain(rawget(self, "__text"), font and tonumber(font[2]) or 12)
         if t == "" then return {} end
         local w = rawget(self, "__w")
         local out = {}
@@ -249,6 +297,16 @@ end
 
 -- Before login: the player is a healer, so the raid frames have spells to show.
 function S.Before(env)
+    S.env = env
+    -- the game's own words, where the reference checkouts are at hand (AGENTS.md 2): without them such a text reads "<stub>"
+    local words = loadfile((os.getenv("PUI_REF") or "") .. "/bir/Resources/GlobalStrings/enUS.lua")
+    if words then
+        local all = {}
+        all._G = all
+        setfenv(words, all)()
+        all._G = nil
+        for name, text in pairs(all) do if rawget(env, name) == nil then rawset(env, name, text) end end
+    end
     local list = {}
     for i, icon in ipairs({ "Spell_Nature_Rejuvenation", "Spell_Nature_ResistNature", "INV_Misc_Herb_Felblossom", "Ability_Druid_Flourish" }) do
         list[i] = { spellID = i, displaySpellID = i, name = icon, iconID = "Interface\\Icons\\" .. icon, flags = 0, isKnown = true }
@@ -277,7 +335,17 @@ function S.Run(ctx)
     else
         env.PixelUtil.GetPixelToUIUnitFactor = function() return 1 end -- (one unit, one pixel of the picture)
     end
-    ns.Events:Fire("UI_SCALE_CHANGED")
+    ns.Events:Fire("PUI_THEME_CHANGED")
+    local short = env.AbbreviateNumbers
+    rawset(env, "AbbreviateNumbers", function(v, how) -- (with the steps the caller asks for)
+        for _, step in ipairs(type(v) == "number" and how and how.breakpointData or {}) do
+            if v >= step.breakpoint then
+                return ("%g%s"):format(math.floor(v / step.significandDivisor) / step.fractionDivisor, step.abbreviation)
+            end
+        end
+        return short(v, how)
+    end)
+    if type(rawget(env, "UnitExists")) ~= "function" then rawset(env, "UnitExists", function(u) return u == "player" end) end -- (you stand there alone)
     local ROLE = { TANK = "Tank", HEALER = "Healer", DAMAGER = "DPS" }
     rawset(env, "GetMicroIconForRole", function(role) return "UI-LFG-RoleIcon-" .. (ROLE[role] or "DPS") .. "-Micro-GroupFinder" end)
     -- the game's named colours (wago.tools: GlobalColor)
@@ -317,6 +385,9 @@ function S.Run(ctx)
     -- PUI_SHOT_SIZE=1100x700: the window size the player gave it
     local sw, sh = (os.getenv("PUI_SHOT_SIZE") or ""):match("^(%d+)x(%d+)$")
     if sw then ns.DB.sv.global.ui.w, ns.DB.sv.global.ui.h, ns.DB.sv.global.ui.v = tonumber(sw), tonumber(sh), 4 end
+    -- PUI_SHOT_FOLLOW=1: does every sample follow its settings? (tools/follow.py)
+    local Follow = os.getenv("PUI_SHOT_FOLLOW") and dofile((ctx.root or ".") .. "/tools/smoke/follow.lua")
+    if Follow then Follow.Timers(env) end
     ctx.slashes.pui("")
     local C = ns.Config
     local f = C:Build()
@@ -338,11 +409,11 @@ function S.Run(ctx)
         end
         return o == f
     end
-    -- frames sized by two anchors report their real size, as GetWidth does in game after a layout pass
-    local function settle()
+    -- frames sized by two anchors report their real size, as GetWidth does in game after a layout pass (all of them, or a list)
+    local function settle(some)
         for _ = 1, 3 do
             Geo.Measure(function() -- (a frame gets the size it has: nothing moves)
-                for _, fr in ipairs(frames) do
+                for _, fr in ipairs(some or frames) do
                     local pts = Geo.points[fr]
                     if pts and #pts >= 2 then
                         local _, _, w, h = Geo.Rect(fr)
@@ -352,8 +423,9 @@ function S.Run(ctx)
                     end
                 end
             end)
+            Geo.Touch()
             -- scroll children hang at the scroll frame's top-left
-            for _, fr in ipairs(frames) do
+            for _, fr in ipairs(some or frames) do
                 local child = rawget(fr, "child")
                 if child and rawget(fr, "__type") == "ScrollFrame" then
                     if not Geo.points[child] then
@@ -365,9 +437,9 @@ function S.Run(ctx)
         end
     end
 
-    -- a font string without a set size is as large as its text, as in game
-    local function sizeTexts()
-        for r in pairs(regions) do
+    -- a font string without a set size is as large as its text, as in game (all of them, or a set)
+    local function sizeTexts(some)
+        for r in pairs(some or regions) do
             if rawget(r, "__kind") == "text" then
                 if rawget(r, "__autow") then rawset(r, "__w", nil); rawset(r, "__autow", nil) end
                 if rawget(r, "__autoh") then rawset(r, "__h", nil); rawset(r, "__autoh", nil) end
@@ -386,6 +458,7 @@ function S.Run(ctx)
                 end
             end
         end
+        Geo.Touch()
     end
 
     local function textAnchor(r)
@@ -439,13 +512,9 @@ function S.Run(ctx)
         local t = rawget(r, "__tex")
         return (t == nil and rawget(r, "__atlas") ~= nil) or (t ~= nil and t:find("^atlas:") ~= nil) or (t ~= nil and (t:find("^Interface\\Icons") or t:find("^%d+$")) ~= nil)
     end
-    local function dump(name)
+    -- What is drawn, as a list: of everything, or of a set of regions and a list of frames.
+    local function drawn(someRegions, someFrames)
         local items, behind = {}, nil
-        for r in pairs(regions) do
-            if rawget(r, "__kind") == "tex" and gameArt(r) and ns.Skin:MaskKind(r) == "sliced" and shown(r) then
-                print(("  error: %s: game art under a sliced mask: %s"):format(name, tostring(rawget(r, "__tex"))))
-            end
-        end
         local STRATA = { BACKGROUND = 0, LOW = 1, MEDIUM = 2, HIGH = 3, DIALOG = 4, FULLSCREEN = 5, FULLSCREEN_DIALOG = 6, TOOLTIP = 7 }
         local function level(o) -- (strata first, then the level in it)
             if not o.GetFrameLevel then return 1 end
@@ -479,7 +548,7 @@ function S.Run(ctx)
             end
             return list
         end
-        for r in pairs(regions) do
+        for r in pairs(someRegions or regions) do
             local kind = rawget(r, "__kind")
             local parent = Geo.parent[r]
             local lit = rawget(r, "__layer") ~= "HIGHLIGHT" or rawget(parent, "__lit") -- (drawn under the pointer only)
@@ -518,22 +587,19 @@ function S.Run(ctx)
                 end
             end
         end
-        for _, fr in ipairs(frames) do
+        for _, fr in ipairs(someFrames or frames) do
             if rawget(fr, "__type") == "StatusBar" and shown(fr) then
-                local l, b, w, h = Geo.Rect(fr)
-                local lo, hi = rawget(fr, "__min") or 0, rawget(fr, "__max") or 1
-                local v = rawget(fr, "__sbval")
-                if l and b and w > 0 and h > 0 and type(v) == "number" and hi > lo then
-                    local p = math.max(0, math.min(1, (v - lo) / (hi - lo)))
-                    local fw = w * p
-                    local x = rawget(fr, "__rev") and (l + w - fw) or l
-                    items[#items + 1] = { kind = "tex", lvl = level(fr), layer = 2, sub = -1, seq = 0, alpha = alpha(fr), clip = clipOf(fr),
-                        rect = { x, H0 - b - h, fw, h }, tex = rawget(fr, "__sbtex") or "WHITE", vc = tint(rawget(fr, "__sbfill") or fr) or rawget(fr, "__sbcol") or { 0.4, 0.8, 0.4, 1 },
-                        masks = rawget(fr, "__sbfill") and masksOf(rawget(fr, "__sbfill")) }
+                local l, b, w, h = Geo.Fill(fr)
+                if l and b and w > 0 and h > 0 and type(rawget(fr, "__sbval")) == "number" then
+                    local fill = rawget(fr, "__sbfill")
+                    items[#items + 1] = { kind = "tex", lvl = level(fr), layer = 2, sub = -1, seq = 0, alpha = alpha(fill or fr), clip = clipOf(fr),
+                        rect = { l, H0 - b - h, w, h }, tex = rawget(fr, "__sbtex") or "WHITE",
+                        vc = tint(fill or fr) or rawget(fr, "__sbcol") or { 0.4, 0.8, 0.4, 1 }, masks = fill and masksOf(fill),
+                        grad = fill and rawget(fill, "__grad") }
                 end
             end
         end
-        for _, fr in ipairs(frames) do
+        for _, fr in ipairs(someFrames or frames) do
             local t = rawget(fr, "__text")
             if rawget(fr, "__type") == "EditBox" and t and t ~= "" and shown(fr) then
                 local l, b, w, h = Geo.Rect(fr)
@@ -546,6 +612,15 @@ function S.Run(ctx)
                 end
             end
         end
+        return items, behind
+    end
+    local function dump(name)
+        for r in pairs(regions) do
+            if rawget(r, "__kind") == "tex" and gameArt(r) and ns.Skin:MaskKind(r) == "sliced" and shown(r) then
+                print(("  error: %s: game art under a sliced mask: %s"):format(name, tostring(rawget(r, "__tex"))))
+            end
+        end
+        local items, behind = drawn()
         local l, b, w, h = Geo.Rect(f)
         local fh = assert(io.open(out .. "/" .. name .. ".json", "w"))
         fh:write(json({ px = px, window = { l, H0 - b - h - (S.above or 0), w + (S.beside or 0), h + (S.above or 0) }, screen = { W0, H0 }, items = items }))
@@ -581,6 +656,23 @@ function S.Run(ctx)
         if under > 2 then ctx.errors[#ctx.errors + 1] = ("%s: the sample reaches %.0f px into the settings under it"):format(name, under) end
     end
 
+    -- a page as the game lays it out: the sizes, the page's own layout with them, and the sizes that come out of it
+    local function arrange(page)
+        sizeTexts()
+        settle()
+        if page.scroll and scripts[page.scroll] and scripts[page.scroll].OnSizeChanged then
+            scripts[page.scroll].OnSizeChanged(page.scroll, rawget(page.scroll, "__w"), rawget(page.scroll, "__h"))
+        end
+        if page.preview then page.preview:Redraw(); page.preview:MeasureContent() end -- (as the game does once the stage has a size)
+        if page.Layout then page:Layout() end
+        C:LayoutSidebar()
+        -- the game fires OnSizeChanged once anchors give a frame its real size (tab strips measure then)
+        settle()
+        for _, fr in ipairs(frames) do
+            local sc = scripts[fr] and scripts[fr].OnSizeChanged
+            if sc and fr ~= page.scroll and shown(fr) then pcall(sc, fr, rawget(fr, "__w"), rawget(fr, "__h")) end
+        end
+    end
     local function shoot(key, name)
         local page = C:Show(key)
         page:SetAlpha(1)
@@ -591,20 +683,7 @@ function S.Run(ctx)
                 if not (focus and focus ~= "" and page.FocusKey) then break end
                 page:FocusKey(focus)
             end
-            sizeTexts()
-            settle()
-            if page.scroll and scripts[page.scroll] and scripts[page.scroll].OnSizeChanged then
-                scripts[page.scroll].OnSizeChanged(page.scroll, rawget(page.scroll, "__w"), rawget(page.scroll, "__h"))
-            end
-            if page.preview then page.preview:Redraw(); page.preview:MeasureContent() end -- (as the game does once the stage has a size)
-            if page.Layout then page:Layout() end
-            C:LayoutSidebar()
-            -- the game fires OnSizeChanged once anchors give a frame its real size (tab strips measure then)
-            settle()
-            for _, fr in ipairs(frames) do
-                local sc = scripts[fr] and scripts[fr].OnSizeChanged
-                if sc and fr ~= page.scroll and shown(fr) then pcall(sc, fr, rawget(fr, "__w"), rawget(fr, "__h")) end
-            end
+            arrange(page)
         end
         sizeTexts()
         settle()
@@ -673,7 +752,17 @@ function S.Run(ctx)
         local log = ns.ShowChangelog(); scene("changelog", log); log:Hide()
         local bar = ns.modules.Movers and ns.modules.Movers:BuildToolbar()
         if bar then bar:Show(); if bar.Update then bar:Update() end; scene("layout", bar); bar:Hide() end
+        local E, stack = ns.Errors, "[Core/Fonts.lua]:113: in function 'Face'\n[Phoenix_UI_Skins/Dress.lua]:41: in function <Dress.lua:38>"
+        E:Record("error", "Core/Fonts.lua:113: FontString:SetFont(): Invalid font height (0.000000): height must be > 0", stack, "size = 0")
+        E:Record("taint", "Interface action failed because of an AddOn", stack, "", "Phoenix_UI_Skins", 12)
+        local bugs = ns.modules.Bugs:GetViewer(); bugs:Open(); scene("bugs", bugs); bugs:Hide()
         f = window
+    end
+    if Follow then
+        Follow.Run({ ns = ns, env = env, Geo = Geo, C = C, frames = frames, regions = regions, frameMethods = ctx.frameMethods,
+            errors = ctx.errors, arrange = arrange, sizeTexts = sizeTexts, settle = settle, drawn = drawn, height = H0,
+            made = function() return seq end, scripts = scripts })
+        return
     end
     -- PUI_SHOT_HUD=1: the game screen itself, every part in its test state (needs PUI_SHOT_GAME)
     if os.getenv("PUI_SHOT_HUD") then

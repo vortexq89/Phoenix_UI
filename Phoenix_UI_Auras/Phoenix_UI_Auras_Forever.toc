@@ -20,3 +20,4 @@ Bridge.lua
 Auras.lua
 Containers.lua
 Blizzard.lua
+Sounds.lua

@@ -128,7 +128,7 @@ local function setScale(f, v)
     f:SetScale(v * readable())
     fitToScreen(f)
     snapPosition(f)
-    Skin:Reapply()
+    Skin:Reapply(f)
 end
 
 -- 768 / physical height: the UI scale at which one UI pixel is one screen pixel.

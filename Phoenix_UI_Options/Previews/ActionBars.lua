@@ -4,9 +4,11 @@ local P, Skin, Media = ns.Previews, ns.Skin, ns.Media
 --[[ The bar picked in the scope bar shows the spells really on that bar (GetActionTexture, the pet and
     stance info) at its real size; it is only scaled down to fit the panel, and the label says by how much.
     The bar is laid out by ActionBars.Layout (the function the real bars use) and dressed
-    by the module's own Dress/StyleButton, with sample states: out of range, not enough power, unusable, on
-    cooldown, a proc glow and the assisted-combat highlight. A bar with nothing on it shows sample spells and says so. ]]
-local STAGE_W, STAGE_H = 440, 132
+    by the module's own Dress/StyleButton. A bar with nothing on it shows sample spells and says so. "In combat"
+    adds what only a fight shows: out of range, not enough power, unusable, a cooldown, charges, a proc glow and
+    the assisted-combat highlight. ]]
+local MAX, GAP = 4, 8 -- bars drawn at once when several are being edited, and the space between them
+local NONE = {}
 
 -- Retail has these in C_ActionBar, Forever as globals; looked up by name so both flavors lint clean.
 local function api(name)
@@ -36,16 +38,26 @@ local function actionSlot(def, i)
     local tex = apiTexture(slot)
     if not tex then return nil end
     local real = def.prefix and _G[def.prefix .. i]
-    local hk = real and real.HotKey and real.HotKey:GetText()
+    local function says(part)
+        local text = real and real[part] and not InCombatLockdown() and real[part]:GetText()
+        return not ns.Secret.IsSecret(text) and text or nil
+    end
+    local hk = says("HotKey")
     if hk == RANGE_INDICATOR then hk = nil end
-    return { tex = tex, real = true, keyText = hk }
+    return { tex = tex, real = true, keyText = hk, count = says("Count"), macro = says("Name") }
 end
 
 -- An empty bar still shows its shape, with sample spells on it (and a few empty slots when those are asked for).
+local KEYS = { "1", "2", "3", "4", "5", "6", "Q", "E", "SHIFT-1", "SHIFT-2", "CTRL-R", "BUTTON4" }
 local function sampleSlot(i, n, empty)
     if empty and i > math.max(1, math.floor(n * 2 / 3)) then return nil end
-    return { tex = P.SAMPLE.icons[(i - 1) % #P.SAMPLE.icons + 1] }
+    return { tex = P.SAMPLE.icons[(i - 1) % #P.SAMPLE.icons + 1], key = KEYS[i], count = i == 2 and "3" or nil,
+             macro = i == 4 and "Burst" or nil }
 end
+
+-- What a fight shows, by the place on the bar.
+local FIGHT = { [1] = { cooldown = 0.35 }, [2] = { count = "3" }, [3] = { state = "range" }, [5] = { proc = true },
+    [6] = { state = "power" }, [7] = { assist = true }, [8] = { state = "unusable" } }
 local function barIsEmpty(def, n)
     for i = 1, n do if actionSlot(def, i) then return false end end
     return true
@@ -93,7 +105,7 @@ local function feedback(m, btn, s)
     local target = db.feedback.target
     local onIcon = target ~= "hotkey" or state == "power" or state == "unusable"
     if onIcon then btn.tex:SetVertexColor(r, g, b) else btn.tex:SetVertexColor(1, 1, 1) end
-    if state and target ~= "icon" then btn.hotkey:SetTextColor(r, g, b) end
+    if state and target ~= "icon" then btn.hotkey:SetTextColor(r, g, b) else btn.hotkey:SetTextColor(m.HotkeyColor()) end
 end
 
 local function cooldown(m, btn, part, h)
@@ -128,17 +140,33 @@ local function glows(m, btn, s)
     end
 end
 
+-- The texts are parts of their own: the first key, count and macro name on the bar lead to their settings.
+local TEXTS = {
+    { "hotkey", "hotkey.size", "AB_HOTKEY_FONT", { "hotkeys", "hotkey.size", "hotkey.anchor", "hotkey.x", "hotkey.y", "hotkey.outline" } },
+    { "count", "count.size", "AB_COUNT_FONT", { "count.size", "count.anchor", "count.x", "count.y", "count.outline", "count.shadow" } },
+    { "macro", "macro.size", "AB_MACRO_FONT", { "macroText", "macro.size", "macro.anchor", "macro.x", "macro.y", "macro.outline" } },
+}
+local function hotTexts(stage, holder)
+    for _, t in ipairs(TEXTS) do
+        for _, btn in ipairs(holder.buttons) do
+            local fs = btn[t[1]]
+            if btn:IsShown() and fs:IsShown() and (fs:GetText() or "") ~= "" then
+                P.Hot(stage, fs, t[2], ns.L[t[3]], t[4])
+                break
+            end
+        end
+    end
+end
+
 P:Register("actionbar", {
     module = "ActionBars",
-    width = STAGE_W,
-    height = STAGE_H,
-    selfFit = true, -- the bars scale themselves to the stage (no stage measure / zoom on top)
+    height = 132,
     states = {
+        { key = "combat", label = "PREVIEW_STATE_COMBAT", icon = "cat-combat" },
         { key = "cooldown", label = "PREVIEW_STATE_COOLDOWN", icon = "clock" },
         { key = "empty", label = "PREVIEW_STATE_EMPTY", icon = "grid" },
     },
     build = function(stage, m)
-        local MAX = 4 -- bars drawn at once when several are being edited
         local holders = {}
         for k = 1, MAX do
             local holder = CreateFrame("Frame", nil, stage)
@@ -146,12 +174,10 @@ P:Register("actionbar", {
             for i = 1, 12 do holder.buttons[i] = button(holder, i) end
             holders[k] = holder
         end
-        local scaleText = ns.Widgets.Text(stage, "small", "text.muted", "RIGHT")
-        scaleText:SetPoint("BOTTOMRIGHT", -60, 4)
-        local note = ns.Widgets.Text(stage, "small", "text.muted", "LEFT")
-        note:SetPoint("BOTTOMLEFT", 16, 4)
+        P.ScaleLabel(stage)
+        local note = ns.Widgets.Text(stage, "small", "text.muted", "CENTER")
         note:SetText(ns.L.AB_PREVIEW_SAMPLE)
-        -- one bar into one holder: its real layout and dress; returns the holder's unscaled size
+        -- one bar into one holder: its real layout and dress; returns the holder's size
         local function drawBar(self, holder, bar)
             local db = m.db
             local b = db.bars[bar] or db.bars.bar1
@@ -169,6 +195,7 @@ P:Register("actionbar", {
             self.sampled = self.sampled or bare
             for i, btn in ipairs(holder.buttons) do
                 local sample = bare and sampleSlot(i, n, showEmpty) or actionSlot(def, i)
+                for k, v in pairs(self.states.combat and sample and FIGHT[i] or NONE) do sample[k] = v end
                 local p = points[i]
                 btn:SetShown(p ~= nil and (sample ~= nil or showEmpty))
                 if p then
@@ -178,52 +205,34 @@ P:Register("actionbar", {
                 end
                 P.Hot(stage, btn, "bars.@.width", ns.L.AB_WIDTH)
                 dress(m, btn, sample)
-                -- the first button's texts are parts of their own (key, charges, macro name)
-                if i == 1 then
-                    P.Hot(stage, btn.hotkey, "hotkey.size", ns.L.AB_HOTKEY_FONT, { "hotkeys", "hotkey.size", "hotkey.anchor",
-                        "hotkey.x", "hotkey.y", "hotkey.outline" })
-                    P.Hot(stage, btn.count, "count.size", ns.L.AB_COUNT_FONT, { "count.size", "count.anchor", "count.x",
-                        "count.y", "count.outline", "count.shadow" })
-                    P.Hot(stage, btn.macro, "macro.size", ns.L.AB_MACRO_FONT, { "macroText", "macro.size", "macro.anchor",
-                        "macro.x", "macro.y", "macro.outline" })
-                end
                 feedback(m, btn, sample)
                 cooldown(m, btn, sample and (sample.cooldown or (self.states.cooldown and i == 1 and 0.35)), h)
                 glows(m, btn, sample)
             end
+            hotTexts(stage, holder)
             return W + pad * 2, H + pad * 2
         end
-        -- the picked bar, or every edited bar stacked (up to MAX), all scaled by one factor to fit the stage
+        -- the picked bar, or every edited bar under each other (up to MAX), as large as on the screen
         return function(self, bar, targets)
             local list = {}
             for _, key in ipairs(type(targets) == "table" and #targets > 1 and targets or { bar or "bar1" }) do
                 if #list < MAX and m.db.bars[key] then list[#list + 1] = key end
             end
             if #list == 0 then list[1] = "bar1" end
-            local sizes, totalH, maxW, GAP = {}, 0, 0, 8
             self.sampled = false
+            local y = P.MARGIN
             for k, holder in ipairs(holders) do
+                holder:SetShown(list[k] ~= nil)
                 if list[k] then
-                    local w, h = drawBar(self, holder, list[k])
-                    sizes[k] = h
-                    totalH, maxW = totalH + h + (k > 1 and GAP or 0), math.max(maxW, w)
-                    holder:Show()
-                else
-                    holder:Hide()
+                    local scale = P.ClampScale(m.db.bars[list[k]].scale)
+                    holder:SetScale(scale) -- (first: its lines are measured in it)
+                    local _, h = drawBar(self, holder, list[k])
+                    holder:ClearAllPoints()
+                    holder:SetPoint("TOP", stage, "TOP", 0, -y / scale)
+                    y = y + h * scale + GAP
                 end
             end
-            local fit = math.min(1, (STAGE_W - 24) / math.max(1, maxW), (STAGE_H - 20) / math.max(1, totalH))
-            fit = ns.Previews.ClampScale(math.max(0.2, fit))
-            local y = -(STAGE_H / fit - totalH) / 2
-            for k = 1, #list do
-                local holder = holders[k]
-                holder:SetScale(fit)
-                holder:ClearAllPoints()
-                holder:SetPoint("TOP", stage, "TOP", 0, y)
-                y = y - sizes[k] - GAP
-            end
-            local pct = fit < 1 and string.format("%d%%", math.floor(fit * 100 + 0.5)) or "1:1"
-            scaleText:SetText((#list > 1 and (#list .. " x  ") or "") .. pct)
+            note:SetPoint("TOP", stage, "TOP", 0, -y)
             note:SetShown(self.sampled)
         end
     end,

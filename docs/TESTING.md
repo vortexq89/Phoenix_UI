@@ -1,8 +1,8 @@
 # Testing in the game
 
-`python3 tools/test.py` proves that every file loads, every page and setting works, nothing overlaps and the pictures are right.
-Four things only the game itself can show: secret values in restricted combat, taint, portraits, and frame rate. This is the list
-for those, about 20 minutes per game. Do it before a public release.
+`python3 tools/test.py` proves that every file loads, every page and setting works, every sample follows its settings, nothing
+overlaps and the pictures are right. Four things only the game itself can show: secret values in restricted combat, taint,
+portraits, and frame rate. This is the list for those, about 20 minutes per game. Do it before a public release.
 
 Before you start: `/console scriptErrors 1`, `/console taintLog 2`, a copy of `WTF\Account\<account>\SavedVariables`.
 

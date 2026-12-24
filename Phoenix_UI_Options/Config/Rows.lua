@@ -556,7 +556,9 @@ end
 ---------------------------------------------------------------- words between the rows
 local Note = {}
 function Note:Refresh() -- a text given as a function (a status line) is read again on every refresh
-    if type(self.item.text) == "function" then self.text:SetText(self.item.text()) end
+    local item, page = self.item, self.page
+    if type(item.text) == "function" then self.text:SetText(item.text()) end
+    self.hiddenState = item.hidden and item.hidden(self.m, page.scope and page.scope.unit) or false
 end
 function Note:Flash() end
 -- the height follows the wrapped text at its new width: measured before the width is set, a long help line kept the
@@ -565,17 +567,22 @@ function Note:Arrange(_, width)
     if width then self.text:SetWidth(math.max(60, width - 32)) end
     self:Measure()
 end
-function Note:Measure() self:SetHeight(math.floor(self.text:GetStringHeight() + 12.5)) end
+-- (as much room over the words as under them; a small heading stands close to its rows)
+function Note:Measure()
+    local over, under = 11, 11
+    if self.isSubhead then over, under = 16, 0 end
+    self.text:SetPoint("TOPLEFT", 16, -over)
+    self:SetHeight(math.floor(over + self.text:GetStringHeight() + under + 0.5))
+end
 
-function Page.Note(card, item)
+function Page.Note(card, page, m, item)
     local row = CreateFrame("Frame", nil, card)
     for name, method in pairs(Note) do row[name] = method end
-    row.item, row.isDescription = item, true
+    row.item, row.page, row.m, row.isDescription = item, page, m, true
     row.text = W.Text(row, "desc", "text.secondary")
     row.text:SetWordWrap(true)
-    row.text:SetPoint("TOPLEFT", 16, -4)
-    row.text:SetPoint("TOPRIGHT", -16, -4)
-    row.text:SetText(type(item.text) == "function" and item.text() or text(item.text))
+    row.text:SetPoint("TOPLEFT", 16, -11)
+    row.text:SetText(type(item.text) == "function" and item.text() or text(item.text or item.label))
     Skin:Register(row, function(self) Skin:Text(self.text, "desc", "text.secondary") end)
     return row
 end

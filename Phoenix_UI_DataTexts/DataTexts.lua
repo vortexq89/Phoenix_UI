@@ -100,6 +100,11 @@ local function colorFor(good, ok, value, invert)
     return "state.danger"
 end
 
+function M.DurabilityColor(lowest)
+    local warn = M.db.durabilityWarn
+    return colorFor(math.min(100, warn * 2), warn, lowest)
+end
+
 local PROVIDERS = {
     fps = function()
         local fps = math.floor(GetFramerate() + 0.5)
@@ -121,8 +126,7 @@ local PROVIDERS = {
             local cur, max = GetInventoryItemDurability(slot)
             if cur and max and max > 0 then lowest = math.min(lowest, math.floor(cur / max * 100)) end
         end
-        local warn = M.db.durabilityWarn
-        return lowest, L.DT_DURABILITY_UNIT, colorFor(math.min(100, warn * 2), warn, lowest)
+        return lowest, L.DT_DURABILITY_UNIT, M.DurabilityColor(lowest)
     end,
     gold = function()
         if M.db.goldCopper then return C_CurrencyInfo.GetCoinTextureString(GetMoney()), "" end
@@ -185,15 +189,16 @@ local PROVIDERS = {
         local n = #list + #holidays
         return n, L.DT_EVENTS_UNIT, n > 0 and "accent.primary" or "text.muted"
     end,
-    currency = function()
-        local parts = {}
-        for _, c in ipairs(M:PickedCurrencies()) do
-            parts[#parts + 1] = ("|T%s:12:12:0:0:64:64:5:59:5:59|t %s"):format(tostring(c.icon), BreakUpLargeNumbers(c.quantity))
-        end
-        if #parts == 0 then return "—", "" end
-        return table.concat(parts, "  "), ""
-    end,
+    currency = function() return M:CurrencyText(), "" end,
 }
+
+function M:CurrencyText()
+    local parts = {}
+    for _, c in ipairs(self:PickedCurrencies()) do
+        parts[#parts + 1] = ("|T%s:12:12:0:0:64:64:5:59:5:59|t %s"):format(tostring(c.icon), BreakUpLargeNumbers(c.quantity))
+    end
+    return #parts > 0 and table.concat(parts, "  ") or "—"
+end
 
 ---------------------------------------------------------------- currencies (picker on the options page)
 M.CURRENCY_SLOTS = 3

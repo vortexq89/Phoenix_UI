@@ -482,8 +482,9 @@ function M:UpdatePower(f, src)
     else
         r, g, b = M.PowerColor(token, kind)
     end
-    f.Power:SetStatusBarColor(ns.Util.BarColor(r, g, b))
-    M.PowerGradient(f.Power, pb.gradient, r, g, b)
+    local br, bg, bb = ns.Util.BarColor(r, g, b)
+    f.Power:SetStatusBarColor(br, bg, bb) -- (takes a gradient away)
+    M.PowerGradient(f.Power, pb.gradient, br, bg, bb)
     f.Power.bg:SetVertexColor(r * 0.25, g * 0.25, b * 0.25, 0.9)
     self:UpdateCost(f, src, kind)
     self:UpdateAltPower(f, src)
@@ -497,10 +498,6 @@ function M.PowerGradient(bar, mode, r, g, b)
         tex:SetVertexColor(1, 1, 1)
         tex:SetGradient(mode == "horizontal" and "HORIZONTAL" or "VERTICAL", CreateColor(r * 0.55, g * 0.55, b * 0.55, 1),
             CreateColor(r, g, b, 1))
-        bar.gradientOn = true
-    elseif bar.gradientOn then
-        tex:SetGradient("HORIZONTAL", CreateColor(r, g, b, 1), CreateColor(r, g, b, 1))
-        bar.gradientOn = nil
     end
 end
 
@@ -938,9 +935,9 @@ local function drawSingle(cp, info, live)
     local bar = cp.bar
     bar:Show()
     bar:SetOrientation(db.orientation == "VERTICAL" and "VERTICAL" or "HORIZONTAL")
-    if info.kind == "Stagger" and live then
-        bar:SetMinMaxValues(0, UnitHealthMax("player"))
-        bar:SetValue(UnitStagger("player") or 0)
+    if info.kind == "Stagger" then
+        bar:SetMinMaxValues(0, live and UnitHealthMax("player") or info.max)
+        bar:SetValue(live and (UnitStagger("player") or 0) or info.cur)
         bar:SetStatusBarColor(Theme:Color("state.warning"))
     else
         bar:SetMinMaxValues(0, info.max or 5)
@@ -1023,7 +1020,8 @@ function M:UpdateClassPower(f)
     local info
     if f.sample then
         local s = f.sample
-        info = s.classPowerKind and { kind = s.classPowerKind, cur = s.classPower, max = s.classPowerMax, charged = s.charged }
+        info = s.classPowerKind and { kind = s.classPowerKind, cur = s.classPower, max = s.classPowerMax, charged = s.charged,
+            runes = s.runes }
     else
         info = M.ReadClassPower()
     end
@@ -1176,6 +1174,7 @@ function M.StyleDRItem(item, dr)
     local fs = cd and cd.GetCountdownFontString and cd:GetCountdownFontString()
     if fs then
         Skin:TextSpec(fs, dr.text, "number", "text.primary")
+        Skin:Place(fs, cd, dr.text)
         cd:SetHideCountdownNumbers(dr.text.show == false)
     end
     local immune = item.isPhoenixSample and item.Immune

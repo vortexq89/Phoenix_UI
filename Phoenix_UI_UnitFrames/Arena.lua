@@ -246,19 +246,25 @@ local function updateDampening()
     damp.text:SetText(text or "")
     damp:SetShown(u.enabled and u.dampening.show and text ~= nil)
 end
+-- The line over the first arena frame; line: one made before.
+function M.BuildDampening(parent, over, line)
+    if not line then
+        line = CreateFrame("Frame", nil, parent)
+        line:SetSize(200, 20)
+        line.text = line:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        line.text:SetAllPoints()
+    end
+    local look = M:Unit("arena").dampening.text
+    line:ClearAllPoints()
+    line:SetPoint("BOTTOM", over, "TOP", 0, look.y or 4)
+    ns.Skin:TextSpec(line.text, look, "unit", "text.primary")
+    return line
+end
 function M:LayoutDampening()
     local holder = rawget(_G, "PhoenixUI_UF_arena")
     if not holder then return end
-    if not damp then
-        damp = CreateFrame("Frame", nil, holder)
-        damp:SetSize(200, 20)
-        damp.text = damp:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        damp.text:SetAllPoints()
-    end
+    damp = M.BuildDampening(holder, holder, damp)
     local u = M:Unit("arena")
-    damp:ClearAllPoints()
-    damp:SetPoint("BOTTOM", holder, "TOP", 0, u.dampening.text.y or 4)
-    ns.Skin:TextSpec(damp.text, u.dampening.text, "unit", "text.primary")
     local _, kind = IsInInstance()
     local want = u.enabled and u.dampening.show and (kind == "arena" or M.testShown)
     if want and not dampTicker then dampTicker = C_Timer.NewTicker(1, updateDampening)
@@ -287,7 +293,7 @@ function M.LayoutRangeIcon(f, u)
 end
 function M.UpdateRangeIcon(f, inRange)
     if not f.RangeIn or not f.RangeIn:IsShown() and not f.RangeOut:IsShown() then return end
-    if f.sample then inRange = (f.index or 1) ~= 2 end
+    if f.sample then inRange = f.sample.index ~= 2 end
     if M.plain(inRange) then
         f.RangeIn:SetAlpha(inRange and 1 or 0)
         f.RangeOut:SetAlpha(inRange and 0 or 1)

@@ -473,13 +473,13 @@ local function sample(key, i)
     local base = {
         player = { name = UnitName("player") or "Phoenix", level = 90, class = class, hp = 412000, hpMax = 520000,
                    absorb = 60000, heal = 140000, power = 162000, cost = 40000, powerMax = 250000, powerToken = "MANA", leader = true,
-                   role = "HEALER", combat = true, classPowerKind = "HolyPower", classPower = 3, classPowerMax = 5, marker = 8 },
+                   role = "HEALER", combat = true, marker = 8 },
         target = { name = L.PREVIEW_MOB_HOSTILE, level = 92, classification = "elite", reaction = 2, hp = 1830000,
                    hpMax = 3200000, healAbsorb = 120000, power = 80, powerMax = 100, powerToken = "RAGE", threat = 3, marker = 7,
                    buffs = { { icon = ICON.shield, duration = 30, elapsed = 8 }, { icon = ICON.shout, count = 3 } },
                    debuffs = { { icon = ICON.pain, duration = 18, elapsed = 3, dispel = "Magic" },
                                { icon = ICON.storm, notMine = true, dispel = "Curse" },
-                               { icon = ICON.bomb, count = 2, dispel = "Poison" } } },
+                               { icon = ICON.bomb, count = 2, duration = 12, elapsed = 10, glow = true, dispel = "Poison" } } },
         targettarget = { name = UnitName("player") or "Phoenix", class = class, hp = 412000, hpMax = 520000 },
         focus = { name = L.PREVIEW_MOB_FRIENDLY, level = 91, class = "PRIEST", hp = 98000, hpMax = 410000, power = 120000,
                   powerMax = 300000, powerToken = "MANA", far = true, role = "HEALER",
@@ -503,10 +503,11 @@ local function sample(key, i)
                   iconAura = ({ { icon = ICON.storm, kind = "cc", duration = 6, elapsed = 2 }, nil,
                                 { icon = ICON.shield, kind = "defensive", duration = 8, elapsed = 3 } })[i],
                   isTarget = i == 1, isFocus = i == 2, targetedBy = i == 1 and { class, "PRIEST" } or {},
-                  stealth = i == 4, targetName = UnitName("player") or "Phoenix",
+                  stealth = i == 4, index = i, targetName = UnitName("player") or "Phoenix",
                   debuffs = { { icon = ICON.flame, duration = 6, elapsed = 1, dispel = "Magic" } } },
         arenapet = { name = L.PREVIEW_UNIT_PET, reaction = 2, hp = 120000, hpMax = 160000 },
     }
+    if key == "player" then M.SamplePoints(base.player) end
     return base[key] or base.target
 end
 M.SampleData = sample

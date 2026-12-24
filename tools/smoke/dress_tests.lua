@@ -23,7 +23,7 @@ return function(T)
     end
     local function region(owner, kind, key)
         local r = T.newRegion()
-        rawset(r, "__real", real); Geo.parent[r] = owner
+        rawset(r, "__real", real); Geo.Adopt(r, owner)
         rawset(r, "GetObjectType", function() return kind end); rawset(r, "GetParent", function() return owner end)
         rawset(r, "SetShown", function(_, on) rawset(r, "__shown", on and true or false) end)
         rawset(r, "Show", function(self) self:SetShown(true) end); rawset(r, "Hide", function(self) self:SetShown(false) end)
@@ -103,6 +103,24 @@ return function(T)
         assert(S.ArtKind(nil) == nil and not S.IsOldArt(nil), "a colour without a picture is no art")
         assert(S.IsPageArt("ui-achievement-parchment") and not S.IsPageArt("ui-frame-metal-edgetop"), "the paper of dark words")
         assert(S.WordIn("a-b-c", { "b-" }) == "b-" and S.WordIn("a-b", { "a$" }) == nil and S.WordIn("a-b", { "-b$" }) == "-b$", "words in a name")
+    end)
+
+    test("a text without a font, and a window that fails, stop nobody (24 Dec, Retail)", function()
+        local w = their("Frame")
+        local empty, after = words(w), words(w, nil, 1, 0.82, 0)
+        rawset(empty, "GetFont", function() return nil, 0, "" end)
+        rawset(empty, "SetFont", function(_, _, size) if (size or 0) <= 0 then error("Invalid font height") end end)
+        S.Dress(w)
+        assert(after:GetTextColor() ~= 1 or select(3, after:GetTextColor()) ~= 0, "the texts after it were left as they are")
+        S.Undress(w)
+        -- one of the module's parts breaks while it starts: the ones after it still run, and the module stays on
+        local parts, ran, handler = S.PARTS, false, ns.ErrorHandler
+        S.PARTS = { "TestBreaks", "TestRuns" }
+        S.TestBreaks, S.TestRuns = function() error("on purpose") end, function() ran = true end
+        ns.ErrorHandler = function() end
+        local ok = pcall(S.OnEnable, S)
+        ns.ErrorHandler, S.PARTS, S.TestBreaks, S.TestRuns = handler, parts, nil, nil
+        assert(ok and ran, "one broken part took the rest with it")
     end)
 
     test("pictures fade, change colour and come back", function()

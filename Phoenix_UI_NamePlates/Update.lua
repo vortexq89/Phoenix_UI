@@ -267,7 +267,12 @@ function M.IsMinor(unit)
 end
 
 function M:UpdateVisibility(p)
-    if p.sample then p:SetAlpha(1); return end
+    if p.sample then
+        local small = p.sample.minor and self.db.minor
+        p:SetScale(small and small.enabled and small.scale or 1)
+        p:SetAlpha(small and small.enabled and small.alpha or 1)
+        return
+    end
     local c = self:Context()
     local hide = c and c.hideOOC and p.kind == "enemy" and not InCombatLockdown()
     local base = c and c.scale > 0 and c.scale or 1
@@ -488,7 +493,7 @@ end
 ---------------------------------------------------------------- samples (preview, Test plates)
 --[[ Sample plates: Unit Frames' Sample source fields (name, level, classification, class, reaction, hp, hpMax,
     absorb, marker) plus target, focus, hover, threat, tank, quest, forces, cast (a CastBars sample cast),
-    debuffs / others (somebody else's) / cc / buffs ({ icon, count, duration, elapsed, glow, dispel }) and classPowerKind /
+    minor, debuffs / others (somebody else's) / cc / buffs ({ icon, count, duration, elapsed, glow, dispel }) and classPowerKind /
     classPower / classPowerMax. ]]
 local function debuffs(icons) -- your own spells where the game lists them
     local list = {

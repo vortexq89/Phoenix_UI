@@ -22,3 +22,4 @@ Group.lua
 Meter.lua
 Fresh.lua
 Extras.lua
+Sample.lua

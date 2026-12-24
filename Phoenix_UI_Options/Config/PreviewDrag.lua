@@ -278,10 +278,7 @@ function D:Attach(stage, page, m)
         state(self.size, pick and (pick.w or pick.h or pick.s) and true or false)
         state(self.move, pick and (pick.x or pick.y) and true or false)
     end
-    stage.puiGrips:Sync()
-    ns.Events:Listen("PUI_SETTING_CHANGED", stage.puiGrips, function(_, _, key)
-        if key == m.key and stage:IsVisible() then stage.puiGrips:Sync() end
-    end)
+    stage.puiGrips:Sync() -- (and with every drawing of the sample: Previews.lua)
     return stage.puiGrips
 end
 

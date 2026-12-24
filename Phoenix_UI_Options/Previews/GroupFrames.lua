@@ -1,5 +1,5 @@
 local _, ns = ...
-local L, P, Theme = ns.L, ns.Previews, ns.Theme
+local L, U, P, Theme = ns.L, ns.Util, ns.Previews, ns.Theme
 
 --[[ Phoenix mode: the profile picked in the scope bar drawn by GroupFrames itself (DrawSampleGroup: Unit Frames'
     build code with the group parts, the code behind the real buttons and the Test frames) as a fake party of 5,
@@ -116,29 +116,76 @@ local function hotFrame(stage, f)
 end
 
 ---------------------------------------------------------------- the closer look
--- Texts, auras and status icons are set up on three players side by side, as large as fits: the tank, the healer and somebody
+-- Bars, texts, auras and status icons are set up on three players side by side, as large as fits: the tank, the healer and somebody
 -- with a debuff. Between them they wear everything the tab is about.
-local CLOSE, CLOSE_GAP, CLOSE_SCALE, CLOSE_W = { 1, 2, 4 }, 10, 2.2, 880
-local WEARS = { texts = { [2] = { offline = true } }, auras = { [2] = { everySpell = true } },
-    icons = { [2] = { ready = "ready" }, [4] = { phase = true } } }
+local CLOSE, CLOSE_GAP, CLOSE_SCALE, CLOSE_W = { [1] = 1, [2] = 2, [4] = 3 }, 10, 2.2, 880 -- (which player stands where)
+local WEARS = { health = {}, texts = { [2] = { offline = true } }, icons = { [2] = { ready = "ready" }, [4] = { phase = true } } }
+-- Whether the tab asks for the closer look, and what the players wear for it and for the states switched on over the sample.
+local function wears(m, view)
+    local all = m.SAMPLE_DEBUFFS
+    WEARS.auras = WEARS.auras or { { private = true, debuffs = { all[2] }, dispel = all[2].dispel }, { spells = "all" },
+        [4] = { spells = "none", debuffs = all } }
+    local out = {}
+    for i in pairs(CLOSE) do out[i] = U.DeepCopy(WEARS[view.close] and WEARS[view.close][i] or {}) end
+    out[2].isTarget, out[4].far = view.states.target, view.states.range
+    return WEARS[view.close] ~= nil, out
+end
 local function closeUp(root, p, pool)
-    for _, f in ipairs(pool) do f:Hide() end
-    for i, n in ipairs(CLOSE) do
-        pool[n]:ClearAllPoints()
-        pool[n]:SetPoint("TOPLEFT", root, "TOPLEFT", (i - 1) * (p.width + CLOSE_GAP), 0)
-        pool[n]:Show()
+    for _, f in ipairs(pool) do
+        local at = f:IsShown() and CLOSE[f.sample.index]
+        f:SetShown(at ~= nil and at ~= false)
+        if at then
+            f:ClearAllPoints()
+            f:SetPoint("TOPLEFT", root, "TOPLEFT", (at - 1) * (p.width + CLOSE_GAP), 0)
+        end
     end
+    for _, name in ipairs(root.labels or {}) do name:Hide() end
 end
 
 -- (the scale comes first: borders are drawn in whole pixels of it)
 local function fitRoot(root, m, key, n, close)
     local p, _, w, h = m:Profile(key), m:SampleSize(key, n)
-    local most, wide = 1.4, VIEW_W
+    local scale = p.scale
     if close then
-        w, h, most, wide = #CLOSE * p.width + (#CLOSE - 1) * CLOSE_GAP, p.height, CLOSE_SCALE, CLOSE_W
+        w, h = 3 * p.width + 2 * CLOSE_GAP, p.height
+        scale = math.min(CLOSE_SCALE, (CLOSE_W - 24) / math.max(1, w), (VIEW_H - 24) / math.max(1, h))
     end
     root:SetSize(w, h)
-    root:SetScale(ns.Previews.ClampScale(math.min(most, (wide - 24) / math.max(1, w), (VIEW_H - 24) / math.max(1, h))))
+    root:SetScale(P.ClampScale(scale))
+end
+
+---------------------------------------------------------------- the small groups
+-- Main tanks and pets have a size and a place of their own: they stand under the group on the tab that sets them up.
+local SMALL = { { "tanks", "GF_TANKS", "tanks.width" }, { "pets", "GF_PETS", "pets.width" } }
+local function smallGroups(stage, m, root)
+    local made = {}
+    return function(show, height)
+        local x = 0
+        for _, def in ipairs(SMALL) do
+            local key, db = def[1], m.db[def[1]]
+            local on = show and db.enabled
+            local g = made[key]
+            if on and not g then
+                g = CreateFrame("Frame", nil, root)
+                g.pool, g.caption = {}, P.Caption(g, L[def[2]])
+                g.caption:SetPoint("BOTTOMLEFT", g, "TOPLEFT", 0, 4)
+                made[key] = g
+            end
+            if g then g:SetShown(on) end
+            if on then
+                local n = key == "pets" and 3 or db.assist and 3 or 2
+                local _, w, h = m:SampleSize(key, n)
+                local scale = P.ClampScale(db.scale / root:GetScale())
+                g:SetScale(scale)
+                g:SetSize(w, h)
+                g:ClearAllPoints()
+                g:SetPoint("TOPLEFT", root, "TOPLEFT", x / scale, -(height + 30) / scale)
+                m:DrawSampleGroup(g, key, n, g.pool)
+                P.Hot(stage, g, def[3], L[def[2]], { key .. ".width", key .. ".height", key .. ".spacing", key .. ".scale" })
+                x = x + math.max(w, g.caption:GetStringWidth()) * scale + 24
+            end
+        end
+    end
 end
 
 P:Register("groupframe", {
@@ -147,35 +194,48 @@ P:Register("groupframe", {
     height = VIEW_H,
     states = {
         { key = "range", label = "PREVIEW_STATE_RANGE", icon = "opacity" },
+        { key = "target", label = "PREVIEW_STATE_TARGET", icon = "nameplates" },
     },
     build = function(stage, m)
         local row
         local root = CreateFrame("Frame", nil, stage)
         root:SetPoint("CENTER")
+        root.puiSpread = true -- (names over the groups, and the small groups under them, count too)
         local pool = {}
+        local drawSmall = smallGroups(stage, m, root)
+        local markers, drawMarkers
         return function(view, scope)
+            root:SetShown(m:IsPhoenix())
+            if row then row:SetShown(not m:IsPhoenix()) end
             if not m:IsPhoenix() then
-                root:Hide()
                 row = row or blizzardRow(stage)
-                row:Show()
                 drawBlizzard(row, m)
                 return
             end
-            if row then row:Hide() end
             local key = m.SIZE_OF[scope] and scope or "party"
-            local n = view.close and 5 or m.SIZE_OF[key]
-            fitRoot(root, m, key, n, view.close)
-            m:DrawSampleGroup(root, key, n, pool, WEARS[view.close])
-            if view.close then closeUp(root, m:Profile(key), pool) end
+            local close, more = wears(m, view)
+            local n = close and 5 or m.SIZE_OF[key]
+            fitRoot(root, m, key, n, close)
+            m:DrawSampleGroup(root, key, n, pool, more)
+            if close then closeUp(root, m:Profile(key), pool) end
+            drawSmall(view.close == "layout", root:GetHeight())
             -- (range fading acts on the real frames; the preview shows it only when asked)
-            if not (view.states and view.states.range) then
-                for _, f in ipairs(pool) do f:SetAlpha(1) end
+            if not view.states.range then for _, f in ipairs(pool) do f:SetAlpha(1) end end
+            local bar = view.close == "icons" and m.db.markers.show
+            if bar and not markers then markers, drawMarkers = m:BuildMarkerPreview(stage) end
+            if markers then markers:SetShown(bar) end
+            if bar then
+                drawMarkers()
+                markers:ClearAllPoints()
+                markers:SetPoint("TOP", root, "BOTTOM", 0, -16)
+                P.Hot(stage, markers, "markers.size", L.GF_MARKERS, { "markers.size", "markers.spacing", "markers.vertical" })
             end
-            root:Show()
-            for i = 1, 5 do
-                if pool[i]:IsShown() then
-                    if i == 1 or view.close then hotFrame(stage, pool[i]) end
-                    hotIcons(stage, pool[i])
+            local first = true
+            for _, f in ipairs(pool) do
+                if f:IsShown() and f.sample.index <= 5 then
+                    if first or close then hotFrame(stage, f) end
+                    first = false
+                    hotIcons(stage, f)
                 end
             end
         end

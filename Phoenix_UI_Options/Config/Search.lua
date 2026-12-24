@@ -87,7 +87,7 @@ local function buildIndex()
                 section = tab
             elseif item.type == "header" then
                 section = tab and (tab .. "  ›  " .. (L[item.label] or item.label)) or (L[item.label] or item.label)
-            elseif item.label and item.type ~= "scope" and item.type ~= "preview" then
+            elseif item.label and item.type ~= "scope" and item.type ~= "preview" and item.type ~= "group" then
                 add(item, section)
                 -- sub-options behind a cog are found too; the result flashes their row
                 for _, sub in ipairs(item.cog or {}) do

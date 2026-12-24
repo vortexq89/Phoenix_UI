@@ -7,7 +7,7 @@ local M = ns:GetModule("Bugs")
 --[[ Bug viewer: list (newest first) + detail; filters by session (current, previous, all or one past session),
     addon and search text; copy box, delete, mark as reported, clear, prev/next. The footer says where captures
     come from (BugGrabber or Phoenix's own handler). Built on first open; refreshed live (PUI_BUG) while shown. ]]
-local WIDTH, HEIGHT, LIST_W, ROW_H, HEADER_H, FOOTER_H = 900, 560, 330, 46, 56, 52
+local WIDTH, HEIGHT, LIST_W, ROW_H, HEADER_H, FOOTER_H = 900, 580, 330, 46, 56, 72
 local ROWS = math.floor((HEIGHT - HEADER_H - FOOTER_H - 16) / ROW_H)
 local KIND = {
     error = { icon = "error", token = "state.danger", label = "BUGS_KIND_ERROR" },
@@ -134,8 +134,8 @@ local function buildRow(parent, i)
     row.title:SetPoint("TOPRIGHT", -46, -8)
     row.title:SetWordWrap(false)
     row.meta = W.Text(row, "small", "text.muted")
-    row.meta:SetPoint("TOPLEFT", row.title, "BOTTOMLEFT", 0, -5)
-    row.meta:SetPoint("RIGHT", -12, 0)
+    row.meta:SetPoint("TOPLEFT", 34, -27)
+    row.meta:SetPoint("TOPRIGHT", -12, -27)
     row.meta:SetWordWrap(false)
     row.count = W:Badge(row, "1", "state.danger")
     row.count:SetPoint("TOPRIGHT", -10, -8)
@@ -145,7 +145,7 @@ local function buildRow(parent, i)
     row.sep:SetPoint("BOTTOMLEFT", 12, 0); row.sep:SetPoint("BOTTOMRIGHT", -12, 0)
     function row:Paint()
         local selected = self.report and view.list[view.index] == self.report
-        W.Color(self.bg, selected and "accent.soft" or "bg.hover", selected and 1 or (self.hover and 0.6 or 0))
+        W.Color(self.bg, selected and "accent.primary" or "bg.hover", selected and 0.18 or self.hover and 0.6 or 0)
         W.Color(self.bar, "accent.primary", selected and 1 or 0)
         local done = self.report and self.report.reported
         Skin:Text(self.title, "body", selected and "text.primary" or done and "text.muted" or "text.secondary")
@@ -170,7 +170,7 @@ local function fillRow(row, r, listIndex)
     row.meta:SetText(L.BUGS_ROW_META:format(r.source, date("%H:%M", r.lastSeen), r.session))
     row.count:Set("×" .. r.count, r.reported and "text.muted" or k.token)
     row.done:SetShown(r.reported == true)
-    row.title:SetPoint("RIGHT", r.reported and -64 or -46, 0)
+    row.title:SetPoint("TOPRIGHT", r.reported and -64 or -46, -8)
     row:Paint()
     row:Show()
 end
@@ -312,9 +312,9 @@ local function footer(f)
     b.next = W:IconButton(b, "chevron-right", 28, L.BUGS_NEXT)
     b.next:SetPoint("LEFT", b.position, "RIGHT", 4, 0)
     b.next.onClick = function() f:Select(view.index + 1) end
-    b.status = W.Text(b, "small", "text.muted")
-    b.status:SetPoint("LEFT", b.next, "RIGHT", 14, 0)
-    b.status:SetPoint("RIGHT", -528, 0)
+    b.status = W.Text(b, "small", "text.muted") -- on a line of its own: the buttons take the other one
+    b.status:SetPoint("BOTTOMLEFT", b, "TOPLEFT", 2, 5)
+    b.status:SetPoint("BOTTOMRIGHT", b, "TOPRIGHT", -2, 5)
     b.status:SetWordWrap(false)
     b.clear = W:Button(b, L.BUGS_CLEAR, "danger", "delete", 120)
     b.clear:SetPoint("RIGHT")
@@ -465,8 +465,8 @@ local function build()
         view.list = collect()
         local index = 1
         for i, r in ipairs(view.list) do if r == selected then index = i end end
-        local unique, total = M:Counts()
-        self.header.badge:Set(L.BUGS_BADGE:format(unique, total), unique > 0 and "state.danger" or "state.success")
+        local unique = M:Counts()
+        self.header.badge:Set(L.BUGS_BADGE:format(unique), unique > 0 and "state.danger" or "state.success")
         self.status = Errors.dropped > 0 and L.BUGS_DROPPED:format(Errors.dropped) or MODE_TEXT[M:CaptureState()]
         self:Select(index)
     end

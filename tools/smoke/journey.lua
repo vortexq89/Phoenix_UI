@@ -73,7 +73,7 @@ function J.Install(ctx)
         local make = fm[name]
         fm[name] = function(self, ...)
             local r = make(self, ...)
-            Geo.parent[r] = self
+            Geo.Adopt(r, self)
             return r
         end
     end

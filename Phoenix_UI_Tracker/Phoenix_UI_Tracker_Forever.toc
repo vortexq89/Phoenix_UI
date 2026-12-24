@@ -20,6 +20,7 @@ Bridge.lua
 Tracker.lua
 Viewers.lua
 Custom.lua
+Samples.lua
 Reminders.lua
 AuraBars.lua
 Mobility.lua

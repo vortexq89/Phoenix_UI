@@ -161,17 +161,19 @@ M.Initializer = initializer
 
 local function restyle(b, kind)
     return pcall(function()
-        M:Style(b)
         b:SetSize(sizeOf(kind))
+        M:Style(b)
         hookUp(b, kind)
     end)
 end
+
+local function nameOf(s) return s.spell and C_Spell.GetSpellName(s.spell) or "" end
 
 -- Tooltip for the plain sample buttons (container buttons use Blizzard's own aura tooltip).
 function M:Tooltip(b)
     if not b.sample or (self.db.tooltips == "ooc" and InCombatLockdown()) then return end
     GameTooltip:SetOwner(b, "ANCHOR_BOTTOMLEFT")
-    GameTooltip:SetText(b.sample.name or "")
+    GameTooltip:SetText(nameOf(b.sample))
     GameTooltip:Show()
 end
 
@@ -383,20 +385,37 @@ end
 local I = "Interface\\Icons\\"
 local SAMPLES = {
     buffs = {
-        { icon = I .. "Spell_Holy_PowerWordShield", left = 3400, total = 3600, name = L.PREVIEW_AURA_BUFF },
-        { icon = I .. "Ability_Warrior_BattleShout", left = 840, total = 3600 },
-        { icon = I .. "Spell_Holy_MagicalSentry", left = 125, total = 600, count = 3 },
-        { icon = I .. "INV_Misc_PocketWatch_01", left = 28, total = 60 },
-        { icon = I .. "Spell_Nature_Lightning", left = 4.2, total = 12 },
-        { icon = I .. "Spell_Fire_Fireball02" },
+        { spell = 17, icon = I .. "Spell_Holy_PowerWordShield", left = 3400, total = 3600, dispel = "Magic", mine = true },
+        { spell = 6673, icon = I .. "Ability_Warrior_BattleShout", left = 840, total = 3600 },
+        { spell = 1459, icon = I .. "Spell_Holy_MagicalSentry", left = 125, total = 600, count = 3, dispel = "Magic" },
+        { spell = 774, icon = I .. "Spell_Nature_Rejuvenation", left = 28, total = 60, dispel = "Magic", mine = true },
+        { spell = 29166, icon = I .. "Spell_Nature_Lightning", left = 4.2, total = 12 },
+        { spell = 465, icon = I .. "Spell_Holy_DevotionAura" },
     },
     debuffs = {
-        { icon = I .. "Spell_Shadow_ShadowWordPain", left = 14, total = 18, dispel = "Magic", name = L.PREVIEW_AURA_DEBUFF },
-        { icon = I .. "Spell_Frost_IceStorm", left = 3.1, total = 8, dispel = "Curse", count = 2 },
-        { icon = I .. "Ability_Mage_LivingBomb", left = 45, total = 60, dispel = "Poison" },
+        { spell = 589, icon = I .. "Spell_Shadow_ShadowWordPain", left = 14, total = 18, dispel = "Magic" },
+        { spell = 980, icon = I .. "Spell_Shadow_CurseOfSargeras", left = 3.1, total = 8, dispel = "Curse", count = 2, mine = true },
+        { spell = 2818, icon = I .. "Ability_Rogue_DualWeild", left = 45, total = 60, dispel = "Poison" },
     },
 }
-M.SAMPLES = SAMPLES
+M.ENCHANT_SAMPLES = { { icon = I .. "Spell_Nature_RockBiter", left = 1500, total = 3600 },
+    { icon = I .. "Spell_Fire_FlameTounge", left = 310, total = 3600 } }
+
+-- A header's samples in the order the game would give the real ones (AuraUtil's comparisons).
+function M:Samples(key)
+    local h, out = self:Header(key), {}
+    for i, s in ipairs(SAMPLES[key]) do out[i] = { s = s, at = i, name = nameOf(s), left = s.left or math.huge } end
+    table.sort(out, function(a, b)
+        if h.separateOwn == 1 and a.s.mine ~= b.s.mine then return a.s.mine == true end
+        if h.sort == "TIME" and a.left ~= b.left then return a.left < b.left end
+        if h.sort == "NAME" and a.name ~= b.name then return a.name < b.name end
+        return a.at < b.at
+    end)
+    local list = {}
+    for i, e in ipairs(out) do list[h.direction == "-" and #out + 1 - i or i] = e.s end
+    return list
+end
+
 local SAMPLE_DISPEL = { Magic = "DEBUFF_TYPE_MAGIC_COLOR", Curse = "DEBUFF_TYPE_CURSE_COLOR",
     Disease = "DEBUFF_TYPE_DISEASE_COLOR", Poison = "DEBUFF_TYPE_POISON_COLOR" }
 
@@ -440,15 +459,15 @@ function M:ShowPhoenixTest(show)
         local t = testButtons(key)
         if show and h.enabled then
             pcall(hd.SetAlpha, hd, 0)
-            local point = M.Layout(h)
-            for i, off in ipairs(M.Slots(h, #SAMPLES[key])) do
+            local point, list = M.Layout(h), self:Samples(key)
+            for i, off in ipairs(M.Slots(h, #list)) do
                 local b = t.buttons[i] or self:Dress(CreateFrame("Button", nil, t), key)
                 t.buttons[i] = b
+                b:SetSize(h.size, M.Height(h)) -- (first: the corners of an icon go by its size)
                 self:Style(b)
-                b:SetSize(h.size, M.Height(h))
                 b:ClearAllPoints()
                 b:SetPoint(point, holders[key], point, off[1], off[2])
-                self:ShowSample(b, SAMPLES[key][i], key)
+                self:ShowSample(b, list[i], key)
             end
             t:Show()
         else

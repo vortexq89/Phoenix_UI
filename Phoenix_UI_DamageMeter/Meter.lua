@@ -376,6 +376,7 @@ local function build(i, parent)
     end
     return win
 end
+M.MakeRow, M.BuildWindow = makeRow, build -- (the settings' sample: Sample.lua)
 
 ---------------------------------------------------------------- painting
 -- Shared look of one row (real windows and the settings preview): texture, fonts, sizes, track and sheen.
@@ -448,9 +449,10 @@ local function barColor(class)
     return r, g, b
 end
 
-local function textColor(fs, on, class, token)
+-- (the class's colour when that is on, else the one picked for the text)
+local function textColor(fs, on, class, spec)
     local c = on and class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
-    if c then fs:SetTextColor(c.r, c.g, c.b) else fs:SetTextColor(Theme:Color(token)) end
+    if c then fs:SetTextColor(c.r, c.g, c.b) else fs:SetTextColor(Skin:SpecColor(spec.color, "text.primary")) end
 end
 
 -- Paints one source row: secret amounts and names only reach their sinks.
@@ -480,8 +482,8 @@ function M:PaintSource(r, mode, src, maxAmount, rank)
     end
     r.rank:SetText(rank .. ".")
     r.name:SetText(src.name)
-    textColor(r.name, db.nameClassColor, class, "text.primary")
-    textColor(r.value, db.valueClassColor, class, "text.primary")
+    textColor(r.name, db.nameClassColor, class, self.db.name)
+    textColor(r.value, db.valueClassColor, class, self.db.value)
     M.PaintValue(r.value, mode, db.valueFormat, src.totalAmount, src.amountPerSecond)
     if M.IsMine(src) then Skin:Border(r.mine, "accent.primary", 1); r.mine:Show() else r.mine:Hide() end
     r.src, r.rankShown = src, rank
@@ -927,38 +929,6 @@ function M:ApplyKeys(off)
         if t then SetOverrideBindingClick(keyOwner, true, t, toggleBtn:GetName(), "LeftButton") end
         if r then SetOverrideBindingClick(keyOwner, true, r, resetBtn:GetName(), "LeftButton") end
     end)
-end
-
----------------------------------------------------------------- settings preview (the real row code, sample data)
-local SAMPLE = {
-    -- name, -, class, total, per second, you, spec icon (file ids: Fire, Retribution, Beast Mastery, Protection, Holy)
-    { "PREVIEW_PARTY_DPS1", 1, "MAGE", 2410000, 26800, false, 135810 },
-    { "PREVIEW_UNIT_PLAYER", 0.86, "PALADIN", 2070000, 23000, true, 135873 },
-    { "PREVIEW_PARTY_DPS2", 0.74, "HUNTER", 1780000, 19800, false, 461112 },
-    { "PREVIEW_PARTY_TANK", 0.41, "WARRIOR", 988000, 11000, false, 132341 },
-    { "PREVIEW_PARTY_HEALER", 0.12, "PRIEST", 290000, 3200, false, 237542 },
-}
-function M:BuildPreview(parent)
-    local win = build(1, parent)
-    win.mode:SetLabel(L.DM_SHORT_DAMAGE)
-    return win, function()
-        local db = self.db.meter
-        local keepRows = db.rows
-        db.rows = #SAMPLE
-        local width = self:LayoutWindow(win)
-        db.rows = keepRows
-        win.segment:SetLabel(L.DM_SEG_CURRENT)
-        win.clock:SetText(db.clock and "2:41" or "")
-        win.empty:Hide()
-        local mode = M.Mode(0)
-        for i, s in ipairs(SAMPLE) do
-            local r = win.rows[i] or makeRow(win, i)
-            r:Show()
-            self:StyleRow(r, (i - 1) * (db.rowHeight + db.spacing), width)
-            self:PaintSource(r, mode, { name = L[s[1]], classFilename = s[3], totalAmount = s[4], amountPerSecond = s[5],
-                isLocalPlayer = s[6], specIconID = s[7] }, SAMPLE[1][4], i)
-        end
-    end
 end
 
 ---------------------------------------------------------------- engine and lifecycle

@@ -160,7 +160,7 @@ local function samples(what, sample)
         local missing = s.missing and i > 1 and not gone
         gone = gone or missing
         local duration = 12 + i % 3 * 4
-        local elapsed = (3 + i * 5) % duration
+        local elapsed = (6 + i * 7) % duration
         if not missing then
             list[i] = { icon = s.icon or UF.SAMPLE_ICONS[s.sample], duration = duration, elapsed = elapsed,
                 glow = elapsed > duration * 0.7 }

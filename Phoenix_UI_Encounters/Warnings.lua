@@ -22,36 +22,42 @@ local lines = {}   -- lines[1] is the newest
 local editing = false
 
 ---------------------------------------------------------------- lines (shared with the options preview)
+-- A line is one text with its icon in it: centred together, and what is longer than the banner goes on in a second row. Both can
+-- be secret, so how wide they are is nobody's to know; the next line hangs on the text itself.
 function M:CreateWarningLine(parent)
     local f = CreateFrame("Frame", nil, parent)
-    f.icon = f:CreateTexture(nil, "ARTWORK")
-    Skin:IconZoom(f.icon, 0.08)
-    f.iconEdge = CreateFrame("Frame", nil, f)
-    f.iconEdge:SetAllPoints(f.icon)
     f.text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    f.text:SetPoint("TOPLEFT"); f.text:SetPoint("TOPRIGHT")
     f.text:SetJustifyH("CENTER")
-    f.text:SetWordWrap(false)
+    f.text:SetMaxLines(2)
     return f
 end
 
--- Font, colour and icon placement for a line of `level` ("high" / "medium" / "low").
+-- Font, colour and size for a line of `level` ("high" / "medium" / "low").
 function M:StyleWarningLine(f, level)
-    local db = self.db.warnings
-    local spec = db.text
-    local size = math.floor(spec.size * (self.WARN_SCALE[level] or 1) + 0.5)
-    Skin:TextSpec(f.text, { font = spec.font, size = size, outline = spec.outline, shadow = spec.shadow,
+    local spec = self.db.warnings.text
+    f.size = math.floor(spec.size * (self.WARN_SCALE[level] or 1) + 0.5)
+    Skin:TextSpec(f.text, { font = spec.font, size = f.size, outline = spec.outline, shadow = spec.shadow,
         color = spec.color }, "heading", self.WARN_TOKEN[level] or "text.primary")
-    if type(spec.color) ~= "table" then f.text:SetTextColor(ns.Theme:Color(self.WARN_TOKEN[level] or "text.primary")) end
-    local iconSize = size + 6
-    f.icon:SetSize(iconSize, iconSize)
-    f.icon:SetShown(db.icon)
-    f.iconEdge:SetShown(db.icon)
-    Skin:BorderSpec(f.iconEdge, { style = "solid", size = 1 }, "border.black")
-    f:SetHeight(iconSize)
-    f.text:ClearAllPoints()
-    f.text:SetPoint("CENTER", db.icon and (iconSize / 2 + 3) or 0, 0)
-    f.icon:ClearAllPoints()
-    f.icon:SetPoint("RIGHT", f.text, "LEFT", -6, 0)
+    f:SetSize(self.db.warnings.width, f.size + 6)
+end
+
+local ICON = "|T%s:%d:%d:0:0:64:64:5:59:5:59|t  %s"
+function M:SetWarning(f, text, icon)
+    if self.db.warnings.icon and icon ~= nil then
+        local size = f.size + 4
+        local ok, both = pcall(string.format, ICON, icon, size, size, text)
+        if ok then text = both end
+    end
+    f.text:SetText(text)
+end
+
+-- The newest line on top, the others below.
+function M.StackWarnings(list, top)
+    for i, f in ipairs(list) do
+        f:ClearAllPoints()
+        if i == 1 then f:SetPoint("TOP", top) else f:SetPoint("TOP", list[i - 1].text, "BOTTOM", 0, -GAP) end
+    end
 end
 
 ---------------------------------------------------------------- sounds
@@ -69,18 +75,6 @@ function M:PlayWarningSound(severity)
 end
 
 ---------------------------------------------------------------- banner
-local function layout()
-    for i, f in ipairs(lines) do
-        f:ClearAllPoints()
-        if i == 1 then
-            f:SetPoint("TOP", banner, "TOP", 0, 0)
-        else
-            f:SetPoint("TOP", lines[i - 1], "BOTTOM", 0, -GAP)
-        end
-        f:SetWidth(banner:GetWidth())
-    end
-end
-
 local pool = {}
 local function acquire()
     local f = table.remove(pool) or M:CreateWarningLine(banner)
@@ -94,6 +88,7 @@ local function release(i)
     local f = table.remove(lines, i)
     f:Hide()
     pool[#pool + 1] = f
+    M.StackWarnings(lines, banner)
 end
 
 local function onUpdate()
@@ -109,8 +104,6 @@ local function onUpdate()
     end
     if #lines == 0 then
         if not editing then banner:Hide() end
-    else
-        layout()
     end
 end
 
@@ -159,11 +152,10 @@ local function push(level, text, icon, duration)
     while #lines >= most do release(#lines) end
     local f = acquire()
     M:StyleWarningLine(f, level)
-    f.text:SetText(text)
-    f.icon:SetTexture(icon)
+    M:SetWarning(f, text, icon)
     f.expires = GetTime() + duration
     table.insert(lines, 1, f)
-    layout()
+    M.StackWarnings(lines, banner)
     banner:Show()
 end
 
@@ -248,9 +240,9 @@ function W:Enable()
         LEM:RegisterCallback("enter", function() editing = true; if M:Draws("warnings") then banner:Show() end end)
         LEM:RegisterCallback("exit", function() editing = false end)
     end
-    -- the box Layout mode shows, as wide as the setting (the compact screen fit narrows it); lines stack down
-    banner:SetSize(M.db.warnings.width or 640, 3 * 34)
-    for _, f in ipairs(lines) do f:SetWidth(banner:GetWidth()) end
+    -- (the compact screen fit narrows it; lines stack down)
+    banner:SetSize(M.db.warnings.width, 3 * 34)
+    for _, f in ipairs(lines) do f:SetWidth(M.db.warnings.width) end
     ns.Events:On("ENCOUNTER_WARNING", W, onWarning)
     ns.Events:On("CLEAR_BOSS_EMOTES", W, clear)
 end

@@ -203,11 +203,11 @@ ns:RegisterOptions("CastBars", {
     ------------------------------------------------------------ Blizzard mode (the 2.0 skin)
     bz({ type = "header", label = "CB_BLIZZARD_SKIN", icon = "skins" }),
     bz({ type = "toggle", gate = true, key = "style", label = "CB_SKIN", desc = "CB_SKIN_DESC", reload = true }),
-    bz(Opt.Text("bars.@.text", "CB_SPELL_FONT", { row = { disabled = unstyled } }), true),
-    bz(Opt.Text("bars.@.time", "CB_TIME_FONT", { row = { disabled = unstyled } }), true),
     bz({ type = "toggle", key = "classColor", label = "CB_CLASSCOLOR", desc = "CB_CLASSCOLOR_DESC", disabled = unstyled }),
     bz({ type = "toggle", key = "icon", label = "CB_ICON", desc = "CB_ICON_DESC",
       cog = { { type = "range", key = "iconZoom", label = "ICON_ZOOM", min = 0, max = 0.3, step = 0.01 } } }),
     bz({ type = "toggle", key = "timer", label = "CB_TIMER", desc = "CB_TIMER_DESC", keywords = "cast time remaining" }),
+    bz(Opt.Text("bars.@.text", "CB_SPELL_FONT", { row = { disabled = unstyled } }), true),
+    bz(Opt.Text("bars.@.time", "CB_TIME_FONT", { row = { disabled = unstyled } }), true),
     { type = "description", text = "CB_BLIZZARD_NOTE", hidden = phoenix },
 })

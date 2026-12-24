@@ -206,7 +206,7 @@ local function buildTools(card, page, m, item)
         for i, st in ipairs(states) do values[i] = { value = st.key, label = text(st.label), icon = st.icon } end
         card.states = W:Chips(card, values, true)
         card.states.onChange = function(_, set)
-            card.pane.states = set
+            card.pane.states, card.pane.touched = set, nil
             card.pane:Redraw()
         end
         W.AttachTooltip(card.states, L.PREVIEW_STATES, L.PREVIEW_STATES_DESC)

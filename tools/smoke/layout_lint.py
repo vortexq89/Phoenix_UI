@@ -13,12 +13,14 @@ sizes, font scales and languages first."""
 import glob
 import json
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import shot_render  # noqa: E402
 
 MIN_OVERLAP_W, MIN_OVERLAP_H = 2.0, 3.0  # px: anti-aliasing and line-gap noise below this is ignored
+DIGITS = re.compile(r'[\d.:]+')
 
 
 def ink(it):
@@ -39,6 +41,8 @@ def ink(it):
         x0 = L['left'] + (width - tw) / 2
     # the glyph band of each line, not the full line height: stacked labels may touch without overlapping
     gap = (L['lh'] - L['size']) / 2
+    if DIGITS.fullmatch(L['text']):  # (no digit is taller than a capital letter, and none hangs below the line)
+        gap += 0.14 * L['size']
     r = [x0, L['top'] + gap, x0 + tw, L['top'] + L['bh'] - gap]
     clip = it.get('clip')
     if clip:

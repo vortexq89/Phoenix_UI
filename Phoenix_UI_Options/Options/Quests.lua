@@ -28,14 +28,18 @@ local ARROWS = {
 local REWARDS = { { value = "off", label = "QUESTS_REWARD_OFF" }, { value = "vendor", label = "QUESTS_REWARD_VENDOR" } }
 if ns:Supports("sim") then REWARDS[#REWARDS + 1] = { value = "sim", label = "QUESTS_REWARD_SIM" } end
 
-local function dataMissing(m)
-    if not (m.db.npcPins or m.db.turnins or m.db.tooltip) then return false end
+-- why there are no quest places: "off" (in the AddOns list), "missing" (no such folder), or nil
+local function dataTrouble(m)
+    if not (m.db.npcPins or m.db.turnins or m.db.tooltip) then return nil end
     local _, err = m:Data()
-    return err ~= nil
+    return err and (err == "DISABLED" and "off" or "missing") or nil
 end
 
 ns:RegisterOptions("Quests", {
-    { type = "description", text = "QUESTS_DATA_MISSING", hidden = function(m) return not dataMissing(m) end },
+    { type = "description", text = "QUESTS_DATA_MISSING", hidden = function(m) return dataTrouble(m) ~= "missing" end },
+    { type = "button", label = "QUESTS_DATA_OFF", desc = "QUESTS_DATA_OFF_DESC", button = "MODULE_OFF_TURN_ON", icon = "check",
+      hidden = function(m) return dataTrouble(m) ~= "off" end,
+      func = function(m, page) m:TurnDataOn(); if page and page.Refresh then page:Refresh() end end },
     ------------------------------------------------------------ Tracker
     { type = "tab", label = "QUESTS_TAB_TRACKER" },
     { type = "header", label = "QUESTS_TRACKER", icon = "tracker" },
@@ -47,8 +51,6 @@ ns:RegisterOptions("Quests", {
       disabled = restyleOff, keywords = "size tall limit" },
     { type = "toggle", key = "avoidBars", label = "QUESTS_AVOID_BARS", desc = "QUESTS_AVOID_BARS_DESC",
       disabled = restyleOff, keywords = "overlap action bars right side covered" },
-    Opt.With(Opt.Text("header", "QUESTS_HEADER_FONT", { token = "accent.primary" }), { disabled = restyleOff }),
-    Opt.With(Opt.Text("objective", "QUESTS_OBJECTIVE_FONT"), { disabled = restyleOff }),
     { type = "texture", key = "bar", label = "QUESTS_BAR", desc = "QUESTS_BAR_DESC", allowDefault = true, disabled = restyleOff },
     { type = "toggle", key = "difficulty", label = "QUESTS_DIFFICULTY", desc = "QUESTS_DIFFICULTY_DESC", disabled = restyleOff,
       keywords = "colour color level grey green yellow orange red" },
@@ -58,6 +60,8 @@ ns:RegisterOptions("Quests", {
       keywords = "hide collapse instance dungeon raid combat fade" },
     { type = "toggle", key = "superTrack", label = "QUESTS_SUPERTRACK", desc = "QUESTS_SUPERTRACK_DESC",
       keywords = "focus click super track arrow" },
+    Opt.With(Opt.Text("header", "QUESTS_HEADER_FONT", { token = "accent.primary" }), { disabled = restyleOff }),
+    Opt.With(Opt.Text("objective", "QUESTS_OBJECTIVE_FONT"), { disabled = restyleOff }),
     { type = "header", label = "QUESTS_ITEMS", icon = "items" },
     mirror("ActionBars", "bars.items.enabled", { label = "QUESTS_ITEM_BAR", desc = "QUESTS_ITEM_BAR_DESC",
       keywords = "quest item button usable bar" }),

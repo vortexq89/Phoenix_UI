@@ -143,8 +143,11 @@ function Opt.Text(path, label, opts)
         { type = "range", key = path .. ".size", label = "FONT_SIZE", min = opts.min or 6, max = opts.max or 32, step = 1 },
         { type = "select", key = path .. ".outline", label = "FONT_OUTLINE", values = Opt.OUTLINE },
         { type = "toggle", key = path .. ".shadow", label = "FONT_SHADOW" },
-        { type = "color", key = path .. ".color", label = "TEXT_COLOR", token = opts.token or "text.primary", reset = true },
     }
+    if not opts.colorless then -- (some texts come with a colour each)
+        cog[#cog + 1] = { type = "color", key = path .. ".color", label = "TEXT_COLOR", token = opts.token or "text.primary",
+            reset = true, disabled = opts.colorOff }
+    end
     if opts.place then
         cog[#cog + 1] = { type = "select", key = path .. ".anchor", label = "TEXT_POSITION", values = Opt.ANCHOR }
         cog[#cog + 1] = { type = "range", key = path .. ".x", label = "OFFSET_X", min = -50, max = 50, step = 1 }
@@ -155,23 +158,40 @@ function Opt.Text(path, label, opts)
     for _, row in ipairs(cog) do row.of = label end
     -- opts.inline: the settings window lists the cog's rows right under the font row instead of in
     -- a popover, so every option of the text is on the page
-    return extend({ type = "font", key = path .. ".font", label = label, allowDefault = true, cog = cog,
+    local row = extend({ type = "font", key = path .. ".font", label = label, allowDefault = true, cog = cog,
         inline = opts.inline, textRow = true, keywords = "font text size outline shadow" }, opts.row)
+    if opts.tag then -- (a text that shows nothing has no look)
+        row.disabled = Opt.Either(row.disabled, function(m, unit)
+            return ns.Util.GetPath(m.db, unit and opts.tag:gsub("@", unit) or opts.tag) == ""
+        end)
+    end
+    return row
 end
 
--- A border row: the visual style picker, with size, colour (Class / Theme tokens) and shadow behind its cog.
+-- Two reasons for a row to be grey (or hidden) as one; either can be missing.
+function Opt.Either(a, b)
+    if not (a and b) then return a or b end
+    return function(m, unit) return a(m, unit) or b(m, unit) end
+end
+
+-- A border row: the visual style picker, with size, colour (Class / Theme tokens) and shadow behind its cog. What has no say in
+-- the style that is picked is grey: some styles have a size of their own, and without a shadow there is nothing to size.
+local OWN_SIZE = { theme = true, pixel = true, none = true }
 function Opt.Border(path, label, token, inline)
+    local function spec(m, unit) return ns.Util.GetPath(m.db, unit and path:gsub("@", unit) or path) or {} end
     return { type = "style", kind = "border", key = path .. ".style", label = label or "BORDER", values = Opt.BORDER,
         inline = inline, -- true lists size, colour and shadow as rows under the style
         keywords = "border edge glow outline shadow pixel inset ember",
         cog = {
-            { type = "range", key = path .. ".size", label = "BORDER_SIZE", min = 1, max = 6, step = 1 },
+            { type = "range", key = path .. ".size", label = "BORDER_SIZE", min = 1, max = 6, step = 1,
+              disabled = function(m, unit) return OWN_SIZE[spec(m, unit).style] or false end },
             { type = "select", key = path .. ".round", label = "CORNERS", values = Opt.CORNERS, keywords = "corner radius rounded" },
             { type = "color", key = path .. ".color", label = "BORDER_COLOR", token = token or "border.black", alpha = true,
               reset = true, classToken = true },
             { type = "style", kind = "shadow", key = path .. ".shadow", label = "SHADOW", values = Opt.SHADOW },
             -- 0 = sized from the border (the default look)
-            { type = "range", key = path .. ".shadowSize", label = "SHADOW_SIZE", min = 0, max = 16, step = 1 },
+            { type = "range", key = path .. ".shadowSize", label = "SHADOW_SIZE", min = 0, max = 16, step = 1,
+              disabled = function(m, unit) return ns.Skin:ShadowOf(spec(m, unit)) == "none" end },
         } }
 end
 

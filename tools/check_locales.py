@@ -88,6 +88,8 @@ for path in sorted((ROOT / "Locales").glob("*.lua")):
             continue
         if sorted(SPEC.findall(ev)) != sorted(SPEC.findall(v)):
             bad.append(f"{k}: format specifiers differ from enUS")
+        if "|4" in v and not re.search(r"%d[^%]*\|4[^:;|]+:[^;|]+;", v):
+            bad.append(f"{k}: |4one:many; needs a number before it")
         bad += [f"{k}: {m!r} count differs from enUS" for m in MARKS if ev.count(m) != v.count(m)]
     if f'file="{path.name}"' not in xml:
         bad.append("not listed in Locales.xml")

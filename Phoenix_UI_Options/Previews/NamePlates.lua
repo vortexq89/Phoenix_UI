@@ -135,30 +135,167 @@ local function hotPlate(stage, plate)
     for _, b in ipairs(sets.buffs.tiles) do if b:IsShown() then P.Hot(stage, b, A .. "buffSize", L.UF_BUFFS, BUFFS) end end
 end
 
----------------------------------------------------------------- the sample
--- One plate of the kind picked in the scope bar with every part on it, as it stands in the world; larger on the tabs about its
--- texts, icons and auras (`close` on a tab).
-local CLOSE_SCALE = 2.2
-local function sampleOf(m, kind, st, close)
+---------------------------------------------------------------- the scenes
+--[[ What the sample shows goes by the tab. Texts and auras: one plate with everything on it, from close. The others: a plate for
+    every case the tab is about, with its name under it; a click on it leads to its settings.
+    A case = { label = its name, key = the setting it leads to, quick = the settings of its quick bar, who = its unit,
+               wear = what the sample plate has (M.Samples), cast = its cast, over = how that ended,
+               tank = for a tank only (true) or for everybody else (false),
+               cvar = a setting of the game that counts for it, dim = fainter than your target, needs = faint while that is off } ]]
+local CLOSE = { texts = true, auras = true }
+local CLOSE_SCALE, COLUMNS, ROOM, LINE, BAND = 2.2, 4, 36, 14, 920
+local CAST = { kind = "cast", total = 2.5, elapsed = 1.5 }
+local SIZE = { "styles.@.width", "styles.@.height", "styles.@.color" }
+local THREAT = { "threat.enabled", "threatRole" }
+local FILL = { "styles.@.cast.height", "styles.@.cast.gap", "styles.@.cast.icon" }
+local CLASS = { "styles.@.classColor", "styles.@.color" }
+local OVER = { "styles.@.cast.hold", "styles.@.cast.flash" }
+local SCENES = {
+    enemy = {
+        plates = { scale = 1,
+            { label = "NP_HOSTILE", key = "colors.hostile", quick = SIZE, main = true },
+            { label = "NP_THREAT_SAFE", key = "threat.safe", quick = THREAT, needs = "threat", wear = { threat = 3 }, tank = true },
+            { label = "NP_THREAT_WARNING", key = "threat.warning", quick = THREAT, needs = "threat", wear = { threat = 1 } },
+            { label = "NP_THREAT_AGGRO", key = "threat.aggro", quick = THREAT, needs = "threat", wear = { threat = 0 }, tank = true },
+            { label = "NP_THREAT_AGGRO", key = "threat.aggro", quick = THREAT, needs = "threat", wear = { threat = 3 }, tank = false },
+            { label = "PREVIEW_PLATE_OFFTANK", key = "colors.offTank", quick = THREAT,
+                needs = "threat", wear = { threat = 0, offTank = true }, tank = true },
+            { label = "NP_NEUTRAL", key = "colors.neutral", quick = SIZE, who = "PREVIEW_MOB_NEUTRAL", wear = { reaction = 4 } },
+            { label = "UF_TAPPED", key = "colors.tapped", quick = SIZE, wear = { tapped = true } },
+            { label = "PREVIEW_STATE_QUEST", key = "quest.color", quick = { "quest.color", "quest.icon" }, wear = { quest = true } },
+            { label = "PREVIEW_PLATE_PLAYER", key = "styles.@.classColor", quick = CLASS,
+                who = "PREVIEW_PARTY_DPS1", wear = { class = "MAGE" } },
+            { label = "NP_MINOR", key = "minor.scale", quick = { "minor.enabled", "minor.scale", "minor.alpha" }, wear = { minor = true } },
+        },
+        cast = { scale = 1.25,
+            { label = "CB_COLOR_CAST", key = "styles.@.cast.colors.cast", quick = FILL, main = true, cast = { target = true } },
+            { label = "PREVIEW_PLATE_IMPORTANT", key = "styles.@.cast.importantFill", cast = { important = true },
+                quick = { "styles.@.cast.important", "styles.@.cast.importantFill" } },
+            { label = "CB_COLOR_CHANNEL", key = "styles.@.cast.colors.channel", quick = FILL, cast = { kind = "channel", ticks = 5 } },
+            { label = "CB_COLOR_LOCKED", key = "styles.@.cast.colors.locked", quick = { "styles.@.cast.shield", "styles.@.cast.icon" },
+                cast = { locked = true } },
+            { label = "CB_COLOR_NOT_READY", key = "styles.@.cast.colors.notReady", quick = { "styles.@.cast.kick" },
+                cast = { kick = 0.8 } },
+            { label = "CB_COLOR_INTERRUPTED", key = "styles.@.cast.colors.interrupted", quick = OVER,
+                cast = { elapsed = 2.5 }, over = "interrupted" },
+            { label = "CB_COLOR_SUCCESS", key = "styles.@.cast.colors.success", quick = OVER, cast = { elapsed = 2.5 }, over = "success" },
+        },
+    },
+    friendly = {
+        plates = { scale = 1, { label = "UF_COLOR_CLASS", key = "styles.@.classColor", quick = CLASS, main = true },
+            { label = "NP_FRIENDLY", key = "colors.friendly", quick = SIZE, who = "PREVIEW_MOB_FRIENDLY", wear = { class = false } } },
+        cast = { scale = 1.5, { label = "CB_COLOR_CAST", key = "styles.@.cast.colors.cast", quick = FILL,
+            main = true, cast = { target = true } },
+            { label = "CB_COLOR_CHANNEL", key = "styles.@.cast.colors.channel", quick = FILL, cast = { kind = "channel" } } },
+    },
+}
+local TARGET = { scale = 1.5,
+    { label = "UF_TARGET", key = "target.effect", quick = { "target.effect", "target.arrows", "highlight.target" },
+        main = true, wear = { target = true },
+        cvar = "nameplateSelectedScale" },
+    { label = "UF_FOCUS", key = "focus.marker", quick = { "focus.marker", "highlight.focus" }, wear = { focus = true }, dim = true },
+    { label = "PREVIEW_PLATE_HOVER", key = "hover.highlight", quick = { "hover.highlight", "hover.alpha" },
+        wear = { hover = true }, dim = true },
+    { label = "NP_CV_OCCLUDED", key = "styles.@.width", quick = { "styles.@.width", "styles.@.height" },
+        dim = true, cvar = "nameplateOccludedAlphaMult" },
+}
+SCENES.enemy.target, SCENES.friendly.target = TARGET, TARGET
+
+-- The plate that is set up: your real target's name, and what the states over the sample say.
+local function dress(s, samples, st, close, kind)
+    local real = kind ~= "friendly" and (P.RealUnit("target") or P.RealUnit("focus"))
+    if real then s.name, s.level = real.name or s.name, real.level or s.level end
+    s.target = st.target
+    s.marker = (st.marker or close == "texts") and 8 or nil
+    s.quest = st.quest or close == "texts"
+    s.absorb = st.absorb and math.floor(s.hpMax * 0.15) or 0
+    if st.low then s.hp = math.floor(s.hpMax * 0.14) end
+    if close == "auras" then
+        s.cc = samples[2].cc
+        for i, icon in ipairs(s.buffs and { "sentry", "watch" } or {}) do
+            s.buffs[i + 1] = { icon = ns.modules.UnitFrames.SAMPLE_ICONS[icon], duration = 30, elapsed = 9 * i }
+        end
+    end
+    if close and not CLOSE[close] and s.cast then s.cast.target = nil end -- (room for the name of the case)
+end
+local BARE = { "cast", "debuffs", "others", "cc", "buffs", "forces", "classification", "guild" }
+local function unitOf(m, kind, st, close, case)
     local samples = m.Samples()
     local s = kind == "friendly" and samples[3] or samples[1]
-    -- an enemy plate wears your real target (or focus) when there is one
-    local real = kind ~= "friendly" and (P.RealUnit("target") or P.RealUnit("focus"))
-    if real then
-        s.name = real.name or s.name
-        if real.level then s.level = real.level end
+    local me = UnitName("player")
+    s.target, s.hover, s.threat, s.marker, s.quest, s.absorb, s.tank = nil, nil, nil, nil, nil, 0, m:IsTank()
+    if not case or case.main then
+        dress(s, samples, st, close, kind)
+    else
+        for _, key in ipairs(BARE) do s[key] = nil end
+        s.hp = math.floor(s.hpMax * 0.7)
+        if case.who then s.name = L[case.who] end
+    end
+    for key, v in pairs(case and case.wear or {}) do s[key] = v end
+    if case and case.cast then
+        s.cast = { name = L.PREVIEW_SPELL_CAST, icon = ns.modules.UnitFrames.SAMPLE_ICONS.bolt }
+        for _, from in ipairs({ CAST, case.cast }) do for key, v in pairs(from) do s.cast[key] = v end end
+        s.cast.target = s.cast.target and me or nil
     end
     -- the cast is one of your own spells, named as the game names it ("bolt" is the first real icon)
     if P.real and s.cast then s.cast.name = P.real[1].name end
-    s.frozen = ns.Anim:ReduceMotion() and true or false
-    s.target = st.target and true or false
-    s.hover = false
-    if close == "auras" then s.cc = samples[2].cc end
-    if not (st.marker or close == "texts") then s.marker = nil end
-    s.quest = (st.quest or close == "texts") and true or false
-    s.absorb = st.absorb and math.floor((s.hpMax or 1) * 0.15) or 0
-    if st.low then s.hp = math.floor((s.hpMax or 1) * 0.14) end
+    s.frozen = case ~= nil or ns.Anim:ReduceMotion() and true or false
     return s
+end
+
+local function cvar(name) return tonumber((GetCVar(name))) or 1 end
+
+-- One plate, and with a case what is special about it.
+local function drawPlate(stage, m, cell, kind, close, case)
+    local plate = cell.plate
+    m:DrawSample(plate, unitOf(m, kind, stage.states, close, case))
+    hotPlate(stage, plate)
+    cell.name:SetShown(case ~= nil)
+    if not case then return end
+    if case.over and plate.Cast:IsShown() then
+        plate.Cast.sample = nil
+        ns.modules.CastBars:EndCast(plate.Cast, case.over)
+        plate.Cast.hideAt = nil
+    end
+    if case.needs and not m.db[case.needs].enabled then
+        plate:SetAlpha(P.OFF)
+    elseif case.dim then
+        plate:SetAlpha(cvar("nameplateNotSelectedAlpha") * (case.cvar and cvar(case.cvar) or 1))
+    elseif case.cvar then
+        plate:SetScale(ns.Previews.ClampScale(cvar(case.cvar)))
+    end
+    cell.name:SetText(L[case.label])
+    P.Hot(stage, plate.nameOnly and plate.Name or close == "cast" and plate.Cast or plate.Health, case.key, L[case.label], case.quick)
+end
+
+-- The plates of a scene in rows, each as high as what stands in it, with the names of a row in one line.
+local function drawScene(stage, m, cellAt, kind, scene, close)
+    local on, style, scale = {}, m:Style(kind), scene.scale
+    for _, case in ipairs(scene) do if case.tank == nil or case.tank == m:IsTank() then on[#on + 1] = case end end
+    local wide = (style.width + ROOM) * scale
+    local columns = math.max(1, math.min(COLUMNS, #on, math.floor(BAND / wide)))
+    if #on == 4 and columns == 3 then columns = 2 end
+    local at, y = {}, 0
+    for first = 1, #on, columns do
+        local under = 0
+        for i = first, math.min(#on, first + columns - 1) do
+            local cell = cellAt(i)
+            cell.at:SetScale(scale)
+            drawPlate(stage, m, cell, kind, close, on[i])
+            if cell.plate.nameOnly then
+                under = style.info.size + 4 -- (the guild)
+            elseif cell.plate.Cast:IsShown() then
+                local target = on[i].cast and on[i].cast.target and style.cast.target.show and style.cast.target.size or 0
+                under = math.max(under, style.cast.gap + style.cast.height + target)
+            end
+            at[i] = { (i - first - (columns - 1) / 2) * wide, y }
+        end
+        for i = first, math.min(#on, first + columns - 1) do
+            cellAt(i).name:SetPoint("TOP", cellAt(i), "CENTER", 0, -(style.height / 2 + under) * scale - 4)
+        end
+        y = y - (style.height + under + LINE) * scale - LINE - 16
+    end
+    for i, place in ipairs(at) do cellAt(i):SetPoint("CENTER", stage, "CENTER", place[1], place[2] - y / 2 - 30) end
 end
 
 P:Register("nameplate", {
@@ -175,26 +312,45 @@ P:Register("nameplate", {
     build = function(stage, m)
         local holder = CreateFrame("Frame", nil, stage)
         holder:SetAllPoints()
+        holder.puiSpread = true
         local drawOld = legacy(holder, m)
-        local root, plate
+        local cells = {}
+        local function cellAt(i)
+            local cell = cells[i]
+            if not cell then
+                cell = CreateFrame("Frame", nil, stage)
+                cell.at = CreateFrame("Frame", nil, cell)
+                cell.plate = m:BuildPlate(cell.at, { preview = true, sample = true })
+                for _, f in ipairs({ cell, cell.at }) do f:SetSize(1, 1) end
+                for _, f in ipairs({ cell, cell.at, cell.plate, cell.plate.Texts }) do f.puiSpread = true end
+                cell.at:SetPoint("CENTER")
+                cell.plate:SetPoint("CENTER")
+                cell.plate:EnableMouse(false)
+                cell.name = ns.Widgets.Text(cell, "small", "text.muted", "CENTER")
+                cells[i] = cell
+            end
+            if not cell:IsShown() then
+                cell:Show()
+                cell:SetPoint("CENTER", stage, "CENTER") -- (somewhere: what stands nowhere has no size to draw a glow around)
+                cell.name:ClearAllPoints()
+            end
+            return cell
+        end
         return function(view, kind)
             local phoenix = m.db.mode == "phoenix" and m.BuildPlate ~= nil
             holder:SetShown(not phoenix)
-            if plate then plate:SetShown(phoenix) end
+            for _, cell in ipairs(cells) do cell:Hide() end
             if not phoenix then drawOld(view); return end
-            if not plate then
-                root = CreateFrame("Frame", nil, stage)
-                root:SetSize(1, 1)
-                root:SetPoint("CENTER")
-                plate = m:BuildPlate(root, { preview = true, sample = true })
-                root.puiSpread, plate.puiSpread, plate.Texts.puiSpread = true, true, true
-                plate:SetPoint("CENTER")
-                plate:EnableMouse(false)
+            -- (a friend without a bar has nothing to light up)
+            kind = kind == "friendly" and not (view.close == "target" and m:Style(kind).nameOnly) and kind or "enemy"
+            local scene = SCENES[kind][view.close]
+            if scene then
+                drawScene(view, m, cellAt, kind, scene, view.close)
+            else
+                local cell = cellAt(1)
+                cell.at:SetScale(CLOSE[view.close] and CLOSE_SCALE or 1)
+                drawPlate(view, m, cell, kind, view.close)
             end
-            root:SetScale(view.close and CLOSE_SCALE or 1)
-            plate:Show()
-            m:DrawSample(plate, sampleOf(m, kind, view.states, view.close))
-            hotPlate(stage, plate)
         end
     end,
 })

@@ -35,7 +35,8 @@ Config.GetRowValue = getValue
 function Config.ItemFor(page, m, key)
     local unit = page.scope and page.scope.unit
     local function applies(it)
-        return it.key == key and not (it.hidden and it.hidden(m, unit)) and not (it.disabled and it.disabled(m, unit))
+        return (it.key == key or it.keys ~= nil and tContains(it.keys, key)) and not (it.hidden and it.hidden(m, unit))
+            and not (it.disabled and it.disabled(m, unit))
     end
     for _, row in ipairs(page.rows) do if applies(row.item) then return row.item, row end end
     for _, row in ipairs(page.rows) do
@@ -125,6 +126,7 @@ end
 -- The path every control takes.
 local function setValue(page, m, item, value, key)
     key = key or item.key
+    if page.preview then page.preview.touched = key end -- (some samples dress for what is being changed: Previews.lua)
     local undoKey = m.key .. ":" .. tostring(key)
     if item.set then
         item.set(m, value, page.scope and page.scope.unit)
@@ -222,7 +224,7 @@ local function canReset(page, m, item)
         for _, key in ipairs(item.keys) do if defaultOf(page, m, item, key) ~= nil then return true end end
         return false
     end
-    if item.type == "button" or item.type == "description" then return false end
+    if item.type == "button" or item.type == "description" or item.type == "group" then return false end
     if item.type == "custom" and not item.resettable then return false end
     return defaultOf(page, m, item) ~= nil
 end

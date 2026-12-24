@@ -109,7 +109,7 @@ local function unit(o)
             dispel = true, desat = true, zoom = 0.08, swipe = true, tooltips = true,
             border = Style.Border({ shadow = "none" }),
             duration = Style.Text(9, { outline = "OUTLINE", shadow = false, anchor = "CENTER" }),
-            count = Style.Text(10, { outline = "OUTLINE", shadow = false, anchor = "BOTTOMRIGHT", x = 1, y = 1 }),
+            count = Style.Text(10, { outline = "OUTLINE", shadow = false, anchor = "BOTTOMRIGHT", x = 2, y = -2 }), -- (clear of the time)
         },
         cast = { attach = o.cast or "none", height = 14, gap = 4 },
         trinket = o.trinket or false, spec = o.spec or false,

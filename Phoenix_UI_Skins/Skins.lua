@@ -534,9 +534,10 @@ function M:Wanted(entry)
     return self.db[entry.key] and true or false
 end
 
+-- (a window that fails says so and leaves the others alone)
 local function apply(entry)
     if not M:Wanted(entry) then return end
-    for _, name in ipairs(entry.frames) do window(_G[name], entry.dialog) end
+    for _, name in ipairs(entry.frames) do ns.SafeCall(window, _G[name], entry.dialog) end
 end
 
 ---------------------------------------------------------------- alerts and toasts
@@ -562,6 +563,9 @@ function M.SkinAlert(frame)
     end)
 end
 
+-- What the other files of the module set up, each on its own: one that fails does not take the rest with it.
+M.PARTS = { "SetupGameMenu", "SkinMicroMenu", "SkinWorldMap", "SetupCharacter", "SetupCharacterLists", "SetupPopups", "RunSetups",
+    "SetupMoving", "RefreshMailAlts" }
 local alertHooked
 function M:OnEnable()
     if self.db.alerts and not alertHooked and AlertFrame and AlertFrame.AddAlertFrame then
@@ -590,15 +594,9 @@ function M:OnEnable()
             for _, f in ipairs(movers and movers.WINDOWS or {}) do M:HookMovable(f) end
         end
     end)
-    if self.SetupGameMenu then self:SetupGameMenu() end -- GameMenu.lua
-    if self.SkinMicroMenu then self:SkinMicroMenu() end -- MicroMenu.lua
-    if self.SkinWorldMap then self:SkinWorldMap() end -- WorldMap.lua
-    if self.SetupCharacter then self:SetupCharacter() end -- Character.lua
-    if self.SetupCharacterLists then self:SetupCharacterLists() end -- CharacterLists.lua
-    if self.SetupPopups then self:SetupPopups() end -- Popups.lua
-    self:RunSetups()
-    if self.SetupMoving then self:SetupMoving() end
-    if self.RefreshMailAlts then self:RefreshMailAlts() end
+    for _, part in ipairs(M.PARTS) do
+        if self[part] then ns.SafeCall(self[part], self) end
+    end
     hookTabs()
     ns.Events:Listen("PUI_THEME_CHANGED", M.RESKINS, function() M:RunReskins() end)
 end

@@ -53,9 +53,9 @@ while the folder loads. File names are **case-exact**. Picture files are never e
 | `Skins` | Skins/* | Game menu, popups and ready check, applied lazily |
 | `ActionBars` | ActionBars | Phoenix-owned secure bars 1–8, pet, stance and an item bar (layout, paging, visibility/fade, Layout-mode positions), button shapes/borders/glows, range/power/unusable tints, hotkey/macro/count text, extra/zone/vehicle-exit, micro and bag menus; Blizzard mode keeps Edit Mode bars (`ActionBars.lua` pure layout + drivers, `Bars.lua` secure engine, `Buttons.lua` styling hooks, `Extras.lua`) |
 | `UnitFrames` | UnitFrames (`UnitFrames.lua` core/tags/colours/geometry, `Build.lua` frame parts and layout, `Update.lua` secret-safe updates, `Auras.lua` buffs, debuffs and the arena class icon, `Picks.lua` indicators, `Spawn.lua` secure buttons/events/parking/test, `Blizzard.lua` 1.x skin for Blizzard mode) | Phoenix-owned player/target/ToT/focus/focus-target/pet/boss/arena frames; Blizzard-frame skin fallback |
-| `GroupFrames` | RaidFrames (`GroupFrames.lua` saved shape/size profiles/pure header-attribute helpers/lifecycle, `Headers.lua` secure group headers/button init/parking/movers/events, `Update.lua` group-only parts (phase, private auras, power by role) and samples/test, `Auras.lua` every aura on a button (debuffs, dispel, defensives, the six indicators), `Spells.lua` your spells in their places, `Blizzard.lua` 1.x skin) | Phoenix-owned party/raid/main tank/pet frames on secure group headers; compact-frame skin fallback |
+| `GroupFrames` | RaidFrames (`GroupFrames.lua` saved shape/size profiles/pure header-attribute helpers/lifecycle, `Headers.lua` secure group headers/button init/parking/movers/events, `Update.lua` group-only parts (phase, private auras, power by role), `Samples.lua` made-up groups for the test and the settings (sorted, named and filtered like the real ones), `Auras.lua` every aura on a button (debuffs, dispel, defensives, the six indicators), `Spells.lua` your spells in their places, `Blizzard.lua` 1.x skin) | Phoenix-owned party/raid/main tank/pet frames on secure group headers; compact-frame skin fallback |
 | `CastBars` | CastBars (`CastBars.lua` defaults/helpers/interrupts, `Bar.lua` bar parts and geometry, `Update.lua` secret-safe cast updates and samples, `Spawn.lua` holders/movers/events/parking/test, `Extras.lua` GCD and swing timer, `Blizzard.lua` 1.x skin) | Phoenix-owned player/target/focus/pet/boss/arena cast bars; Blizzard-bar skin fallback |
-| `Auras` | Buffs (`Auras.lua` defaults and layout helpers, `Containers.lua` aura containers/parking/private anchors/test, `Blizzard.lua` 1.x skin) | Player buffs/debuffs/weapon enchants on aura containers; BuffFrame/DebuffFrame skin fallback |
+| `Auras` | Buffs (`Auras.lua` defaults and layout helpers, `Containers.lua` aura containers/parking/private anchors/test, `Sounds.lua` a sound when a picked spell comes, stacks or ends, `Blizzard.lua` 1.x skin) | Player buffs/debuffs/weapon enchants on aura containers; BuffFrame/DebuffFrame skin fallback |
 | `NamePlates` | NamePlates (`NamePlates.lua` saved shape/colours/pure helpers/CVars/size/contexts, `Plate.lua` plate parts and layout, `Auras.lua` debuffs, buffs and indicators, `Update.lua` secret-safe updates/live plates/samples/test, `Blizzard.lua` 2.0 restyle) | Phoenix-drawn enemy/friendly plates (health, cast bar from the CastBars engine, tags, auras, indicators, highlights, execute, threat, per-zone styles), Mythic+ enemy forces per mob (`C_ScenarioInfo.GetUnitCriteriaProgressValues`, shown through `C_StringUtil`); Blizzard-plate restyle fallback |
 | `Tooltip` | Tooltip, idTip | Skin, cursor anchor, class/quality borders, target/role/ID lines, Mythic+ rating |
 | `Chat` | Chat | Clickable URLs with a copy popup, copy-chat window, typed-line history (arrow keys, kept across reloads in `global.history`), Shift/Ctrl wheel scrolling |
@@ -67,7 +67,7 @@ while the folder loads. File names are **case-exact**. Picture files are never e
 | `AFK` | _AfkCam | AFK screen |
 | `MythicPlus` | Mythic+ | Run timer overlay (`Timer.lua`: chest thresholds, forces, boss splits, deaths, personal bests in `global.best`; Edit Mode frame), auto-insert keystone, new-key report |
 | `PvP` | Misc PvP | Safe queue, TAB targets players, `/gg` |
-| `Tracker` | Auras & Cooldowns (1.x skin; key kept for saved settings) (`Tracker.lua` defaults/pure grid, stack, list and visibility helpers/state/event fan-out/Test, `Viewers.lua` Blizzard viewer items re-laid on Phoenix anchors, styling, glows, keybinds, claims, movers, `Custom.lua` three custom bars and the Test samples, `Reminders.lua` pre-pull reminders) | Cooldown Manager: Blizzard's Essential/Utility/Buff icon/Buff bar viewers in Phoenix style and layout (grid, overflow, keep-in-place, Edit Mode or mover placement), proc and ready glows, desaturation, GCD swipe, keybinds, visibility and spec rules; three secret-safe custom bars for spells, items and trinkets; out-of-combat reminders. Separate from `Auras` (every buff and debuff on you) |
+| `Tracker` | Auras & Cooldowns (1.x skin; key kept for saved settings) (`Tracker.lua` defaults/pure grid, stack, list and visibility helpers/state/event fan-out/Test, `Viewers.lua` Blizzard viewer items re-laid on Phoenix anchors, styling, glows, keybinds, claims, movers, `Custom.lua` three custom bars, `Samples.lua` the samples of Test and of the settings, `Reminders.lua` pre-pull reminders) | Cooldown Manager: Blizzard's Essential/Utility/Buff icon/Buff bar viewers in Phoenix style and layout (grid, overflow, keep-in-place, Edit Mode or mover placement), proc and ready glows, desaturation, GCD swipe, keybinds, visibility and spec rules; three secret-safe custom bars for spells, items and trinkets; out-of-combat reminders. Separate from `Auras` (every buff and debuff on you) |
 | `CooldownText` | CooldownTracker CooldownText | Phoenix font and color on Blizzard countdown numbers; `M:Claim(cooldown, on)` hands a countdown to another module (one owner per number) |
 | `SpellHistory` | CooldownTracker SpellTracker | Player-only recent casts strip |
 | `Encounters` | (new, 2.0 S1) | `C_EncounterTimeline` events as Phoenix bars (`Bars.lua`), `ENCOUNTER_WARNING` as a Phoenix banner (`Warnings.lua`), pull (`C_PartyInfo.DoCountdown`) and break (DBM/BigWigs "D5" BT message) timers, countdown voice, BigWigs bar style (`BigWigs.lua`, public `BigWigsAPI:RegisterBarStyle`). Owns `encounterTimelineEnabled`/`encounterWarningsEnabled` while it draws (player's values kept in `global.cvars`, restored on hand-back); stands down when BigWigs or DBM is loaded. Secret event fields only reach SetText/SetTexture |
@@ -272,7 +272,8 @@ Presets change the accent family over one shared dark surface palette: **Phoenix
 * **Pages** (`Config/Renderer.lua`): a header that stays put (`PageHeader.lua`), the element chips (`Elements.lua`) and the live
   preview (`PreviewCard.lua`) under it, and one column of sections that scrolls (`Sections.lua`, their rows in `Rows.lua`).
   `Values.lua` is what a row reads and writes: its value, default, undo, the simple view. These files share `Config.Page`.
-* **Rows**: a page is a list of rows, no interface code. Types: `tab`, `header`, `preview`, `scope`, `toggle`,
+* **Rows**: a page is a list of rows, no interface code. Types: `tab`, `header`, `group` (a small heading inside a
+  section), `preview`, `scope`, `toggle`,
   `range`, `select`, `font`, `texture`, `style`, `color`, `colors`, `chips`, `key`, `input`, `button`, `description`, `custom`.
   Per row: `key` or `get`/`set`, `label`, `desc`, `keywords`, `disabled = fn(m)`, `hidden = fn(m)`, `reload`, `combat` (applies after
   combat), `feature`, `cog = { ... }`. Keys with `@` belong to the element picked in the `scope` row and can be copied to all.
@@ -281,7 +282,8 @@ Presets change the accent family over one shared dark surface palette: **Phoenix
   `PUI_SETTING_CHANGED`.
 * **Previews** (`Previews/*.lua`): `ns.Previews:Register(kind, { module, height, build(stage, m) })`. Plain frames with sample data,
   dressed by the module's own style methods; no secure templates and no unit tokens. `P.Hot` makes a part clickable: it opens the
-  settings of that part.
+  settings of that part. `wears = fn(key)` says what the sample puts on while the setting with that key is being changed
+  (`stage.touched`): a ready check, a dead player, the resource bars. `tools/follow.py` checks that every setting shows.
 
 ## 10. Edit Mode support
 
@@ -407,6 +409,9 @@ shared OnUpdate that only runs while something moves; Reduce motion skips it.
   indicators off each other (`KeepApart`). `ns.SpellAuras` (`Spells.lua`) knows the spells and the auras they leave: the lists of
   the game's Cooldown Manager (`linkedSpellIDs`: Moonfire leaves 164812), every rank on Forever, and what your first cast outside a
   fight showed (kept account-wide). `PUI_AURA_IDS` fires when an answer changed.
+  **Sounds** (`Phoenix_UI_Auras/Sounds.lua`): the game listens and plays (`C_UnitAuras.AddAuraSound`: one unit, one exact spell ID,
+  one of three moments, five seconds at most), in fights too. It takes such an order only while nothing is restricted
+  (`Secret.Restricted()`), so a change waits for `ADDON_RESTRICTION_STATE_CHANGED`.
 * **Cooldown Manager (2.0 S12).** `Phoenix_UI_Tracker` builds on Blizzard's `Blizzard_CooldownViewer` (loaded on
   "standard, camelot", so retail and WoW Forever): the four viewers are `GridLayoutFrame` Edit Mode systems whose
   items come from `itemFramePool`. Phoenix never moves, sizes or reparents a viewer (Edit Mode owns it, and the

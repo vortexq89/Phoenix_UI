@@ -129,20 +129,33 @@ function M:WatchAuras(b, unit)
     for _, flow in ipairs(b.flows) do flow:SetUnit(unit, who) end
 end
 
--- What a sample player has of a kind: { icon, … }
-local function carries(s, kind)
+-- What a sample player has of a kind: { aura, … }, those that would pass the filter (Samples.lua marks them with what they are).
+local PASSES = { { "CROWD_CONTROL", "cc" }, { "PLAYER_DISPELLABLE", "dispel" }, { "HELPFUL|PLAYER", "mine" }, { "HELPFUL|RAID", "raid" },
+    { "HARMFUL|RAID", "yours" } }
+local function carries(s, kind, filter)
     if kind == "defensive" then return s.defensive and { s.defensive } or NONE end
-    return s[kind] or NONE
+    local mark
+    for _, rule in ipairs(PASSES) do
+        if filter:find(rule[1], 1, true) then mark = rule[2]; break end
+    end
+    if not mark then return s[kind] or NONE end
+    local out = {}
+    for _, aura in ipairs(s[kind] or NONE) do if aura[mark] then out[#out + 1] = aura end end
+    return out
 end
 
 function M:DrawAuraSamples(b, p)
     local what, s = self:AurasOf(b.unitKey, p), b.sample
     local list = M.SpotSamples(what.spots, s)
     for i, spot in ipairs(what.spots) do
-        if spot.part == "dispel" then list[i] = s.dispel and { dispel = s.dispel } or nil
+        if spot.part == "dispel" then
+            list[i] = s.dispel and (s.dispel == "Magic" or not p.dispel.mine) and { dispel = s.dispel } or nil
         elseif spot.part == "defensive" then list[i] = spot.over == 2 and s.defensive or nil
-        elseif spot.sample then list[i] = carries(s, spot.sample)[1] end
+        elseif spot.sample then list[i] = carries(s, spot.sample, spot.filter)[1] end
     end
-    b.Spots:Samples(list, what.rows and { carries(s, "debuffs") })
-    for i, flow in ipairs(b.flows) do flow:Samples(NONE, what.more[i] and { carries(s, what.more[i][1].sample) }) end
+    b.Spots:Samples(list, what.rows and { carries(s, "debuffs", what.rows[1].filter) })
+    for i, flow in ipairs(b.flows) do
+        local row = what.more[i] and what.more[i][1]
+        flow:Samples(NONE, row and { carries(s, row.sample, row.filter) })
+    end
 end

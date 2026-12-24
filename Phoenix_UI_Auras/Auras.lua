@@ -49,7 +49,9 @@ local DEFAULTS = {
     colors = { expiring = false, soon = false, normal = false },
     count = Style.Text(12, { outline = "OUTLINE", shadow = false, anchor = "BOTTOMRIGHT", x = 2, y = 1 }),
     cancel = true, tooltips = "always",           -- always | ooc
+    sounds = {},                                  -- (Sounds.lua)
 }
+for i = 1, 10 do DEFAULTS.sounds[i] = { sound = "", spells = "", who = "player", when = "added" } end
 local M = ns:NewModule("Auras", {
     label = "AURAS", desc = "AURAS_DESC", category = "interface", order = 50, reloadOnToggle = true,
     defaults = DEFAULTS,
@@ -71,7 +73,8 @@ function M:Color(which) return Skin:SpecColor(self.db.colors[which], TOKEN[which
 
 -- The timer colour for a plain number of seconds left (the curve below does the same for secret ones).
 function M:TimeColor(seconds)
-    if not self.db.colorByTime or type(seconds) ~= "number" then return self:Color("normal") end
+    if not self.db.colorByTime then return Skin:SpecColor(self.db.duration.color, "text.primary") end
+    if type(seconds) ~= "number" then return self:Color("normal") end
     if seconds < self.db.precise then return self:Color("expiring") end
     if seconds < 60 then return self:Color("soon") end
     return self:Color("normal")
@@ -157,11 +160,15 @@ function M:OnEnable()
     else
         self:EnableBlizzard() -- Blizzard.lua
     end
+    self:EnableSounds()
     -- borders that follow Appearance & General restyle with it
     ns.Events:Listen("PUI_THEME_CHANGED", self, function() M:Refresh() end)
 end
 
-function M:OnDisable() self:ShowTest(false) end
+function M:OnDisable()
+    self:ShowTest(false)
+    self:StopSounds()
+end
 
 function M:Refresh()
     self:ResetCurves()
@@ -169,7 +176,9 @@ function M:Refresh()
     if self.testShown then self:ShowTest(true) end
 end
 
-function M:OnSettingChanged() self:Refresh() end
+function M:OnSettingChanged(key)
+    if key and key:find("^sounds%.") then self:RefreshSounds() else self:Refresh() end
+end
 
 -- Test auras: sample buttons where the containers sit (the containers only ever show real auras).
 function M:ShowTest(show)

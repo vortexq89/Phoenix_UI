@@ -338,7 +338,7 @@ function Studio.Select(page, unit, key, hot)
         st.sel:SetFrameLevel(hot:GetFrameLevel() + 2)
         st.selName:SetText(partName(key, hot))
         st.sel:Show()
-        Skin:Reapply()
+        Skin:Reapply(st.sel)
     end
     for _, r in ipairs(st.rows) do if r:IsShown() then r:Paint() end end
     Studio.Inspect(page, unit, key, hot)

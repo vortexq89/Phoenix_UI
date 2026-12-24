@@ -209,17 +209,33 @@ function M.ResourceSample(classFile)
     local c = CLASS_SAMPLE[classFile] or CLASS_SAMPLE.PALADIN
     local s = { name = "", class = CLASS_SAMPLE[classFile] and classFile or "PALADIN", hp = 412000, hpMax = 520000,
                 power = c.power or 162000, powerMax = c.powerMax or 250000, powerToken = c.powerToken,
-                classPowerKind = c.classPowerKind, classPower = c.classPower, classPowerMax = c.classPowerMax,
                 manaShift = c.manaShift, absorb = 90000, healAbsorb = 30000 }
     -- WoW Forever: hunters use mana, combo points are the only class resource and there are no spec bars
     if ns.flavor == "forever" then
         if classFile == "HUNTER" then s.powerToken, s.power, s.powerMax = "MANA", 162000, 250000 end
-        if s.classPowerKind ~= "ComboPoints" then s.classPowerKind, s.classPower, s.classPowerMax = nil, nil, nil end
-        return s
-    end
-    if c.spec then
+    elseif c.spec then
         local name = C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(c.spec)
         s.specBar = { value = 0.6, label = type(name) == "string" and name or "" }
+    end
+    return M.SamplePoints(s)
+end
+
+-- The class resource of a sample of yours: the one of your class, or the one asked for. any: the first there is when your class
+-- has none (its settings are being changed).
+function M.SamplePoints(s, kind, any)
+    local c = CLASS_SAMPLE[s.class] or CLASS_SAMPLE.PALADIN
+    if kind == "Runes" then c = CLASS_SAMPLE.DEATHKNIGHT
+    elseif not c.classPowerKind or ns.flavor == "forever" and c.classPowerKind ~= "ComboPoints" then
+        c = any and (ns.flavor == "forever" and CLASS_SAMPLE.ROGUE or CLASS_SAMPLE.PALADIN) or {}
+    end
+    s.classPowerKind, s.classPower, s.classPowerMax, s.runes = c.classPowerKind, c.classPower, c.classPowerMax, nil
+    if s.classPowerKind == "Runes" then
+        s.runes = {}
+        for i, gone in ipairs({ 10, 4, 10, 10, 7, 10 }) do -- (in seconds: the second and the fifth are coming back)
+            s.runes[i] = { ready = gone == 10, start = GetTime() - gone, duration = 10 }
+        end
+    elseif kind == "Stagger" then
+        s.classPowerKind, s.classPower, s.classPowerMax = M.db.classPower.stagger and kind or nil, 0.4, 1
     end
     return s
 end
@@ -612,6 +628,7 @@ function M:StyleTotemButton(b)
     local fs = b.Cooldown.GetCountdownFontString and b.Cooldown:GetCountdownFontString()
     if fs then
         Skin:TextSpec(fs, t.duration, "number", "text.primary")
+        Skin:Place(fs, b.Cooldown, t.duration)
         b.Cooldown:SetHideCountdownNumbers(t.duration.show == false)
     end
 end

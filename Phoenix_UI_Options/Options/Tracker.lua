@@ -79,8 +79,8 @@ local FAMILIES = {
 local WRAP = { { value = "DOWN", label = "GROW_DOWN" }, { value = "UP", label = "GROW_UP" },
     { value = "RIGHT", label = "GROW_RIGHT" }, { value = "LEFT", label = "GROW_LEFT" } }
 local BAR_WRAP = { { value = "DOWN", label = "GROW_DOWN" }, { value = "UP", label = "GROW_UP" } }
-local OVERFLOW = { { value = "row", label = "TRACKER_OVERFLOW_ROW" }, { value = "hide", label = "TRACKER_OVERFLOW_HIDE" },
-    { value = "utility", label = "TRACKER_OVERFLOW_UTILITY" } }
+local OVERFLOW = { { value = "row", label = "TRACKER_OVERFLOW_ROW" }, { value = "hide", label = "TRACKER_OVERFLOW_HIDE" } }
+local OVERFLOW_ESSENTIAL = { OVERFLOW[1], OVERFLOW[2], { value = "utility", label = "TRACKER_OVERFLOW_UTILITY" } }
 local POSITION = { { value = "editmode", label = "TRACKER_POS_EDITMODE" }, { value = "mover", label = "TRACKER_POS_MOVER" } }
 local BAR_ICON = { { value = "LEFT", label = "ANCHOR_LEFT" }, { value = "RIGHT", label = "ANCHOR_RIGHT" },
     { value = "OFF", label = "OFF" } }
@@ -185,8 +185,13 @@ ns:RegisterOptions("Tracker", {
       hidden = isBars },
     { type = "range", key = "viewers.@.layout.perRow", label = "TRACKER_PER_ROW", min = 1, max = 20, step = 1,
       disabled = noGrid, hidden = isBars },
-    { type = "range", key = "viewers.@.layout.rows", label = "AB_ROWS", min = 1, max = 6, step = 1, disabled = noGrid,
-      hidden = isBars },
+    { type = "select", key = "viewers.@.layout.overflow", label = "TRACKER_OVERFLOW", desc = "TRACKER_OVERFLOW_DESC",
+      values = OVERFLOW_ESSENTIAL, disabled = noGrid, hidden = notEssential },
+    { type = "select", key = "viewers.@.layout.overflow", label = "TRACKER_OVERFLOW", desc = "TRACKER_OVERFLOW_DESC",
+      values = OVERFLOW, disabled = noGrid, hidden = function(m, key) return key == "essential" or isBars(m, key) or isCustom(m, key) end },
+    { type = "range", key = "viewers.@.layout.rows", label = "AB_ROWS", desc = "TRACKER_ROWS_DESC", min = 1, max = 6, step = 1,
+      hidden = function(m, key) return isBars(m, key) or isCustom(m, key) end,
+      disabled = function(m, key) return noGrid(m, key) or v(m, key).layout.overflow == "row" end },
     { type = "range", key = "viewers.@.layout.rowDelta", label = "TRACKER_ROW_DELTA", desc = "TRACKER_ROW_DELTA_DESC",
       min = -20, max = 20, step = 1, disabled = noGrid, hidden = isBars },
     { type = "range", key = "viewers.@.layout.spacing", label = "TRACKER_SPACING", min = 0, max = 20, step = 1,
@@ -199,8 +204,6 @@ ns:RegisterOptions("Tracker", {
       disabled = noGrid, hidden = isBars },
     { type = "toggle", key = "viewers.@.layout.keepInPlace", label = "TRACKER_KEEP", desc = "TRACKER_KEEP_DESC",
       disabled = noGrid, hidden = isCustom },
-    { type = "select", key = "viewers.@.layout.overflow", label = "TRACKER_OVERFLOW", desc = "TRACKER_OVERFLOW_DESC",
-      values = OVERFLOW, disabled = noGrid, hidden = notEssential },
     { type = "range", key = "viewers.@.layout.width", label = "UF_WIDTH", min = 80, max = 400, step = 1, disabled = noGrid,
       hidden = notBars },
     { type = "range", key = "viewers.@.layout.height", label = "UF_HEIGHT", min = 12, max = 48, step = 1, disabled = noGrid,

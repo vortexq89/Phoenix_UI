@@ -108,7 +108,7 @@ function Skin:Face(fs)
     local source = fs:GetFontObject()
     if source and records[source] then return end -- (it wears a twin already)
     local _, size, flags = fs:GetFont()
-    if type(size) ~= "number" or ns.Secret.IsSecret(size) then return end
+    if type(size) ~= "number" or ns.Secret.IsSecret(size) or size <= 0 then return end -- (0: a text nobody gave a font yet)
     self.RecordFont(fs)
     if not source then fs:SetFont((Theme:Font("body", size)), size, flags or "") return end
     self.WearFont(fs, self:TwinFont(source))

@@ -84,7 +84,7 @@ local function event(key, t)
             { type = "toggle", key = base .. ".sticky", label = "FCT_EV_STICKY", desc = "FCT_EV_STICKY_DESC" },
             { type = "toggle", key = base .. ".icon", label = "FCT_EV_ICON", desc = "FCT_EV_ICON_DESC" },
             { type = "input", key = base .. ".msg", label = "FCT_EV_MSG", desc = "FCT_EV_MSG_DESC" },
-            { type = "select", key = base .. ".font", label = "FCT_EV_FONT", desc = "FCT_EV_FONT_DESC", values = EVENT_FONTS },
+            { type = "select", key = base .. ".font", label = "FONT", desc = "FCT_EV_FONT_DESC", values = EVENT_FONTS },
         } }, { disabled = noScroll })
 end
 local DIRS = { { value = "UP", label = "GROW_UP" }, { value = "DOWN", label = "GROW_DOWN" } }
@@ -96,7 +96,7 @@ local modeGet, modeSet = CVar("floatingCombatTextFloatMode_v2", "number")
 local schema = {
     { type = "scope", key = "scroll.areas", label = "FCT_AREA", values = AREAS },
     { type = "preview", kind = "combattext" },
-    { type = "tab", label = "FCT_TAB_BLIZZARD" },
+    { type = "tab", label = "FCT_TAB_BLIZZARD", close = "blizzard" },
     { type = "description", text = "FCT_INTRO" },
     { type = "font", key = "damageFont", label = "FCT_DAMAGE_FONT", desc = "FCT_DAMAGE_FONT_DESC", allowDefault = true, reload = true,
       keywords = "damage font numbers floating relog" },
@@ -135,7 +135,7 @@ local schema = {
       func = function(m) ns.Config.frame:Hide(); m:TestScroll() end, keywords = "test sample" }),
     scroll({ type = "select", key = "scroll.font.font", label = "FCT_COMBAT_FONT", desc = "FCT_COMBAT_FONT_DESC",
       keywords = "msbt font face combat numbers", values = COMBAT_FONTS }),
-    scroll(Opt.Text("scroll.font", "FCT_SCROLL_FONT", { min = 10, max = 40 })),
+    scroll(Opt.Text("scroll.font", "FCT_SCROLL_FONT", { min = 10, max = 40, colorless = true })),
     scroll({ type = "toggle", key = "scroll.merge", label = "FCT_MERGE", desc = "FCT_MERGE_DESC", keywords = "merge spam combine hits" }),
     scroll({ type = "range", key = "scroll.mergeWindow", label = "FCT_MERGE_WINDOW", desc = "FCT_MERGE_WINDOW_DESC", min = 0.1, max = 2,
       step = 0.05, disabled = function(m) return noScroll(m) or not m.db.scroll.merge end }),
@@ -164,7 +164,8 @@ local schema = {
     scroll({ type = "range", key = "scroll.areas.@.duration", label = "FCT_DURATION", min = 0.6, max = 6, step = 0.1 }),
     scroll({ type = "range", key = "scroll.areas.@.scale", label = "FCT_AREA_SCALE", min = 0.5, max = 2, step = 0.05, percent = true }),
     scroll({ type = "toggle", key = "scroll.areas.@.useColor", label = "FCT_AREA_COLOR", desc = "FCT_AREA_COLOR_DESC",
-      cog = { { type = "color", key = "scroll.areas.@.color", label = "FCT_EV_COLOR" } } }),
+      cog = { { type = "color", key = "scroll.areas.@.color", label = "FCT_EV_COLOR",
+          disabled = function(m, unit) return not m.db.scroll.areas[unit].useColor end } } }),
     { type = "header", label = "FCT_ICON", icon = "auras" },
     scroll({ type = "select", key = "scroll.areas.@.iconSide", label = "AB_POSITION", desc = "FCT_ICON_DESC", values = ICON,
       keywords = "spell icon msbt" }),

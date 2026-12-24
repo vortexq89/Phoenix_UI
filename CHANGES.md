@@ -3,9 +3,28 @@
 ## 2.0.0-beta2 (in progress, 30–31 Oct 2026)
 
 ### Fixed
+- **The game's windows in the Phoenix look** (24 Dec): on some characters one window without a font stopped the whole look, and every window kept the game's own. One that fails no longer stops the others.
+- **Settings of boss, arena and small frames** (24 Dec): "Settings" on their box in Layout mode opens their own tab. It opened the player's.
+- **Notes in the settings** (24 Dec) show only when they are true. Some told you about Edit Mode or a missing folder when nothing was wrong. If quest places are switched off in the AddOns list, one button turns them on again.
+- **Heals past full health** (24 Dec) on unit frames are visible again: they were cut off at the frame's edge.
+- **Rows in the Cooldown Manager settings** (24 Dec): the number of rows counts for Utility and tracked buffs too, once you choose to hide extra icons.
+- **Arena frames** (24 Dec): the colour you pick for your focus is the one you see. The time on diminishing returns and on totems stands where you put it.
+- **The bug window** (24 Dec): the line at the bottom no longer runs under "Export", and the picked report can be read.
+- **The colour of keys on the action bars** (24 Dec): the one you pick stays. The game wrote its own grey or red over it each time it looked at the range.
+- **A text's colour set back to its default** (24 Dec) is back at once, not after a reload.
+- **Cast bars** (24 Dec): the name of the spell's target takes the colour you pick. Without one it wears its class colour.
+- **Size and move handles under a sample** (24 Dec) are there from the start. They came only after you had changed a setting.
+- **Rows that do nothing just now** (24 Dec) are grey: border and shadow size with a border style that has no use for them, the font of a text that shows nothing, a fixed colour while another way of colouring is picked.
+- **Tabs that count for every element** (24 Dec) say so, instead of offering "Edit all" and "Copy settings from…" for something that is the same for all. Weapon enchants and private auras no longer vanish from their tab while you have Debuffs picked.
+- **Boss warnings** (24 Dec): two at once stand in rows of their own, each with its icon right beside the words.
+- **Damage meter** (24 Dec): the colours you pick for names and values are the ones you see.
+- **Time and stacks on buff and debuff icons** (24 Dec): the time stands where you put it, and the number of stacks keeps clear of it. "2" and "2" no longer read as 22.
+- **Glow on an aura icon** (24 Dec) goes when you switch it off, not at the next reload.
+- **Dragging a slider in the settings** (24 Dec) runs smoother: a sample that has to shrink repaints itself, not everything Phoenix has on the screen.
+- **Raid marker bar** (24 Dec): the signs for "clear" and "ready check" are sharp at every size.
 - **Reminders in Mythic+** (24 Dec): between two pulls they no longer ask for a flask or food you have. The game keeps your buffs to itself in a run, so Phoenix says nothing instead of guessing.
 - **The bar of your specialization** (24 Dec): Ironfur, Ignore Pain, Sweeping Strikes, Soul Fragments and Ebon Might run on in fights.
-- **Boss frames** (24 Dec): a raid marker no longer lies on the cast bar of the boss above.
+- **Boss frames** (24 Dec): a raid marker no longer lies on the cast bar of the boss above. A boss's second power bar lies along the bottom of its health, not under the cast bar.
 - **Paladin blessings** (24 Dec): the window follows in fights, with the picture and the time of the blessing that lasts longest.
 - **The sample nameplate in the settings** (24 Dec) shows every change at once. It kept its old size and colours until you switched between enemy and friendly plates.
 - **Icons on a nameplate** (24 Dec): debuffs no longer lie on the name. The raid marker, the elite and quest signs, the arrows of your target and an enemy's buffs stand side by side, not on top of each other.
@@ -69,6 +88,9 @@
 - **Phoenix no longer damages the game's own interface** (6 Dec, owner): the world map and quest log are no longer covered by a backdrop; talent borders keep their colours; the calendar, premade group finder and currency tab are no longer overlapped by Phoenix additions; the objective tracker, Blizzard's fonts, the tooltip fonts, the micro menu and the minimap stay as the game draws them unless you turn Phoenix's restyle on; Blizzard nameplates no longer show through under Phoenix's; totems show in combat; the player cast bar can no longer disappear; turning a Phoenix unit frame or action bar off gives Blizzard's back; settings Phoenix changes (damage meter, boss timeline, cooldown text) are restored exactly.
 
 ### New
+- **Sounds for buffs and debuffs** (24 Dec): Buffs & Debuffs > Sounds plays a sound of your choice when a spell you pick appears, gains a stack or ends, on you, your target, your focus, your pet, a boss or somebody in your party. In fights too.
+- **Samples as large as the real thing** (24 Dec): every sample in the settings stands at its true size, its own Scale included, and follows every setting you change. Change something for a moment the sample is not in, such as the ready check, a dead player or your resource bars, and it shows you that moment. Weapon enchants, totems and the arena's dampening line are on it too, and Test for the cooldown rows shows the very same. The action bar sample shows keys, charges and a macro name, and with "In combat" what only a fight shows: out of range, no power, a proc. The Group Frames sample stands in the order you set, with group names, main tanks, pets and the raid marker bar. The Nameplates sample is a small scene: one plate for each case with its name under it, such as aggro, tapped, quest mob, a cast you cannot stop or one that was interrupted. Click a plate to get to its settings. Target, focus, boss and arena samples carry their cast bar.
+- **Easier settings pages** (24 Dec): everything about one text stands together under its own heading, and no name is written twice. Name, health, power and extra text of group frames and nameplates have a section each.
 - **Buffs and debuffs in fights** (24 Dec): since patch 12.1 the game no longer tells an addon who carries what while you fight, so the icons on target, focus, boss, arena, party and raid frames stood still or stayed away. They follow every fight now, from the pull to the last hit: the game itself fills them in.
 - **Your debuffs first on every frame** (24 Dec): on an enemy yours come first, always in the same order, and each glows from the moment you can cast it again without losing time. Others' follow in grey. Unit Frames > Auras also has a list of what you never want to see.
 - **Dispels and big defensives in fights** (24 Dec): a party or raid button takes the colour of a debuff you can remove, and a big defensive lies over the role icon, in the middle of a fight too.

@@ -1,5 +1,5 @@
 local _, ns = ...
-local L, Skin, Secret = ns.L, ns.Skin, ns.Secret
+local Skin, Secret = ns.Skin, ns.Secret
 local M = ns.modules.Tracker
 
 --[[ Custom bars: Phoenix's own icon rows for spells, items and trinkets the Cooldown Manager cannot show (it only
@@ -14,7 +14,6 @@ local M = ns.modules.Tracker
     secret answer); the bar lays out once per list change, out of combat or in. ]]
 
 local bars = {}       -- key -> { icons = {}, entries = {} }
-local samples = {}    -- key -> { frames }
 M.customBars = bars
 local NAME_CACHE = {}
 
@@ -365,120 +364,5 @@ end
 function M:RefreshCustom()
     for _, def in ipairs(M.VIEWERS) do
         if def.custom then ns.SafeCall(M.BuildCustom, M, def.key) end
-    end
-end
-
----------------------------------------------------------------- Test: samples where everything sits
-local I = {
-    "Interface\\Icons\\Spell_Fire_Fireball02", "Interface\\Icons\\Spell_Frost_IceStorm",
-    "Interface\\Icons\\Spell_Holy_PowerWordShield", "Interface\\Icons\\Ability_Warrior_ShieldWall",
-    "Interface\\Icons\\Spell_Nature_Lightning", "Interface\\Icons\\Ability_Rogue_Sprint",
-    "Interface\\Icons\\Spell_Arcane_TeleportDalaran", "Interface\\Icons\\Ability_Mage_LivingBomb",
-    "Interface\\Icons\\Ability_Warrior_BattleShout", "Interface\\Icons\\INV_Misc_PocketWatch_01",
-}
-M.SAMPLE_ICONS = I
-local COUNTS = { essential = 7, utility = 6, buffs = 5, bars = 3, custom1 = 4, custom2 = 3, custom3 = 3 }
--- per sample: icon, seconds left on a 30 s cooldown (0 = ready), stacks / charges text, proc
-local SAMPLE = { { 1, 0, "", true }, { 2, 8 }, { 3, 0 }, { 4, 24, "2" }, { 5, 0 }, { 6, 12 }, { 7, 0 }, { 8, 3, "3" },
-    { 9, 0 }, { 10, 18 } }
-
-local function sampleIcons(key, n)
-    local s = samples[key]
-    if not s then s = {}; samples[key] = s end
-    local v = M:Viewer(key)
-    local k = (v.position.mode == "mover" or M.IsCustom(key)) and (v.position.scale or 1) or 1
-    local Lk = {}
-    for name, val in pairs(v.layout) do Lk[name] = val end
-    Lk.size, Lk.spacing = math.floor(v.layout.size * k + 0.5), math.floor(v.layout.spacing * k + 0.5)
-    local pos, w, h = M.Grid(n, Lk)
-    local a = M:PlaceAnchor(key, w, h)
-    for i = 1, n do
-        local f = s[i] or newIcon(a)
-        s[i] = f
-        local d, p = SAMPLE[i], pos[i]
-        f:SetShown(p ~= nil)
-        if p then
-            f:SetSize(p.size, p.size)
-            f:ClearAllPoints()
-            f:SetPoint("TOPLEFT", a, "TOPLEFT", p.x, -p.y)
-            f.Icon:SetTexture(I[d[1]])
-            styleIcon(key, f)
-            f:EnableMouse(false)
-            if d[2] > 0 then CooldownFrame_Set(f.Cooldown, GetTime() - (30 - d[2]), 30, 1) else f.Cooldown:Clear() end
-            f.Icon:SetDesaturated(v.desaturate and d[2] > 0 or false)
-            f.Count:SetText(d[3] or "")
-            f.Keybind:SetText(v.keybinds and ("S" .. i) or "")
-            local r, g, b = M:GlowColor(key, "procColor")
-            if d[4] and v.procGlow ~= "none" then ns.Glow:Show(f, v.procGlow == "blizzard" and "button" or v.procGlow, r, g, b, 1, "proc")
-            else ns.Glow:Hide(f, "proc") end
-        end
-    end
-end
-
-local function sampleBars(key, n)
-    local s = samples[key]
-    if not s then s = {}; samples[key] = s end
-    local v = M:Viewer(key)
-    local L_ = v.layout
-    local ys, total = M.Stack(n, { height = L_.height, spacing = L_.spacing, wrap = L_.wrap })
-    local a = M:PlaceAnchor(key, L_.width, total)
-    for i = 1, n do
-        local f = s[i]
-        if not f then
-            f = CreateFrame("Frame", nil, a)
-            f.icon = newIcon(f)
-            f.Bar = CreateFrame("StatusBar", nil, f)
-            f.Bar:SetMinMaxValues(0, 1)
-            f.name = f.Bar:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-            f.name:SetPoint("LEFT", 4, 0)
-            f.time = f.Bar:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-            f.time:SetPoint("RIGHT", -4, 0)
-            s[i] = f
-        end
-        f:Show()
-        f:SetSize(L_.width, L_.height)
-        f:ClearAllPoints()
-        f:SetPoint("TOPLEFT", a, "TOPLEFT", 0, -ys[i])
-        f.icon:SetSize(L_.height, L_.height)
-        f.icon:ClearAllPoints()
-        f.icon:SetPoint(L_.iconSide == "RIGHT" and "RIGHT" or "LEFT", f, L_.iconSide == "RIGHT" and "RIGHT" or "LEFT", 0, 0)
-        f.icon:SetShown(L_.iconSide ~= "OFF")
-        f.icon.Icon:SetTexture(I[SAMPLE[i + 1][1]])
-        styleIcon(key, f.icon)
-        f.Bar:ClearAllPoints()
-        f.Bar:SetPoint("TOPLEFT", f, "TOPLEFT", L_.iconSide == "LEFT" and L_.height + 2 or 0, 0)
-        f.Bar:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", L_.iconSide == "RIGHT" and -(L_.height + 2) or 0, 0)
-        M:StyleBar(key, f.Bar, f.name, f.time)
-        f.Bar:SetValue(1 - i * 0.25)
-        f.name:SetText(L["PREVIEW_TRACKER_BUFF_" .. i] or "")
-        f.time:SetText(("%.1f"):format(16 - i * 4.5))
-    end
-end
-
-function M:DrawTest()
-    self:HideTest()
-    for _, def in ipairs(M.VIEWERS) do
-        local v = self:Viewer(def.key)
-        if not def.custom or v.enabled then
-            local n = COUNTS[def.key]
-            if def.bars then sampleBars(def.key, n) else sampleIcons(def.key, n) end
-        end
-    end
-    self:DrawReminderTest() -- Reminders.lua
-    self:DrawAuraBarTest() -- AuraBars.lua
-end
-
-function M:HideTest()
-    for _, s in pairs(samples) do
-        for _, f in ipairs(s) do
-            f:Hide()
-            ns.Glow:Hide(f, "proc")
-        end
-    end
-    if self.HideReminderTest then self:HideReminderTest() end
-    if self.HideAuraBarTest then self:HideAuraBarTest() end
-    if self:IsEnabled() then
-        for key in pairs(self.viewerFrames) do self:QueueLayout(key) end
-        self:RefreshCustom()
     end
 end

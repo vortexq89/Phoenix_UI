@@ -10,7 +10,8 @@ local text = Page.Text
     Shift-click more chips to edit several at once; "Edit all" links every element. "Copy settings from…" gives the edited
     elements another one's settings. item.families: a long row of chips (Bars 1-5 / Bars 6-8 / Pet, stance and items) goes
     under a switch of its own; item.groups: the same as the page's tabs.
-    One quiet line: the chips on the left, the tools on the right; a narrow page puts the tools under the chips. ]]
+    One quiet line: the chips on the left, the tools on the right; a narrow page puts the tools under the chips. On a tab whose
+    settings are the same for every element the tools give way to a line that says so. ]]
 local INSET, TOP, TOOL_GAP, TOOL_H, CHIPS_MIN = 12, 4, 16, 26, 220
 
 -- the elements being edited, the picked one first (Edit all reaches every element, whichever group is open)
@@ -48,12 +49,14 @@ end
 local function pick(page, unit, extra)
     local scope = page.scope
     scope.unit, scope.multi = unit, extra or {}
+    if page.preview then page.preview.touched = nil end
     if scope.mode ~= "all" then scope.mode = next(scope.multi) and "multi" or "this" end
 end
 
 local function arrange(bar, width)
     bar:SetWidth(width)
-    local several = #bar.page:Targets() > 1 -- the title line shows only then
+    local shared = bar.page.TabIsShared and bar.page:TabIsShared() or false
+    local several = not shared and #bar.page:Targets() > 1 -- the title line shows only then
     bar.title:SetShown(several); bar.hint:SetShown(several)
     local top = several and 24 or TOP
     if bar.families then
@@ -62,7 +65,9 @@ local function arrange(bar, width)
         bar.families:Arrange()
         top = top + bar.families:GetHeight() + 8
     end
-    local tools = bar.copy:GetWidth() + TOOL_GAP + bar.allLabel:GetStringWidth() + 8 + bar.all:GetWidth()
+    bar.copy:SetShown(not shared); bar.all:SetShown(not shared); bar.allLabel:SetShown(not shared); bar.shared:SetShown(shared)
+    local tools = shared and bar.shared:GetStringWidth()
+        or bar.copy:GetWidth() + TOOL_GAP + bar.allLabel:GetStringWidth() + 8 + bar.all:GetWidth()
     local room = width - 2 * INSET - tools - 24
     local narrow = room < CHIPS_MIN
     bar.units:ClearAllPoints(); bar.units:SetPoint("TOPLEFT", INSET, -top)
@@ -73,6 +78,7 @@ local function arrange(bar, width)
     bar.all:ClearAllPoints(); bar.all:SetPoint("TOPRIGHT", bar, "TOPRIGHT", -INSET, -y)
     bar.allLabel:ClearAllPoints(); bar.allLabel:SetPoint("RIGHT", bar.all, "LEFT", -8, 0)
     bar.copy:ClearAllPoints(); bar.copy:SetPoint("RIGHT", bar.allLabel, "LEFT", -TOOL_GAP, 0)
+    bar.shared:ClearAllPoints(); bar.shared:SetPoint("RIGHT", bar.all, "RIGHT")
     bar:SetHeight(narrow and y + TOOL_H + 4 or top + math.max(h, TOOL_H) + 4)
 end
 
@@ -117,6 +123,8 @@ local function buildTools(bar, page, m, item)
     bar.allLabel = W.Text(bar, "small", "text.secondary", "RIGHT")
     bar.allLabel:SetText(L.APPLY_ALL)
     W.AttachTooltip(bar.all, L.APPLY_ALL, L.APPLY_ALL_DESC)
+    bar.shared = W.Text(bar, "small", "text.muted", "RIGHT")
+    bar.shared:SetText(L.SCOPE_SHARED)
     bar.all.onChange = function(_, on)
         scope.mode = on and "all" or (next(scope.multi) and "multi" or "this")
         Config:SetStatus(on and L.APPLY_ALL_ON or L.APPLY_ALL_OFF, on and "state.warning" or nil, "apply-all")
@@ -168,6 +176,7 @@ function Page.Elements(page, m, item)
         Skin:Text(self.title, "heading", "text.muted")
         Skin:Text(self.hint, "small", "text.muted")
         Skin:Text(self.allLabel, "small", "text.secondary")
+        Skin:Text(self.shared, "small", "text.muted")
     end)
 
     local groups = item.groups or item.families or {}
@@ -194,14 +203,15 @@ function Page.Elements(page, m, item)
         return false
     end
     local function familyOf(u)
-        for i, g in ipairs(item.families or {}) do
+        for i, g in ipairs(groups) do
             for _, gu in ipairs(g.units) do if gu == u then return i end end
         end
     end
-    -- picks an element as a click on its chip does; one of another family opens its family first
+    -- picks an element as a click on its chip does; one of another family, or on another tab, opens that first
     function page:SelectUnit(u)
-        if not offers(u) then
-            self:SetScopeGroup(familyOf(u))
+        local home = not offers(u) and familyOf(u)
+        if home then
+            if self.scopeGroups then self:SetTab(home) else self:SetScopeGroup(home) end
             if not offers(u) then return false end
         end
         bar.units:SetValue(u)

@@ -74,6 +74,11 @@ function M.AreaKeys()
     return out
 end
 function M.IsCustomArea(key) return type(key) == "string" and key:find("^custom%d+$") ~= nil end
+function M.AreaName(key)
+    if not M.IsCustomArea(key) then return ns.L["FCT_AREA_" .. key:upper()] end
+    local name = M.db.scroll.areas[key].name
+    return name ~= "" and name or key
+end
 
 local frames = {}
 local function areaDB(key) return M.db.scroll.areas[key] end
@@ -152,6 +157,7 @@ local function placeIcon(fs, a, tex)
     if a.iconSide == "RIGHT" then ic:SetPoint("LEFT", fs, "RIGHT", 4, 0) else ic:SetPoint("RIGHT", fs, "LEFT", -4, 0) end
     ic:Show()
 end
+M.PlaceIcon = placeIcon
 
 -- Paint one line: the shared font (or the event's own face), scaled by the area, the event and the crit style.
 function M:StyleLine(fs, crit, areaKey, scale, face)
@@ -614,9 +620,7 @@ function M:RegisterAreaMover(key)
     local movers = ns:GetModule("Movers")
     if not movers or not areaDB(key) then return end
     local f = area(key)
-    local a = areaDB(key)
-    local label = M.IsCustomArea(key) and (a.name ~= "" and a.name or key) or ns.L["FCT_AREA_" .. key:upper()]
-    movers:Register("fct." .. key, f, ns.L.COMBATTEXT .. " – " .. label, store(key))
+    movers:Register("fct." .. key, f, ns.L.COMBATTEXT .. " – " .. M.AreaName(key), store(key))
 end
 
 function M:RegisterAreaMovers()

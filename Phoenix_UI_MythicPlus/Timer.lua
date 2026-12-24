@@ -436,7 +436,7 @@ local function renderForces(f, forces, anchor, y, best)
     if forces.done and forces.at then
         f.forces.value:SetText(("100%%  %s"):format(U.FormatClock(forces.at)) .. delta(forces.at, best and best.forces))
     else
-        local pull = forces.pull or pullPercent(forces)
+        local pull = M.db.timerPull and (forces.pull or pullPercent(forces))
         local extra = pull and ("  |cff%s+%.2f%%|r"):format(U.Hex(Theme:Color("accent.secondary")), pull) or ""
         f.forces.value:SetText(("%.2f%%"):format(forces.pct) .. extra)
     end
@@ -605,7 +605,10 @@ function M:BuildTimerPreview(parent)
     local f = build(parent)
     f:SetFrameStrata(parent:GetFrameStrata())
     f:Show()
-    return f, function() M:StyleTimer(f); render(f, sampleRun()) end
+    return f, function(elapsed) -- (so far into the run)
+        M:StyleTimer(f)
+        render(f, setmetatable({ elapsed = elapsed }, { __index = sampleRun() }))
+    end
 end
 
 -- Registered once at load: LibEditMode callbacks cannot be removed. update() checks IsEnabled.

@@ -72,6 +72,14 @@ function M:Data()
     return D
 end
 
+-- Our own data addon, switched off in the AddOns list: on again, and its pins with it.
+function M:TurnDataOn()
+    C_AddOns.EnableAddOn(self.DATA_ADDON)
+    self.dataError = nil
+    self:Refresh()
+    return self.data ~= nil
+end
+
 local function ids(s)
     if not s or s == "" then return nil end
     local out = {}

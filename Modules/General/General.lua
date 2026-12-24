@@ -66,6 +66,7 @@ local function faceFonts(on)
         if type(obj) == "table" and obj.GetFont then
             local p, size, flags = obj:GetFont()
             if not originals[name] and p then originals[name] = p end
+            if not size or size <= 0 then size = nil end -- (it has no font of its own yet)
             if on and size then obj:SetFont(path, size, flags or "")
             elseif originals[name] and size then obj:SetFont(originals[name], size, flags or "") end
         end

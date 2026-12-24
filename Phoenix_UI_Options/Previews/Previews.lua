@@ -32,6 +32,13 @@ function P:States(kind)
     return def and def.states and #def.states > 0 and def.states or nil
 end
 
+-- def.wears(key): what the sample puts on while the setting with this key is being changed (stage.touched), for settings of a
+-- moment it is not in: a ready check, a dead player, the bars of your resources.
+function P:Wears(kind, key)
+    local def = self.kinds[kind]
+    return def and def.wears and key and def.wears(key) or nil
+end
+
 -- Sample data shared by the previews (spell and item icons are stock game art).
 P.SAMPLE = {
     icons = {
@@ -83,6 +90,7 @@ end
 P.MAX_ZOOM = 1
 P.MAX_HEIGHT = 320 -- tallest a preview gets on the page; bigger content scales down
 P.MARGIN = 6 -- even space above and below the sample
+P.OFF = 0.35 -- how strong a part is drawn that is switched off
 
 -- Shows the hot spots whose part can be seen: the part and every frame it sits in.
 local function showHots(stage)
@@ -131,9 +139,10 @@ function P:Create(kind, parent, m, page)
         local inner = self.innerH or est or self.baseHeight or 120
         if inner * scale > P.MAX_HEIGHT then scale = P.MAX_HEIGHT / inner end
         scale = ns.Previews.ClampScale(scale)
+        if self.scaleText then self.scaleText:Set(scale) end
         if math.abs((self:GetScale() or 1) - scale) > 0.001 then
             self:SetScale(scale)
-            ns.Skin:Reapply() -- 1px borders inside the stage are re-measured at the new scale
+            ns.Skin:Reapply(self) -- 1px borders inside the stage are re-measured at the new scale
         end
         self:SetHeight(inner)
         return scale
@@ -225,9 +234,8 @@ function P:Create(kind, parent, m, page)
         -- third argument: every element being edited (multi-select / Edit all), the picked one first
         if draw then ns.SafeCall(draw, self, page.scope and page.scope.unit, page.Targets and page:Targets() or nil) end
         showHots(self)
-        -- self-fitting previews (selfFit) scale their own content to the stage: measuring them as well stacked
-        -- the two scales and shrank the sample on every visit
-        if not (def and def.selfFit) and not measureQueued and self:IsVisible() then
+        if self.puiGrips then self.puiGrips:Sync() end
+        if not measureQueued and self:IsVisible() then
             measureQueued = true
             C_Timer.After(0, function() ns.SafeCall(measure) end)
         end
@@ -316,7 +324,7 @@ function P.RealUnit(token)
         reaction = UnitReaction(token, "player") }
 end
 
--- A small "1:1" / "64%" label in a stage corner telling how much the preview is scaled down to fit.
+-- A small "1:1" / "64%" label in a stage corner telling how much the preview is scaled down to fit (stage:Fit writes it).
 function P.ScaleLabel(stage)
     local fs = W.Text(stage, "small", "text.muted", "RIGHT")
     fs.puiNoMeasure = true -- a corner note, not the sample: the stage height follows the sample only
@@ -324,6 +332,8 @@ function P.ScaleLabel(stage)
     function fs:Set(scale)
         self:SetText(scale < 0.995 and string.format("%d%%", math.floor(scale * 100 + 0.5)) or "1:1")
     end
+    fs:Set(1)
+    stage.scaleText = fs
     return fs
 end
 

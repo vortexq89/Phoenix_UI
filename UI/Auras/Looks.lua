@@ -163,6 +163,7 @@ local function frameTexts(b, a, side)
     local time = b.Cooldown.GetCountdownFontString and b.Cooldown:GetCountdownFontString()
     if time then
         Skin:TextSpec(time, a.duration, "number", "text.primary")
+        Skin:Place(time, b.Over, a.duration)
         b.Cooldown:SetHideCountdownNumbers(not a.duration.show)
     end
 end
@@ -239,6 +240,8 @@ function Looks.Paint(set, b, s)
     if whole then paintWhole(set, b, s) else paintIcon(set, b, s) end
     b:SetAlpha(s.alpha or 1)
     tone(set, b, s)
+    if b.Dispel then b.Dispel:Hide() end -- (what the look before had on; the aura decides again)
+    if b.glow then show(Skin:BorderPieces(b.glow), false) end
     if s.glow then
         Skin:SetRound(glow(b, whole), Skin:GetRound(whole and set.shape or b))
         Skin:Border(b.glow, "accent.primary", LINE)

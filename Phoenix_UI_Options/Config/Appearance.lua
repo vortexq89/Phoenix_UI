@@ -84,7 +84,7 @@ local function mirrorRow(kind, e, alone)
             for _, p in ipairs(paths(e)) do ns.DB:Set(m, p, v) end
         end,
         link = { key = m.key, item = e.parent or item },
-        disabled = item.disabled and function() return item.disabled(m) end or nil,
+        disabled = item.disabled and function() return item.disabled(m, e.units and e.units[1]) end or nil,
         mirror = e,
     }
 end

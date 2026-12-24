@@ -127,7 +127,7 @@ local function px(row, extra)
 end
 local function bz(row) return Opt.With(row, { hidden = phoenix }) end
 local function text(path, label, extra)
-    return px(Opt.Text(path, label, { place = true, show = true, max = 24, row = extra }))
+    return px(Opt.Text(path, label, { place = true, show = true, max = 24, row = extra, tag = path:gsub("@%.", "@.tags.") }))
 end
 local P = "profiles.@."
 
@@ -147,7 +147,7 @@ ns:RegisterOptions("GroupFrames", splice({
     { type = "scope", key = "profiles", label = "GF_PROFILE", values = PROFILES },
     { type = "preview", kind = "groupframe" },
     ------------------------------------------------------------ layout
-    { type = "tab", label = "TRACKER_TAB_LAYOUT" },
+    { type = "tab", label = "TRACKER_TAB_LAYOUT", close = "layout" },
     { type = "header", label = "GENERAL", icon = "groupframes" },
     { type = "select", key = "mode", label = "GF_MODE", desc = "GF_MODE_DESC", values = MODE, reload = true,
       keywords = "own raid party frames blizzard compact fallback replace" },
@@ -234,7 +234,7 @@ ns:RegisterOptions("GroupFrames", splice({
     px({ type = "select", key = P .. "bar.color", label = "UF_HEALTH_COLOR", desc = "UF_HEALTH_COLOR_DESC", values = HEALTH_COLOR,
       keywords = "class colour gradient",
       cog = { { type = "color", key = P .. "bar.fixed", label = "UF_FIXED_COLOR", token = "accent.primary", reset = true,
-                classToken = true } } }),
+                classToken = true, disabled = function(m, u) return prof(m, u).bar.color ~= "fixed" end } } }),
     px({ type = "toggle", key = P .. "bar.dark", label = "UF_DARK", desc = "UF_DARK_DESC", keywords = "dark mode inverted" }),
     px({ type = "range", key = P .. "bar.gradient", label = "UF_SHADE", desc = "UF_SHADE_DESC", min = 0, max = 0.6, step = 0.05,
       percent = true }),
@@ -268,7 +268,7 @@ ns:RegisterOptions("GroupFrames", splice({
     px({ type = "texture", key = P .. "powerBar.texture", label = "UF_POWER_TEXTURE", allowDefault = true }),
     px({ type = "select", key = P .. "powerBar.color", label = "UF_POWER_COLOR", values = POWER_COLOR,
       cog = { { type = "color", key = P .. "powerBar.fixed", label = "UF_FIXED_COLOR", token = "accent.primary", reset = true,
-                classToken = true } } }),
+                classToken = true, disabled = function(m, u) return prof(m, u).powerBar.color ~= "fixed" end } } }),
     px({ type = "toggle", key = P .. "powerBar.smooth", label = "UF_SMOOTH", desc = "UF_SMOOTH_DESC" }),
     { type = "header", label = "GF_POWER_ROLES", icon = "spec" },
     px({ type = "toggle", key = P .. "powerRoles.TANK", label = "GF_POWER_TANK" }),
@@ -276,19 +276,21 @@ ns:RegisterOptions("GroupFrames", splice({
     px({ type = "toggle", key = P .. "powerRoles.DAMAGER", label = "GF_POWER_DAMAGER" }),
     ------------------------------------------------------------ text
     { type = "tab", label = "TAB_TEXT", close = "texts" },
-    { type = "header", label = "UF_TAGS", icon = "fonts" },
-    (function() local a, b = Opt.Shows(P .. "tags.name", "UF_TAG_NAME", "name", "GroupFrames") return px(a), px(b) end)(),
-    (function() local a, b = Opt.Shows(P .. "tags.health", "UF_TAG_HEALTH", "health", "GroupFrames") return px(a), px(b) end)(),
-    (function() local a, b = Opt.Shows(P .. "tags.power", "UF_TAG_POWER", "power", "GroupFrames") return px(a), px(b) end)(),
-    (function() local a, b = Opt.Shows(P .. "tags.info", "UF_TAG_INFO", "info", "GroupFrames") return px(a), px(b) end)(),
-    { type = "header", label = "UF_TEXT", icon = "fonts" },
+    -- one section per text, holding what it shows and every option of its look and place
+    { type = "header", label = "UF_TAG_NAME", icon = "user" },
+    (function() local a, b = Opt.Shows(P .. "tags.name", "UF_SHOWS", "name", "GroupFrames") return px(a), px(b) end)(),
     text(P .. "name", "UF_NAME_FONT"),
-    text(P .. "health", "UF_HEALTH_FONT"),
-    text(P .. "power", "UF_POWER_FONT"),
-    text(P .. "info", "UF_INFO_FONT"),
-    { type = "header", label = "UF_NAME", icon = "user" },
     px({ type = "range", key = P .. "nameLength", label = "UF_NAME_LENGTH", desc = "UF_NAME_LENGTH_DESC", min = 2, max = 30, step = 1 }),
     px({ type = "select", key = P .. "nameColor", label = "UF_NAME_COLOR", values = NAME_COLOR }),
+    { type = "header", label = "UF_TAG_HEALTH", icon = "heart" },
+    (function() local a, b = Opt.Shows(P .. "tags.health", "UF_SHOWS", "health", "GroupFrames") return px(a), px(b) end)(),
+    text(P .. "health", "UF_HEALTH_FONT"),
+    { type = "header", label = "UF_TAG_POWER", icon = "speed" },
+    (function() local a, b = Opt.Shows(P .. "tags.power", "UF_SHOWS", "power", "GroupFrames") return px(a), px(b) end)(),
+    text(P .. "power", "UF_POWER_FONT"),
+    { type = "header", label = "UF_TAG_INFO", icon = "fonts" },
+    (function() local a, b = Opt.Shows(P .. "tags.info", "UF_SHOWS", "info", "GroupFrames") return px(a), px(b) end)(),
+    text(P .. "info", "UF_INFO_FONT"),
     ------------------------------------------------------------ auras
     { type = "tab", label = "UF_AURAS", close = "auras" },
     { type = "header", label = "GF_BUFFS", icon = "auras" },
@@ -321,7 +323,7 @@ ns:RegisterOptions("GroupFrames", splice({
       keywords = "dispel colour color magic curse poison disease", func = function() ns.Config:Show("General") end },
     px({ type = "range", key = P .. "dispel.size", label = "BORDER_SIZE", min = 1, max = 6, step = 1, disabled = dispelOff }),
     px({ type = "range", key = P .. "dispel.alpha", label = "GF_DISPEL_ALPHA", min = 0.1, max = 1, step = 0.05, percent = true,
-      disabled = dispelOff }),
+      disabled = function(m, u) return dispelOff(m, u) or prof(m, u).dispel.mode == "border" end }),
     { type = "header", label = "GF_DEFENSIVE", icon = "lock" },
     px({ type = "toggle", key = P .. "groupAuras.defensive.enabled", label = "GF_DEFENSIVE_SHOW", desc = "GF_DEFENSIVE_DESC",
       keywords = "big defensive external cooldown" }),

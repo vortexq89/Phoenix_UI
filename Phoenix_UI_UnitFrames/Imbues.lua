@@ -8,7 +8,6 @@ local M = ns.modules.UnitFrames
     combat; it reads GetWeaponEnchantInfo on UNIT_INVENTORY_CHANGED / WEAPON_ENCHANT_CHANGED only (the swipe
     counts down by itself, no timer of ours runs). Movable in Layout mode. ]]
 
-local SLOTS = { 16, 17 } -- main hand, off hand
 local bar
 local BORDER = ns.Style.Border({ shadow = "none" })
 
@@ -20,8 +19,8 @@ function M.ImbueList(hasMain, mainMs, mainCharges, _, hasOff, offMs, offCharges)
     return out
 end
 
-local function button(i)
-    local b = CreateFrame("Frame", nil, bar)
+local function button(parent, i)
+    local b = CreateFrame("Frame", nil, parent)
     b.icon = b:CreateTexture(nil, "ARTWORK")
     b.icon:SetAllPoints()
     b.cd = CreateFrame("Cooldown", nil, b, "CooldownFrameTemplate")
@@ -36,8 +35,31 @@ local function button(i)
         GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    bar.buttons[i] = b
+    parent.buttons[i] = b
     return b
+end
+
+-- The icons of a list on a bar: the one in the world, or the sample in the settings (which brings its icons along).
+function M:DrawImbues(on, list)
+    local s, now = self.db.imbues, GetTime()
+    on.buttons = on.buttons or {}
+    for i = 1, math.max(#list, #on.buttons) do
+        local b = on.buttons[i] or button(on, i)
+        local e = list[i]
+        b:SetShown(e ~= nil)
+        if e then
+            b.slot = e.slot
+            b:SetSize(s.size, s.size)
+            b:ClearAllPoints()
+            b:SetPoint("LEFT", on, "LEFT", (i - 1) * (s.size + s.spacing), 0)
+            b.icon:SetTexture(GetInventoryItemTexture("player", e.slot) or e.icon)
+            Skin:IconFrame(b, b.icon, BORDER, s.zoom, "border.black")
+            Skin:TextSpec(b.count, s.text, "number", "text.primary")
+            b.count:SetText(e.charges > 0 and e.charges or "")
+            if e.ms > 0 then b.cd:SetCooldown(now, e.ms / 1000) else b.cd:Clear() end
+        end
+    end
+    on:SetSize(math.max(1, #list) * (s.size + s.spacing) - s.spacing, s.size)
 end
 
 function M:UpdateImbues()
@@ -45,24 +67,7 @@ function M:UpdateImbues()
     local s = self.db.imbues
     local read = _G.GetWeaponEnchantInfo
     local list = (self:IsEnabled() and s.show and type(read) == "function") and M.ImbueList(read()) or {}
-    local now = GetTime()
-    for i = 1, #SLOTS do
-        local b = bar.buttons[i] or button(i)
-        local e = list[i]
-        b:SetShown(e ~= nil)
-        if e then
-            b.slot = e.slot
-            b:SetSize(s.size, s.size)
-            b:ClearAllPoints()
-            b:SetPoint("LEFT", bar, "LEFT", (i - 1) * (s.size + s.spacing), 0)
-            b.icon:SetTexture(GetInventoryItemTexture("player", e.slot))
-            Skin:IconFrame(b, b.icon, BORDER, s.zoom, "border.black")
-            Skin:TextSpec(b.count, s.text, "number", "text.primary")
-            b.count:SetText(e.charges > 0 and e.charges or "")
-            if e.ms > 0 then b.cd:SetCooldown(now, e.ms / 1000) else b.cd:Clear() end
-        end
-    end
-    bar:SetSize(math.max(1, #list) * (s.size + s.spacing), s.size)
+    self:DrawImbues(bar, list)
     bar:ClearAllPoints()
     bar:SetPoint(s.point, UIParent, s.point, s.x, s.y)
     bar:SetShown(#list > 0)
@@ -85,7 +90,6 @@ end
 function M:SpawnImbues()
     if bar then return end
     bar = CreateFrame("Frame", "PhoenixUI_Imbues", UIParent)
-    bar.buttons = {}
     M.imbueBar = bar
     local movers = ns:GetModule("Movers")
     if movers then movers:Register("uf.imbues", bar, L.UF_IMBUES, store()) end

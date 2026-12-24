@@ -335,11 +335,20 @@
   "Interface\\Icons\\Spell_Fire_FlameBolt": {
    "fileDataID": 135812
   },
+  "Interface\\Icons\\Spell_Fire_FlameTounge": {
+   "fileDataID": 135814
+  },
   "Interface\\Icons\\Spell_Fire_SelfDestruct": {
    "fileDataID": 135826
   },
   "Interface\\Icons\\Spell_Frost_IceStorm": {
    "fileDataID": 135857
+  },
+  "Interface\\Icons\\Spell_Frost_Stun": {
+   "fileDataID": 135860
+  },
+  "Interface\\Icons\\Spell_Holy_DevotionAura": {
+   "fileDataID": 135893
   },
   "Interface\\Icons\\Spell_Holy_MagicalSentry": {
    "fileDataID": 135932
@@ -350,6 +359,9 @@
   "Interface\\Icons\\Spell_Holy_Renew": {
    "fileDataID": 135953
   },
+  "Interface\\Icons\\Spell_Holy_WordFortitude": {
+   "fileDataID": 135987
+  },
   "Interface\\Icons\\Spell_Nature_Lightning": {
    "fileDataID": 136048
   },
@@ -359,11 +371,17 @@
   "Interface\\Icons\\Spell_Nature_Rejuvenation": {
    "fileDataID": 136081
   },
+  "Interface\\Icons\\Spell_Nature_RockBiter": {
+   "fileDataID": 136086
+  },
   "Interface\\Icons\\Spell_Nature_Sleep": {
    "fileDataID": 136090
   },
   "Interface\\Icons\\Spell_Shadow_AbominationExplosion": {
    "fileDataID": 136118
+  },
+  "Interface\\Icons\\Spell_Shadow_CurseOfSargeras": {
+   "fileDataID": 136139
   },
   "Interface\\Icons\\Spell_Shadow_CurseOfTounges": {
    "fileDataID": 136140

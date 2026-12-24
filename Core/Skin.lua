@@ -44,14 +44,15 @@ function Sk:Register(obj, fn)
     fn(obj)
 end
 
-local refit -- borders and rounded pieces (below)
+local refit -- borders, rounded pieces and halos (below)
+local HALOS = { "shadow", "glow" }
 local function reapplyAll()
     refit()
     for obj, fn in pairs(registry) do ns.SafeCall(fn, obj) end
 end
--- What is painted on root and visible now, as { object, painter } pairs. tree(object) says whether an object is inside
--- root; the answers for the frames on the way up are kept, so thousands of objects cost one short walk each.
-function Sk.Tree(root)
+-- What is painted on root and visible now (hidden: or not), as { object, painter } pairs. tree(object) says whether an object is
+-- inside root; the answers for the frames on the way up are kept, so thousands of objects cost one short walk each.
+function Sk.Tree(root, hidden)
     local known = { [root] = true }
     local function inside(f, depth)
         if f == nil or depth > 40 then return false end
@@ -64,25 +65,37 @@ function Sk.Tree(root)
     end
     return function(obj)
         if not inside(obj, 0) then return false end
+        if hidden then return true end
         local seen = obj:IsVisible()
         return not ns.Secret.IsSecret(seen) and seen or false
     end
 end
-function Sk:Within(root)
-    local tree, out = Sk.Tree(root), {}
+function Sk:Within(root, hidden)
+    local tree, out = Sk.Tree(root, hidden), {}
     for obj, fn in pairs(registry) do
         if tree(obj) then out[#out + 1] = { obj, fn } end
     end
     return out
 end
 -- Re-measure every skinned object on the next frame (after a frame's own SetScale: borders are converted from
--- screen pixels at that frame's effective scale, so a stale one is 0 or 2 pixels thick). Several calls in
--- one frame run once.
-local reapplyQueued = false
-function Sk:Reapply()
-    if reapplyQueued then return end
-    reapplyQueued = true
-    C_Timer.After(0, function() reapplyQueued = false; reapplyAll() end)
+-- screen pixels at that frame's effective scale, so a stale one is 0 or 2 pixels thick). root: only what is in that frame.
+-- Several calls in one frame run once.
+local waiting -- { [root] = true }, all = true: everything
+local function runReapply()
+    local roots = waiting
+    waiting = nil
+    if roots.all then reapplyAll(); return end
+    refit()
+    for root in pairs(roots) do
+        for _, painted in ipairs(Sk:Within(root, true)) do ns.SafeCall(painted[2], painted[1]) end
+    end
+end
+function Sk:Reapply(root)
+    if not waiting then
+        waiting = {}
+        C_Timer.After(0, runReapply)
+    end
+    waiting[root or "all"] = true
 end
 ns.Events:Listen("PUI_THEME_CHANGED", Sk, reapplyAll)
 ns.Events:On("UI_SCALE_CHANGED", Sk, reapplyAll)
@@ -351,6 +364,7 @@ function Sk:Border(frame, token, size, layer)
     return b
 end
 
+local fitHalo -- (below)
 local closed -- a frame could not be measured just now
 -- Whether addons may touch that frame: the aura buttons the game fills itself are closed to them while auras are secret.
 function Sk.Reachable(frame)
@@ -369,6 +383,7 @@ refit = function()
             if s.pixelSize then Sk:PixelSize(frame, s.pixelSize.w, s.pixelSize.h) end
             for _, rf in pairs(s.roundFills or {}) do if rf.active then fitFill(rf) end end
             if s.border then fitBorder(frame, s) end
+            for _, slot in ipairs(HALOS) do if s[slot] then fitHalo(frame, s[slot]) end end
         end
     end
     for tex in pairs(discs) do fitDisc(tex) end
@@ -495,6 +510,7 @@ local PIECES = { -- left, right, top, bottom in a cell
 
 local function haloPieces(frame, slot)
     local s = st(frame)
+    measured[frame] = true
     if not s[slot] then
         s[slot] = {}
         for i in ipairs(PIECES) do s[slot][i] = frame:CreateTexture(nil, "BACKGROUND", nil, -8) end
@@ -517,17 +533,25 @@ end
 -- kind: "Soft" | "Tight" | "Wide" (Core/TextureData.lua); size: how far it reaches out of the frame
 local function halo(frame, slot, kind, size, r, g, b, a)
     local t = haloPieces(frame, slot)
+    t.size = size
+    for i in ipairs(PIECES) do
+        t[i]:SetTexture(Media:Halo(kind))
+        t[i]:SetVertexColor(r, g, b, a)
+        t[i]:Show()
+    end
+    fitHalo(frame, t)
+end
+
+fitHalo = function(frame, t)
+    local size = t.size
     local cell, u = haloCell(frame, size)
     local x0, y0 = cell % 8 * CELL, math.floor(cell / 8) * CELL
     for i, p in ipairs(PIECES) do
         local left, right, top, bottom = p[1], p[2], p[3], p[4]
         if i == 2 then bottom = bottom - cell elseif i == 7 then top = top + cell
         elseif i == 4 then right = right - cell elseif i == 5 then left = left + cell end
-        t[i]:SetTexture(Media:Halo(kind))
         t[i]:SetTexCoord((x0 + left) / SHEET_W, (x0 + right) / SHEET_W, (y0 + top) / SHEET_H, (y0 + bottom) / SHEET_H)
         t[i]:ClearAllPoints()
-        t[i]:SetVertexColor(r, g, b, a)
-        t[i]:Show()
     end
     local o, k = size, size + u
     t[1]:SetPoint("TOPLEFT", -o, o);                    t[1]:SetSize(k, k)
@@ -637,6 +661,9 @@ function Sk:SpecColor(color, token)
 end
 
 -- spec: { font = key|"", size, outline = NONE|OUTLINE|THICK|MONO, shadow = bool, color = {r,g,b}|false }
+-- Without a token and a picked colour the element keeps the colour its owner gives it (reaction, class …), and gets that one back
+-- when a picked one is taken away.
+local ownColor = setmetatable({}, { __mode = "k" })
 function Sk:TextSpec(fs, spec, role, token)
     recordFont(fs)
     local path, size = Theme:Font(role or "unit", spec.size)
@@ -650,8 +677,13 @@ function Sk:TextSpec(fs, spec, role, token)
         fs:SetShadowColor(0, 0, 0, 0)
         fs:SetShadowOffset(0, 0)
     end
-    -- no token and no picked colour: the element keeps the colour its owner gives it (reaction, class …)
-    if type(spec.color) == "table" or token then fs:SetTextColor(self:SpecColor(spec.color, token)) end
+    if type(spec.color) == "table" or token then
+        if not (token or ownColor[fs]) then ownColor[fs] = { fs:GetTextColor() } end
+        fs:SetTextColor(self:SpecColor(spec.color, token))
+    elseif ownColor[fs] then
+        fs:SetTextColor(unpack(ownColor[fs]))
+        ownColor[fs] = nil
+    end
 end
 
 local JUSTIFY = { LEFT = "LEFT", TOPLEFT = "LEFT", BOTTOMLEFT = "LEFT", RIGHT = "RIGHT", TOPRIGHT = "RIGHT", BOTTOMRIGHT = "RIGHT" }
@@ -714,14 +746,16 @@ function Sk:ResolveBorder(spec)
     return style, size
 end
 
-local function shadowOf(style, shadow)
-    if shadow and shadow ~= "auto" then return shadow end
+-- The shadow a spec draws with ("auto": the style decides).
+function Sk:ShadowOf(spec, style)
+    if spec.shadow and spec.shadow ~= "auto" then return spec.shadow end
+    style = style or self:ResolveBorder(spec)
     return (style == "shadow" and "soft") or (style == "phoenix" and "rest") or "none"
 end
 
 -- The shadow (or outer glow) under a bordered frame.
 local function castShadow(self, frame, spec, style, size)
-    local kind = shadowOf(style, spec.shadow)
+    local kind = self:ShadowOf(spec, style)
     local depth = Theme.settings.shadowAlpha or 0.75
     local fixed = type(spec.shadowSize) == "number" and spec.shadowSize > 0 and spec.shadowSize or nil
     if kind == "rest" then -- the frame lies on the world: close and faint

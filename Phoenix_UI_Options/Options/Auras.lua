@@ -9,7 +9,6 @@ local function flat(m) return not m.db.style end
 local function off(m, key) return blizzard(m) or not m.db.headers[key or "buffs"].enabled end
 local function noTypes(m) return blizzard(m) or not m.db.typeBorder end
 local function noTime(m) return blizzard(m) or not m.db.colorByTime end
-local function notBuffs(_, key) return (key or "buffs") ~= "buffs" end
 local function noEnchant(m) return blizzard(m) or m.db.enchants ~= "separate" end
 local function flatOff(m) return blizzard(m) and flat(m) end
 local function noPrivate(m) return blizzard(m) or not m.db.private.enabled end
@@ -55,7 +54,29 @@ local function hx(row) -- per-header layout rows: off while that header is off
     return row
 end
 
-ns:RegisterOptions("Auras", {
+---------------------------------------------------------------- sounds
+local WHO = { { value = "player", label = "UF_PLAYER" }, { value = "target", label = "UF_TARGET" }, { value = "focus", label = "UF_FOCUS" },
+    { value = "pet", label = "UF_PET" }, { value = "party", label = "AURAS_SOUND_PARTY" }, { value = "boss", label = "UF_BOSS" } }
+local WHEN = { { value = "added", label = "AURAS_SOUND_ADDED" }, { value = "stack", label = "AURAS_SOUND_STACK" },
+    { value = "ended", label = "AURAS_SOUND_ENDED" } }
+local function spells() return Opt.SpellsToPick(ns.SpellAuras.Group(), ns.SpellAuras.Debuffs()) end
+
+-- A card for a sound. The first one without a use yet is there too, to set up the next.
+local function soundRows(i)
+    local k = "sounds." .. i .. "."
+    local function used(m, n) local s = m.db.sounds[n]; return s.sound ~= "" or s.spells ~= "" end
+    local function hidden(m)
+        for before = 1, i - 1 do if not used(m, before) then return not used(m, i) end end
+        return false
+    end
+    return { type = "header", label = ns.L.AURAS_SOUND_SLOT:format(i), icon = "sound", hidden = hidden },
+        Opt.SpellList({ key = k .. "spells", label = "AURAS_SOUND_SPELLS", desc = "AURAS_SOUND_SPELLS_DESC", rows = 1, source = spells }),
+        { type = "select", key = k .. "who", label = "AURAS_SOUND_WHO", values = WHO },
+        { type = "select", key = k .. "when", label = "FCT_TRIGGER_WHEN", values = WHEN },
+        { type = "sound", key = k .. "sound", label = "FCT_EV_SOUND", keywords = "sound alert warning buff debuff proc weak aura" }
+end
+
+local schema = {
     { type = "scope", key = "headers", label = "AURAS_HEADER", values = HEADERS },
     { type = "preview", kind = "auras" },
     ------------------------------------------------------------ layout
@@ -106,7 +127,8 @@ ns:RegisterOptions("Auras", {
     ------------------------------------------------------------ text
     { type = "tab", label = "TAB_TEXT" },
     { type = "header", label = "AURAS_TEXT", icon = "fonts" },
-    Opt.Text("duration", "AURAS_DURATION_FONT", { max = 18, place = true, row = { disabled = flatOff } }),
+    Opt.Text("duration", "AURAS_DURATION_FONT", { max = 18, place = true, row = { disabled = flatOff },
+      colorOff = function(m) return phoenix(m) and m.db.colorByTime end }),
     Opt.Text("count", "AURAS_COUNT_FONT", { max = 20, place = true, row = { disabled = flatOff } }),
     { type = "header", label = "AURAS_TIMER", icon = "clock" },
     px({ type = "select", key = "durationFormat", label = "AURAS_FORMAT", desc = "AURAS_FORMAT_DESC", values = FORMAT,
@@ -117,31 +139,29 @@ ns:RegisterOptions("Auras", {
       tokens = { "state.danger", "state.warning", "text.primary" }, label = "AURAS_TIME_COLORS",
       labels = { "AURAS_COLOR_EXPIRING", "AURAS_COLOR_SOON", "AURAS_COLOR_NORMAL" }, disabled = noTime }),
     ------------------------------------------------------------ behaviour
-    { type = "tab", label = "AURAS_TAB_MORE" },
+    { type = "tab", label = "AURAS_TAB_MORE", close = "extras" },
     { type = "header", label = "AURAS_BEHAVIOUR", icon = "general" },
     px({ type = "toggle", key = "cancel", label = "AURAS_CANCEL", desc = "AURAS_CANCEL_DESC", reload = true,
       keywords = "right click cancel remove buff" }),
     px({ type = "select", key = "tooltips", label = "UF_TOOLTIP", values = TOOLTIP }),
-    { type = "header", label = "AURAS_ENCHANTS", icon = "items", hidden = notBuffs },
+    { type = "header", label = "AURAS_ENCHANTS", icon = "items" },
     px({ type = "select", key = "enchants", label = "AURAS_ENCHANTS_MODE", desc = "AURAS_ENCHANTS_DESC", values = ENCHANTS,
-      combat = true, hidden = notBuffs, keywords = "weapon enchant oil poison imbue" }),
-    px({ type = "range", key = "enchant.size", label = "ICON_SIZE", min = 16, max = 64, step = 1, combat = true,
-      hidden = notBuffs, disabled = noEnchant }),
+      combat = true, keywords = "weapon enchant oil poison imbue" }),
+    px({ type = "range", key = "enchant.size", label = "ICON_SIZE", min = 16, max = 64, step = 1, combat = true, disabled = noEnchant }),
     px({ type = "range", key = "enchant.spacing", label = "ICON_SPACING", min = 0, max = 20, step = 1, combat = true,
-      hidden = notBuffs, disabled = noEnchant }),
-    px({ type = "select", key = "enchant.growth", label = "AURAS_GROWTH", values = GROW, combat = true,
-      hidden = notBuffs, disabled = noEnchant }),
-    { type = "header", label = "AURAS_PRIVATE", icon = "encounters", hidden = function(m, k) return notBuffs(m, k) end },
-    px({ type = "toggle", key = "private.enabled", label = "AURAS_PRIVATE_ENABLE", desc = "AURAS_PRIVATE_DESC", hidden = notBuffs,
+      disabled = noEnchant }),
+    px({ type = "select", key = "enchant.growth", label = "AURAS_GROWTH", values = GROW, combat = true, disabled = noEnchant }),
+    { type = "header", label = "AURAS_PRIVATE", icon = "encounters" },
+    px({ type = "toggle", key = "private.enabled", label = "AURAS_PRIVATE_ENABLE", desc = "AURAS_PRIVATE_DESC",
       keywords = "private aura boss mechanic raid" }),
-    px({ type = "range", key = "private.count", label = "AURAS_PRIVATE_COUNT", min = 1, max = 6, step = 1, hidden = notBuffs,
+    px({ type = "range", key = "private.count", label = "AURAS_PRIVATE_COUNT", min = 1, max = 6, step = 1,
       disabled = noPrivate }),
-    px({ type = "range", key = "private.size", label = "ICON_SIZE", min = 16, max = 80, step = 1, hidden = notBuffs,
+    px({ type = "range", key = "private.size", label = "ICON_SIZE", min = 16, max = 80, step = 1,
       disabled = noPrivate }),
-    px({ type = "range", key = "private.spacing", label = "ICON_SPACING", min = 0, max = 20, step = 1, hidden = notBuffs,
+    px({ type = "range", key = "private.spacing", label = "ICON_SPACING", min = 0, max = 20, step = 1,
       disabled = noPrivate }),
-    px({ type = "select", key = "private.growth", label = "AURAS_GROWTH", values = GROW, hidden = notBuffs, disabled = noPrivate }),
-    px({ type = "toggle", key = "private.countdown", label = "AURAS_PRIVATE_SWIPE", hidden = notBuffs, disabled = noPrivate,
+    px({ type = "select", key = "private.growth", label = "AURAS_GROWTH", values = GROW, disabled = noPrivate }),
+    px({ type = "toggle", key = "private.countdown", label = "AURAS_PRIVATE_SWIPE", disabled = noPrivate,
       cog = { { type = "toggle", key = "private.numbers", label = "AURAS_PRIVATE_NUMBERS" } } }),
     { type = "description", text = "AURAS_LAYOUT_NOTE", hidden = blizzard },
     { type = "description", text = "AURAS_NOTE", hidden = phoenix },
@@ -155,4 +175,12 @@ ns:RegisterOptions("Auras", {
           local page = ns.Config:Show("Tracker")
           if page and page.FocusKey then page:FocusKey("reminders.enabled") end
       end },
-})
+    ------------------------------------------------------------ sounds
+    { type = "tab", label = "ENC_TAB_SOUNDS", preview = false },
+    { type = "header", label = "AURAS_SOUNDS", icon = "sound" },
+    { type = "description", text = "AURAS_SOUNDS_NOTE" },
+}
+for i = 1, 10 do
+    for _, row in ipairs({ soundRows(i) }) do schema[#schema + 1] = row end
+end
+ns:RegisterOptions("Auras", schema)

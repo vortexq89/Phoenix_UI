@@ -73,8 +73,8 @@ local function memberKick(unit)
     return M.KickFor(class, spec)
 end
 
-local function newRow()
-    local r = CreateFrame("Frame", nil, holder)
+local function newRow(parent)
+    local r = CreateFrame("Frame", nil, parent)
     r.icon = r:CreateTexture(nil, "ARTWORK")
     r.box = CreateFrame("Frame", nil, r) -- the icon's border
     r.box:SetAllPoints(r.icon)
@@ -85,6 +85,32 @@ local function newRow()
     return r
 end
 
+-- Row `at` of the list in `parent`.
+local function dress(r, at, parent)
+    local s = M.db.kicks
+    r:SetSize(s.size + (s.names and 90 or 0), s.size)
+    r:ClearAllPoints()
+    r:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -(at - 1) * (s.size + s.spacing))
+    r.icon:SetSize(s.size, s.size)
+    r.icon:ClearAllPoints()
+    r.icon:SetPoint("LEFT")
+    r.icon:SetTexture(C_Spell.GetSpellTexture(r.spell)) -- the game's own spell icon
+    Skin:IconZoom(r.icon, s.zoom)
+    Skin:ClipIcon(r.box, r.icon)
+    Skin:BorderSpec(r.box, ns.Style.Border(), "border.black")
+    r.name:ClearAllPoints()
+    r.name:SetPoint("LEFT", r.icon, "RIGHT", 6, 0)
+    Skin:TextSpec(r.name, s.text, "body", "text.primary")
+    Skin:Names(r.name)
+    r.name:SetShown(s.names)
+    r:Show()
+end
+
+local function fit(parent, shown)
+    local s = M.db.kicks
+    parent:SetSize(s.size + (s.names and 96 or 0), math.max(1, shown) * (s.size + s.spacing))
+end
+
 function M:LayoutKicks()
     if not holder then return end
     local s = self.db.kicks
@@ -93,27 +119,12 @@ function M:LayoutKicks()
         local r = rows[unit]
         if r and r.spell then
             shown = shown + 1
-            r:SetSize(s.size + (s.names and 90 or 0), s.size)
-            r:ClearAllPoints()
-            r:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, -(shown - 1) * (s.size + s.spacing))
-            r.icon:SetSize(s.size, s.size)
-            r.icon:ClearAllPoints()
-            r.icon:SetPoint("LEFT")
-            r.icon:SetTexture(C_Spell.GetSpellTexture(r.spell)) -- the game's own spell icon
-            Skin:IconZoom(r.icon, s.zoom)
-            Skin:ClipIcon(r.box, r.icon)
-            Skin:BorderSpec(r.box, ns.Style.Border(), "border.black")
-            r.name:ClearAllPoints()
-            r.name:SetPoint("LEFT", r.icon, "RIGHT", 6, 0)
-            Skin:TextSpec(r.name, s.text, "body", "text.primary")
-            Skin:Names(r.name)
-            r.name:SetShown(s.names)
-            r:Show()
+            dress(r, shown, holder)
         elseif r then
             r:Hide()
         end
     end
-    holder:SetSize(s.size + (s.names and 96 or 0), math.max(1, shown) * (s.size + s.spacing))
+    fit(holder, shown)
     holder:ClearAllPoints()
     holder:SetPoint(s.point, UIParent, s.point, s.x, s.y)
 end
@@ -128,12 +139,12 @@ function M:UpdateKicks()
     for _, unit in ipairs(UNITS) do
         local spell = on and (self.kicksTest and M.TestKick(unit) or memberKick(unit)) or nil
         local r = rows[unit]
-        if spell and not r then r = newRow(); rows[unit] = r end
+        if spell and not r then r = newRow(holder); rows[unit] = r end
         if r then
             if r.spell ~= spell then started[unit] = nil; r.cd:Clear() end
             r.spell, r.unit = spell, unit
             if spell then
-                local name = self.kicksTest and L["MPLUS_KICKS_TEST_" .. unit:upper()] or UnitName(unit)
+                local name = self.kicksTest and M.TestName(unit) or UnitName(unit)
                 r.name:SetText(name or "") -- a name is only ever handed to the font string
             end
         end
@@ -160,6 +171,22 @@ function M:KickState(unit) return started[unit], rows[unit] and rows[unit].spell
 -- Test icons for the page's test button: one of each role's usual interrupt.
 local TEST = { player = 1766, party1 = 6552, party2 = 57994, party3 = 2139, party4 = 183752 }
 function M.TestKick(unit) return TEST[unit] end
+function M.TestName(unit) return L["MPLUS_KICKS_TEST_" .. unit:upper()] end
+
+-- The settings' sample: the test's five, one of them waiting for its interrupt.
+function M:BuildKicksPreview(parent)
+    local f, made = CreateFrame("Frame", nil, parent), {}
+    return f, function()
+        for i, unit in ipairs(UNITS) do
+            local r = made[i] or newRow(f)
+            made[i], r.spell = r, TEST[unit]
+            r.name:SetText(M.TestName(unit))
+            dress(r, i, f)
+        end
+        fit(f, #UNITS)
+        made[3].cd:SetCooldown(GetTime() - 4, KICK_CD[TEST[UNITS[3]]])
+    end
+end
 function M:TestKicks(on)
     self.kicksTest = on and true or nil
     self:UpdateKicks()

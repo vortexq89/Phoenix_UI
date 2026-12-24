@@ -68,6 +68,7 @@ local function makeTabs(page, key)
         if type(ui.lastTab) ~= "table" then ui.lastTab = {} end
         ui.lastTab[key] = v
         tabs:SetValue(v)
+        if page.preview then page.preview.touched = nil end
         if page.scopeGroups then page:SetScopeGroup(v) end
         W.HidePopover()
         page:Layout()
@@ -97,14 +98,14 @@ local function addRow(page, card, row)
     page.rows[#page.rows + 1] = row
 end
 
--- a small heading over one text's rows, in sections that hold several texts
+--[[ A small heading inside a section, over the rows of one thing: an item of the type "group" in the schema, or by itself
+    over each text where a section holds several. Under it no row says the name again: a font is "Font" there, a switch "Show". ]]
+local SHORT = { font = "FONT", toggle = "SHOW", select = "UF_SHOWS" }
 local function addSubhead(page, m, card, item)
-    local head = Page.Note(card, { text = item.label })
+    local head = Page.Note(card, page, m, item.textRow and { label = item.label, hidden = item.hidden } or item)
     head.isSubhead = true
+    card.group, card.groupText = item.label, item.textRow and item or nil -- (whose heading it is: a text's own, or one to come)
     Skin:Register(head, function(self) Skin:Text(self.text, "heading", "accent.primary", 13) end)
-    function head:Refresh()
-        self.hiddenState = item.hidden and item.hidden(m, page.scope and page.scope.unit) or false
-    end
     addRow(page, card, head)
 end
 
@@ -112,19 +113,34 @@ end
 local function addInlineRows(page, m, card, item)
     for _, sub in ipairs(item.cog) do
         local subItem = setmetatable({}, { __index = sub })
-        if subItem.disabled == nil then subItem.disabled = item.disabled end
-        if subItem.hidden == nil then subItem.hidden = item.hidden end
+        subItem.disabled = ns.Opt.Either(item.disabled, sub.disabled)
+        subItem.hidden = ns.Opt.Either(item.hidden, sub.hidden)
         addRow(page, card, Page.Row(card, page, m, subItem))
     end
 end
 
 local function addItem(page, m, card, item, texts)
+    if item.type == "group" then return addSubhead(page, m, card, item) end
     local inline = Page.IsInline(item)
-    if inline and item.textRow and texts > 1 then addSubhead(page, m, card, item) end
-    local row = item.type == "description" and Page.Note(card, item) or Page.Row(card, page, m, item)
+    if inline and item.textRow then
+        if card.group and not card.groupText then card.groupText = item
+        elseif texts > 1 then addSubhead(page, m, card, item) end
+    end
+    local row = item.type == "description" and Page.Note(card, page, m, item) or Page.Row(card, page, m, item)
+    local short = card.group and (card.groupText == item or text(item.label) == text(card.group)) and SHORT[item.type]
+    if short then row.label:SetText(L[short]) end
     if item.gate and item.type == "toggle" and #card.rows == 0 and card.hasHeader then card.gateRow = row end
     addRow(page, card, row)
     if inline then addInlineRows(page, m, card, item) end
+end
+
+-- Whether a row, or one behind its cog, edits the element picked in the chips.
+local function scoped(item)
+    for _, key in ipairs(item.keys or { item.key }) do
+        if type(key) == "string" and key:find("@", 1, true) then return true end
+    end
+    for _, sub in ipairs(item.cog or {}) do if scoped(sub) then return true end end
+    return false
 end
 
 local function addTab(page, tab)
@@ -156,11 +172,13 @@ local function addItems(page, m, schema)
                 page.cards[#page.cards + 1] = card
             end
             if t ~= "header" then addItem(page, m, card, item, texts[section] or 0) end
+            local tab = page.tabList[#page.tabList]
+            if tab then tab.scoped = tab.scoped or scoped(item) end
         end
     end
     if #page.cards == 0 and #page.tops == 0 and not page.pinned then -- a module without settings says so
         card = W:Card(page.scroll.child, nil)
-        card.rows, card.tab = { Page.Note(card, { text = "NO_OPTIONS" }) }, 1
+        card.rows, card.tab = { Page.Note(card, page, m, { text = "NO_OPTIONS" }) }, 1
         page.cards[1] = card
     end
 end
@@ -234,6 +252,12 @@ end
 ---------------------------------------------------------------- the page
 local Methods = {}
 
+-- Whether nothing on the open tab goes by the picked element (then its chips only choose what the sample shows).
+function Methods:TabIsShared()
+    local tab = self.tabList[self.tab]
+    return tab ~= nil and not self.scopeGroups and not tab.scoped, tab
+end
+
 function Methods:SetTab(v)
     if self.tabs then self.tabs.onChange(self.tabs, v) end
 end
@@ -249,13 +273,18 @@ function Methods:Layout()
     local width = math.max(320, child:GetWidth() - 2 * PAD)
     -- header, element chips, preview, "this module is off"; the scroll starts under them
     local top = self.headerH
+    local shared, tab = self:TabIsShared()
+    local chips = not (shared and (tab.noPreview or not self.pinned)) -- (nothing left to choose)
     for _, t in ipairs(self.tops) do
-        t:ClearAllPoints()
-        t:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -(top + 10))
-        t:Arrange(width)
-        top = top + 10 + t:GetHeight()
+        t:SetShown(chips)
+        if chips then
+            t:ClearAllPoints()
+            t:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -(top + 10))
+            t:Arrange(width)
+            top = top + 10 + t:GetHeight()
+        end
     end
-    if #self.tops > 0 then top = top + 6 end
+    if chips and #self.tops > 0 then top = top + 6 end
     top = placeOffBanner(self, placePreview(self, top, width), width)
     if self.fixedTop ~= top then
         self.fixedTop = top

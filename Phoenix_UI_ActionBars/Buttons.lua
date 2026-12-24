@@ -22,6 +22,7 @@ local list, known = {}, {}
 local weak = { __mode = "k" }
 local outOfRange = setmetatable({}, weak)
 local tinted = setmetatable({}, weak)
+local states = setmetatable({}, weak) -- [button] = "range" | "power" | "unusable", as it is painted now
 local parts = setmetatable({}, weak) -- button -> { mask, ring, slot, masked = { [region] = true }, atlas = {} }
 
 local function partsOf(button)
@@ -178,7 +179,8 @@ local function place(button)
 end
 
 ---------------------------------------------------------------- feedback
-local function hotkeyNormal()
+-- The colour of a key's text at rest: the one you picked, else the game's grey.
+function M.HotkeyColor()
     local spec = M.db.hotkey
     if type(spec.color) == "table" then return Skin:SpecColor(spec.color) end
     local c = ACTIONBAR_HOTKEY_FONT_COLOR
@@ -196,6 +198,13 @@ local function usableState(button)
     return noMana and "power" or "unusable"
 end
 
+-- (the game paints the key grey or red each time it looks at the range)
+local function paintKey(button, state)
+    if not button.HotKey then return end
+    if state and M.db.feedback.target ~= "icon" then button.HotKey:SetVertexColor(M:FeedbackColor(state))
+    else button.HotKey:SetVertexColor(M.HotkeyColor()) end
+end
+
 local function paint(button)
     if not M:IsEnabled() or not known[button] then return end
     local db, fb = M.db, M.db.feedback
@@ -204,9 +213,8 @@ local function paint(button)
     local usable = (kind == nil) and usableState(button) or nil
     if usable == "secret" then return end -- Blizzard's own colours stay
     state = state or usable
-    local icon, hotkey = button.icon, button.HotKey
+    local icon = button.icon
     local onIcon = fb.target ~= "hotkey"
-    local onKey = fb.target ~= "icon"
     if icon then
         if state and (onIcon or state ~= "range") then
             icon:SetVertexColor(M:FeedbackColor(state))
@@ -222,20 +230,23 @@ local function paint(button)
             tinted[button] = nil
         end
     end
-    if hotkey and onKey then
-        if state then hotkey:SetVertexColor(M:FeedbackColor(state)) else hotkey:SetVertexColor(hotkeyNormal()) end
-    end
+    states[button] = state
+    paintKey(button, state)
 end
-M.Paint = paint
 
 local function onRange(button, checksRange, inRange)
     if not known[button] then return end
     if Secret.IsSecret(checksRange) or Secret.IsSecret(inRange) then return end
     local out = (checksRange and not inRange) or nil
-    if out == outOfRange[button] then return end
+    if out == outOfRange[button] then
+        if M:IsEnabled() then paintKey(button, states[button]) end
+        return
+    end
     outOfRange[button] = out
     paint(button)
 end
+
+M.OnRange = onRange
 
 -- Pet range: Blizzard's pet bar runs its range timer in OnUpdate, which stops once the bar is parked.
 function M:TickPetRange()

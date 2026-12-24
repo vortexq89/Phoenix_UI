@@ -195,6 +195,12 @@ local function showLatency(f, d)
     M:ShowLatency(f, M.LatencyShare(plain(world) and world or 0, d:GetTotalDuration()), f.kind == "channel")
 end
 
+-- whom it is cast at: in the colour you picked, else in the one of their class
+local function paintTarget(f, b, class)
+    if class and type(b.target.color) ~= "table" then f.Target:SetTextColor(ns.Util.ClassColor(class))
+    else f.Target:SetTextColor(ns.Skin:SpecColor(b.target.color, "text.secondary")) end
+end
+
 local function showTarget(f, b)
     if not (b.target.show and f.unit and UnitSpellTargetName) then f.Target:SetText(""); return end
     local okS, should = pcall(UnitShouldDisplaySpellTargetName, f.unit)
@@ -202,9 +208,7 @@ local function showTarget(f, b)
     local ok, name = pcall(UnitSpellTargetName, f.unit)
     f.Target:SetText(ok and name or "")
     local okC, class = pcall(UnitSpellTargetClass, f.unit)
-    if okC and plain(class) and type(class) == "string" then
-        f.Target:SetTextColor(ns.Util.ClassColor(class))
-    end
+    paintTarget(f, b, okC and plain(class) and type(class) == "string" and class or nil)
 end
 
 local function showGlow(f, b, spellID)
@@ -444,7 +448,7 @@ local function sampleExtras(self, f, s, b)
     local lag = f.key == "player" and self.db.latency and f.kind ~= "empower" and s.latency or nil
     self:ShowLatency(f, lag, f.kind == "channel")
     f.Target:SetText(b.target.show and s.target or "")
-    f.Target:SetTextColor(ns.Theme:Color("text.secondary"))
+    paintTarget(f, b, (select(2, UnitClass("player"))))
     local g = f.Glow
     g:SetShown(f.key ~= "player" and (b.important or b.targeted) and true or false)
     g.important:SetShown(b.important and s.important or false)
@@ -470,7 +474,7 @@ function M:StartSample(f, s)
     f.isImportant = s.important and true or false
     paint(f, s.kick == nil or s.kick <= 0)
     sampleExtras(self, f, s, b)
-    if f.kickOn then self:LayoutKick(f, f.kind == "channel") end
+    if f.kickOn then self:LayoutKick(f, f.kind == "channel") else f.Kick:Hide() end
     f:Show()
     onUpdate(f, THROTTLE)
 end

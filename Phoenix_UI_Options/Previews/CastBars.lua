@@ -42,6 +42,7 @@ end
 local function legacy(stage, m)
     local rows, holder = {}, CreateFrame("Frame", nil, stage)
     holder:SetAllPoints()
+    holder.puiSpread = true
     for i, state in ipairs(STATES) do
         local bar = P.Bar(holder, state.value, W_BAR, H_BAR)
         bar:SetPoint("TOP", 14, -16 - (i - 1) * 38)
@@ -141,7 +142,7 @@ P:Register("castbar", {
         return function(view, unit)
             local phoenix = m.db.mode == "phoenix" and m.Bar ~= nil and m.BuildBar ~= nil
             old:SetShown(not phoenix)
-            for k, list in pairs(built) do if k ~= "extras" and k ~= "scaleText" then for _, f in ipairs(list) do f:Hide() end end end
+            for k, list in pairs(built) do if k ~= "extras" then for _, f in ipairs(list) do f:Hide() end end end
             if built.extras then
                 built.extras.gcd:Hide()
                 if built.extras.swing then built.extras.swing:Hide() end
@@ -158,19 +159,17 @@ P:Register("castbar", {
                 end
                 built[key] = list
             end
+            -- as large as on the screen (a set too wide for the page is made smaller as a whole)
             local b = m:Bar(key)
-            -- the real width and height; the whole set is only scaled down to fit the panel
-            local w, h = b.width, b.height
-            local scale = math.min(1, (math.max(1, view:GetWidth()) - 40) / math.max(1, w))
-            built.scaleText = built.scaleText or P.ScaleLabel(view)
-            built.scaleText:Set(scale)
+            local w, h, scale = b.width, b.height, ns.Previews.ClampScale(b.scale)
+            if not view.scaleText then P.ScaleLabel(view) end
             local g = m.Geometry(b, w, h)
             local shift = (g.icon and b.iconDetached) and ((b.icon == "left" and 1 or -1) * (g.icon[3] + b.iconGap) / 2) or 0
             local pitch = math.max(h + 18, 40)
             local samples = withReal(key)
             for i, f in ipairs(list) do
+                f:SetScale(scale) -- (first: its lines are measured in it)
                 m:LayoutBar(f, w, h)
-                f:SetScale(ns.Previews.ClampScale(scale))
                 f:ClearAllPoints()
                 f:SetPoint("TOP", stage, "TOP", shift, (-18 - (i - 1) * pitch * scale) / scale)
                 local s = samples[i]

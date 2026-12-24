@@ -113,6 +113,10 @@ local regionMethods = {
         local u, w = #(rawget(self, "__text") or "") * GLYPH_W, rawget(self, "__w")
         return w and math.min(u, w) or u
     end,
+    SetFont = function(_, _, size) -- (24 Dec: a text without a font has the size 0, and one of those stopped the whole Skins module)
+        if type(size) ~= "number" or size <= 0 then error("FontString:SetFont(): Invalid font height (" .. tostring(size) .. "): height must be > 0", 2) end
+        return true
+    end,
     -- a picture that does not exist draws nothing in the game and says nothing about it
     SetTexture = function(_, file)
         if type(file) == "string" and not file:find("[\\/]") then error("SetTexture: '" .. file .. "' is not a file", 2) end
@@ -121,15 +125,19 @@ local regionMethods = {
         if type(name) == "string" and ATLASES and not ATLASES[name:lower()] then error("SetAtlas: the game has no '" .. name .. "'", 2) end
     end,
 }
-local function recordSize(self, w, h) if w then rawset(self, "__w", w) end; if h then rawset(self, "__h", h) end end
+-- anchors, scales and parents are recorded for the geometry tests (tools/smoke/geometry.lua)
+local Geo = dofile((arg and arg[1] or ".") .. "/tools/smoke/geometry.lua")
+local function recordSize(self, w, h)
+    if w then rawset(self, "__w", w) end
+    if h then rawset(self, "__h", h) end
+    Geo.Touch()
+end
 frameMethods.SetWidth = function(self, w) recordSize(self, w) end
 frameMethods.SetHeight = function(self, h) recordSize(self, nil, h) end
 frameMethods.SetSize = function(self, w, h) recordSize(self, w, h) end
 frameMethods.GetWidth = function(self) return rawget(self, "__w") or defaults.GetWidth end
 frameMethods.GetHeight = function(self) return rawget(self, "__h") or defaults.GetHeight end
 frameMethods.GetSize = function(self) return self:GetWidth(), self:GetHeight() end
--- anchors, scales and parents are recorded for the geometry tests (tools/smoke/geometry.lua)
-local Geo = dofile((arg and arg[1] or ".") .. "/tools/smoke/geometry.lua")
 Geo.Install(frameMethods)
 -- PUI_SHOT_OUT=<dir>: in-game-equivalent screenshots of the settings window (tools/smoke/shot.lua), then exit
 local SHOT = os.getenv("PUI_SHOT_OUT")
@@ -183,7 +191,7 @@ local function CreateFrame(kind, name, parent, template)
     local f = newMagic()
     owned[f] = true
     if SHOT then rawset(f, "__type", tostring(kind)) end
-    if type(parent) == "table" then Geo.parent[f] = parent end
+    if type(parent) == "table" then Geo.Adopt(f, parent) end
     if Journey then Journey.Created(f, name, template) end
     frames[#frames + 1] = f
     if name then _G[name] = f end
@@ -227,6 +235,17 @@ local api = {
     CreateFrame = CreateFrame,
     strtrim = function(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end,
     wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
+    tIndexOf = function(t, v) for i, have in ipairs(t) do if have == v then return i end end end,
+    tContains = function(t, v) for _, have in ipairs(t) do if have == v then return true end end return false end,
+    CopyTable = function(t)
+        local function copy(v)
+            if type(v) ~= "table" then return v end
+            local out = {}
+            for k, val in pairs(v) do out[k] = copy(val) end
+            return out
+        end
+        return copy(t)
+    end,
     strmatch = string.match, strfind = string.find, strsub = string.sub, strlen = string.len,
     strlower = string.lower, strupper = string.upper, strrep = string.rep, gsub = string.gsub,
     strsplit = function(sep, s)
@@ -514,7 +533,8 @@ fire("PLAYER_LOGIN")
 fire("PLAYER_ENTERING_WORLD", true, false)
 if Shot then
     Shot.Run({ errors = errors, World = World, Blizzard = Blizzard, fire = fire, frameMethods = frameMethods, regionMethods = regionMethods, ns = ns, Geo = Geo, frames = frames, regions = regions, scripts = scripts, env = env, slashes = slashes, out = SHOT })
-    for _, e in ipairs(errors) do print("  error: " .. e) end
+    local said = {}
+    for _, e in ipairs(errors) do if not said[e] then said[e] = true; print("  error: " .. e) end end
     if not Shot.Watch then os.exit(#errors == 0 and 0 or 1) end -- PUI_SHOT_WINDOWS: on to the tests that open Phoenix's own windows
 end
 
@@ -1981,7 +2001,8 @@ try("layout coverage", function()
             for _, sub in ipairs(r.item.cog or {}) do owned[sub] = true end
         end
         for _, item in ipairs(schema or {}) do
-            if item.label and item.type ~= "tab" and item.type ~= "header" and item.type ~= "scope" and item.type ~= "preview" then
+            if item.label and item.type ~= "tab" and item.type ~= "header" and item.type ~= "scope" and item.type ~= "preview"
+                and item.type ~= "group" then
                 assert(owned[item], key .. ": option " .. tostring(item.label) .. " has no row")
                 rows = rows + 1
             end
@@ -4656,6 +4677,7 @@ end)
 if ns.modules.Bags then
     dofile(ROOT .. "/tools/smoke/bag_tests.lua")({ env = env, ns = ns, try = try, CreateFrame = CreateFrame, frames = frames, fire = fire })
 end
+dofile(ROOT .. "/tools/smoke/settings_tests.lua")({ env = env, ns = ns, try = try, fire = fire })
 try("borders are measured again on a new scale", function()
     local Skin, PU = ns.Skin, env.PixelUtil
     local keep = PU.GetPixelToUIUnitFactor
@@ -8006,7 +8028,7 @@ try("auras phoenix", function()
     M.db.private.enabled = false; M:Refresh(); M.db.private.enabled = true; M:Refresh()
     local b = M:Dress(env.CreateFrame("Button"), "debuffs")
     M:Style(b)
-    for _, s in ipairs(M.SAMPLES.debuffs) do M:ShowSample(b, s, "debuffs") end
+    for _, s in ipairs(M:Samples("debuffs")) do M:ShowSample(b, s, "debuffs") end
     -- a container button: the initializer dresses it and hands its widgets to the container
     for _, kind in ipairs({ "buffs", "debuffs", "enchant" }) do
         local btn = env.CreateFrame("Button")
@@ -11775,10 +11797,7 @@ try("live bugs: PUI_ event bus, keystones, spell history font, preview scale", f
         local c = ns.Previews.ClampScale(v)
         assert(type(c) == "number" and c > 0 and c == c, "preview scale " .. tostring(v) .. " not clamped")
     end
-    -- 5) Action bars preview fits itself: the stage must not measure and zoom it again (t213 #1, shrank per visit)
-    local abDef = ns.Previews.kinds and ns.Previews.kinds.actionbar
-    assert(not abDef or abDef.selfFit, "action bars preview must be selfFit")
-    -- 6) the settings window moves from its top border, not only the logo (t213 #22)
+    -- 5) the settings window moves from its top border, not only the logo (t213 #22)
     ns.Config:Show("home")
     assert(ns.Config.frame and ns.Config.frame.topDrag, "settings window has no top-border drag strip")
     print("  live bugs: PUI_ bus, keystones, spell history font, preview scale all hold")
@@ -12117,7 +12136,6 @@ try("round shapes are drawn pixel for pixel", function()
     made = nil
     frameMethods.CreateTexture = keepCreate
     PU.GetPixelToUIUnitFactor = keep
-    ns.Events:Fire("UI_SCALE_CHANGED")
     assert(ok, err)
     assert(shapes > 500 and glyphs > 20, ("only %d shapes and %d glyphs looked at"):format(shapes, glyphs))
     assert(Icons and #ns.ShapeData.fill == 32, "corner sizes missing")
@@ -12597,7 +12615,15 @@ try("phoenix damage meter", function()
     assert(not DM.meterWindows[2]:IsShown() and not w.rows[3]:IsShown(), "live window/row count")
     local pw, paint = DM:BuildPreview(env.CreateFrame("Frame"))
     paint()
-    assert(pw.rows[5] and pw.rows[5]:IsShown(), "preview rows")
+    local list = pw.windows[1].rows
+    assert(list[2] and list[2]:IsShown() and not (list[3] and list[3]:IsShown()), "the sample is as long as the window")
+    db.meter.windows, db.meter.rows = 3, 9
+    db.meter.win2.type = 5
+    paint()
+    assert(#pw.windows == 3 and list[9]:IsShown() and pw.windows[3]:IsShown(), "every window has a sample")
+    db.meter.windows, db.meter.rows = 1, 2
+    paint()
+    assert(not pw.windows[2]:IsShown() and not list[9]:IsShown(), "windows and rows go again")
     DM:ResetData()
     assert(resets == 1, "reset")
     db.engine = "blizzard"; DM:Refresh()

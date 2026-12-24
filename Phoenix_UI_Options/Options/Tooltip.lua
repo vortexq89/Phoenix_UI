@@ -34,8 +34,8 @@ ns:RegisterOptions("Tooltip", {
     { type = "toggle", key = "qualityBorder", label = "TOOLTIP_QUALITY_BORDER", desc = "TOOLTIP_QUALITY_BORDER_DESC" },
     { type = "header", label = "TOOLTIP_TEXT", icon = "fonts" },
     { type = "toggle", key = "fonts", label = "TOOLTIP_FONTS", desc = "TOOLTIP_FONTS_DESC" },
-    Opt.Text("header", "TOOLTIP_HEADER_FONT", { max = 24, row = { disabled = noFonts } }),
-    Opt.Text("body", "TOOLTIP_BODY_FONT", { max = 20, row = { disabled = noFonts } }),
+    Opt.Text("header", "TOOLTIP_HEADER_FONT", { max = 24, colorless = true, row = { disabled = noFonts } }),
+    Opt.Text("body", "TOOLTIP_BODY_FONT", { max = 20, colorless = true, row = { disabled = noFonts } }),
     { type = "tab", label = "TAB_CONTENT" },
     { type = "header", label = "TOOLTIP_BEHAVIOUR", icon = "cog" },
     { type = "select", key = "anchor", label = "TOOLTIP_ANCHOR", desc = "TOOLTIP_ANCHOR_DESC", values = {

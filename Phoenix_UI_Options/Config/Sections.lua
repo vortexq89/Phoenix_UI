@@ -38,7 +38,7 @@ local function placeGate(c, row)
     if c.fold then row:SetFrameLevel(c.fold:GetFrameLevel() + 2) end
 end
 
--- the rows that show now; the others are put away
+-- the rows that show now (a small heading only with a row under it); the others are put away
 local function visibleRows(c)
     local out = {}
     for _, row in ipairs(c.rows) do
@@ -49,6 +49,9 @@ local function visibleRows(c)
         else
             out[#out + 1] = row
         end
+    end
+    for i = #out, 1, -1 do
+        if out[i].isSubhead and (not out[i + 1] or out[i + 1].isSubhead) then out[i]:Hide(); table.remove(out, i) end
     end
     return out
 end
@@ -64,7 +67,7 @@ local function layoutRows(c, width)
         local together, half = false, false
         if two then together, half = pairWith(rows[i], rows[i + 1], cellW) end
         local line = together and { rows[i], rows[i + 1] } or { rows[i] }
-        local w, h = half and cellW or width, line[1].item.height and 0 or R.h
+        local w, h = half and cellW or width, (line[1].item.height or line[1].isDescription) and 0 or R.h
         for j, r in ipairs(line) do
             r:Show()
             r:ClearAllPoints()
@@ -74,7 +77,7 @@ local function layoutRows(c, width)
             r:Measure()
             -- the right half ends where a whole line does, so every control of a page shares one right edge
             r:SetPoint("TOPLEFT", c, "TOPLEFT", j == 1 and 0 or width - cellW, -y)
-            rule(r, i == 1)
+            rule(r, i == 1 or rows[i - 1].isSubhead)
             h = math.max(h, r:GetHeight())
         end
         for _, r in ipairs(line) do r:SetHeight(h) end

@@ -176,7 +176,7 @@ local function placeBars(c)
                 i = i + 1
                 local b = (rawget(h, "__ref") or {})["b" .. i]
                 if b then
-                    c.Geo.parent[b] = h
+                    c.Geo.Adopt(b, h)
                     b:ClearAllPoints(); b:SetSize(w, hh); b:SetPoint("TOPLEFT", h, "TOPLEFT", tonumber(x) + pad, tonumber(y) - pad)
                     b:Show()
                 end

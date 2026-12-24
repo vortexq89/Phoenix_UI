@@ -119,15 +119,27 @@ function M.PaintIconBorder(frame, style, class)
 end
 
 ---------------------------------------------------------------- big timer
+-- The timer and its look, for the real one and the one in the settings.
+function M.NewTimer(name, parent)
+    local f = CreateFrame("Frame", name, parent)
+    f.text = W.Text(f, "number", "text.primary", "CENTER")
+    f.text:SetPoint("CENTER")
+    f.label = W.Text(f, "small", "text.secondary", "CENTER")
+    f.label:SetPoint("TOP", f.text, "BOTTOM", 0, -2)
+    return f
+end
+
+function M:DressTimer(f, clock)
+    Skin:TextSpec(f.text, self.db.bigTimerText, "number", "text.primary")
+    f.label:SetText(self.db.meter.bigTimer.label and L.DM_BIGTIMER_LABEL or "")
+    f.text:SetText(clock)
+    f:SetSize(math.max(80, (f.text:GetStringWidth() or 60) + 24), 44)
+end
+
 local function buildTimer()
-    timer = CreateFrame("Frame", "PhoenixUI_MeterTimer", UIParent)
+    timer = M.NewTimer("PhoenixUI_MeterTimer", UIParent)
     M.bigTimerFrame = timer
-    timer:SetSize(140, 44)
     timer:SetClampedToScreen(true)
-    timer.text = W.Text(timer, "number", "text.primary", "CENTER")
-    timer.text:SetPoint("CENTER")
-    timer.label = W.Text(timer, "small", "text.secondary", "CENTER")
-    timer.label:SetPoint("TOP", timer.text, "BOTTOM", 0, -2)
     local movers = ns:GetModule("Movers")
     if movers then
         local function cfg() return M.db.meter.bigTimer end
@@ -146,9 +158,10 @@ local function buildTimer()
     end
 end
 
+local function fightClock() return M.Clock(M.Duration(1)) or "0:00" end
+
 function M:PaintBigTimer()
-    if not (timer and timer:IsShown()) then return end
-    timer.text:SetText(M.Clock(M.Duration(1)) or "0:00")
+    if timer and timer:IsShown() then timer.text:SetText(fightClock()) end
 end
 
 function M:UpdateBigTimer()
@@ -163,11 +176,8 @@ function M:UpdateBigTimer()
     if not timer then buildTimer() end
     timer:ClearAllPoints()
     timer:SetPoint(c.point, UIParent, c.point, c.x, c.y)
-    Skin:TextSpec(timer.text, self.db.bigTimerText, "number", "text.primary")
-    timer.label:SetText(c.label and L.DM_BIGTIMER_LABEL or "")
-    timer:SetSize(math.max(80, (timer.text:GetStringWidth() or 60) + 24), 44)
+    self:DressTimer(timer, fightClock())
     timer:Show()
-    self:PaintBigTimer()
 end
 
 ---------------------------------------------------------------- lifecycle

@@ -6,7 +6,7 @@ Textures are sampled the way the game does it (checked against a 1440p screensho
 pixels, one bilinear sample per pixel and no mipmaps, so art much larger than its place on the screen breaks into
 steps here as it does there. A scene made with PUI_SHOT_GAME carries its own scale; draw it at 1:1.
 Approximations: no font hinting or WoW's text renderer, and string widths come from the real font file."""
-import json, math, os, sys
+import json, math, os, re, sys
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 import hud_art
@@ -290,15 +290,31 @@ def ellipsize(line, f, width):
     return line + '\u2026'
 
 
+NBSP = '\u00a0'
+PICTURE = re.compile(r'\|T([^:|]*):(\d+):?(\d*)((?::-?\d+)*)\|t')
+
+
+def pictures(text, f, k):
+    """The text with a run of no-break spaces for every picture in it (|T...|t), and those pictures: (path, w, h, texcoords, colour)."""
+    found = []
+
+    def room(m):
+        h, more = int(m[2]), [int(v) for v in m[4].split(':')[1:]]
+        w = int(m[3] or 0) or h
+        tc = [more[4] / more[2], more[5] / more[2], more[6] / more[3], more[7] / more[3]] if len(more) >= 8 else None
+        found.append((m[1], w * k, h * k, tc, [v / 255 for v in more[8:11]] if len(more) >= 11 else [1, 1, 1]))
+        return NBSP * max(2, round(w * k / f.getlength(NBSP)))
+    return PICTURE.sub(room, text), found
+
+
 def layout_text(it, s):
     """Where a font string's text lands, as the game would lay it out (used by the renderer and layout_lint.py)."""
     fnt = it.get('font') or ['', 13, '']
     sc = it.get('scale', 1)
     size = max(6, int(round(float(fnt[1] or 13) * sc * s)))
     f = font(fnt[0], size)
-    text = it['text']
-    import re
-    text = re.sub(r'\|c[0-9a-fA-F]{8}|\|r|\|T[^|]*\|t|\|A[^|]*\|a', '', text)
+    raw, found = pictures(it['text'], f, sc * s)
+    text = re.sub(r'\|c[0-9a-fA-F]{8}|\|r|\|A[^|]*\|a', '', raw)
     xs, ys = it['xs'], it['ys']
     lo = next((p[1] for p in xs if p[0] == 0), None)
     hi = next((p[1] for p in xs if p[0] == 1), None)
@@ -342,7 +358,7 @@ def layout_text(it, s):
     jh = it.get('jh') or 'CENTER'
     cut = bool(width) and not it.get('wrap') and lines[0].endswith('\u2026') and not text.endswith('\u2026')
     return {'f': f, 'size': size, 'lines': lines, 'left': left, 'top': top, 'width': width, 'lh': lh, 'bh': bh,
-            'asc': asc, 'desc': desc, 'jh': jh, 'cut': cut, 'text': text}
+            'asc': asc, 'desc': desc, 'jh': jh, 'cut': cut, 'text': text, 'raw': raw, 'pictures': found}
 
 
 def draw_text(canvas, it, s):
@@ -359,7 +375,8 @@ def draw_text(canvas, it, s):
     mask = Image.new('L', (lw_ * K, lh_ * K), 0)
     edge = Image.new('L', mask.size, 0) if 'OUTLINE' in (fnt[2] or '') else None
     d, e = ImageDraw.Draw(mask), edge and ImageDraw.Draw(edge)
-    codes = colour_runs(it['text'], col[:3]) if len(lines) == 1 and '|c' in it['text'] else None
+    codes = colour_runs(L['raw'], col[:3]) if len(lines) == 1 and '|c' in it['text'] else None
+    left_over, there = list(L['pictures']), []  # the pictures in the text, and where they go
     paint = Image.new('RGB', (lw_, lh_), col[:3])
     for i, line in enumerate(lines):
         lw = big.getlength(line) / K
@@ -368,6 +385,10 @@ def draw_text(canvas, it, s):
         if e:
             e.text((x * K, y * K), line, font=big, fill=255, stroke_width=K * max(1, int(s)), stroke_fill=255)
         d.text((x * K, y * K), line, font=big, fill=255)
+        for run in re.finditer(NBSP + '{2,}', line):
+            if left_over:
+                x0, x1 = (x + big.getlength(line[:n]) / K for n in run.span())
+                there.append((left_over.pop(0), (x0 + x1) / 2, 2 + (i + 0.5) * lh))
         done = ''
         for part, rgb in codes or []:
             x0 = x + big.getlength(done) / K
@@ -387,13 +408,15 @@ def draw_text(canvas, it, s):
         dark.putalpha(edge.resize(layer.size, Image.BOX).point(lambda v: v * col[3] // 255))
         layer = Image.alpha_composite(dark, layer)
     paste(canvas, layer, at[0], at[1], it.get('clip'), s)
+    for (path, w, h, tc, tint), x, y in there:
+        draw_tex(canvas, {'rect': [(at[0] + x - w / 2) / s, (at[1] + y - h / 2) / s, w / s, h / s], 'tex': path, 'tc': tc,
+                          'vc': tint + [1], 'alpha': it.get('alpha', 1), 'clip': it.get('clip')}, s)
 
 
 def colour_runs(text, base):
     """A line's pieces with the colour each is written in (|cffRRGGBB ... |r)."""
-    import re
     out, stack = [], [base]
-    for part in re.split(r'(\|c[0-9a-fA-F]{8}|\|r)', re.sub(r'\|T[^|]*\|t|\|A[^|]*\|a', '', text)):
+    for part in re.split(r'(\|c[0-9a-fA-F]{8}|\|r)', re.sub(r'\|A[^|]*\|a', '', text)):
         if part.startswith('|c') and len(part) == 10:
             stack.append(tuple(int(part[i:i + 2], 16) for i in (4, 6, 8)))
         elif part == '|r':

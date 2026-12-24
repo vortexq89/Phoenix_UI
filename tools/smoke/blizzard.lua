@@ -313,7 +313,7 @@ function frame(node, parent)
         local old = Geo.parent[self] and rawget(Geo.parent[self], "__kids")
         for i = old and #old or 0, 1, -1 do if old[i] == self then table.remove(old, i) end end
         B.ctx.frameMethods.SetParent(self, to)
-        Geo.parent[self] = to
+        Geo.Adopt(self, to)
         local new = to and rawget(to, "__kids")
         if new then new[#new + 1] = self end
     end)

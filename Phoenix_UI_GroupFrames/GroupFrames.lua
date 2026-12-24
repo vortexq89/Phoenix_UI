@@ -43,6 +43,8 @@ local function profile(o)
     p.icons.markerAnchor, p.icons.markerSize, p.icons.size = "TOP", 14, 12
     p.auras.max, p.auras.size = 3, 16
     p.auras.tooltips = false -- the mouse stays on the player under the icon (mouseover macros)
+    p.auras.duration.anchor, p.auras.duration.y = "TOP", 1 -- (above the count: both fit on a small icon)
+    p.auras.count.x, p.auras.count.y = 1, -1
     p.tooltip = "ooc"
     -- layout (the unit settings' spacing / growth are the unit spacing and growth)
     p.spacing, p.growth = o.spacing or 3, o.growth or "DOWN"

@@ -27,10 +27,10 @@ function M.PendingQuestXP()
 end
 
 -- What the bar shows now: { kind = "xp"|"rep", cur, max, rested, name } or nil (nothing to show).
+function M.AtCap() return IsXPUserDisabled() or (UnitLevel("player") or 0) >= (GetMaxLevelForPlayerExpansion() or 0) end
 function M:BarData()
     local db = self.db
-    local atCap = IsXPUserDisabled() or (UnitLevel("player") or 0) >= (GetMaxLevelForPlayerExpansion() or 0)
-    if not atCap then
+    if not M.AtCap() then
         local max = UnitXPMax("player") or 0
         if max > 0 then return { kind = "xp", cur = UnitXP("player") or 0, max = max, rested = GetXPExhaustion() or 0,
             quest = db.questXP and M.PendingQuestXP() or 0 } end
