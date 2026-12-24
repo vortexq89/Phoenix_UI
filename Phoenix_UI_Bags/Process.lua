@@ -3,7 +3,7 @@ local L = ns.L
 local W, Skin = ns.Widgets, ns.Skin
 local M = ns:GetModule("Bags")
 
---[[ Process items (EllesmereUI reference: bag quick actions). A small Phoenix window lists every item in your bags
+--[[ Process items. A small Phoenix window lists every item in your bags
     that a processing spell you know works on: disenchanting, milling, prospecting or picking a lock. Each cell is a
     secure spell button of ours (type "spell" with target-bag / target-slot, SecureTemplates.lua), so one click of
     yours casts the spell on that item. Blizzard's bag buttons are never touched or parented to, so bags open and

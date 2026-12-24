@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Locale coverage: every key the code uses must exist in Locales/enUS.lua, and every enUS key must be used.
 Every translation (Locales/<locale>.lua) must define exactly the enUS keys, with the same format specifiers,
-line breaks and colour codes, and be listed in Locales/Locales.xml.
+line breaks and colour codes, and be listed in Locales/Locales.xml. The English texts are written for players: no words that
+only an addon author knows (JARGON).
 
 Keys are found as L.KEY / L["KEY"] and as UPPER_SNAKE string literals in option schemas and module
 definitions (label/desc/text/button/title fields, value labels). Exit code 1 on any problem."""
@@ -57,6 +58,13 @@ ENTRY = re.compile(r'^\s*(' + KEY + r')\s*=\s*"((?:[^"\\]|\\.)*)"\s*,?\s*$', re.
 SPEC = re.compile(r"%(?:\d+\$)?[-+ 0#]*\d*(?:\.\d+)?[sdifgxXc]")
 MARKS = ("\\n", "|c", "|r", "|T", "|t")
 en_values = dict(ENTRY.findall(en))
+JARGON = re.compile(r"\b(secret|secure|taint\w*|parked|CVars?|GUIDs?|APIs?|engine|widgets?|movers?|stub|payload|boolean|nil|regex|atlas|callback|UIParent"
+                    r"|SavedVariables|hook\w*|token|interpolat\w*|metatable|OnUpdate|Lua|XML|serializ\w*|registers|registered|C_[A-Z]\w+"
+                    r"|[A-Z]{3,}_[A-Z_]{3,})\b")
+FOR_AUTHORS = ("DIAG", "BUGS", "ERR", "CVAR", "ABOUT_DEV", "SLASH", "CREDITS")  # the error reader, diagnostics and the like
+jargon = [(k, JARGON.search(v).group(0)) for k, v in en_values.items() if JARGON.search(v) and not k.startswith(FOR_AUTHORS)]
+for k, word in jargon:
+    print(f"not plain English: {k} says '{word}'")
 xml = (ROOT / "Locales" / "Locales.xml").read_text(encoding="utf-8")
 problems = 0
 for path in sorted((ROOT / "Locales").glob("*.lua")):
@@ -83,4 +91,4 @@ for path in sorted((ROOT / "Locales").glob("*.lua")):
         print(f"{path.stem}: {b}")
     problems += len(bad)
     print(f"{path.stem}: {len(have)}/{len(defined)} keys")
-sys.exit(1 if missing or unused or dupes or problems else 0)
+sys.exit(1 if missing or unused or dupes or problems or jargon else 0)

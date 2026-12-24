@@ -35,6 +35,12 @@ Config\Window.lua
 Config\Fade.lua
 Config\Groups.lua
 Config\PreviewDrag.lua
+Config\Values.lua
+Config\Rows.lua
+Config\Elements.lua
+Config\PreviewCard.lua
+Config\PageHeader.lua
+Config\Sections.lua
 Config\Renderer.lua
 Config\Search.lua
 Config\Home.lua

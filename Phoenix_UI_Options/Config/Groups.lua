@@ -7,9 +7,8 @@ local Config = ns.Config
     never touches saved settings, and a module that is missing here (a new one, or a third-party plug-in)
     falls into the group for its category, so every page stays reachable. Pages a client lacks (Mythic+ and
     Sim on WoW Forever) simply drop out of their group. ]]
--- EllesmereUI's sidebar order (ELLESMERE_REBUILD_MAP.md §7): Home, Core, QoL, UI Reskin, Phoenix.
 Config.GROUPS = {
-    -- design v3 (4 Dec): fixed rows at the top, then four plain groups, every page listed (EllesmereUI's sidebar)
+    -- fixed rows at the top, then four plain groups, every page listed
     { key = "home", label = "HOME", icon = "home", entries = { "home", "Movers", "profiles" } },
     { key = "core", label = "RAIL_CORE", icon = "actionbars",
       entries = { "ActionBars", "UnitFrames", "ufstudio", "GroupFrames", "NamePlates", "CastBars", "Auras", "Tracker", "CooldownText",
@@ -22,7 +21,7 @@ Config.GROUPS = {
       entries = { "General", "appearance", "colors", "fonts", "textures", "glows", "sounds", "plugins", "Bugs", "diagnostics", "about" } },
 }
 
--- Pages reached through one sidebar row: its tabs lead to them (Renderer, makeFamily). The first one is the row.
+-- Pages reached through one sidebar row: its tabs lead to them (Renderer.lua, makeFamily). The first one is the row.
 Config.FAMILIES = {
     { label = "APPEARANCE", pages = { "appearance", "colors", "fonts", "textures", "glows", "sounds" } },
 }
@@ -36,16 +35,6 @@ function Config:RowOf(key)
     local f = self:FamilyOf(key)
     return f and f.pages[1] or key
 end
-
---[[ How deep each page is planned to go (plan v2 target rows, GAP_MATRIX.md). The module list and Home show
-    the settings a page has now against this, so the depth still to build is visible, never hidden. ]]
-Config.DEPTH = {
-    ActionBars = 112, CooldownText = 12, Tracker = 59, UnitFrames = 359, GroupFrames = 67, NamePlates = 100,
-    CastBars = 105, Auras = 41, CombatText = 26, DamageMeter = 24, SpellHistory = 12, Chat = 51, Minimap = 41,
-    Tooltip = 45, Bags = 42, ItemLevel = 19, DataTexts = 47, Skins = 28, General = 21, profiles = 8, Movers = 11,
-    Quality = 11, Automation = 13, AFK = 4, Bugs = 12, MythicPlus = 31, Encounters = 63, PvP = 18, Sim = 8, Quests = 27,
-    GroupFinder = 13, diagnostics = 3,
-}
 
 -- Where an unlisted module goes.
 local FALLBACK = { system = "phoenix", interface = "reskin", combat = "core", social = "reskin", utility = "qol" }
@@ -127,8 +116,8 @@ function Config:SchemaOf(key)
     return schema
 end
 
--- now, target: settings a page has, and how many plan v2 gives it (nil when it has no target).
-function Config:Depth(key)
+-- How many settings a page has.
+function Config:SettingsOf(key)
     local now = self.CountSettings and self.CountSettings(self:SchemaOf(key) or {}) or 0
     -- settings a module keeps on the global pages (General's colours, fonts and texture) still count
     for _, list in pairs(ns.GlobalRows or {}) do
@@ -136,5 +125,5 @@ function Config:Depth(key)
         for _, item in ipairs(list) do if item.module == key then mine[#mine + 1] = item end end
         if self.CountSettings then now = now + self.CountSettings(mine) end
     end
-    return now, self.DEPTH[key]
+    return now
 end

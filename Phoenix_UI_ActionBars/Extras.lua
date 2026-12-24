@@ -79,7 +79,7 @@ end
 local function buildExit()
     exit = CreateFrame("Button", "PhoenixUI_VehicleExit", UIParent)
     exit:SetFrameStrata("MEDIUM")
-    -- where the stance bar is, which hides in a vehicle: centred above the bars, clear of the meter (T1-5)
+    -- where the stance bar is, which hides in a vehicle: centred above the bars, clear of the meter
     exit:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 202)
     exit:SetNormalTexture([[Interface\Vehicles\UI-Vehicles-Button-Exit-Up]])
     exit:SetPushedTexture([[Interface\Vehicles\UI-Vehicles-Button-Exit-Down]])

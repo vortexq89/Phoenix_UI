@@ -2,7 +2,7 @@ local _, ns = ...
 local Skin, Theme = ns.Skin, ns.Theme
 local M = ns.modules.Minimap
 
---[[ Zone levels on the world map (EllesmereUI Forever Essentials reference; both clients). On a continent map each
+--[[ Zone levels on the world map (both games). On a continent map each
     zone shows its name and level range at its middle, the range coloured by how hard it is for you (the game's
     quest difficulty colours). Levels come from the game (C_Map.GetMapLevels), places from C_Map.GetMapRectOnMap:
     no zone data is shipped. Our own plain font strings on a layer of WorldMapFrame's canvas, redrawn from

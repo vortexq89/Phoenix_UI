@@ -21,7 +21,7 @@ function M:SetupMoving()
             for _, name in ipairs(entry.frames) do self:HookMovable(name) end
         end
     end
-    -- MoveAny's window list (Layout's M.WINDOWS): the ones already loaded; HookMovable skips missing frames
+    -- Layout's list of windows (M.WINDOWS): the ones already loaded; HookMovable skips missing frames
     local movers = ns:GetModule("Movers")
     for _, name in ipairs(movers and movers.WINDOWS or {}) do self:HookMovable(name) end
     D:Watch()

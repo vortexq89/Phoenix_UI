@@ -49,7 +49,7 @@ function M:SkinGroupFinder()
     end
     M.SkinPopupButton(_G.LFDQueueFrameFindGroupButton, "primary", isOn)
     M.SkinPopupButton(_G.RaidFinderFrameFindRaidButton, "primary", isOn)
-    -- t146: the premade group pages kept Blizzard's red / grey buttons (Back, Sign Up, ...)
+    -- the premade group pages kept Blizzard's red / grey buttons (Back, Sign Up, ...)
     local lfg = _G.LFGListFrame
     for _, spec in ipairs(M.LFG_BUTTONS) do
         local b = lfg and M.FramePath(lfg, spec[1])

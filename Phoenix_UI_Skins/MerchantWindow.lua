@@ -10,7 +10,7 @@ local M = ns:GetModule("Skins")
     Skins > "Phoenix merchant window" off: Blizzard's vendor, reskinned, live. ]]
 
 local ROWS, CARD_W, CARD_H, GAP = 6, 230, 46, 6
--- Columns: two, or four with Skins > Wide vendor window (WindTools' extra merchant pages: two pages side by side).
+-- Columns: two, or four with Skins > Wide vendor window (two pages side by side).
 function M.MerchantCols() return (M.db and M.db.merchantWide) and 4 or 2 end
 local page, tab, armed = 1, "buy", nil
 local r
@@ -99,7 +99,7 @@ local function card(i)
     return c
 end
 
--- t156: Blizzard's merchant buttons hand modified clicks to HandleModifiedItemClick first (MerchantFrame.lua):
+-- Blizzard's merchant buttons hand modified clicks to HandleModifiedItemClick first (MerchantFrame.lua):
 -- shift with chat open links the item, ctrl previews it. Before, those clicks bought (shift: a full stack).
 function M.MerchantModifiedClick(which, index)
     local handle = _G.HandleModifiedItemClick

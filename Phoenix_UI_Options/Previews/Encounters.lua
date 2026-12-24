@@ -1,7 +1,7 @@
 local _, ns = ...
 local L, P, W = ns.L, ns.Previews, ns.Widgets
 
---[[ Boss mod live preview, one section per bar group (t202): Messages (the warning banner), Bars (the
+--[[ Boss mod live preview, one section per bar group: Messages (the warning banner), Bars (the
     normal timeline stack), Emphasised bars (their own stack) and Pull and break bars. Every part is built
     and styled by the module's own CreateBar / StyleBar and CreateWarningLine / StyleWarningLine, the code that
     draws a real encounter, and a click on a part jumps to its settings. Sample data only; nothing here

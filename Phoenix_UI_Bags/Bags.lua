@@ -19,7 +19,7 @@ local M = ns:NewModule("Bags", {
         view = "categories", columns = 12, slotSize = 36, spacing = 3, listWidth = 230, scale = 1, reagents = true,
         categories = "new,equipment,consumables,reagents,quest,junk,other", hiddenCats = "", folded = "", catSort = "quality",
         flow = true, hold = true, emptySlots = false, search = true, sortButton = true, footer = true, currencies = true, freeCount = true,
-        bagBar = false,                                    -- S17: the equipped bags beside the title
+        bagBar = false,                                    -- the equipped bags beside the title
         backdrop = Style.Background({ alpha = 0.92 }), border = Style.Border(), title = Style.Text(15),
         slotBorder = Style.Border({ shadow = "none" }),
         count = Style.Text(12, { outline = "OUTLINE", anchor = "BOTTOMRIGHT", x = -2, y = 2 }),
@@ -248,7 +248,7 @@ local function styleButton(button, location, own)
         if button.icon then
             Skin:Clip(M.SlotFrame(button, button.icon, quality, s.quest), d.bg, true)
             -- an empty slot's icon is Blizzard's emptyBackgroundAtlas (bags-item-slot64, the wing art); the
-            -- skinned slot is the flat sunken square instead (t146 screenshot)
+            -- skinned slot is the flat sunken square instead
             button.icon:SetAlpha(exists and 1 or 0)
         end
         if button.Count then

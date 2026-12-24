@@ -112,9 +112,9 @@ local function headerTick(module, on)
 end
 M.HeaderTick = headerTick
 
--- t146: the headers kept Blizzard's gold header art ("All Objectives" ornament, the secondary header bars),
+-- the headers kept Blizzard's gold header art ("All Objectives" ornament, the secondary header bars),
 -- so the restyled tracker still read as Blizzard's. Restyled, that art goes and a 1 px accent line sits under
--- each header instead (EllesmereUI's tracker does the same); switched off, Blizzard's art comes back.
+-- each header instead; switched off, Blizzard's art comes back.
 local rules = setmetatable({}, { __mode = "k" })
 local function headerArt(h, on)
     if not (h and h.CreateTexture) then return end
@@ -164,7 +164,7 @@ end
 local blizzardWidth -- the tracker's own width, restored when the width option goes back to 0
 local blizzardHeight -- likewise its height, restored when nothing caps it any more
 
--- t146: Phoenix's right-edge bars (bar4 / bar5, vertical, centred) sat on top of a long quest list. The room
+-- Phoenix's right-edge bars (bar4 / bar5, vertical, centred) sat on top of a long quest list. The room
 -- from the tracker's top down to the highest shown Phoenix bar it overlaps sideways, in tracker units, or nil.
 -- Blizzard's tracker stops adding blocks when it runs out of height, so a shorter tracker just lists less.
 function M.RoomAboveBars(f)

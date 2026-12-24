@@ -1,6 +1,6 @@
 local _, ns = ...
 
---[[ ns.Weekly — Great Vault progress and the Mythic+ season at a glance (roadmap S4), for Home.
+--[[ ns.Weekly — Great Vault progress and the Mythic+ season at a glance, for Home.
     Data only: C_WeeklyRewards.GetActivities, C_MythicPlus.GetRunHistory and the player's rating summary.
     All plain values; anything unexpected (nil, secret, missing API) reads as "no data". ]]
 local Wk = {}

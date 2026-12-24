@@ -3,7 +3,7 @@ local L = ns.L
 local W, Secret = ns.Widgets, ns.Secret
 local M = ns:GetModule("GroupFinder")
 
---[[ Teleport prompt (EllesmereUI reference: QoL teleport prompt). When you join a premade group for a dungeon whose
+--[[ Teleport prompt. When you join a premade group for a dungeon whose
     teleport you know, a small Phoenix popup offers it: one secure spell button with the spell's own icon and
     cooldown. Nothing is shipped as data: the teleports are the known spells in your spellbook's flyouts, and a
     teleport belongs to a dungeon when its description names the dungeon (GetRealZoneText of the activity's

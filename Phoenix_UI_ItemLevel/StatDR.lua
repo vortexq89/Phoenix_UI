@@ -2,12 +2,12 @@ local _, ns = ...
 local L = ns.L
 local M = ns:GetModule("ItemLevel")
 
---[[ Diminishing returns in the character sheet's secondary stat tooltips (EllesmereUI reference: character sheet
-    rework). For crit, haste, mastery, versatility, leech, avoidance and speed the tooltip gains how much of the
-    stat the rating would give without diminishing returns that you do not get, and, when the game's rating
-    conversion already includes them, what the next 100 rating would add. Everything comes from the game's own
-    rating functions (GetCombatRatingBonus, GetCombatRatingBonusForCombatRatingValue), no formulas or tables of
-    ours. Stat values can be secret while unit stats are restricted: a secret value shows nothing extra.
+--[[ Diminishing returns in the character sheet's secondary stat tooltips. For crit, haste, mastery, versatility,
+    leech, avoidance and speed the tooltip gains how much of the stat the rating would give without diminishing
+    returns that you do not get, and, when the game's rating conversion already includes them, what the next 100
+    rating would add. Everything comes from the game's own rating functions (GetCombatRatingBonus,
+    GetCombatRatingBonusForCombatRatingValue), no formulas or tables of ours. Stat values can be secret while unit
+    stats are restricted: a secret value shows nothing extra.
     Which row is which stat is recorded by post-hooks of Blizzard's setters during PaperDollFrame_UpdateStats
     (rows are pooled, so a mark is only trusted from the latest update). ]]
 

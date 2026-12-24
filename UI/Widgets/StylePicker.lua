@@ -43,7 +43,7 @@ local function card(parent)
     function c:Paint()
         local on = popup.owner and self.value == popup.owner.value
         Skin:Panel(self, self.hover and "hover" or "sunken",
-            { border = on and "accent.primary" or (self.hover and "border.strong" or "border.subtle"), round = W.EUI.radius.control })
+            { border = on and "accent.primary" or (self.hover and "border.strong" or "border.subtle"), round = W.Metrics.radius.control })
         Skin:Text(self.name, "small", on and "accent.text" or (self.hover and "text.primary" or "text.secondary"))
         self.check:SetShown(on and true or false)
     end
@@ -77,7 +77,7 @@ local function getPopup()
     popup:SetClampedToScreen(true)
     popup:EnableMouse(true)
     popup.cards = {}
-    Skin:Register(popup, function(f) Skin:Panel(f, "raised", { border = "border.strong", round = W.EUI.radius.card, shadow = 16 }) end)
+    Skin:Register(popup, function(f) Skin:Panel(f, "raised", { border = "border.strong", round = W.Metrics.radius.card, shadow = 16 }) end)
     popup:SetScript("OnEvent", function(self)
         if not self:IsMouseOver() and not (self.owner and self.owner:IsMouseOver()) then self:Hide() end
     end)

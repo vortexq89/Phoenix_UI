@@ -98,7 +98,7 @@ P:Register("auras", {
                 m:ShowSample(b, s, key)
                 b:Show()
                 -- drag an icon's edge to size the icons; a click jumps to the size setting
-                -- every icon is a hot spot (the first one only before: audit 7)
+                -- every icon is a hot spot
                 P.Hot(stage, b, "headers.@.size", ns.L.UF_SIZE, { "headers.@.size", "headers.@.perRow", "headers.@.rows",
                     "headers.@.hSpacing", "headers.@.vSpacing", "headers.@.growth", "headers.@.sort", "headers.@.scale" })
             end

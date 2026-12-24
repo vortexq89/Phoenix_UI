@@ -5,10 +5,10 @@ local Skin = ns.Skin
 --[[ PvP: safer queue pops (no accidental "Leave Queue", visible timer), TAB targets enemy players
     inside arenas/battlegrounds, and /gg to surrender an arena. Arena dampening display was removed:
     it relied on combat-log/aura data that 12.x restricts.
-    S16: the countdown is its own toggle with a font, and a queue pop sound plays on the chosen channel (so
+    The countdown is its own toggle with a font, and a queue pop sound plays on the chosen channel (so
     it is heard with game sound off when the channel is Master). Arena frames, objective placement and
     battleground auto release stay on their own pages (Unit Frames, Movers, Automation) and are linked.
-    S18: a Shadowsight timer for arenas — the eyes spawn a fixed time after the gates open; the match clock
+    A Shadowsight timer for arenas: the eyes spawn a fixed time after the gates open; the match clock
     (C_PvP.GetActiveMatchDuration, counting from the Engaged state) gives the countdown. Retail only (feature
     "arena"); its own Layout-mode mover. ]]
 local M = ns:NewModule("PvP", {

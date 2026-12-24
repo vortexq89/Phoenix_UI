@@ -40,18 +40,18 @@ local function viewer(timer, size, y, extra)
         keybind = Style.Text(10, { outline = "OUTLINE", shadow = false, anchor = "TOPRIGHT", x = -1, y = -1 }),
         timerSource = "cooldowntext", desaturate = true, hideGCD = false, swipeAlpha = 0.7, rangeTint = true,
         keybinds = false, procGlow = "blizzard", procColor = false, readyGlow = "none", readyColor = false,
-        readySound = "", -- T2-12: a sound when a real cooldown (not the global one) comes back ("": none)
+        readySound = "", -- a sound when a real cooldown (not the global one) comes back ("": none)
         readyTime = 1.5, layout = grid(size), position = place("editmode", y), visibility = visibility(),
     }, extra)
 end
 
 local function custom(n)
     -- centre screen above Blizzard's Cooldown Manager rows (Essential 310, tracked buffs 370) and the private auras
-    -- (416), one 36 px row apart: clear of the bars, cast bar and raid frames on a 768-tall screen (T1-5)
+    -- (416), one 36 px row apart: clear of the bars, cast bar and raid frames on a 768-tall screen
     local y = 460 + (n - 1) * 44
     return viewer(14, 36, y, {
         enabled = n == 1, list = "", trinkets = n == 1, show = "always", charges = true, tooltips = true,
-        -- "bars": each entry is an icon plus a bar draining with its cooldown (EllesmereUI's buff/cooldown bars)
+        -- "bars": each entry is an icon plus a bar draining with its cooldown
         display = "icons", barWidth = 180, texture = "", barColor = false, gradient = "none",
         background = Style.Background({ alpha = 0.7 }), name = Style.Text(12, { shadow = true }),
         position = place("mover", y, "BOTTOM"), readyGlow = "none",
@@ -81,7 +81,7 @@ local M = ns:NewModule("Tracker", {
             pet = true, healthstone = true, readyMana = true, manaPercent = 90, sound = "",
             size = 36, point = "TOP", x = 0, y = -180,
             custom = "", groupBuffs = false, style = "icons",
-            classBuff = true, click = true, dismiss = true, labels = true, glow = "button", -- review 30
+            classBuff = true, click = true, dismiss = true, labels = true, glow = "button",
         },
         mobility = { enabled = false, size = 40, point = "CENTER", x = 0, y = -140 },
         auraBars = {

@@ -4,8 +4,8 @@ local P = ns.Previews
 --[[ The unit frame picked in the scope bar, built by UnitFrames itself (M:Build / M:Layout / M:UpdateAll, the code
     that draws the real frames) as a plain, non-secure frame fed with the plain sample data the Test frames use.
     Nothing here reads a unit: the preview is safe in combat. States: low health, out of range, in combat, and
-    (S18) the detached resource block with the totem bar.
-    Arena (S18): the whole stack - as many frames as the Test frame count - with their sample class icon auras,
+    the detached resource block with the totem bar.
+    Arena: the whole stack - as many frames as the Test frame count - with their sample class icon auras,
     trinket, racial, DR icons, spec, focus and targeted-by marks, scaled down to fit the stage. ]]
 local W, H = 400, 200
 local MAX_STACK = 5
@@ -15,13 +15,6 @@ local function arenaWidth(u)
     local icons = ((u.classIcon and 1 or 0) + (u.trinket and 1 or 0) + (u.racial and 1 or 0)) * (u.height + 2)
     local dr = u.dr and u.dr.show and (3 * (u.dr.size + u.dr.spacing) + u.dr.gap) or 0
     return u.width + icons + dr + 8
-end
-
--- The builder's Layout gives a frame its saved strata ("Low"): a sample must stay on the settings window's strata,
--- or it draws behind the window (seen in game: an empty Studio canvas)
-local function onStage(f, view)
-    f:SetFrameStrata(view:GetFrameStrata())
-    f:SetFrameLevel(view:GetFrameLevel() + 2)
 end
 
 -- The scale that fits a w x h block in the stage (never above 1).
@@ -44,7 +37,6 @@ local function drawResources(m, view, built, st)
     if st.low then s.hp = math.floor(s.hpMax * 0.16) end
     f.sample, f.activeSig = s, nil
     m:LayoutResources(f)
-    onStage(f, view)
     m:UpdateResources(f)
     f:SetScale(1)
     local t = m.db.totems
@@ -88,6 +80,7 @@ local function drawArena(m, view, built, key, st)
     if not holder then
         holder = CreateFrame("Frame", nil, view)
         holder:SetSize(1, 1)
+        holder.puiSpread = true
         built["holder:" .. key] = holder
     end
     local list = built[key]
@@ -117,7 +110,6 @@ local function drawArena(m, view, built, key, st)
             s.combat = st.combat or s.combat
             f.sample = s
             m:Layout(f)
-            onStage(f, holder)
             f:ClearAllPoints()
             local y = total / 2 - (i - 1) * pitch
             if up then y = -total / 2 + (i - 1) * pitch + u.height end
@@ -150,10 +142,9 @@ local function drawOne(m, view, built, key, st, scale, x, dim)
     s.combat = st.combat or s.combat
     f.sample = s
     m:Layout(f)
-    onStage(f, view)
     f:ClearAllPoints()
     f:SetScale(ns.Previews.ClampScale(scale))
-    f:SetPoint("CENTER", view, "CENTER", x / f:GetScale(), 0) -- the stage sizes itself to what it holds (t228)
+    f:SetPoint("CENTER", view, "CENTER", x / f:GetScale(), 0) -- the stage sizes itself to what it holds
     m:UpdateAll(f)
     view.hotUnit = dim
     P.Hot(view, f, "units.@.width", ns.L.UF_WIDTH)
@@ -186,7 +177,7 @@ function partHots(view, f)
     P.Hot(view, f.PowerText, "units.@.tags.power", L.UF_TAG_POWER)
     P.Hot(view, f.PortraitHolder, "units.@.portrait", L.UF_TAB_PORTRAIT)
     P.Hot(view, f.Marker, "units.@.icons.marker", L.PREVIEW_STATE_MARKER)
-    -- the info strip and the class resource are parts too (audit 7)
+    -- the info strip and the class resource are parts too
     if f.Strip then
         P.Hot(view, f.Strip, "units.@.strip.height", L.UF_TAG_INFO, { "units.@.strip.show", "units.@.strip.height",
             "units.@.strip.gap", "units.@.tags.info" })

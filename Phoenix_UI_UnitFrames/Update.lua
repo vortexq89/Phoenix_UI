@@ -735,8 +735,8 @@ function M.UpdateHappiness(f, ic)
 end
 
 ---------------------------------------------------------------- range and fading
--- Out of combat the faded frames come back while you are doing something with them, as ElvUI's combat fader and
--- EllesmereUI's visibility rules do: a target, a cast or channel of your own, or the mouse over the frame.
+-- Out of combat the faded frames come back while you are doing something with them:
+-- a target, a cast or channel of your own, or the mouse over the frame.
 function active(f)
     if UnitExists("target") then return true end
     if UnitCastingInfo("player") ~= nil or UnitChannelInfo("player") ~= nil then return true end

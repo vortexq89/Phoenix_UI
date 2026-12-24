@@ -2,7 +2,7 @@ local _, ns = ...
 local Theme = ns.Theme
 local M = ns.modules.Minimap
 
---[[ Map reveal (EllesmereUI Forever Essentials reference; WoW Forever). Zone maps show the parts you have not
+--[[ Map reveal (WoW Forever). Zone maps show the parts you have not
     explored yet, optionally tinted so they stay recognisable. The pieces are the client's own map overlays
     (Modules/Minimap/RevealData.lua, generated from the WorldMapOverlay DB2 tables by tools/mapreveal/build.py),
     picked by the shown map's art (C_Map.GetMapArtID); the ones C_MapExplorationInfo.GetExploredMapTextures already

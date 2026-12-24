@@ -77,6 +77,7 @@ local function paintRow(r, h, index)
     r.bar:SetShown(h.cod > 0 or sel)
     W.Color(r.bar, h.cod > 0 and "state.danger" or "accent.primary", 1)
     Skin:Text(r.sender, "body", h.read and "text.secondary" or "text.primary", 12)
+    Skin:Names(r.sender)
     r:Show()
 end
 
@@ -105,7 +106,7 @@ local function attachmentButton(i)
     return b
 end
 
--- t156: Blizzard's attachment buttons (MailFrame.xml) hand any modified click to HandleModifiedItemClick and
+-- Blizzard's attachment buttons (MailFrame.xml) hand any modified click to HandleModifiedItemClick and
 -- take the item only on a plain click. Before, shift-click to link an attachment took it instead.
 function M.MailModifiedClick(index, slot)
     local handle = _G.HandleModifiedItemClick

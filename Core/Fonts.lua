@@ -69,6 +69,40 @@ function Skin:TwinFont(source, token, size)
 end
 ns.Events:Listen("PUI_THEME_CHANGED", records, function() for object in pairs(records) do paint(object) end end)
 
+---------------------------------------------------------------- names
+--[[ A player's name can be written in any of the game's alphabets, whatever language the client speaks. A text that shows names wears
+    a family: its own face for Latin letters, and for Cyrillic where the face has them, the game's own for the rest. The client
+    picks the member by the text itself, so a secret name is fine. ]]
+local families = {} -- [face, size, outline] = the family, or false
+local function namesFamily(face, size, flags)
+    local key = face .. "|" .. size .. "|" .. flags
+    if families[key] == nil then
+        local members = {}
+        for i, alphabet in ipairs(ALPHABETS) do
+            local file = GameFontNormal:GetFontObjectForAlphabet(alphabet):GetFont()
+            if i == 1 then file = face elseif i == 2 then file = ns.Media:Cyrillic(face) or file end
+            members[i] = { alphabet = alphabet, file = file, height = size, flags = flags }
+        end
+        count = count + 1
+        local ok, made = pcall(CreateFontFamily, "PhoenixUINames" .. count, members)
+        families[key] = ok and made or false
+    end
+    return families[key]
+end
+
+-- This text shows names: the font it has now, in every alphabet. To be said again after every SetFont, which knows one face only.
+-- (A chat window needs none of this: the game keeps its other alphabets when a face is set on it.)
+function Skin:Names(fs)
+    local face, size, flags = fs:GetFont()
+    if type(face) ~= "string" or ns.Secret.IsSecret(size) or not size or size <= 0 then return end
+    local made = namesFamily(face, size, flags or "")
+    if not made then return end
+    local r, g, b, a = fs:GetShadowColor()
+    local x, y = fs:GetShadowOffset()
+    self.WearFont(fs, made)
+    fs:SetShadowColor(r, g, b, a); fs:SetShadowOffset(x, y)
+end
+
 -- Phoenix's face on a text of the game's own: its size, outline, colour and place in its box stay (Skin:Restore undoes it).
 function Skin:Face(fs)
     local source = fs:GetFontObject()

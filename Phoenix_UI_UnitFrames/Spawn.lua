@@ -11,7 +11,7 @@ local unitOf = M.UnitOf
     the ClickCastFrames table. Size, place, scale and strata are protected: they change out of combat only.
     Blizzard's player, target (with its target of target), focus and boss frames are parked in a hidden frame
     (events off, hidden, re-parented); arena frames only when Phoenix's arena frames are on. Their cast bars are
-    lent to the Phoenix frames (cast bar anchor) unless Phoenix's Cast Bars (S9) draw that unit: then the Phoenix
+    lent to the Phoenix frames (cast bar anchor) unless Phoenix's Cast Bars draw that unit: then the Phoenix
     bar sits on the anchor and Blizzard's stays parked. ]]
 
 local frames, holders, byToken = {}, {}, {}
@@ -76,7 +76,7 @@ local function parkBlizzard()
     end
 end
 
----------------------------------------------------------------- cast bar anchors (S9 hook-up point)
+---------------------------------------------------------------- cast bar anchors
 -- Phoenix cast bars (Modules/CastBars) call M:CastBarAnchor(key, index) for the frame to sit on. Units the Cast Bars
 -- module does not draw (it is off, in Blizzard mode, or that bar is off) get Blizzard's own target, focus and boss
 -- cast bar lent to the anchor instead: it keeps its own events and drawing.

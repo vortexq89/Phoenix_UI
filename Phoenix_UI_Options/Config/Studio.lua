@@ -2,7 +2,7 @@ local _, ns = ...
 local L, W, Skin = ns.L, ns.Widgets, ns.Skin
 local Config = ns.Config
 
---[[ Phoenix Studio, step S1 (docs/STUDIO.md): the Unit Frames page as a place where you change the frames by touching
+--[[ Phoenix Studio (docs/STUDIO.md): the Unit Frames page as a place where you change the frames by touching
     them. The frames are drawn by the real builder (the "unitframe" preview), Player and Target side by side as in the
     game, on a canvas across the page. Every part the preview marks as a hot spot (name, health text, portrait, health
     and power bars, auras …) is listed on the left and can be clicked on the frame; the chosen part keeps an accent
@@ -139,7 +139,7 @@ local function build(parent)
     st.canvas:SetPoint("TOPRIGHT", -PAD, -(HEAD_H + PICK_H))
     st.canvas:SetHeight(200)
     Skin:Register(st.canvas, function(self)
-        Skin:Panel(self, "sunken", { border = "border.subtle", round = W.EUI.radius.card })
+        Skin:Panel(self, "sunken", { border = "border.subtle", round = W.Metrics.radius.card })
     end)
 
     -- under it: the parts on the left, the chosen part's settings on the right

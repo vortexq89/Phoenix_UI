@@ -16,7 +16,7 @@ local M = ns:GetModule("CombatText")
     Secret-safety: amounts only ever reach FontString:SetFormattedText (a sink); they are never compared, added
     or tested. The message type and UNIT_COMBAT's action/flag strings are checked with Secret.IsSecret first and
     a secret one is skipped. Merging counts hits instead of summing amounts, so it works on secret amounts too.
-    Movement runs on each line's own AnimationGroup (translation, bend, pop, fade: C side, no OnUpdate, t196);
+    Movement runs on each line's own AnimationGroup (translation, bend, pop, fade: C side, no OnUpdate);
     six styles after MSBT: straight, parabola, angled, horizontal, pow and static. ]]
 local AREAS = { "incoming", "heals", "target", "outheal", "power", "notify", "crits" }
 -- power types the game reports through ENERGIZE / PERIODIC_ENERGIZE (arg3 is the power token)
@@ -109,7 +109,7 @@ local function placeArea(key)
 end
 
 -- One pooled line: a holder frame carrying the text and icon, moved by its own AnimationGroup (translation, bend,
--- pop and fade run on the C side, so a flying line costs no Lua per frame; t196 replaces the old OnUpdate).
+-- pop and fade run on the C side, so a flying line costs no Lua per frame).
 local release
 local function newLine(f)
     local h = CreateFrame("Frame", nil, f)
@@ -574,7 +574,7 @@ end
 -- scroll path (dots along CombatText.Path), so you see where lines will travel while placing it.
 local function store(key)
     return {
-        -- always in Layout mode while the module is on (t196), even when the area or scrolling is switched off
+        -- always in Layout mode while the module is on, even when the area or scrolling is switched off
         active = function() return M:IsEnabled() and areaDB(key) ~= nil end,
         get = function() local a = areaDB(key); return { point = a.point or "CENTER", x = a.x, y = a.y } end,
         set = function(v)
@@ -623,7 +623,7 @@ function M:RegisterAreaMovers()
     for _, key in ipairs(M.AreaKeys()) do self:RegisterAreaMover(key) end
 end
 
--- User areas (t196): a copy of the template, named, placed at the screen centre; events can be routed to it.
+-- User areas: a copy of the template, named, placed at the screen centre; events can be routed to it.
 M.CUSTOM_TEMPLATE = { show = true, x = 0, y = 0, width = 260, height = 200, dir = "UP", anim = "straight", align = "CENTER",
     duration = 2.4, scale = 1, iconSide = "LEFT", iconSize = 22, useColor = false, color = { r = 1, g = 1, b = 1 }, name = "" }
 local function copy(t)

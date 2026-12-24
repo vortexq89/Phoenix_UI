@@ -7,7 +7,7 @@ local M = ns:GetModule("ActionBars")
     uses one and closes the ring, the key again closes it. Opening and closing run in the secure environment, so
     the ring works in combat; its contents and the key change only out of combat (ns.Combat:Run).
     List: spell IDs or names, item:ID, macro:Name, separated by commas (Action Bars > Quick ring).
-    Quickdraw (EllesmereUI parity, original code): mode "hold" opens the ring while the key is held and fires the
+    Mode "hold" opens the ring while the key is held and fires the
     button under the cursor on release (the toggle is a secure action button of type "click"; its wrapped OnClick
     picks the hovered ring button as "clickbutton" in the secure environment). "At cursor" centres the ring on
     the pointer when it opens. ]]

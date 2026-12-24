@@ -26,7 +26,7 @@ local CATS = {
 
 local function setOn(p, on)
     local m = ns.modules[p.key]
-    if m and not m.locked and (m.db.enabled ~= false) ~= on then ns:SetModuleEnabled(p.key, on) end
+    if m and not m.locked and ns:Supports(p.feature) and (m.db.enabled ~= false) ~= on then ns:SetModuleEnabled(p.key, on) end
 end
 
 local function pluginRow(row, p)

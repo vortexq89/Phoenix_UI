@@ -1,7 +1,7 @@
 local _, ns = ...
 local Opt = ns.Opt
 
---[[ Buffs & Debuffs (plan v2 S9). The scope picks the group (Buffs / Debuffs) for the layout rows; look, text,
+--[[ Buffs & Debuffs . The scope picks the group (Buffs / Debuffs) for the layout rows; look, text,
     weapon enchant and private aura rows are shared. Blizzard mode keeps the 2.0 skin rows only. ]]
 local function blizzard(m) return m.db.mode ~= "phoenix" end
 local function phoenix(m) return m.db.mode == "phoenix" end
@@ -67,7 +67,7 @@ ns:RegisterOptions("Auras", {
       func = toggleTest, keywords = "test fake aura sample" },
     { type = "button", label = "UF_LAYOUT_MODE", desc = "AURAS_LAYOUT_DESC", button = "AB_LAYOUT_MODE_BUTTON", icon = "movers",
       combat = true, func = openLayout, disabled = blizzard, keywords = "move drag unlock position" },
-    { type = "header", label = "AURAS_GRID", icon = "grid", wide = true },
+    { type = "header", label = "AURAS_GRID", icon = "grid" },
     { type = "toggle", gate = true, key = "headers.@.enabled", label = "AURAS_ENABLE", desc = "AURAS_ENABLE_DESC", reload = true,
       disabled = blizzard },
     hx({ type = "range", key = "headers.@.size", label = "ICON_SIZE", min = 16, max = 64, step = 1, combat = true }),

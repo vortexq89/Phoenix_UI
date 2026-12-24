@@ -3,7 +3,7 @@ local Media = ns.Media
 local M = ns.modules.GroupFrames
 local UF = ns.modules.UnitFrames
 
---[[ Indicators (t169): up to six placeable aura indicators per layout profile, on top of the fixed HoT corners /
+--[[ Indicators: up to six placeable aura indicators per layout profile, on top of the fixed HoT corners /
     debuff row. Each one picks what it tracks (a filter string, never aura data: 12.x keeps spell IDs secret in
     combat), where it sits on a 3x3 grid of the health bar plus a nudge, how it grows, how many it shows and how it
     looks: the aura's icon, or a flat square in a fixed colour or in the debuff's dispel colour (the colour comes

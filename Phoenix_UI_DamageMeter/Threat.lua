@@ -2,7 +2,7 @@ local _, ns = ...
 local L, Skin, Theme, W, Secret = ns.L, ns.Skin, ns.Theme, ns.Widgets, ns.Secret
 local M = ns.modules.DamageMeter
 
---[[ Threat meter (WoW Forever; EllesmereUI reference: the meter's threat type). A small Phoenix window: you and
+--[[ Threat meter (WoW Forever). A small Phoenix window: you and
     your group on your target, highest threat first, as bars of the threat percentage (100% = pulls aggro),
     the tank's row marked. Read from UnitDetailedThreatSituation on UNIT_THREAT_LIST_UPDATE, target and roster
     changes (no timer). Forever's threat values are plain; any value that is secret anyway is skipped, never
@@ -46,6 +46,7 @@ local function row(i)
     r.tail:SetTexture(ns.Media.textures.WHITE)
     r.bg:SetAllPoints()
     r.name = W.Text(r, "small", "text.primary", "LEFT")
+    Skin:Names(r.name)
     r.name:SetPoint("LEFT", 4, 0)
     r.value = W.Text(r, "small", "text.primary", "RIGHT")
     r.value:SetPoint("RIGHT", -4, 0)

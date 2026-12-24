@@ -9,11 +9,12 @@ local Skin, Media = ns.Skin, ns.Media
 local function button(parent, size, index)
     local b = P.Icon(parent, size, index)
     Skin:Icon(b.tex)
-    Skin:Border(b, "border.black")
-    b.shade = b:CreateTexture(nil, "OVERLAY")
+    b.shade = b:CreateTexture(nil, "ARTWORK", nil, 2)
     b.shade:SetTexture(Media.textures.WHITE)
     b.shade:SetVertexColor(0, 0, 0, 0.62)
     b.shade:SetPoint("BOTTOMLEFT"); b.shade:SetPoint("BOTTOMRIGHT")
+    Skin:ClipIcon(b, b.tex); Skin:Clip(b, b.shade)
+    Skin:Register(b, function(self) Skin:BorderSpec(self, { style = "theme" }, "border.black") end)
     return b
 end
 
@@ -42,11 +43,10 @@ P:Register("cooldowntext", {
         end
         return function(self)
             local db = m.db
-            local w = self:GetWidth()
             for i, b in ipairs(buttons) do
                 local left = CD[i][2]
                 b:ClearAllPoints()
-                b:SetPoint("CENTER", self, "LEFT", w * (i - 0.5) / #buttons, 0)
+                b:SetPoint("CENTER", self, "CENTER", (i - (#buttons + 1) / 2) * 62, 0)
                 m.PaintCountdown(b.text, m:SizeFor(44))
                 if i == 1 then P.Hot(self, b, "size", L.FONT_SIZE) end
                 b.text:SetText(countdown(db, left))
@@ -215,6 +215,6 @@ P:Register("combattext", {
     end,
 })
 
----------------------------------------------------------------- PvP queue pop (S16)
+---------------------------------------------------------------- PvP queue pop
 -- A drawn copy of the ready dialog: Enter centred with "Leave Queue" gone under safe queue, and the countdown;
--- (S18) the arena Shadowsight timer under it, 52 seconds into a match.
+-- the arena Shadowsight timer under it, 52 seconds into a match.

@@ -12,7 +12,7 @@ local M = ns.modules.Tracker
       healthstone  when a warlock is in your group (or you are one) and you carry none
       mana       on a ready check, for a few seconds, when your mana is below the threshold
       class      rogue poisons, shaman elemental shield, holy paladin beacon on a group member (retail)
-    Icons are secure buttons of ours (review 30): a left click casts the buff or uses the best matching item from
+    Icons are secure buttons of ours: a left click casts the buff or uses the best matching item from
     your bags (oils with "/use 16" for the main hand), a right click hides that reminder until the next zone.
     They are drawn and changed out of combat only and hidden as combat starts (PLAYER_REGEN_DISABLED). ]]
 
@@ -294,7 +294,7 @@ function M:MissingReminders()
     return out
 end
 
----------------------------------------------------------------- click actions (review 30)
+---------------------------------------------------------------- click actions
 local function asSet(ids) local t = {} for _, id in ipairs(ids) do t[id] = true end return t end
 local FLASK_SET, RUNE_SET = asSet(FLASKS), asSet(RUNES)
 local CONSUMABLE = 0

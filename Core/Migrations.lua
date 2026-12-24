@@ -159,7 +159,7 @@ local function moveProfile(profile)
     end
 end
 
--- t213 #5: one theme. The old accent presets, the picture art kit, chrome bevel icons and the global border /
+-- One theme. The old accent presets, the picture art kit, chrome bevel icons and the global border /
 -- shadow / glow / surface overrides go back to the one theme's values (custom and class accents are kept).
 local OLD_PRESETS = { ember = true, frost = true, fel = true, arcane = true }
 local function oneTheme(sv)
@@ -179,7 +179,7 @@ local function oneTheme(sv)
 end
 Mg.OneTheme = oneTheme
 
--- 7 Nov 2026: Phoenix colours. The EllesmereUI green default accent becomes Phoenix ember. A stored "eui" preset (the
+-- 7 Nov 2026: Phoenix colours. The green accent of the first builds becomes Phoenix ember. A stored "eui" preset (the
 -- old default) goes back to the default; a custom colour still equal to the old green default follows it unless the
 -- profile chose "custom". Class and custom accents the player picked are kept.
 local OLD_GREEN = { r = 0.047, g = 0.824, b = 0.616 }
@@ -218,7 +218,7 @@ local function keepAutomation(sv)
 end
 Mg.KeepAutomation = keepAutomation
 
--- T1-5: the default places were laid out again for a fresh install (1366x768 up; several frames now anchor to the
+-- the default places were laid out again for a fresh install (1366x768 up; several frames now anchor to the
 -- bottom edge). A frame the player moved has only the changed parts of its place saved (defaults are stripped), so
 -- the missing parts would now come from the new defaults and throw it somewhere else: they are written out from the
 -- old defaults instead, with the old size where the new one belongs to the new place. Frames never moved take the
@@ -297,10 +297,10 @@ Mg.steps = {
     { version = 5, run = moveKeys },   -- Minimap.square -> Minimap.shape (CONVERTS)
     { version = 6, run = moveKeys },   -- Bags.countSize -> Bags.count.size (MOVES)
     { version = 7, run = moveKeys },   -- Quality.markers -> GroupFrames.markers.show (MODULE_MOVES)
-    { version = 8, run = oneTheme },   -- t213 #5: one theme
+    { version = 8, run = oneTheme },   -- one theme
     { version = 9, run = phoenixColors }, -- Phoenix colours: ember default accent, graphite surfaces
     { version = 10, run = keepAutomation }, -- audit C14: repair / sell junk default off, existing profiles keep theirs
-    { version = 11, run = keepPlaces },  -- T1-5: new default places; frames the player moved stay where they were
+    { version = 11, run = keepPlaces },  -- new default places; frames the player moved stay where they were
 }
 
 function Mg:Run(sv)

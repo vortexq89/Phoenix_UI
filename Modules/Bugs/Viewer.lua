@@ -364,7 +364,7 @@ local function footer(f)
     end
     b.upload = W:Button(b, L.BUGS_UPLOAD, "ghost", "upload", 120)
     b.upload:SetPoint("RIGHT", b.copy, "LEFT", -8, 0)
-    -- say what happens: sending off (and where to switch it on), or how many reports wait for the uploader (t213 #15)
+    -- say what happens: sending off (and where to switch it on), or how many reports wait for the uploader
     b.upload.onClick = function()
         if not Errors:GetShare() then
             -- one click: ask once, then sharing is on and the reports are queued for the uploader
@@ -446,7 +446,7 @@ local function build()
         d.message:SetText(r.message)
         d.area:SetValue(reportText(r))
         local font, _, flags = d.area.edit:GetFont()
-        if font then d.area.edit:SetFont(font, M.db.fontSize or 12, flags) end -- viewer font size (BugSack parity)
+        if font then d.area.edit:SetFont(font, M.db.fontSize or 12, flags) end -- the player's text size
     end
 
     function f:Select(i)

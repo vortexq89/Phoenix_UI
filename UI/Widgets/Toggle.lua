@@ -7,7 +7,7 @@ local W = ns.Widgets
 local function mix(a, b, p) return a + (b - a) * p end
 
 function W:Toggle(parent)
-    local E, Skin = W.EUI.toggle, ns.Skin
+    local E, Skin = W.Metrics.toggle, ns.Skin
     local t = CreateFrame("Button", nil, parent)
     t:SetSize(E.w, E.h)
     t.track = W.Texture(t, "ARTWORK", 0)
@@ -74,13 +74,13 @@ end
 
 --[[ Checkbox: a rounded well; checked, it fills with the accent and shows a check mark. Same API as the switch. ]]
 function W:Checkbox(parent)
-    local E, Skin = W.EUI.checkbox, ns.Skin
+    local E, Skin = W.Metrics.checkbox, ns.Skin
     local c = CreateFrame("Button", nil, parent)
     c:SetSize(E.size, E.size)
     c.box = W.Texture(c, "BACKGROUND", 0)
     c.mark = W.Icon(c, "check", 12, "bg.base", "OVERLAY")
     c.mark:SetPoint("CENTER")
-    Skin:SetRound(c, W.EUI.radius.box)
+    Skin:SetRound(c, W.Metrics.radius.box)
     Skin:RoundFill(c, c.box)
     Skin:Border(c)
     c.value = false

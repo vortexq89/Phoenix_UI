@@ -44,7 +44,7 @@ local function held()
     sv.global.heldCVars = type(sv.global.heldCVars) == "table" and sv.global.heldCVars or {}
     return sv.global.heldCVars
 end
--- T2-15 clean restore: the value each game setting had before Phoenix first wrote it, kept account-wide
+-- For a clean restore: the value each game setting had before Phoenix first wrote it, kept account-wide
 -- (PhoenixUIDB.global.cvarOriginal). Every Phoenix CVar write goes through C.SetCVar / C.SetCVarBitfield, so
 -- General > Restore the game can put all of them back before Phoenix is removed.
 local function originals()

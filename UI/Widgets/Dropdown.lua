@@ -5,7 +5,7 @@ local W, Theme, Skin, Media = ns.Widgets, ns.Theme, ns.Skin, ns.Media
 --[[ Dropdown with a shared popup. Long lists get a type-to-filter search box, items may carry a
     group heading (item.group), and the "font" / "bar" previews draw every entry as a live sample:
     font names in their own face, statusbar textures as tinted strips. ]]
--- EllesmereUI dropdown: rows 26 high, a menu at most ~200 px tall (7 rows) with a 4 px bar,
+-- Rows 26 high, a menu at most ~200 px tall (7 rows) with a 4 px bar,
 -- white highlights at 0.08 (hover) and 0.04 (chosen); the box is warm grey with a white 0.20 border.
 local ROW, HEAD, MAX_ROWS, SEARCH_AT, SEARCH_H = 26, 20, 7, 12, 34
 local popup
@@ -43,10 +43,10 @@ local function getPopup()
     popup.rows = {}
     popup.offset = 0
     Skin:Register(popup, function(f)
-        Skin:Panel(f, "hover", { border = "border.strong", round = W.EUI.radius.control, shadow = 12 })
+        Skin:Panel(f, "hover", { border = "border.strong", round = W.Metrics.radius.control, shadow = 12 })
     end)
     popup.scroll = W.Texture(popup, "OVERLAY", 2)
-    popup.scroll:SetWidth(W.EUI.dropdown.scrollW)
+    popup.scroll:SetWidth(W.Metrics.dropdown.scrollW)
     popup.search = W:Input(popup, 100, L.DROPDOWN_FILTER)
     popup.search:SetPoint("TOPLEFT", 6, -5)
     popup.search:SetPoint("TOPRIGHT", -6, -5)
@@ -93,12 +93,13 @@ local function getPopup()
         -- owner.onHover(owner, value) previews an entry while it is pointed at; nil ends the preview
         r:SetScript("OnEnter", function(b)
             if b.heading then return end
-            b.hl:SetVertexColor(1, 1, 1, W.EUI.dropdown.itemHoverA)
+            b.hl:SetVertexColor(1, 1, 1, W.Metrics.dropdown.itemHoverA)
             local owner = popup.owner
             if owner and owner.onHover then owner.onHover(owner, b.value) end
         end)
         r:SetScript("OnLeave", function(b)
-            b.hl:SetVertexColor(1, 1, 1, b.value ~= nil and popup.owner and b.value == popup.owner.value and W.EUI.dropdown.itemSelA or 0)
+            local chosen = b.value ~= nil and popup.owner and b.value == popup.owner.value
+            b.hl:SetVertexColor(1, 1, 1, chosen and W.Metrics.dropdown.itemSelA or 0)
             local owner = popup.owner
             if owner and owner.onHover and not popup:IsMouseOver() then owner.onHover(owner, nil) end
         end)
@@ -132,7 +133,7 @@ local function getPopup()
                 r.label:ClearAllPoints()
                 r.label:SetPoint("RIGHT", -26, 0)
                 r.bar:Hide(); r.check:Hide(); r.icon:Hide()
-                r.hl:SetVertexColor(1, 1, 1, (not item.heading and item.value == owner.value) and W.EUI.dropdown.itemSelA or 0)
+                r.hl:SetVertexColor(1, 1, 1, (not item.heading and item.value == owner.value) and W.Metrics.dropdown.itemSelA or 0)
                 if r.heading then
                     r.label:SetPoint("LEFT", 10, -2)
                     Skin:Text(r.label, "heading", "text.muted")
@@ -233,7 +234,7 @@ function W:Dropdown(parent, items, preview, width)
         local hot = self.open or (self.hover and not self.disabled)
         self:PaintField(hot)
         if self.open then local r, g, b = Theme:Color("accent.primary"); Skin:SetBorderColor(self, r, g, b, 0.8) end
-        if not self.empty then self.label:SetTextColor(1, 1, 1, hot and 1 or W.EUI.field.textA) end
+        if not self.empty then self.label:SetTextColor(1, 1, 1, hot and 1 or W.Metrics.field.textA) end
         ns.Icons:Tint(self.arrow, "text.primary", hot and 0.9 or 0.55)
     end
     d.Look = look

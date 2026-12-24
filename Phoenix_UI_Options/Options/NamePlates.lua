@@ -1,7 +1,7 @@
 local _, ns = ...
 local Opt = ns.Opt
 
---[[ Nameplates (plan v2 S10). The scope bar picks the plate kind (enemy / friendly) for the per-kind rows
+--[[ Nameplates. The scope bar picks the plate kind (enemy / friendly) for the per-kind rows
     ("styles.@…"); colours, target effects, execute, click area and contexts are shared. Rows of the Game tab write
     client CVars (account-wide, not part of the profile). The 2.0 Blizzard restyle's rows show in Blizzard mode only. ]]
 local function blizzard(m) return m.db.mode ~= "phoenix" end
@@ -191,7 +191,7 @@ local schema = {
       min = 0.1, max = 1, step = 0.05, percent = true }),
     cvar("nameplateOccludedAlphaMult", "number", { label = "NP_CV_OCCLUDED", desc = "NP_CV_OCCLUDED_DESC",
       min = 0, max = 1, step = 0.05, percent = true }),
-    ------------------------------------------------------------ cast bar (the S9 engine)
+    ------------------------------------------------------------ cast bar (CastBars' engine)
     { type = "tab", label = "NP_CASTBAR" },
     { type = "header", label = "NP_CASTBAR", icon = "castbars" },
     px({ type = "toggle", gate = true, key = "styles.@.cast.enabled", label = "CB_ENABLE", desc = "NP_CAST_ENABLE_DESC" }),

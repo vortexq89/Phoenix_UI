@@ -1,7 +1,7 @@
 local _, ns = ...
 local M = ns:GetModule("GroupFrames")
 
---[[ Click casting on Phoenix group frames (original code; EllesmereUI Raid Frames / Clique studied for the idea).
+--[[ Click casting on Phoenix group frames.
     Up to SLOTS bindings, each a modifier (none, Shift, Ctrl, Alt), a mouse button (1-5) and an action: cast a spell
     on the clicked unit, run a macro (`@unit` becomes `@mouseover`, the button's unit), target, focus, assist or open
     the unit menu. They are plain secure attributes on the SecureUnitButtons ("shift-type2", "shift-spell2" ...),

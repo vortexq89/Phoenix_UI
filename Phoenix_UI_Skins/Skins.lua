@@ -539,7 +539,7 @@ local function apply(entry)
     for _, name in ipairs(entry.frames) do window(_G[name], entry.dialog) end
 end
 
----------------------------------------------------------------- alerts and toasts (S17)
+---------------------------------------------------------------- alerts and toasts
 --[[ Every toast the game shows (achievements, loot, money, garrison, new mounts …) goes through
     AlertFrame:AddAlertFrame(frame); a post-hook fades the frame's own background art and puts a Phoenix panel
     behind it on a child frame of ours. Icons, text and animations stay Blizzard's. ]]

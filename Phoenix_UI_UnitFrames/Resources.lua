@@ -2,7 +2,7 @@ local _, ns = ...
 local L, Skin, Theme, Media = ns.L, ns.Skin, ns.Theme, ns.Media
 local M = ns.modules.UnitFrames
 
---[[ Detached player resource bars and the totem bar (plan v2 S18, EllesmereUI ResourceBars / WindTools parity).
+--[[ Detached player resource bars and the totem bar.
 
     Resource bars  One movable block (Layout mode) of plain bars for the player: health, power, a druid's mana
                    while shapeshifted, the class resource (the player frame's own pips code, M:UpdateClassPower, on
@@ -16,7 +16,7 @@ local M = ns.modules.UnitFrames
                    is protected) showing GetTotemInfo's icon and GetTotemDuration's swipe; empty slots fade
                    through SetAlphaFromBoolean (the "have totem" flag can be secret). Built, sized and placed out of
                    combat. With it on, the game's TotemFrame stays out of sight.
-    Review 31      A spark on each fill, a darker-to-full gradient, damage / heal absorbs on the health row (the
+    Look           A spark on each fill, a darker-to-full gradient, damage / heal absorbs on the health row (the
                    frames' own sinks: UnitGetTotalAbsorbs into a StatusBar anchored on the fill), a power threshold
                    colour (a step alpha curve read by UnitPowerPercent, so a secret power still lights it) and
                    visibility rules (combat, a hostile target, group, instance, not mounted) faded to a chosen alpha. ]]
@@ -53,7 +53,7 @@ end
 --[[ Which rows a block shows, top to bottom, and where: { { key, y, h }, … }, total height. `active` says which rows
     have something to draw now; a row that has nothing collapses when `collapse` is on, else it keeps its room. ]]
 M.RESOURCE_ROWS = { "health", "power", "mana", "class", "spec" }
--- row orders (t169): the class resource or the power bar on top, for a block that sits under the character
+-- row orders: the class resource or the power bar on top, for a block that sits under the character
 M.RESOURCE_ORDERS = {
     default = M.RESOURCE_ROWS,
     classTop = { "class", "spec", "health", "power", "mana" },
@@ -223,7 +223,7 @@ function M.ResourceSample(classFile)
     return s
 end
 
--- Power ticks (t169): "50, 80" -> { 50, 80 } (plain numbers the user typed; up to 5, positive only)
+-- Power ticks: "50, 80" -> { 50, 80 } (plain numbers the user typed; up to 5, positive only)
 function M.ParseTicks(text)
     local out = {}
     for n in tostring(text or ""):gmatch("[%d%.]+") do
@@ -307,7 +307,6 @@ end
 
 function M:LayoutResources(f)
     local r = self.db.resources
-    f:SetFrameStrata(r.strata)
     f:SetWidth(r.width)
     local rows, height = M.ResourceRows(r, self:ResourceActive(f))
     f:SetHeight(height)
@@ -500,6 +499,7 @@ local function placeBlock()
     block:SetScale(scale)
     block:ClearAllPoints()
     block:SetPoint(r.point, UIParent, r.point, r.x / scale, r.y / scale)
+    block:SetFrameStrata(r.strata)
     block:SetShown(r.enabled)
     block.activeSig = nil
     M:LayoutResources(block)

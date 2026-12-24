@@ -19,7 +19,7 @@ function M.NodeRingToken(info)
 end
 
 -- Talent nodes are round (passive), square (active) and octagonal (choice): a square 1 px ring sat wrongly on
--- every round and octagonal node (t213 #10). The node's own state border follows its shape, so it is tinted
+-- every round and octagonal node. The node's own state border follows its shape, so it is tinted
 -- instead; only a node without one gets the square ring.
 local tinted = setmetatable({}, { __mode = "k" })
 -- 6 Dec: the node borders' colours carry meaning (green can be chosen, grey locked, red error, yellow spent), and
@@ -145,7 +145,7 @@ function M:SetupTalents()
     talentsHooked = true
     psf:HookScript("OnShow", function() M:SkinTalents() end)
     local function later() if psf:IsShown() and C_Timer then C_Timer.After(0, function() M:SkinTalents() end) end end
-    -- t156: Blizzard builds the node buttons in TalentFrameBaseMixin:LoadTalentTree, run from the talents
+    -- Blizzard builds the node buttons in TalentFrameBaseMixin:LoadTalentTree, run from the talents
     -- frame's own OnShow (switching from the spellbook tab does not show PlayerSpellsFrame again) and on a spec
     -- or loadout change, from a button pool. Re-skin after both so every node has its ring.
     if psf.SpecFrame then psf.SpecFrame:HookScript("OnShow", later) end -- (its columns are made the first time it opens)

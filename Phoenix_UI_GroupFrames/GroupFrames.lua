@@ -1,12 +1,12 @@
 local _, ns = ...
 local Style, Secret = ns.Style, ns.Secret
 
---[[ GroupFrames v2 (plan v2 S11): party, raid, main tank / assist and pet frames.
+--[[ GroupFrames: party, raid, main tank / assist and pet frames.
 
     mode "phoenix"   Phoenix-owned secure group headers (SecureGroupHeaderTemplate and its party / raid / pet
                      variants, loaded on retail and WoW Forever alike) make SecureUnitButtonTemplate buttons; each
                      button is dressed by Unit Frames' own build code (UnitFrames:Build with opts.frame), so bars,
-                     absorbs, heal prediction, tags, indicators, aura buttons and range fade are the S8 code, read
+                     absorbs, heal prediction, tags, indicators, aura buttons and range fade are its code too, read
                      through UnitFrames.UNIT_SOURCES ("group.party" …). Group-only parts (dispel highlight, private
                      aura anchors, HoT corners, debuff row, big defensive, phase, role-based power bar) are here.
     mode "blizzard"  Blizzard's CompactUnitFrames, dressed by the 2.0 skin (Blizzard.lua).
@@ -51,7 +51,7 @@ local function profile(o)
     -- layout (the unit settings' spacing / growth are the unit spacing and growth)
     p.spacing, p.growth = o.spacing or 3, o.growth or "DOWN"
     p.groupGrowth, p.groupSpacing = o.groupGrowth or "RIGHT", o.groupSpacing or 6
-    p.groupLabels = true -- "Group 1" ... above each raid group (t213 #19)
+    p.groupLabels = true -- "Group 1" ... above each raid group
     p.sortBy, p.sortDir = o.sortBy or "group", "ASC"
     p.roleOrder = "TANK,HEALER,DAMAGER"
     p.showPlayer, p.showSolo = true, false

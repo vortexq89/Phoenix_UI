@@ -400,7 +400,7 @@ local function styles()
 end
 
 ns:RegisterOptions("Sim", {
-    { type = "header", label = "SIM_START", icon = "sim", wide = true },
+    { type = "header", label = "SIM_START", icon = "sim" },
     { type = "description", text = "SIM_INTRO" },
     { type = "toggle", key = "bank", label = "SIM_BANK", desc = "SIM_BANK_DESC", keywords = "bank warband gear include" },
     { type = "toggle", key = "vault", label = "SIM_VAULT", desc = "SIM_VAULT_DESC", keywords = "great vault weekly reward",

@@ -2,7 +2,7 @@ local _, ns = ...
 local L, Secret = ns.L, ns.Secret
 local M = ns.modules.Quality
 
---[[ Loot feed (EllesmereUI Forever Essentials reference; both clients). A short-lived stack of Phoenix item
+--[[ Loot feed (both games). A short-lived stack of Phoenix item
     cards for what you gain: looted, received and crafted items (the item's real icon in its quality frame,
     count, item level and slot for gear, how many you now carry), money and currencies. The same thing again
     within the time adds to its card. Items come from your own CHAT_MSG_LOOT lines, matched against the

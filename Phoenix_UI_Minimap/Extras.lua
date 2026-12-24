@@ -2,7 +2,7 @@ local _, ns = ...
 local L, Skin, Theme, Secret = ns.L, ns.Skin, ns.Theme, ns.Secret
 local M = ns.modules.Minimap
 
---[[ Minimap extras (review 29, EllesmereUI / ElvUI parity):
+--[[ Minimap extras:
       info line    frame rate and latency on the map, refreshed every few seconds; its tooltip lists the Great
                    Vault progress and your saved lockouts (the same lines join the clock's tooltip)
       difficulty   the instance difficulty as short text (N, H, M, M+12, LFR, with the raid size) in place of

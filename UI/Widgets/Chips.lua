@@ -209,6 +209,7 @@ local CHIP_H, CHIP_GAP = 26, 6
 function W:OrderChips(parent, spec)
     local holder = CreateFrame("Frame", nil, parent)
     holder:SetHeight(2 * CHIP_H + CHIP_GAP)
+    holder.natural = true -- as high as its lines (the settings row grows with it)
     holder.chips = {}
     holder.marker = W.Texture(holder, "OVERLAY", 2, Media.textures.WHITE)
     holder.marker:SetSize(2, CHIP_H)
@@ -290,6 +291,7 @@ function W:OrderChips(parent, spec)
     end
 
     function holder:SetValue() self:Layout() end
+    function holder:Arrange(width) self:SetWidth(width); self:Layout() end
 
     -- Index the dragged chip would take for the cursor position, from the slot rectangles.
     local function dropIndex()

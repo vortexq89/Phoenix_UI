@@ -29,7 +29,7 @@ function W:Popup(title, width, height, icon)
     f.close:SetPoint("TOPRIGHT", -8, -8)
     f.close.onClick = function() f:Hide() end
     Skin:Register(f, function(self)
-        Skin:Panel(self, "raised", { border = "border.strong", round = W.EUI.radius.card, shadow = 18 })
+        Skin:Panel(self, "raised", { border = "border.strong", round = W.Metrics.radius.card, shadow = 18 })
         self.accent:SetVertexColor(1, 1, 1, 1)
         Skin:Gradient(self.accent, "HORIZONTAL", "accent.primary", "accent.secondary")
         Skin:Text(self.title, "heading", "text.primary", W.TITLE_SIZE)

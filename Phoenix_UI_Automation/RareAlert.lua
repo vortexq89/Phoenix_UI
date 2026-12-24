@@ -8,7 +8,7 @@ local M = ns:GetModule("Automation")
     map pin on it and tracks it. Each vignette alerts once. Off with Automation > Rare alert. ]]
 local seen = {}
 
--- Today's rares (RareScanner idea, t193): per character, which rares you saw and which died, cleared at the daily
+-- Today's rares: per character, which rares you saw and which died, cleared at the daily
 -- reset. Kept in PhoenixUIDB.global.rareLog["Name-Realm"][rare name] = { seen = time, killed = time }; only plain,
 -- non-secret names from the game's vignettes are stored.
 local function now() local t = time(); return type(t) == "number" and t or 0 end

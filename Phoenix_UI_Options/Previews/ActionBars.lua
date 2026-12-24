@@ -178,7 +178,7 @@ P:Register("actionbar", {
                 end
                 P.Hot(stage, btn, "bars.@.width", ns.L.AB_WIDTH)
                 dress(m, btn, sample)
-                -- the first button's texts are parts of their own (key, charges, macro name: audit 7)
+                -- the first button's texts are parts of their own (key, charges, macro name)
                 if i == 1 then
                     P.Hot(stage, btn.hotkey, "hotkey.size", ns.L.AB_HOTKEY_FONT, { "hotkeys", "hotkey.size", "hotkey.anchor",
                         "hotkey.x", "hotkey.y", "hotkey.outline" })

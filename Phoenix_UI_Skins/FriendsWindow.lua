@@ -179,6 +179,7 @@ local function layout()
             local alpha = sel and 0.25 or (rec.online and 0.7 or 0.35)
             W.Color(b.bg, sel and "accent.primary" or "bg.raised", alpha)
             Skin:Text(b.name, "body", rec.online and "text.primary" or "text.secondary", 13)
+            Skin:Names(b.name)
             b:Show()
         else
             b:Hide()

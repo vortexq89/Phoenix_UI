@@ -2,7 +2,7 @@ local _, ns = ...
 local L, Theme = ns.L, ns.Theme
 
 --[[ Tooltip extras: name colours, guild rank, realm, targeted by, inspect (item level and specialization),
-    mount, PvP-line hiding, health text, item counts and IDs; on items (S17) the vendor price when the game shows
+    mount, PvP-line hiding, health text, item counts and IDs; on items the vendor price when the game shows
     none, whether you have collected it (appearance, toy, mount, pet) and, for keystones, the dungeon's timer and
     your season best there.
     Every value read from a unit may be secret in restricted content (instances, combat); each one goes through
@@ -103,7 +103,7 @@ function M:AddOthers(tt, id, mine)
     tt:AddDoubleLine(L.TOOLTIP_COUNT_ALL, sum, r, g, b, 1, 1, 1)
 end
 
----------------------------------------------------------------- item extras (S17)
+---------------------------------------------------------------- item extras
 -- "keystone:180653:mapID:level:affix…" -> mapID, level, { affixIDs } (nil for anything else; pure).
 function M.ParseKeystone(link)
     if type(link) ~= "string" then return nil end

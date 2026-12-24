@@ -486,7 +486,7 @@ function M:EnableBars()
     local pending
     ns.Events:On("ACTIONBAR_SLOT_CHANGED", self, function()
         -- picking an action up empties its slot: no relayout while it is on the cursor (it flickered and hid
-        -- the slot under the cursor, t213 #2); the drop ends the drag and HIDEGRID lays the bars out once
+        -- the slot under the cursor); the drop ends the drag and HIDEGRID lays the bars out once
         if pending or (GetCursorInfo and GetCursorInfo()) then return end
         pending = true
         C_Timer.After(0.2, function()

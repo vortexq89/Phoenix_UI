@@ -3,10 +3,8 @@ local L = ns.L
 local Theme, Skin, Media = ns.Theme, ns.Skin, ns.Media
 
 --[[ Quality of life: small, independent tweaks of Blizzard behaviour.
-    S16 adds:
     * hide zone text and the boss kill banner: their own events are unregistered (as UIErrorsFrame's error
       event already is in combat) and registered back when the option goes off; nothing else is touched;
-    * (the raid markers bar moved to Group Frames > Markers, Modules/GroupFrames/Markers.lua; schema 7 migrates it)
     * a cursor ring (our frame following GetCursorPosition), a combat enter / leave banner and sound;
     * an "already known" tint on merchant items (tooltip data line ITEM_SPELL_KNOWN), icon vertex colour only.
     Camera distance and the safe CVars live on the page as CVar rows (account settings). ]]

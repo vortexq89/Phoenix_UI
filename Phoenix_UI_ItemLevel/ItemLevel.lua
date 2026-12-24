@@ -6,7 +6,7 @@ local Theme, Skin, Style = ns.Theme, ns.Skin, ns.Style
     M.PaintButton), the equipment flyout, loot and group rolls, and the merchant. Text lives in a weak side
     table keyed by the Blizzard button, never as a field on it; every hook is a post-hook and every
     frame read (button.location, frame.rollID) is a plain field read. Item data is never secret.
-    Extra lines under the number (S16): the upgrade track ("Hero 4/6", C_Item.GetItemUpgradeInfo), the
+    Extra lines under the number: the upgrade track ("Hero 4/6", C_Item.GetItemUpgradeInfo), the
     enchant (tooltip data line ItemEnchantmentPermanent) and a warning for empty gem sockets. ]]
 local M = ns:NewModule("ItemLevel", {
     label = "ITEMLEVEL", desc = "ITEMLEVEL_DESC", category = "interface", order = 70,
@@ -242,7 +242,7 @@ local function onAverage(statFrame, unit)
     statFrame.Value:SetText(("%." .. M.db.decimals .. "f"):format(math.max(floor_, equipped or 0)))
 end
 
----------------------------------------------------------------- stats panel (S17)
+---------------------------------------------------------------- stats panel
 --[[ The character sheet's stat list: a post-hook of PaperDollFrame_UpdateStats fades Blizzard's row and
     category art, lays a theme stripe of ours behind every row Blizzard would stripe, and sets theme fonts and
     colours on the labels. The pane is not secure; nothing is moved or resized. ]]

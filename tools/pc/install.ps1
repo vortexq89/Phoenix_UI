@@ -9,6 +9,12 @@ if (Get-Process Wow, WowClassic, WowT -ErrorAction SilentlyContinue) { "WoW is r
 if (-not (Test-Path $AddOns)) { "AddOns folder not found: $AddOns"; exit 1 }
 $folders = Get-ChildItem $repo -Directory -Filter "Phoenix_UI_*" | ForEach-Object Name
 $skip = @(".git", ".github", ".cursor", ".tools", ".luacheck", "docs", "tools", "uploader") + $folders
+# WoW Forever: a plugin without a Forever file list is a retail feature as a whole (tools/gen_tocs.py) and stays out
+if ($AddOns -like "*_forever_*") {
+    $none = $folders | Where-Object { -not (Test-Path (Join-Path $repo "$_\$($_)_Forever.toc")) }
+    $none | ForEach-Object { if (Test-Path "$AddOns\$_") { Remove-Item "$AddOns\$_" -Recurse -Force } }
+    $folders = $folders | Where-Object { $none -notcontains $_ }
+}
 robocopy $repo "$AddOns\Phoenix_UI" /MIR /XD $skip /XF .gitignore .luacheckrc .pkgmeta AGENTS.md README.md /NJH /NJS /NFL /NDL | Out-Null
 if ($LASTEXITCODE -ge 8) { "copy failed: Phoenix_UI"; exit 1 }
 foreach ($f in $folders) {

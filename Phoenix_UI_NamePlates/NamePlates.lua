@@ -1,10 +1,10 @@
 local _, ns = ...
 local Style, Secret, Skin, Theme, Media = ns.Style, ns.Secret, ns.Skin, ns.Theme, ns.Media
 
---[[ NamePlates v2 (plan v2 S10): Phoenix-drawn nameplates with a Blizzard fallback.
+--[[ NamePlates: Phoenix-drawn nameplates with a Blizzard fallback.
 
     mode "phoenix"   Phoenix draws every (non-forbidden) plate itself: health bar with absorbs, tag texts (name,
-                     health, level, guild), the S9 cast bar engine (CastBars draws the plate cast bar from these
+                     health, level, guild), the cast bar engine (CastBars draws the plate cast bar from these
                      settings), aura rows with secret-safe filter strings, raid marker, quest / elite / rare badges,
                      target / focus / mouseover effects, execute range, threat colours by role, class resource on the
                      target plate and Mythic+ forces. Blizzard's own plate (its UnitFrame) is only faded out.

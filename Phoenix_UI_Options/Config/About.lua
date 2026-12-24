@@ -7,7 +7,7 @@ local Config = ns.Config
     features removed in 2.0 (ARCHITECTURE §2, decision 1). ]]
 local page = { key = "about", label = "ABOUT", desc = "ABOUT_DESC", icon = "about", locked = true, db = {} }
 
---[[ Turn Phoenix off (EllesmereUI's uninstall): every Phoenix_UI* addon off for this character, the sound a boss fight
+--[[ Turn Phoenix off: every Phoenix_UI* addon off for this character, the sound a boss fight
     muted back on, then a reload. Settings stay, so turning the addons on again brings everything back. ]]
 function Config.TurnOffPhoenix()
     local Q = ns.modules.Quality
@@ -105,8 +105,6 @@ local tail = {
     { type = "button", label = "ABOUT_DEV_AUDIT", button = "ABOUT_RUN", icon = "test", func = function() ns.DevDiag:Slash("audit") end },
     { type = "button", label = "ABOUT_DEV_PAGES", button = "ABOUT_RUN", icon = "test", func = function() ns.DevDiag:Slash("pages") end },
     { type = "button", label = "ABOUT_DEV_CLEAR", button = "RESET", icon = "delete", func = function() ns.DevDiag:Slash("clear") end },
-    { type = "header", label = "RECOMMENDED", icon = "addon" },
-    { type = "description", text = "RECOMMENDED_TEXT" },
     { type = "header", label = "CREDITS", icon = "heart" },
     { type = "description", text = "CREDITS_TEXT" },
 }

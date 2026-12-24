@@ -4,7 +4,7 @@ local quickPick, quickCapture -- Quickdraw: the macro picked to bind, the key-ca
 local recipePick -- Recipes to learn: the profession picked this session
 
 ns:RegisterOptions("Automation", {
-    -- audit 5 Dec: 20 sections in one list became four tabs
+    -- 20 sections in one list became four tabs
     { type = "tab", label = "AUTO_TAB_DAILY" },
     { type = "header", label = "AUTO_VENDOR", icon = "gold" },
     { type = "select", key = "repair", label = "AUTO_REPAIR", desc = "AUTO_REPAIR_DESC", values = {

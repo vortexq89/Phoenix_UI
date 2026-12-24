@@ -233,7 +233,7 @@ local function fillRow(row, r)
     local info = C_LFGList.GetSearchResultInfo(r.id)
     local a = M.Activity(r.activityID)
     row.title = type(info) == "table" and info.name or nil
-    -- t146: every keystone row read "Mythic+" (the activity's shortName); for keystones the full name without
+    -- every keystone row read "Mythic+" (the activity's shortName); for keystones the full name without
     -- its "(Mythic Keystone)" suffix is the dungeon, which is what tells two rows apart
     local full = a and type(a.fullName) == "string" and a.fullName or ""
     local short = a and type(a.shortName) == "string" and a.shortName or ""
@@ -292,7 +292,7 @@ local function anchor()
     panel:SetPoint("TOPLEFT", PVEFrame, "TOPRIGHT", 6, 0)
 end
 
--- t146: Blizzard's cross-faction tutorial (a gold HelpTip arrow at the search panel's right edge) sat under the
+-- Blizzard's cross-faction tutorial (a gold HelpTip arrow at the search panel's right edge) sat under the
 -- Phoenix panel, its chevron poking out and its text showing through. While the panel is up it is hidden,
 -- not acknowledged, so the player's tutorial flags stay as they were.
 local function hideTip()

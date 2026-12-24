@@ -2,7 +2,7 @@ local _, ns = ...
 local L, Skin, Theme, W, U = ns.L, ns.Skin, ns.Theme, ns.Widgets, ns.Util
 local M = ns.modules.Quality
 
---[[ Flight timer (EllesmereUI Forever Essentials reference; both flavours). A Phoenix bar while you ride a
+--[[ Flight timer (both games). A Phoenix bar while you ride a
     flight path: the destination, a progress fill in the accent colour and the time left, plus a Land button
     (TaxiRequestEarlyLanding, from your click). The game gives no flight duration, so Phoenix learns it:
     every flight that lands on its own stores its time per route (account-wide, from node ID to node ID).

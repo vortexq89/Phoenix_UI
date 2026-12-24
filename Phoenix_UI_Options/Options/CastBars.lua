@@ -1,7 +1,7 @@
 local _, ns = ...
 local Opt = ns.Opt
 
---[[ Cast Bars (plan v2 S9). Most rows act on Phoenix's own bars ("Bars drawn by: Phoenix"); the 2.0 Blizzard skin's
+--[[ Cast Bars. Most rows act on Phoenix's own bars ("Bars drawn by: Phoenix"); the 2.0 Blizzard skin's
     rows show in Blizzard mode only. Rows that only make sense for some bars hide for the others (attach for the
     unit-frame bars, stacking for boss/arena, latency/ticks/GCD for the player, kick tick for enemies). ]]
 local function blizzard(m) return m.db.mode ~= "phoenix" end
@@ -84,7 +84,7 @@ ns:RegisterOptions("CastBars", {
       keywords = "test fake cast sample" },
     { type = "button", label = "UF_LAYOUT_MODE", desc = "CB_LAYOUT_DESC", button = "AB_LAYOUT_MODE_BUTTON", icon = "movers",
       combat = true, func = openLayout, disabled = blizzard, keywords = "move drag unlock position" },
-    { type = "header", label = "CB_SIZE", icon = "layout", wide = true },
+    { type = "header", label = "CB_SIZE", icon = "layout" },
     { type = "toggle", gate = true, key = "bars.@.enabled", label = "CB_ENABLE", desc = "CB_ENABLE_DESC", reload = true,
       disabled = blizzard },
     px({ type = "select", key = "bars.@.attach", label = "CB_ATTACH", desc = "CB_ATTACH_DESC", values = ATTACH,

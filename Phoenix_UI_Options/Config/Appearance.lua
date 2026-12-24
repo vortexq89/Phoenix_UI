@@ -33,7 +33,7 @@ local function collect(kind)
                     end
                 end
                 -- the section (header) each row sits in names it: four rows all called "Nameplates · Bar texture"
-                -- were four different settings (GUI polish plan §3)
+                -- were four different settings
                 local section
                 local function visit(item, parent)
                     local hit = type(kind) == "function" and kind(item) or item.type == kind
@@ -166,7 +166,7 @@ local function specimenRow(kind, page)
         s:SetPoint("TOPRIGHT", -16, -8)
         s:SetHeight(kind == "font" and 104 or 96)
         s.natural = true
-        Skin:Register(s, function(self) Skin:Panel(self, "sunken", { border = "border.subtle", round = W.EUI.radius.control }) end)
+        Skin:Register(s, function(self) Skin:Panel(self, "sunken", { border = "border.subtle", round = W.Metrics.radius.control }) end)
         if kind == "font" then
             s.big = s:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
             s.big:SetPoint("TOPLEFT", 14, -12)
@@ -237,7 +237,7 @@ local PAGES = {
 local function mirrorSchema(kind)
     local page, def = {}, PAGES[kind]
     local schema = {
-        { type = "header", label = "MIRROR_EVERYWHERE", icon = def.icon, wide = true },
+        { type = "header", label = "MIRROR_EVERYWHERE", icon = def.icon },
         { type = "description", text = def.intro.text },
         { type = "custom", label = "SPECIMEN", fullWidth = true, height = def.specimen, build = specimenRow(kind, page) },
         { type = "custom", label = def.pick.label, build = applyRow(kind, page) },
@@ -353,20 +353,20 @@ end
 
 local function soundSchema()
     local schema = {
-        { type = "header", label = "SOUNDS_LIBRARY", icon = "sound", wide = true },
+        { type = "header", label = "SOUNDS_LIBRARY", icon = "sound" },
         { type = "description", text = "SOUNDS_LIBRARY_DESC" },
     }
     for _, s in ipairs(Media.sounds) do
         schema[#schema + 1] = { type = "custom", label = s.label, desc = "SOUNDS_ALERT_DESC",
             build = function(row) return playButton(row, function() Media:PlaySound(s.key) end) end }
     end
-    schema[#schema + 1] = { type = "header", label = "SOUNDS_VOICES", icon = "tracker", wide = true }
+    schema[#schema + 1] = { type = "header", label = "SOUNDS_VOICES", icon = "tracker" }
     schema[#schema + 1] = { type = "description", text = "SOUNDS_VOICES_DESC" }
     for _, v in ipairs(Media.voices) do
         schema[#schema + 1] = { type = "custom", label = v.name, desc = "SOUNDS_VOICE_DESC",
             build = function(row) return playButton(row, function() countdown(v.key, 5) end) end }
     end
-    schema[#schema + 1] = { type = "header", label = "CREDITS", icon = "heart", wide = true }
+    schema[#schema + 1] = { type = "header", label = "CREDITS", icon = "heart" }
     schema[#schema + 1] = { type = "description", text = "SOUNDS_CREDITS" }
     return schema
 end

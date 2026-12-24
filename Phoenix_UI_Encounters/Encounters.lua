@@ -24,7 +24,7 @@ local M = ns:NewModule("Encounters", {
             icon = true, texture = "", color = false, fill = "drain", spark = true,
             emphasize = true, emphasizeAt = 5, emphasizeColor = false,
             emphasizeMove = false, emphasizeScale = 1.25, -- emphasised bars in their own stack (BigWigs); scale: legacy
-            -- t202: the emphasised stack and the pull / break stack are styled on their own (bar groups)
+            -- the emphasised stack and the pull / break stack are styled on their own (bar groups)
             big = { width = 320, height = 28, spacing = 4, grow = "UP", max = 5, icon = true, texture = "", color = false,
                 background = Style.Background({ alpha = 0.7 }), border = Style.Border(),
                 name = Style.Text(14, { shadow = true }), time = Style.Text(14, { shadow = true }) },

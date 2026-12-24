@@ -24,7 +24,7 @@ local M = ns:NewModule("Chat", {
         messages = Style.Text(14, { outline = "NONE", shadow = true }),  -- size stays the chat window's own
         tabs = Style.Text(11),
         -- window
-        skinWindows = true, -- t146: Blizzard's chat art showed by default (EllesmereUI and ElvUI style it out of the box)
+        skinWindows = true, -- off, Blizzard's chat art shows
         background = Style.Background({ alpha = 0.55 }),
         border = Style.Border(),
         fade = true, fadeAfter = 120, maxLines = 0,       -- 0 = the game's own (Blizzard keeps 128)
@@ -39,8 +39,8 @@ local M = ns:NewModule("Chat", {
         editBox = Style.Text(14, { outline = "NONE", shadow = true }),
         -- tools
         chatBar = false, chatBarSide = "TOP", raidIcons = true, whisperSound = "",
-        emotes = false,                                    -- emote picker button on the chat bar (S17)
-        timestampColor = false,                            -- false = the game's uncoloured timestamps (S17)
+        emotes = false,                                    -- emote picker button on the chat bar
+        timestampColor = false,                            -- false = the game's uncoloured timestamps
     },
     globalDefaults = { history = {} },
 })
@@ -246,7 +246,7 @@ local function onWheel(chatFrame, delta)
     M:UpdateScrollButton(chatFrame)
 end
 
--- Hovering an item, spell, achievement or similar link shows its tooltip (ElvUI's hyperlink hover).
+-- Hovering an item, spell, achievement or similar link shows its tooltip.
 -- Only link kinds GameTooltip:SetHyperlink understands; player, url and addon links are left alone.
 local HOVER = { item = true, spell = true, achievement = true, quest = true, currency = true, talent = true,
     enchant = true, instancelock = true, keystone = true, battlepet = true, mount = true, transmogappearance = true,

@@ -272,7 +272,7 @@ local function testFrame(i, key)
     local t = tests[i]
     if t then return t end
     t = M:Build(UIParent, key, { sample = {} })
-    t:SetFrameStrata("HIGH")
+    t:SetFrameStrata("MEDIUM") -- over the game's own frames, under any window
     t:EnableMouse(false)
     t.tag = t.TextLayer:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     t.tag:SetPoint("BOTTOMRIGHT", t, "TOPRIGHT", -2, 2)

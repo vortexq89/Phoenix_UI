@@ -8,7 +8,7 @@ local M = ns:GetModule("MythicPlus")
     (ChallengeModeInfoDocumentation, ScenarioInfoDocumentation, GetWorldElapsedTime), the same
     calls Blizzard_ScenarioObjectiveTracker uses; nothing here reads combat data. The frame is a
     Phoenix Edit Mode frame and shows a sample run while Edit Mode is open so it can be placed.
-    S16: width, bar texture / fill / smoothing / shade, chest colours, clock and objective fonts, affix icons
+    To set: width, bar texture / fill / smoothing / shade, chest colours, clock and objective fonts, affix icons
     with tooltips and a per-player death log (party deaths seen through UnitIsDeadOrGhost on UNIT_HEALTH,
     skipped when that is secret). The options preview draws this same frame (M:BuildTimerPreview). ]]
 local PAD, ROW, BAR_H, FORCES_H, AFFIX = 12, 20, 6, 4, 18
@@ -118,7 +118,7 @@ local function finish()
     end
 end
 
----------------------------------------------------------------- pull preview (roadmap S2)
+---------------------------------------------------------------- pull preview
 -- Enemy forces of every hostile nameplate in combat, summed. GetUnitCriteriaProgressValues can be
 -- secret: one secret value (or a secret combat flag) and the whole sum is dropped, silently.
 local plateUnits = {}

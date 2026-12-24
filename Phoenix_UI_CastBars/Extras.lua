@@ -4,12 +4,12 @@ local M = ns.modules.CastBars
 local extras = M.extras
 
 --[[ Player extras beside the cast bar.
-    GCD bar   a thin bar on the player cast bar's edge, or (S18) a standalone bar with its own width and
+    GCD bar   a thin bar on the player cast bar's edge, or a standalone bar with its own width and
               Layout-mode mover, fed the global cooldown's duration object (C_Spell.GetSpellCooldownDuration) and
               faded out through SetAlphaFromBoolean(duration:IsZero()).
     Swing     WoW Forever only (ns:Supports("swingTimer")): PLAYER_SWING gives each swing's length (main hand,
               off hand, ranged); a main bar and a thin off-hand bar fill over it. Its own Layout-mode mover.
-              S18: optional "MH" / "OH" labels, and a range cue that dims the bars while the target is out of
+              Optional "MH" / "OH" labels, and a range cue that dims the bars while the target is out of
               melee reach (C_Spell.IsSpellInRange of Auto Attack; an unknown answer keeps them lit). ]]
 
 local GCD_SPELL = 61304 -- spellIDs(retail): Global Cooldown

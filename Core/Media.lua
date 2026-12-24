@@ -74,7 +74,7 @@ M.textures = {
     SOFT_GLOW = T .. "SoftGlow", -- a soft pool of light (tools/media/gen_window_art.py)
 }
 
--- The settings window art (design v2 "Forge", tools/media/gen_window_art.py): graphite surfaces, and white
+-- The settings window's art (tools/media/gen_window_art.py): graphite surfaces, and white
 -- accent pieces the window tints with the theme's accent.
 local WIN = ns.C.MEDIA .. "Window\\"
 M.window = {
@@ -181,6 +181,20 @@ function M:Font(key, latinOnly)
         return m.path
     end
     return LSM:Fetch("font", key, true) or STANDARD_TEXT_FONT
+end
+
+-- The face for the Cyrillic letters of a text in this one: itself, a Phoenix face that has them, or nil (a face of another addon,
+-- which nobody knows: the game's own).
+local byPath
+local function plainPath(path) return (path:lower():gsub("/", "\\")) end -- (the client may hand a path back in other letters)
+function M:Cyrillic(path)
+    if not byPath then
+        byPath = {}
+        for _, m in ipairs(self.fonts) do byPath[plainPath(m.path)] = m end
+    end
+    local m = byPath[plainPath(path)]
+    if not m then return nil end
+    return m.cyrillic and path or (BOLD[m.weight] and byKey.PTSansNarrowBold or byKey.PTSansNarrowRegular).path
 end
 
 function M:Bar(key)

@@ -2,8 +2,8 @@ local _, ns = ...
 local L, Skin, Theme, W, Secret = ns.L, ns.Skin, ns.Theme, ns.Widgets, ns.Secret
 local M = ns.modules.DamageMeter
 
---[[ Phoenix damage meter windows (docs/DAMAGE_METER.md). Data comes only from Blizzard's C_DamageMeter API, the
-    same source EllesmereUI's meter reads; the code here is Phoenix's own. In combat amounts, rates and other
+--[[ Phoenix damage meter windows (docs/DAMAGE_METER.md). Data comes only from Blizzard's C_DamageMeter API. In
+    combat amounts, rates and other
     players' names are secret: they go straight to StatusBar:SetValue, AbbreviateNumbers and SetFormattedText and are
     never compared, sorted, added or stored. Everything that needs arithmetic (spell tooltips, per-target lists,
     compare, report, the per-fight graph) runs only on plain values, which the game hands out after combat.

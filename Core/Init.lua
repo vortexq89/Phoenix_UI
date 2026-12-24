@@ -36,7 +36,7 @@ function Init.Report(full)
     C_UI.Reload()
 end
 
--- Phoenix's Layout mode: a box on every frame; drag to move, double-click to open its settings (T1-2). Without
+-- Phoenix's Layout mode: a box on every frame; drag to move, double-click to open its settings. Without
 -- the Movers module (or in combat) Blizzard's Edit Mode opens instead.
 function ns.OpenLayoutMode()
     local movers = ns:GetModule("Movers")

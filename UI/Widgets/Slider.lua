@@ -17,7 +17,7 @@ end
 -- Slider: a slim pill track, the accent up to a white knob with a soft shadow (an accent halo while it is hovered or
 -- dragged), and the value in a field that can be typed into.
 function W:Slider(parent, min, max, step, isPercent)
-    local E = W.EUI.slider
+    local E = W.Metrics.slider
     local s = CreateFrame("Frame", nil, parent)
     s:SetSize(W.CONTROL_WIDTH, 26)
     s.min, s.max, s.step, s.isPercent = min, max, step, isPercent

@@ -4,7 +4,7 @@ local Theme, Skin, Media = ns.Theme, ns.Skin, ns.Media
 
 --[[ AFK screen: a calm full-screen overlay with your character, the time away and the Phoenix mark.
     Purely cosmetic: it never hides UIParent and closes itself on combat.
-    S16: model, guild and hint toggles, dim strength, an optional stats line (equipped item level; Mythic+
+    Model, guild and hint toggles, dim strength, an optional stats line (equipped item level; Mythic+
     rating and Great Vault slots where the client has them, ns.Weekly), "not in instances" and the timer
     font. ]]
 local M = ns:NewModule("AFK", {
@@ -74,7 +74,7 @@ local function build()
 
     Skin:Register(f, paint)
 
-    -- a click closes it; the ticker stops whenever it hides (t213 #14)
+    -- a click closes it; the ticker stops whenever it hides
     f:SetScript("OnMouseDown", function() M:Hide() end)
     f:SetScript("OnHide", function(self) if self.ticker then self.ticker:Cancel(); self.ticker = nil end end)
     return f

@@ -280,7 +280,7 @@ local MAX_LINES = 15
 local function money(copper) return C_CurrencyInfo.GetCoinTextureString(math.max(0, copper or 0)) end
 local function line(label, value) return Theme:Wrap(label, "text.secondary") .. "  " .. tostring(value) end
 
--- Gold ledger (EllesmereUI idea): what this character earned and spent since login (session, in memory) and its net
+-- Gold ledger: what this character earned and spent since login (session, in memory) and its net
 -- change today (sv.global.goldDay[name - realm] = { day, start }, a new day starts at the first money seen that day).
 local session = { earned = 0, spent = 0, last = nil }
 M.GoldSession = session
@@ -511,7 +511,7 @@ local function segment(o, key)
     s.unit:SetPoint("LEFT", s.value, "RIGHT", 3, 0)
     if key == "bugs" and o.live then
         s.glow = W.Texture(s, "BACKGROUND", 0, ns.Media.textures.SOFT_GLOW)
-        -- t146: 2.4x the icon at 60 % read as a red blob spilling past the bar; a tighter, softer halo
+        -- a tight, soft halo: 2.4x the icon at 60 % read as a red blob spilling past the bar
         s.glow:SetSize(ICON_SIZE * 1.6, ICON_SIZE * 1.6)
         s.glow:SetPoint("CENTER", s.icon)
         s.glow:SetAlpha(0)

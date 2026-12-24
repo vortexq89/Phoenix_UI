@@ -40,7 +40,7 @@ end
 local function customOff(m) return notPhoenix(m) or m.db.meter.barColor ~= "custom" end
 local rows = {}
 local function add(list) for _, r in ipairs(list) do rows[#rows + 1] = r end end
--- audit 5 Dec: 18 sections in one list became tabs (Meter, Appearance, Blizzard meter, Threat and group, Behaviour)
+-- 18 sections in one list became tabs (Meter, Appearance, Blizzard meter, Threat and group, Behaviour)
 add({
     { type = "preview", kind = "damagemeter" },
     { type = "tab", label = "DM_TAB_METER" },

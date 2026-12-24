@@ -8,7 +8,7 @@ function W:Segmented(parent, items, multi, segWidth)
     local s = CreateFrame("Frame", nil, parent)
     s:SetHeight(28)
     s.fill = W.Texture(s, "BACKGROUND", 0)
-    W.Field(s, s.fill, W.EUI.radius.control + 1)
+    W.Field(s, s.fill, W.Metrics.radius.control + 1)
     s.multi, s.buttons = multi, {}
     s.value = multi and {} or nil
 
@@ -33,7 +33,7 @@ function W:Segmented(parent, items, multi, segWidth)
                 b = CreateFrame("Button", nil, self)
                 b:SetHeight(24)
                 b.fill = W.Texture(b, "BACKGROUND", 1)
-                Skin:SetRound(b, W.EUI.radius.control - 1)
+                Skin:SetRound(b, W.Metrics.radius.control - 1)
                 Skin:RoundFill(b, b.fill)
                 Skin:Border(b)
                 b.label = W.Text(b, "small", "text.secondary", "CENTER")
@@ -89,7 +89,7 @@ function W:Segmented(parent, items, multi, segWidth)
 end
 
 ---------------------------------------------------------------- tabs
---[[ Tab strip for sub-pages (GUI polish plan §1). Each tab is measured with its real font; when the strip runs out
+--[[ Tab strip for sub-pages. Each tab is measured with its real font; when the strip runs out
     of room it first tightens its padding, then moves the tabs that do not fit into a "More" menu at the end, so tabs
     never run over each other, the page header or the buttons. The open tab is always on the strip (it takes the
     last visible place when it would be in the menu). Open tab: white over a 2 px accent underline; the others
@@ -103,7 +103,7 @@ function W:Tabs(parent, items)
     t.items = items
 
     local function paint(self)
-        local N = W.EUI.nav
+        local N = W.Metrics.nav
         local ar, ag, ab = ns.Theme:Color("accent.primary")
         local all = { unpack(self.tabs) }
         if self.more then all[#all + 1] = self.more end
@@ -277,7 +277,7 @@ local function getPopover()
     pop.close:SetPoint("TOPRIGHT", -6, -6)
     pop.close.onClick = function() pop:Hide() end
     Skin:Register(pop, function(self)
-        Skin:Panel(self, "raised", { border = "border.strong", round = W.EUI.radius.card, shadow = 16 })
+        Skin:Panel(self, "raised", { border = "border.strong", round = W.Metrics.radius.card, shadow = 16 })
         Skin:Text(self.title, "heading", "text.primary", W.TITLE_SIZE)
     end)
     pop:SetScript("OnEvent", function(self)

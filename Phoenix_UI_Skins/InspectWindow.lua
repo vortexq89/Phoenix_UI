@@ -117,6 +117,7 @@ local function layout()
     local _, class = UnitClass(u)
     local cc = class and not Secret.IsSecret(class) and RAID_CLASS_COLORS[class]
     if cc then r.name:SetTextColor(cc.r, cc.g, cc.b) else Skin:Text(r.name, "heading", "text.primary") end
+    Skin:Names(r.name)
     local level = UnitLevel(u)
     local info = { (type(level) == "number" and not Secret.IsSecret(level) and level > 0) and L.INSPECTW_LEVEL:format(level) or nil }
     local SI = C_SpecializationInfo

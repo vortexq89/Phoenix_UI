@@ -11,12 +11,12 @@ local U = ns.Util
 
 local DEFAULT_PROFILE = "Default"
 
--- T2-8 shared modules (EllesmereUI profile mirror groups): a module marked "same in every profile" keeps one set of
+-- Shared modules: a module marked "same in every profile" keeps one set of
 -- settings in global.shared[key], read by every profile; the profiles' own copies stay untouched underneath and
 -- come back when the module is unshared.
 local function sharedOf(self) return type(self.sv.global.shared) == "table" and self.sv.global.shared or nil end
 
---[[ T2-8 settings per specialization, inside one profile. A module marked in profile.specModules works on a copy of its
+--[[ Settings per specialization, inside one profile. A module marked in profile.specModules works on a copy of its
     settings (m.db); the profile's own table underneath stays as it was when the module was marked. Whatever differs is
     kept for the specialization that was on, as steps (U.Diff): profile.specs[specID][key]. So every change made while
     playing a specialization belongs to it, without a mode to turn on, and what no specialization changed stays common.
@@ -391,7 +391,7 @@ function DB:GetSpecProfiles()
     return t
 end
 
---[[ Profiles per place (EllesmereUI's conditional overrides): open world, dungeons, raids, arenas, battlegrounds,
+--[[ Profiles per place: open world, dungeons, raids, arenas, battlegrounds,
     stored with the spec profiles (t.context = { enabled, world, party, raid, arena, pvp, base }). A place profile
     wins over the spec one; leaving for a place without one brings back the profile from before (base).
     SetProfile waits for the end of combat by itself (ns.Combat:Run). ]]

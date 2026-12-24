@@ -51,10 +51,10 @@ P:Register("tooltip", {
     build = function(stage, m)
         local tt = CreateFrame("Frame", nil, stage)
         tt:SetSize(250, 120)
-        tt:SetPoint("LEFT", 14, 8)
+        tt:SetPoint("TOPRIGHT", stage, "TOP", -14, -P.MARGIN)
         local item = CreateFrame("Frame", nil, stage)
         item:SetSize(250, 60)
-        item:SetPoint("TOPRIGHT", -14, -24)
+        item:SetPoint("TOPLEFT", stage, "TOP", 14, -P.MARGIN)
         item.header = P.Text(item)
         item.header:SetPoint("TOPLEFT", 10, -10)
         item.lines = {}

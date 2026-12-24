@@ -4,7 +4,7 @@ local W, Skin = ns.Widgets, ns.Skin
 W.TITLE_SIZE = 16 -- a section's title: one step over its rows, in plain words rather than small caps
 
 -- Card container used for option sections. icon (optional) replaces the accent tick before the title.
--- flat = an EllesmereUI section (t228): no panel behind it, the title over a 1 px line and the rows straight
+-- flat = a section of a settings page: no panel behind it, the title over a 1 px line and the rows straight
 -- under it; the page stacks sections with no gap. Non-flat cards (Home, popups) keep their raised panel.
 function W:Card(parent, title, icon, flat)
     local c = CreateFrame("Frame", nil, parent)
@@ -26,13 +26,13 @@ function W:Card(parent, title, icon, flat)
     end
     Skin:Register(c, function(self)
         if self.flat then
-            -- design v2: with Window art on, a section is a smooth-cornered glass card over the window art
+            -- with Window art on, a section is a smooth-cornered glass card over the window art
             local art = ns.Art.WindowArt()
             if art then
-                Skin:Panel(self, "raised", { border = "border.subtle", round = W.EUI.radius.card, alpha = "section" })
+                Skin:Panel(self, "raised", { border = "border.subtle", round = W.Metrics.radius.card, alpha = "section" })
                 Skin:Shadow(self, 14, nil, 0.35) -- the card stands a little off the window
             else
-                Skin:HidePanel(self) -- Window art off: the flat EllesmereUI section again
+                Skin:HidePanel(self) -- Window art off: flat again
             end
             local inset = art and 16 or 0
             if self.hasHeader then
@@ -45,10 +45,10 @@ function W:Card(parent, title, icon, flat)
             end
         else
             Skin:Panel(self, "raised", { border = "border.subtle", sheen = 28, alpha = "card",
-                round = ns.Art.WindowArt() and W.EUI.radius.card or 0 })
+                round = ns.Art.WindowArt() and W.Metrics.radius.card or 0 })
         end
         Skin:Text(self.header, "heading", "text.primary", W.TITLE_SIZE)
-        -- design v3: on the flat window a section title is plain small caps, without the accent icon or tick
+        -- on the flat window a section title is plain small caps, without the accent icon or tick
         local plain = self.flat and not ns.Art.WindowArt()
         if self.icon then self.icon:SetShown(not plain) end
         if self.tick then self.tick:SetShown(self.hasHeader and not plain) end

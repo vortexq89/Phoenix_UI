@@ -10,24 +10,23 @@ local WHITE = Media.textures.WHITE
 
 W.CONTROL_WIDTH = 200
 
--- Control metrics (t222): measured sizes and alphas, in one place. Colours are white or
+-- Control metrics: measured sizes and alphas, in one place. Colours are white or
 -- black at these alphas over the theme surfaces, the accent, or a theme bg.* token named here (read with W.RGB).
-W.EUI = {
+W.Metrics = {
     toggle = { w = 38, h = 20, pad = 3, slide = 0.12, offA = 0.13, offBorderA = 0.16, knobOff = 0.72 },
     checkbox = { size = 18, box = "bg.sunken", borderA = 0.22, borderHoverA = 0.40 },
     slider = { track = 4, trackA = 0.14, knob = 14, halo = 24 },
     -- a field holds a value (dropdown, value box, text box): a well darker than its card, with a visible hairline
     field = { bg = "bg.sunken", bgA = 0.75, bgHoverA = 1, borderA = 0.12, borderHoverA = 0.26, textA = 0.88 },
-    dropdown = { itemHoverA = 0.08, itemSelA = 0.04, maxHeight = 200, scrollW = 4 },
+    dropdown = { itemHoverA = 0.08, itemSelA = 0.04, scrollW = 4 },
     -- a button is one step above its card
     button = { bg = "bg.control", borderA = 0.10, borderHoverA = 0.24, textA = 0.88 },
     -- the chosen one of several (chips, segments): the accent as a tint under white text
     picked = { fillA = 0.20, fillHoverA = 0.28, borderA = 0.70, idleA = 0.05, idleHoverA = 0.10 },
-    row = { h = 50, dualW = 350, dualGap = 42, tripleW = 180, tripleGap = 50, sepA = 0.05 },
-    window = { w = 1300, h = 946, sidebar = 295, header = 138, tabs = 40, footer = 82, pad = 45 },
+    row = { h = 50, dualW = 350, dualGap = 42, sepA = 0.05 },
     -- smooth corners (Skin:SetRound / Skin:RoundFill); control = buttons, fields and dropdowns
     radius = { control = 6, box = 5, card = 10, nav = 7 },
-    nav = { selectedA = 1, enabledA = 0.6, disabledA = 0.11, hoverA = 0.90, hoverDisabledA = 0.39, rowH = 28, groupGap = 10 },
+    nav = { selectedA = 1, hoverA = 0.90 },
 }
 
 -- RGB of a metrics colour: a theme token name, so controls follow the active palette.
@@ -62,11 +61,11 @@ end
 
 -- A field's box: fill and hairline, brighter while hot (hovered or open). Call once with the fill texture made.
 function W.Field(frame, fill, radius)
-    Skin:SetRound(frame, radius or W.EUI.radius.control)
+    Skin:SetRound(frame, radius or W.Metrics.radius.control)
     Skin:RoundFill(frame, fill)
     Skin:Border(frame)
     function frame:PaintField(hot)
-        local E = W.EUI.field
+        local E = W.Metrics.field
         local r, g, b = W.RGB(E.bg)
         fill:SetVertexColor(r, g, b, hot and E.bgHoverA or E.bgA)
         Skin:SetBorderColor(self, 1, 1, 1, hot and E.borderHoverA or E.borderA)
@@ -75,7 +74,7 @@ end
 
 -- The one look of "chosen" on chips and segments. state: "on" | "extra" (also being edited) | nil
 function W.PaintPick(frame, fill, state, hover, bare)
-    local P = W.EUI.picked
+    local P = W.Metrics.picked
     if state then
         local r, g, b = Theme:Color(state == "extra" and "accent.secondary" or "accent.primary")
         local k = state == "extra" and 0.55 or 1
@@ -143,7 +142,7 @@ local function getTip()
     tip.text:SetPoint("TOPLEFT", tip.title, "BOTTOMLEFT", 0, -4)
     tip.text:SetWidth(260)
     Skin:Register(tip, function(f)
-        Skin:Panel(f, "raised", { border = "border.strong", round = W.EUI.radius.control, shadow = 10 })
+        Skin:Panel(f, "raised", { border = "border.strong", round = W.Metrics.radius.control, shadow = 10 })
         Skin:Text(f.title, "body", "text.primary")
         Skin:Text(f.text, "desc", "text.secondary")
     end)
@@ -162,7 +161,7 @@ function W.ShowTooltip(owner, title, text, beside)
     t.text:SetWidth(math.max(w, 1))
     t:SetSize(w + 20, t.title:GetStringHeight() + (t.text:IsShown() and t.text:GetStringHeight() + 4 or 0) + 18)
     t:ClearAllPoints()
-    -- beside the pointer (GUI polish plan §6): below and right of it, or above it near the foot of the screen, so the
+    -- beside the pointer: below and right of it, or above it near the foot of the screen, so the
     -- tip never lies on the row or the control it explains. Placed once when it opens; it does not chase the pointer.
     local cx, cy = GetCursorPosition()
     local scale = UIParent:GetEffectiveScale()

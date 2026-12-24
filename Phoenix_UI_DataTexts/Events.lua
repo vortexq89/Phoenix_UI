@@ -1,7 +1,7 @@
 local _, ns = ...
 local M = ns.modules.DataTexts
 
---[[ Event tracker (EllesmereUI WindTools "Event Tracker" reference, original code; both clients). The "Events"
+--[[ Event tracker (both games). The "Events"
     segment counts the world events running on your continent right now plus today's holidays; its tooltip lists
     each event with its zone and time left, soonest first, and a click opens the world map on that event's zone.
     Nothing is scheduled from shipped data: events are the game's own event POIs (C_AreaPoiInfo.GetEventsForMap on

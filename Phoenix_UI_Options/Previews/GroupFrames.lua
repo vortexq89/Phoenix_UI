@@ -101,7 +101,7 @@ P:Register("groupframe", {
                 P.Hot(stage, f.HealthText, "profiles.@.tags.health", ns.L.UF_TAG_HEALTH, { "profiles.@.tags.health",
                     "profiles.@.health.show", "profiles.@.health.size", "profiles.@.health.anchor",
                     "profiles.@.health.x", "profiles.@.health.y" })
-                -- the power bar and aura rows are parts too (audit 7)
+                -- the power bar and aura rows are parts too
                 if f.Power then
                     P.Hot(stage, f.Power, "profiles.@.powerBar.height", ns.L.UF_POWER_BAR, { "profiles.@.powerBar.show",
                         "profiles.@.powerBar.height", "profiles.@.powerBar.position", "profiles.@.powerBar.gap",

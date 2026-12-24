@@ -1,7 +1,7 @@
 local _, ns = ...
 local Opt = ns.Opt
 
---[[ Cooldown Manager (plan v2 S12; module key "Tracker"). The scope bar picks one of Blizzard's four viewers or one
+--[[ Cooldown Manager (module key "Tracker"). The scope bar picks one of Blizzard's four viewers or one
     of the three Phoenix custom bars; every "viewers.@…" row belongs to it. Which spells the viewers show is
     Blizzard's own choice (the Choose spells button); Phoenix re-lays their icons on its grid, dresses them, adds
     glows, keybinds and visibility rules. Countdown numbers come from Cooldown Text unless a viewer claims them. ]]
@@ -26,7 +26,7 @@ local function customOff(m, key) return isCustom(m, key) and not v(m, key).enabl
 local function notCustomBars(m, key) return notCustom(m, key) or v(m, key).display ~= "bars" end
 local DISPLAY = { { value = "icons", label = "TRACKER_DISPLAY_ICONS" }, { value = "bars", label = "TRACKER_DISPLAY_BARS" } }
 
---[[ Spell picker (EllesmereUI parity): your spellbook's active spells as icons, filtered by a search box; a click
+--[[ Spell picker: your spellbook's active spells as icons, filtered by a search box; a click
     adds the spell to the custom bar's list or takes it out. Talent conditions ("?ID" / "!ID") typed in the list stay. ]]
 function ns.Opt.SpellbookSpells()
     local out, api = {}, C_SpellBook
@@ -260,7 +260,7 @@ ns:RegisterOptions("Tracker", {
       disabled = unstyled, keywords = "sound alert ready off cooldown audio" },
     ------------------------------------------------------------ Text
     { type = "tab", label = "TAB_TEXT" },
-    { type = "header", label = "TRACKER_TEXT", icon = "fonts", wide = true },
+    { type = "header", label = "TRACKER_TEXT", icon = "fonts" },
     { type = "select", key = "viewers.@.timerSource", label = "TRACKER_TIMER_SOURCE", desc = "TRACKER_TIMER_SOURCE_DESC",
       values = TIMER, disabled = unstyled, keywords = "countdown numbers cooldown text" },
     Opt.Text("viewers.@.timer", "TRACKER_TIMER_FONT", { max = 28, row = { disabled = timerCT } }),

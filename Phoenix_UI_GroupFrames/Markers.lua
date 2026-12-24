@@ -2,7 +2,7 @@ local _, ns = ...
 local L, Skin = ns.L, ns.Skin
 local M = ns:GetModule("GroupFrames")
 
---[[ Raid marker bar (EllesmereUI WindTools "Raid Markers" and Blizzard's raid manager studied; original code).
+--[[ Raid marker bar.
     Row 1, target markers: click puts raid icon 1-8 on your target (SetRaidTarget, not protected), right click
     removes it; the last button clears every target marker. Row 2, world markers: SecureActionButtons with the game's
     own "worldmarker" action (PlaceRaidMarker is protected): left click places that marker at the cursor, right

@@ -6,7 +6,7 @@ local M = ns.modules.CastBars
     events, the player's GCD and (WoW Forever) swing bars, Test casts and Layout mode.
 
     A target, focus, boss or arena bar set to "attach" sits on that unit frame's cast bar anchor
-    (UnitFrames:CastBarAnchor, S8) while the Phoenix unit frame uses one; otherwise it stands alone at its own
+    (UnitFrames:CastBarAnchor) while the Phoenix unit frame uses one; otherwise it stands alone at its own
     position and joins Layout mode. Our bars are plain frames (no secure template): they show, hide and draw in
     combat. Blizzard's bars for the units we draw are parked: events off, hidden, and kept hidden if Blizzard
     shows or re-binds them (OnShow / SetUnit hooks). Handing them back needs a reload. ]]

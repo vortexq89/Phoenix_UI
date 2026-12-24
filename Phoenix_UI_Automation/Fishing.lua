@@ -1,7 +1,7 @@
 local _, ns = ...
 local M = ns.modules.Automation
 
---[[ Fishing helper (EllesmereUI Forever Essentials reference; both clients). While you fish, the bobber's
+--[[ Fishing helper (both games). While you fish, the bobber's
     splash is easy to hear: Phoenix lifts the effects volume and lowers music and ambience for the cast, and
     turns auto loot on, then puts all four back the moment the channel ends (or after a /reload, from the saved
     copy). Only CVars are touched; nothing casts for you. The cast is recognised by name: a channel whose spell is

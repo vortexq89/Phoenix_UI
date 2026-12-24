@@ -4,7 +4,8 @@
   python3 tools/test.py            everything, both games (before a push or an install)
   python3 tools/test.py --quick    the same without the long write-every-setting loop (while working)
   python3 tools/test.py retail     one game only (retail | forever)
-  python3 tools/test.py --only luacheck,api     some checks only: syntax luacheck api ids locales whatsnew screen windows smoke journey
+  python3 tools/test.py --only luacheck,api     some checks only: syntax luacheck api ids locales comments whatsnew screen pages
+                                                windows smoke journey
 
 Per game: luacheck with that client's generated std, check_api and check_ids against that client's data, and the
 smoke harness booted as that client, split in parts that run side by side (one job per processor). Prints one line
@@ -22,7 +23,7 @@ import time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 STD = {"retail": "lua51+wow", "forever": "lua51+wowf"}
-CHECKS = ("syntax", "luacheck", "api", "ids", "locales", "whatsnew", "screen", "windows", "smoke", "journey")
+CHECKS = ("syntax", "luacheck", "api", "ids", "locales", "comments", "whatsnew", "screen", "pages", "windows", "smoke", "journey")
 PARTS = ("sets", "rest", "layout")
 
 
@@ -49,6 +50,8 @@ def jobs(games, only, quick):
         smoke += [("journey", g, [py, "tools/journey.py", g], {}) for g in games]
     if "windows" in only and not quick:  # (skips itself without the reference checkouts)
         smoke += [("windows", g, [py, "tools/windows.py", g, "--check"], {}) for g in games]
+    if "pages" in only and not quick:
+        smoke += [("pages", g, [py, "tools/pages.py", g], {}) for g in games]
     for g in games:
         if "luacheck" in only:
             short.append(("luacheck", g, ["luacheck", "-q", "--no-color", "--std", STD[g], "."], {}))
@@ -60,6 +63,8 @@ def jobs(games, only, quick):
             short.append(("ids", g, [py, "tools/check_ids.py"], {}))
     if "locales" in only:
         short.append(("locales", "both", [py, "tools/check_locales.py"], {}))
+    if "comments" in only:
+        short.append(("comments", "both", [py, "tools/check_comments.py"], {}))
     if "whatsnew" in only:
         short.append(("whatsnew", "both", [py, "tools/gen_changelog.py", "--check"], {}))
     if "syntax" in only:
@@ -76,7 +81,7 @@ def run(job):
     r = subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, text=True)
     lines = (r.stdout + r.stderr).strip().splitlines()
     ok = r.returncode == 0
-    if name.startswith(("smoke", "journey", "screen", "windows")):  # a harness that dies early must not count as a pass
+    if name.startswith(("smoke", "journey", "screen", "pages", "windows")):  # a harness that dies early must not count as a pass
         ok = ok and any(", 0 errors" in line for line in lines)
     return name, game, ok, time.time() - start, lines
 

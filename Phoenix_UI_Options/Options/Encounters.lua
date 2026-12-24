@@ -10,7 +10,7 @@ local function noEmphasis(m) return notBars(m) or not m.db.timeline.emphasize en
 local function noBig(m) return noEmphasis(m) or not m.db.timeline.emphasizeMove end
 local function noTimers(m) return not m.db.timeline.timerBars.move end
 
--- One bar group's rows (t202): size, stack, look and fonts under `p` ("timeline.big", "timeline.timerBars").
+-- One bar group's rows: size, stack, look and fonts under `p` ("timeline.big", "timeline.timerBars").
 local function barRows(p, off, token)
     return { flat = true,
         { type = "range", key = p .. ".width", label = "ENC_WIDTH", min = 120, max = 600, step = 2, disabled = off },
@@ -153,7 +153,7 @@ ns:RegisterOptions("Encounters", flat({
     Opt.Text("timeline.name", "ENC_NAME_FONT", { max = 24, row = { disabled = notBars } }),
     Opt.Text("timeline.time", "ENC_TIME_FONT", { max = 24, row = { disabled = notBars } }),
 
-    -- t202: the emphasised stack, styled on its own (placed in Layout mode as "Emphasised bars")
+    -- the emphasised stack, styled on its own (placed in Layout mode as "Emphasised bars")
     { type = "header", label = "ENC_BIG_BARS", icon = "textures" },
     { type = "description", text = "ENC_BIG_BARS_TEXT" },
     barRows("timeline.big", noBig, "state.danger"),
@@ -212,7 +212,7 @@ ns:RegisterOptions("Encounters", flat({
       keywords = "pull timer countdown", func = function(m) m:Pull() end },
     { type = "button", label = "ENC_PULL_CANCEL", desc = "ENC_PULL_CANCEL_DESC", button = "ENC_CANCEL", icon = "close",
       func = function(m) m:Pull(0) end },
-    -- t202: pull and break bars in their own stack, styled on their own and placed in Layout mode
+    -- pull and break bars in their own stack, styled on their own and placed in Layout mode
     { type = "header", label = "ENC_TIMER_BARS", icon = "textures" },
     { type = "toggle", key = "timeline.timerBars.move", label = "ENC_TIMER_MOVE", desc = "ENC_TIMER_MOVE_DESC",
       keywords = "pull break bars anchor stack move layout" },

@@ -75,7 +75,7 @@ function M.CharacterStats()
     if tonumber(primary) then add(_G["SPELL_STAT" .. primary .. "_NAME"], (UnitStat("player", primary))) end
     add(_G.SPELL_STAT3_NAME, (UnitStat("player", 3)))
     add(STAT_ARMOR, (UnitArmor("player")))
-    -- t156: Blizzard's PAPERDOLL_STATCATEGORIES rules: each enhancement hides at 0 (no rows of "0.00%"
+    -- Blizzard's PAPERDOLL_STATCATEGORIES rules: each enhancement hides at 0 (no rows of "0.00%"
     -- lifesteal / avoidance / speed on most characters), dodge and parry for tanks, block with a shield.
     local function rate(label, v) v = tonumber(v); if v and v > 0 then add(label, pct(v)) end end
     rate(STAT_CRITICAL_STRIKE, GetCritChance())
@@ -196,7 +196,7 @@ local function paintSlot(b)
     local color = type(q) == "number" and q >= 1 and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q]
     Skin:IconFrame(b, b.icon, color and { color = { r = color.r, g = color.g, b = color.b } } or {}, 0.08, "border.subtle")
     local ilvl = tex and ItemLocation and C_Item.GetCurrentItemLevel(ItemLocation:CreateFromEquipmentSlot(b.slot))
-    -- shirts, tabards and cosmetics are item level 1: drawn on the slot it read as a stack count (t146)
+    -- shirts, tabards and cosmetics are item level 1: drawn on the slot it read as a stack count
     b.level:SetText(tonumber(ilvl) and ilvl > 1 and tostring(ilvl) or "")
 end
 

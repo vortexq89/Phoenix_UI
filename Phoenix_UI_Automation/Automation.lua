@@ -4,7 +4,7 @@ local Secret = ns.Secret
 
 --[[ Automation: optional one-click chores. Every action is a plain, unprotected API call made in
     response to its own event; nothing runs in combat that Blizzard restricts.
-    S16: faster auto loot (LOOT_READY loots every slot when the game's auto loot applies), bind-on-pickup
+    Among them: faster auto loot (LOOT_READY loots every slot when the game's auto loot applies), bind-on-pickup
     confirm while solo, single gossip option pick (only when the NPC offers no quests, which the Quests page
     automates; Shift pauses), pet battle duel and guild invite decline, and a low health sound played when
     Blizzard's own low health flash shows (we only hook its OnShow). Role checks live on Group Finder. ]]
@@ -69,7 +69,7 @@ local function onPopup(which)
     if box then box:SetText(DELETE_ITEM_CONFIRM_STRING) end
 end
 
----------------------------------------------------------------- S16
+---------------------------------------------------------------- loot
 -- Auto loot applies when the CVar is on and the modifier is up, or the CVar is off and the modifier held.
 function M.WantsAutoLoot(cvarOn, modifierDown)
     return (cvarOn and not modifierDown) or (not cvarOn and modifierDown) or false

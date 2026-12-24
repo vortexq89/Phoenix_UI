@@ -180,7 +180,7 @@ step({ key = "scale", label = "INST_SCALE", icon = "resize",
             function() return get(g, "fit") end,
             function(v) if g then g:ApplyFit(v); if inst then inst:Preview() end end end), rows[2], 10)
         rows[4] = under(label(body, g and g.IsShort() and L.GEN_FIT_SHORT or L.INST_FIT_OK, 0, "small", "text.muted"), rows[3], 10)
-        -- the layout set (T1-4): classic, wide (suggested on an ultrawide screen) or low profile
+        -- the layout set: classic, wide (suggested on an ultrawide screen) or low profile
         rows[5] = under(label(body, L.GEN_LAYOUT_SET, 0, "body", "text.primary"), rows[4], 16)
         local sets = { { value = "classic", label = L.GEN_SET_CLASSIC }, { value = "wide", label = L.GEN_SET_WIDE },
             { value = "healer", label = L.GEN_SET_HEALER }, { value = "low", label = L.GEN_SET_LOW } }
@@ -201,7 +201,7 @@ step({ key = "scale", label = "INST_SCALE", icon = "resize",
             local s = UIParent:GetScale() or 1 -- the scale in effect, whichever way it was chosen
             local px = math.floor(160 * s + 0.5)
             self.box:SetSize(px, px * 0.5)
-            Skin:Panel(self.box, "raised", { border = "accent.primary", round = W.EUI.radius.card })
+            Skin:Panel(self.box, "raised", { border = "accent.primary", round = W.Metrics.radius.card })
             self.boxText:SetText(("%d%%"):format(math.floor(s * 100 + 0.5)))
             self.info:SetText(L.INST_SCALE_INFO:format(s))
         end
@@ -445,7 +445,7 @@ local function buildFooter(f)
     end
     f.back.onClick = function() I:Go(I.index - 1) end
     f.skip.onClick = function() I:Go(#STEPS) end
-    -- T1-4: Cancel puts everything back as it was before the setup opened; the close button only pauses a first
+    -- Cancel puts everything back as it was before the setup opened; the close button only pauses a first
     -- setup (it opens again at the same step after a reload or a crash) and keeps the choices of a later run
     f.cancel = W:Button(f, L.INST_CANCEL, "ghost", "close", RAIL_W - 2 * PAD)
     f.cancel:SetPoint("BOTTOMLEFT", PAD, 14)
@@ -465,7 +465,9 @@ local function build()
     f.previewFrame:SetWidth(PREVIEW_W)
     f.previewLabel = W.Text(f.previewFrame, "heading", "accent.primary", "LEFT")
     f.previewLabel:SetPoint("TOPLEFT", 16, -16); f.previewLabel:SetText(L.INST_PREVIEW)
-    Skin:Register(f.previewFrame, function(self) Skin:Panel(self, "sunken", { border = "border.subtle", round = W.EUI.radius.card }) end)
+    Skin:Register(f.previewFrame, function(self)
+        Skin:Panel(self, "sunken", { border = "border.subtle", round = W.Metrics.radius.card })
+    end)
     buildFooter(f)
     function f:Preview()
         local pv = self.previews[I.index]
@@ -511,7 +513,7 @@ local function paintRail()
     end
 end
 
--- What the setup started from (T1-4, commit at Finish): the profile's settings, the game's scale and the style
+-- What the setup started from (commit at Finish): the profile's settings, the game's scale and the style
 -- pick, kept in the saved variables so a crash or a reload in the middle of a first setup can still be undone.
 function I:Begin()
     local ui = ns.DB.sv.global.ui

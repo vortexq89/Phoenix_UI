@@ -10,7 +10,7 @@ end
 -- The fill of a standing button, one step above its card; it eases to its hover strength over 0.12 s (jumps with
 -- Reduce motion).
 local function paintKey(b, hover)
-    local fr, fg, fb = W.RGB(W.EUI.button.bg)
+    local fr, fg, fb = W.RGB(W.Metrics.button.bg)
     local from, to = b.lit or 1, hover and 1.35 or 1
     b.lit = to
     local function lit(k) b.fill:SetVertexColor(math.min(1, fr * k), math.min(1, fg * k), math.min(1, fb * k), 1) end
@@ -40,7 +40,7 @@ function PAINT.ghost(b, hover)
     tintIcon(b, "text.primary", hover and 1 or 0.6)
 end
 function PAINT.secondary(b, hover)
-    local E = W.EUI.button
+    local E = W.Metrics.button
     paintKey(b, hover)
     Skin:SetBorderColor(b, 1, 1, 1, hover and E.borderHoverA or E.borderA)
     Skin:Text(b.label, "body", "text.primary", 15)
@@ -94,7 +94,7 @@ function W:Button(parent, text, variant, icon, width)
         PAINT[self.variant](self, hover)
     end
     local function idle(self) paint(self, false) end
-    Skin:SetRound(b, W.EUI.radius.control)
+    Skin:SetRound(b, W.Metrics.radius.control)
     Skin:RoundFill(b, b.fill)
     Skin:Border(b, "border.strong")
     if variant == "secondary" or variant == "danger" then W.Depth(b, 1) end
@@ -143,7 +143,7 @@ function W:IconButton(parent, icon, size, tooltipTitle, tooltipText)
     local b = CreateFrame("Button", nil, parent)
     b:SetSize(size or 28, size or 28)
     b.fill = W.Texture(b, "BACKGROUND")
-    Skin:RoundFill(b, b.fill, W.EUI.radius.control)
+    Skin:RoundFill(b, b.fill, W.Metrics.radius.control)
     b.icon = W.Icon(b, icon, math.max(12, math.floor((size or 28) * 0.54)))
     b.icon:SetPoint("CENTER")
     local function rest(self)

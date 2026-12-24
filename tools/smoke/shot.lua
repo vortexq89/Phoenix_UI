@@ -39,6 +39,37 @@ function S.Install(ctx)
     -- the light of a row stays on while the game holds it (the chosen one)
     fm.LockHighlight = function(self) rawset(self, "__lit", true) end
     fm.UnlockHighlight = function(self) rawset(self, "__lit", nil) end
+    -- Where a frame is, in its own units (nil until its anchors can be solved), and what it holds: the previews measure their
+    -- sample with it and a jump to a setting finds its row.
+    local function side(of)
+        return function(self)
+            local l, b, w, h = Geo.Rect(self)
+            return l and b and w and h and of(l, b, w, h) / Geo.EffectiveScale(self) or nil
+        end
+    end
+    for name, of in pairs({ GetLeft = function(l) return l end, GetRight = function(l, _, w) return l + w end,
+        GetBottom = function(_, b) return b end, GetTop = function(_, b, _, h) return b + h end }) do
+        fm[name] = side(of); rm[name] = fm[name]
+    end
+    local function held(self, kind)
+        local out = {}
+        for o, p in pairs(Geo.parent) do if p == self and (rawget(o, "__kind") ~= nil) == kind then out[#out + 1] = o end end
+        return unpack(out)
+    end
+    fm.GetChildren = function(self) return held(self, false) end
+    fm.GetRegions = function(self) return held(self, true) end
+    rm.GetObjectType = function(self) return rawget(self, "__kind") == "text" and "FontString" or "Texture" end
+    -- a scrolled child hangs as much higher; the range is known once the sizes are
+    fm.GetVerticalScrollRange = function(self)
+        local h, view = self.child and rawget(self.child, "__h"), rawget(self, "__h")
+        return h and view and math.max(0, h - view) or 0
+    end
+    fm.GetVerticalScroll = function(self) return rawget(self, "__scroll") or 0 end
+    fm.SetVerticalScroll = function(self, v)
+        rawset(self, "__scroll", v)
+        local pts = self.child and Geo.points[self.child]
+        if pts then pts[1].y = v end
+    end
     -- edit boxes draw their own text
     fm.SetText = function(self, t) rawset(self, "__text", t ~= nil and tostring(t) or "") end
     fm.GetText = function(self) return rawget(self, "__text") or "" end
@@ -69,6 +100,8 @@ function S.Install(ctx)
     end
     rm.SetShadowColor = function(self, _, _, _, a) rawset(self, "__sha", a or 1) end
     rm.SetShadowOffset = function(self, x, y) rawset(self, "__shx", x or 0); rawset(self, "__shy", y or 0) end
+    rm.GetShadowColor = function(self) return 0, 0, 0, rawget(self, "__sha") or 1 end
+    rm.GetShadowOffset = function(self) return rawget(self, "__shx") or 0, rawget(self, "__shy") or 0 end
     rm.SetTextureSliceMargins = function(self, n) rawset(self, "__slice", n) end
     fm.SetStatusBarColor = function(self, r, g, b, a) rawset(self, "__sbcol", { r or 1, g or 1, b or 1, a or 1 }) end
     fm.SetMinMaxValues = function(self, lo, hi) rawset(self, "__min", tonumber(lo) or 0); rawset(self, "__max", tonumber(hi) or 1) end
@@ -216,12 +249,13 @@ function S.Run(ctx)
     -- "one screen pixel" a real one, so shot_render.py draws what the player sees, pixel for pixel
     local gw, gh, gs = (os.getenv("PUI_SHOT_GAME") or ""):match("^(%d+)x(%d+)@([%d.]+)$")
     local px = 1
+    gs = tonumber(gs) or 1
+    local function scale(o) return gs * Geo.EffectiveScale(o) end
+    ctx.frameMethods.GetEffectiveScale, ctx.regionMethods.GetEffectiveScale = scale, scale
+    rawset(UI, "GetEffectiveScale", scale)
     if gw then
-        gw, gh, gs = tonumber(gw), tonumber(gh), tonumber(gs)
+        gw, gh = tonumber(gw), tonumber(gh)
         W0, H0, px = 768 / gh * gw / gs, 768 / gs, gh * gs / 768
-        local function scale(o) return gs * Geo.EffectiveScale(o) end
-        ctx.frameMethods.GetEffectiveScale, ctx.regionMethods.GetEffectiveScale = scale, scale
-        rawset(UI, "GetEffectiveScale", scale)
         rawset(env, "GetPhysicalScreenSize", function() return gw, gh end)
         env.PixelUtil.GetPixelToUIUnitFactor = function() return 768 / gh end
     else
@@ -292,7 +326,7 @@ function S.Run(ctx)
                 local child = rawget(fr, "child")
                 if child and rawget(fr, "__type") == "ScrollFrame" then
                     if not Geo.points[child] then
-                        Geo.points[child] = { { p = "TOPLEFT", rel = fr, rp = "TOPLEFT", x = 0, y = 0 } }
+                        Geo.points[child] = { { p = "TOPLEFT", rel = fr, rp = "TOPLEFT", x = 0, y = fr:GetVerticalScroll() } }
                     end
                     if rawget(fr, "__w") then rawset(child, "__w", rawget(fr, "__w")) end
                 end
@@ -375,7 +409,7 @@ function S.Run(ctx)
         return (t == nil and rawget(r, "__atlas") ~= nil) or (t ~= nil and t:find("^atlas:") ~= nil) or (t ~= nil and (t:find("^Interface\\Icons") or t:find("^%d+$")) ~= nil)
     end
     local function dump(name)
-        local items = {}
+        local items, behind = {}, nil
         for r in pairs(regions) do
             if rawget(r, "__kind") == "tex" and gameArt(r) and ns.Skin:MaskKind(r) == "sliced" and shown(r) then
                 print(("  error: %s: game art under a sliced mask: %s"):format(name, tostring(rawget(r, "__tex"))))
@@ -447,6 +481,7 @@ function S.Run(ctx)
                         if sx ~= 0 or sy ~= 0 then item.shadow = { sx, sy, rawget(r, "__sha") or 1 } end
                         -- text on a preview sample: a real frame at the player's own sizes, not the window's text
                         for _, p in ipairs(ancestors(r)) do if rawget(p, "isSample") then item.sample = true; break end end
+                        if item.sample and item.lvl < level(f) then behind = behind or item.text end
                         items[#items + 1] = item
                     end
                 end
@@ -484,7 +519,34 @@ function S.Run(ctx)
         local fh = assert(io.open(out .. "/" .. name .. ".json", "w"))
         fh:write(json({ px = px, window = { l, H0 - b - h - (S.above or 0), w + (S.beside or 0), h + (S.above or 0) }, screen = { W0, H0 }, items = items }))
         fh:close()
+        if behind then ctx.errors[#ctx.errors + 1] = ("%s: the sample (%s) lies behind the window"):format(name, behind) end
         print(("  shot %s: %d items, window %dx%d"):format(name, #items, w, h))
+    end
+
+    -- the sample of a page stays in its band: under the tools above it, over the settings below it
+    local function checkBand(page, name)
+        local card, stage = page.pinned, page.preview
+        if not (card and shown(card) and shown(stage)) then return end
+        local _, low = Geo.Rect(card)
+        local _, b, _, h = Geo.Rect(stage)
+        if not (low and b) then return end
+        local over, under = 0, 0
+        for r in pairs(regions) do
+            local kind = rawget(r, "__kind")
+            if (kind == "text" or kind == "tex") and (rawget(r, "__tex") or rawget(r, "__atlas") or rawget(r, "__text")) and shown(r) then
+                local mine, seen = false, rawget(r, "__alpha") or 1
+                for _, p in ipairs(ancestors(r)) do
+                    seen = seen * (rawget(p, "__alpha") or 1)
+                    if p == stage then mine = true; break end
+                end
+                local _, rb, rw, rh = Geo.Rect(r)
+                if mine and seen > 0.05 and rb and rh and rw > 1 and rh > 1 then
+                    over, under = math.max(over, rb + rh - (b + h) - 12), math.max(under, low - rb)
+                end
+            end
+        end
+        if over > 2 then ctx.errors[#ctx.errors + 1] = ("%s: the sample reaches %.0f px into the tools above it"):format(name, over) end
+        if under > 2 then ctx.errors[#ctx.errors + 1] = ("%s: the sample reaches %.0f px into the settings under it"):format(name, under) end
     end
 
     local function shoot(key, name)
@@ -502,6 +564,7 @@ function S.Run(ctx)
             if page.scroll and scripts[page.scroll] and scripts[page.scroll].OnSizeChanged then
                 scripts[page.scroll].OnSizeChanged(page.scroll, rawget(page.scroll, "__w"), rawget(page.scroll, "__h"))
             end
+            if page.preview then page.preview:Redraw(); page.preview:MeasureContent() end -- (as the game does once the stage has a size)
             if page.Layout then page:Layout() end
             C:LayoutSidebar()
             -- the game fires OnSizeChanged once anchors give a frame its real size (tab strips measure then)
@@ -521,6 +584,7 @@ function S.Run(ctx)
         end
         sizeTexts()
         settle()
+        checkBand(page, name)
         dump(name)
     end
     -- The windows beside the settings: one scene per setup step (setup_look), and shared links: PUI_SHOT_PAGES="setup", and with ALL
@@ -642,13 +706,15 @@ function S.Run(ctx)
     end
     -- PUI_SHOT_THEME="moonlight": the pages in that theme
     if os.getenv("PUI_SHOT_THEME") then C:ApplyPreset(os.getenv("PUI_SHOT_THEME")) end
+    local keys, named = {}, { home = "home" } -- named: a page's key by its name in small letters
+    for _, g in ipairs(C:Groups()) do for _, key in ipairs(g.entries) do keys[#keys + 1] = key end end
+    if not C:GroupOf("home") then keys[#keys + 1] = "home" end
+    table.sort(keys)
+    for _, key in ipairs(keys) do named[key:lower()] = key end
+    for key in pairs(C.builders) do named[key:lower()] = named[key:lower()] or key end
     -- PUI_SHOT_PAGES="ALL": every page of the sidebar and every tab of each (page__tabN), for tools/smoke/layout_lint.py
     local want = os.getenv("PUI_SHOT_PAGES") or ""
     if want == "ALL" then
-        local keys = {}
-        for _, g in ipairs(C:Groups()) do for _, key in ipairs(g.entries) do keys[#keys + 1] = key end end
-        if not C:GroupOf("home") then keys[#keys + 1] = "home" end
-        table.sort(keys)
         for _, key in ipairs(keys) do
             local ok, err = pcall(function()
                 local page = C:Show(key)
@@ -659,28 +725,27 @@ function S.Run(ctx)
                 end
                 if n > 1 then page.tabs.onChange(page.tabs, 1) end
             end)
-            if not ok then print("  shot " .. key .. " failed: " .. tostring(err)) end
+            if not ok then ctx.errors[#ctx.errors + 1] = "picture of " .. key .. ": " .. tostring(err) end
         end
         setup()
         over()
         return
     end
-    shoot("ActionBars", "actionbars")
-    shoot("UnitFrames", "unitframes")
-    shoot("home", "home")
-    -- PUI_SHOT_PAGES="DamageMeter,Chat": extra pages, one scene each (named after the page key, lower case)
-    -- "UnitFrames__tab2": that page on its second tab
-    if want:find("over", 1, true) then over(); want = want:gsub("over", "") end
-    if want:find("setup", 1, true) then setup(); want = want:gsub("setup", "") end
-    for key in want:gmatch("[^,%s]+") do
-        local base, tab = key:match("^(.-)__tab(%d+)$")
-        if base then
-            local page = C:Show(base)
-            if page and page.tabs then page.tabs.onChange(page.tabs, tonumber(tab)) end
-            shoot(base, key:lower())
-            if page and page.tabs then page.tabs.onChange(page.tabs, 1) end
+    -- PUI_SHOT_PAGES="DamageMeter,UnitFrames__tab2,setup,over": those, one scene each (named as asked, in small letters)
+    for word in want:gmatch("[^,%s]+") do
+        local base, tab = word:match("^(.-)__tab(%d+)$")
+        local key = named[(base or word):lower()]
+        if word == "over" then
+            over()
+        elseif word == "setup" then
+            setup()
+        elseif not key then
+            ctx.errors[#ctx.errors + 1] = "there is no page called " .. word
         else
-            shoot(key, key:lower())
+            local page = C:Show(key)
+            if tab and page.tabs then page.tabs.onChange(page.tabs, tonumber(tab)) end
+            shoot(key, word:lower())
+            if tab and page.tabs then page.tabs.onChange(page.tabs, 1) end
         end
     end
 end

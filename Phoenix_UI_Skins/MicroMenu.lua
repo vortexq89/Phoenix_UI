@@ -44,7 +44,7 @@ local function paintTile(button)
 end
 M.PaintMicro = paintTile
 
--- t156: Blizzard puts its art back on its own: OnLeave sets the normal texture to alpha 1, SetPushed / SetNormal
+-- Blizzard puts its art back on its own: OnLeave sets the normal texture to alpha 1, SetPushed / SetNormal
 -- reset the highlight alpha and SetHighlightAtlas / SetNormalAtlas swap the atlas. A one-time fade lasted until
 -- the first hover or window toggle, so the art is faded again after each of those while the skin is on.
 local live = setmetatable({}, { __mode = "k" }) -- [micro button] = true while skinned
@@ -92,7 +92,7 @@ function M.SkinMicroButton(button, glyph)
     return t
 end
 
--- t146: the bag bar beside the micro menu kept Blizzard's gold rings and round-masked icons. Skinned with the
+-- the bag bar beside the micro menu kept Blizzard's gold rings and round-masked icons. Skinned with the
 -- micro menu: each bag becomes a square, flat-bordered tile like the Phoenix bag window's slots. Art is faded
 -- by alpha and the circle mask taken off the icon; both come back with the switch off. Clicks, drags and the
 -- bag tooltips stay Blizzard's.
@@ -144,7 +144,7 @@ function M:SkinMicroMenu()
     if not self._microPEW then
         self._microPEW = true
         -- after a /reload Blizzard lays the micro menu and bag bar out again (Edit Mode layout, then its own
-        -- Layout calls) after Phoenix skinned them, and the game art came back (t213 #3): skin again after each
+        -- Layout calls) after Phoenix skinned them, and the game art came back: skin again after each
         local function again() if M:IsEnabled() and M.db.microMenu then M:SkinMicroMenu() end end
         local queued
         local function soon()

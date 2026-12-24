@@ -2,7 +2,7 @@ local _, ns = ...
 
 --[[ ns.EditMode — puts Phoenix-owned frames into Phoenix's Layout mode (Movers). They were also in Blizzard Edit
     Mode via LibEditMode until Layout became the one way to move them; LibEditMode is still used for the
-    active Edit Mode layout name, so saved spots follow Blizzard's layout switch as before (review 28: the encounter bars and
+    active Edit Mode layout name, so saved spots follow Blizzard's layout switch as before (the encounter bars and
     warnings, M+ timer, spell history, XP bar and data text panels were only in Edit Mode).
     Positions are stored per Edit Mode layout in PhoenixUIDB.global.layouts[layout][key]; a place set in Layout
     mode also carries the frame's scale and opacity. Blizzard's own systems are never moved by Phoenix_UI: the player
@@ -75,7 +75,7 @@ function EM:Register(frame, opts)
     local entry = { key = opts.key, frame = frame, default = opts.default }
     registered[opts.key] = entry
     frame.editModeName = opts.name
-    -- Layout only (owner t227): Phoenix frames are no longer added to Blizzard Edit Mode, so each frame
+    -- Layout only: Phoenix frames are not part of Blizzard's Edit Mode, so each frame
     -- has one way to move. Saved spots stay where they were (per Edit Mode layout name, read by apply()).
     local movers = ns.GetModule and ns:GetModule("Movers")
     if movers and movers.Register then
@@ -144,8 +144,8 @@ function EM:CopyLayout(from)
 end
 
 -- A game layout made for Phoenix. Blizzard's own pieces (quest tracker, cooldown rows, micro menu, bags, experience
--- bar) stand where the active Edit Mode layout puts them; one made for another UI runs them through Phoenix's frames
--- (owner's screenshots, 8 Dec), and Forever's own default has the micro menu under the action bars. This one is the
+-- bar) stand where the active Edit Mode layout puts them; one made for another UI runs them through Phoenix's frames,
+-- and Forever's own default has the micro menu under the action bars. This one is the
 -- game's Modern layout with those pieces moved clear and the player's own chat window. It is added beside the
 -- player's layouts, never over one, through C_EditMode only; the caller reloads at once, so nothing Blizzard's Edit
 -- Mode ran inside this click stays tainted.

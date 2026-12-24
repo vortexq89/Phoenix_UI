@@ -10,7 +10,7 @@ function W:ColorSwatch(parent, hasAlpha, token)
     c.hasAlpha = hasAlpha
     c.checker = W.Texture(c, "BACKGROUND", 1)
     c.swatch = W.Texture(c, "ARTWORK")
-    Skin:SetRound(c, W.EUI.radius.box)
+    Skin:SetRound(c, W.Metrics.radius.box)
     Skin:RoundFill(c, c.checker)
     Skin:RoundFill(c, c.swatch, nil, 3, 3)
     Skin:Border(c)
@@ -30,7 +30,7 @@ function W:ColorSwatch(parent, hasAlpha, token)
     end
 
     -- the colour sits in a field, a little inside its hairline, so a dark colour still reads as a swatch
-    local E = W.EUI.field
+    local E = W.Metrics.field
     Skin:Register(c, function(self)
         W.Color(self.checker, "bg.sunken")
         Skin:SetBorderColor(self, 1, 1, 1, E.borderA)

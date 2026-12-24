@@ -2,16 +2,16 @@ local _, ns = ...
 
 --[[ General: the theme and typography shared by the config window and every skinned frame.
     Locked (always on). Its db.theme table *is* ns.Theme.settings.
-    S16 adds the account-wide extras of Appearance & General: Blizzard's own fonts (font objects, never the
+    With it, the account-wide extras of Appearance & General: Blizzard's own fonts (font objects, never the
     STANDARD_TEXT_FONT global, which secure code reads) and the sound mute list. The floating damage font is
-    the Combat Text page's, the chat font the Chat page's. S17 adds power and dispel colour overrides. ]]
+    the Combat Text page's, the chat font the Chat page's. Power and dispel colours can be overridden. ]]
 -- false = the game's colour for that class
 local CLASS_DEFAULTS = {}
 for _, cf in ipairs(ns.Theme.CLASSES) do CLASS_DEFAULTS[cf] = false end
--- false = the game's colour for that power type / dispel type (S17)
+-- false = the game's colour for that power type / dispel type
 local POWER_DEFAULTS, DISPEL_DEFAULTS = {}, {}
 for _, p in ipairs(ns.Theme.POWERS) do POWER_DEFAULTS[p] = false end
--- t146: Blizzard's mana is pure blue (0, 0, 1), the harshest bar on screen; Phoenix's default is a softer azure
+-- Blizzard's mana is pure blue (0, 0, 1), the harshest bar on screen; Phoenix's default is a softer azure
 -- (any power colour can still be picked, and Reset comes back here)
 POWER_DEFAULTS.MANA = { r = 0.16, g = 0.50, b = 0.98 }
 for _, d in ipairs(ns.Theme.DISPELS) do DISPEL_DEFAULTS[d] = false end
@@ -35,7 +35,7 @@ local M = ns:NewModule("General", {
         scale = { enabled = false, auto = true, value = 0.71 },
         -- layout fit (screen fit): "standard" or "compact" (M.COMPACT, for screens under M.SHORT UI units tall)
         fit = "standard",
-        -- layout set (T1-4): "classic" (the defaults), "wide" (ultrawide: frames further apart), "healer" (group
+        -- layout set: "classic" (the defaults), "wide" (ultrawide: frames further apart), "healer" (group
         -- frames in the middle), "low" (low profile)
         layoutSet = "classic",
         layoutSpread = 0, -- the spread the wide set was put on with (taken off with the same numbers)
@@ -192,7 +192,7 @@ function M:ApplyFit(name, only)
     if not only then ns.DB:Set(self, "fit", name) end
 end
 
--- Layout sets (T1-4, EllesmereUI Layout Sets): the whole layout in one choice, in the same shape as the compact
+-- Layout sets: the whole layout in one choice, in the same shape as the compact
 -- fit. Classic is the defaults. Wide spreads the unit frames and their cast bars further from the centre, by as
 -- much as the screen allows (none on a 1366-wide screen, 130 units from about 1630 up). Low profile shows bars 2
 -- and 3 on mouse-over and makes player and target slimmer. A value can be a function of that spread.

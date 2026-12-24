@@ -18,7 +18,7 @@ local samples = {}    -- key -> { frames }
 M.customBars = bars
 local NAME_CACHE = {}
 
--- icons on a real (not global) cooldown: their swipe ending plays the bar's ready sound (T2-12)
+-- icons on a real (not global) cooldown: their swipe ending plays the bar's ready sound
 local realCD = setmetatable({}, { __mode = "k" })
 M.CustomRealCD = realCD
 

@@ -52,7 +52,7 @@ Never invent an API. If you can't find it in (1)–(3), it does not exist.
 * Names: modules `PascalCase` keys (`"Tooltip"`). Files `PascalCase.lua`. Locals/functions `camelCase`. Methods `PascalCase` (`M:OnEnable`, Blizzard convention). Constants `UPPER_SNAKE` on `ns.C`. Locale keys `MODULE_THING`. Internal messages `PUI_*`. Frame names (only when Blizzard requires one, e.g. `UISpecialFrames`) `PhoenixUI_<Thing>`.
 * Cache hot globals in locals at file top only where profiling shows benefit (no blanket `local _G = _G` blocks).
 * One responsibility per file. Module files are listed directly in `Modules/Modules.xml` (`<Module>.lua`, any helper files such as `Viewer.lua`); its options schema is `Phoenix_UI_Options/Options/<Module>.lua`, listed in `Phoenix_UI_Options/Phoenix_UI_Options.toc` (the settings window is a separate load-on-demand addon).
-* Comments explain *why* (especially every secret/taint workaround, with the API doc reference).
+* Comments explain *why* (especially every secret/taint workaround, with the API doc reference), to somebody who reads the file for the first time: no task or plan numbers, no other addon as the model (`tools/check_comments.py`).
 * No dead code, no commented-out blocks, no `.bak`, no debug prints (use `ns:Debug()`, compiled out unless `/pui debug`).
 
 ## 5. Module template

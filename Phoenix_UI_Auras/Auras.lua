@@ -1,7 +1,7 @@
 local _, ns = ...
 local Style, Secret, Skin = ns.Style, ns.Secret, ns.Skin
 
---[[ Auras v2 (plan v2 S9): the player's buffs, debuffs and weapon enchants on Phoenix-placed aura containers, with a
+--[[ Auras: the player's buffs, debuffs and weapon enchants on Phoenix-placed aura containers, with a
     Blizzard fallback.
 
     mode "phoenix"   Two Blizzard addon aura containers (CustomAuraContainerTemplate, new in 12.1.5; the old
@@ -37,7 +37,7 @@ local DEFAULTS = {
     },
     enchants = "buffs",                 -- buffs | separate | hide
     enchant = { size = 32, spacing = 4, growth = "LEFT", point = "TOPRIGHT", x = -262, y = -130 },
-    -- private auras (boss mechanics on you) sit centre screen, above the Cooldown Manager rows (T1-5)
+    -- private auras (boss mechanics on you) sit centre screen, above the Cooldown Manager rows
     private = { enabled = true, count = 2, size = 40, spacing = 4, growth = "LEFT", point = "BOTTOM", x = 0, y = 416,
                 countdown = true, numbers = false },
     -- look (style / iconZoom / border / duration / count are the 2.0 keys, Blizzard mode reads them too)

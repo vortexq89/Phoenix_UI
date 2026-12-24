@@ -1,0 +1,5 @@
+Settings, Group Frames: the sample group is on the page now, so you see every change as you make it
+Names in Russian, Korean or Chinese letters are readable everywhere, whatever font you picked
+The settings explain themselves in plain words, in all ten languages
+WoW Forever: three lines less in your addon list. Mythic+, Group Finder and SimulationCraft are not part of that game
+Close the game fully and start it again to load the new files

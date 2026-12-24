@@ -8,7 +8,7 @@ local M = ns:GetModule("Movers")
 local WIDTH, HEIGHT = 940, 104 -- room between the groups of buttons (it was cramped)
 
 -- The options page that holds a frame's settings, from its mover key: the prefix ("uf.player" -> Unit Frames),
--- or for frames placed through ns.EditMode ("em.<key>") the key itself (T1-2: every box in Layout opens its page).
+-- or for frames placed through ns.EditMode ("em.<key>") the key itself (every box in Layout opens its page).
 local PAGES = { ab = "ActionBars", auras = "Auras", bags = "Bags", bank = "Bags", cb = "CastBars", cdm = "Tracker",
     gf = "GroupFrames", pvp = "PvP", quests = "Quests", tooltip = "Tooltip", uf = "UnitFrames", dm = "DamageMeter",
     fct = "CombatText", quality = "Quality", auto = "Automation", mplus = "MythicPlus", mail = "Skins",
@@ -151,7 +151,7 @@ function M:BuildToolbar()
     t.settings.onClick = function() M.OpenSettings(M:GetSelected()) end
 
     Skin:Register(t, function(self)
-        Skin:Panel(self, "raised", { border = "border.strong", round = W.EUI.radius.card, shadow = 18 })
+        Skin:Panel(self, "raised", { border = "border.strong", round = W.Metrics.radius.card, shadow = 18 })
         self.accent:SetVertexColor(1, 1, 1, 1)
         Skin:Gradient(self.accent, "HORIZONTAL", "accent.primary", "accent.secondary")
         Skin:Text(self.title, "heading", "text.primary", W.TITLE_SIZE)

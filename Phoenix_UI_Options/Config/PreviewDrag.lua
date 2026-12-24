@@ -300,7 +300,7 @@ function D:AttachHot(hot, page, m)
     local c = edge("size", "BOTTOMRIGHT", "BOTTOMRIGHT", 10, 10)
     hot.puiEdges.corner = c
     c:SetFrameLevel(hot:GetFrameLevel() + 3)
-    -- design v4: the mouse wheel over a part sizes it (a text's font size, the auras' icon size, a frame's scale)
+    -- the mouse wheel over a part sizes it (a text's font size, the auras' icon size, a frame's scale)
     hot:EnableMouseWheel(true)
     hot:SetScript("OnMouseWheel", function(self, delta) D.WheelSize(page, m, self.key, delta, self.quick) end)
     -- the body: a press that turns into a drag moves the part; a press that does not stays a click

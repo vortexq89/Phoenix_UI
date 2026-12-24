@@ -1,7 +1,7 @@
 local _, ns = ...
 local Opt = ns.Opt
 
---[[ Group Frames (plan v2 S11). The scope bar picks the layout profile (party / raid 10-20 / large raid 25-40) for
+--[[ Group Frames. The scope bar picks the layout profile (party / raid 10-20 / large raid 25-40) for
     the "profiles.@…" rows; main tank / assist and pet frames, the test size and the Blizzard raid manager are
     shared. Colours (dead, offline, absorbs …) and number formats are Unit Frames' own. Rows that size, place,
     sort or filter the secure headers change out of combat. The 2.0 Blizzard skin's rows show in Blizzard mode only. ]]
@@ -184,7 +184,7 @@ ns:RegisterOptions("GroupFrames", splice({
     bz({ type = "toggle", key = "fonts", label = "GF_FONTS", desc = "GF_FONTS_DESC" }),
     bz(Opt.Text("name", "GF_NAME_FONT", { min = 8, max = 18, row = { disabled = noFonts } })),
     bz(Opt.Text("status", "GF_STATUS_FONT", { min = 8, max = 18, row = { disabled = noFonts } })),
-    { type = "header", label = "UF_SIZE", icon = "layout", wide = true },
+    { type = "header", label = "UF_SIZE", icon = "layout" },
     px({ type = "range", key = P .. "width", label = "UF_WIDTH", min = 40, max = 300, step = 1, combat = true }),
     px({ type = "range", key = P .. "height", label = "UF_HEIGHT", min = 16, max = 150, step = 1, combat = true }),
     px({ type = "range", key = P .. "scale", label = "SCALE", min = 0.5, max = 2, step = 0.05, combat = true }),

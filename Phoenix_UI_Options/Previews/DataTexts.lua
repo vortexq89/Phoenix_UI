@@ -6,12 +6,12 @@ P:Register("datatexts", {
     module = "DataTexts",
     height = 120,
     build = function(stage, m)
+        -- (from the top down: the stage takes the height of what stands on it)
         local o = m:NewBar(stage, false)
-        o.frame:SetPoint("CENTER", 0, 26)
+        o.frame:SetPoint("TOP", 0, -P.MARGIN)
         local o2 = m:NewBar(stage, false)
         o2.frame:SetPoint("TOP", o.frame, "BOTTOM", 0, -8)
         local xp = m:NewDataBar(stage)
-        xp:SetPoint("BOTTOM", 0, 10)
         local XP = { kind = "xp", cur = 61250, max = 98000, rested = 21000 }
         local HONOR = { kind = "honor", cur = 1450, max = 2800, name = L.DT_HONOR_LEVEL:format(42) }
         local SAMPLE = {
@@ -49,6 +49,8 @@ P:Register("datatexts", {
                 "colorValues", "icons" })
             xp:SetShown(db.xpBar)
             if db.xpBar then
+                xp:ClearAllPoints()
+                xp:SetPoint("TOP", (db.panel2 and o2 or o).frame, "BOTTOM", 0, -10)
                 m:PaintDataBar(xp, db.barHonor and HONOR or XP, true, true)
                 xp:SetWidth(math.min(db.barWidth, 560))
             end

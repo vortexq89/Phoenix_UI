@@ -2,7 +2,7 @@ local _, ns = ...
 local L, Skin, Secret = ns.L, ns.Skin, ns.Secret
 local M = ns.modules.MythicPlus
 
---[[ Interrupt tracker (EllesmereUI Mythic+ Tools "kick tracker" studied for the idea; original code). One icon per
+--[[ Interrupt tracker. One icon per
     group member who has an interrupt: their class's (or spec's) interrupt spell, its name, and a cooldown swipe that
     starts when they cast it. The swipe is the game's own Cooldown widget, so no timer of ours runs.
     Source: UNIT_SPELLCAST_SUCCEEDED for player and party1-4. In restricted content (keys, raids) the game can make the
@@ -106,6 +106,7 @@ function M:LayoutKicks()
             r.name:ClearAllPoints()
             r.name:SetPoint("LEFT", r.icon, "RIGHT", 6, 0)
             Skin:TextSpec(r.name, s.text, "body", "text.primary")
+            Skin:Names(r.name)
             r.name:SetShown(s.names)
             r:Show()
         elseif r then

@@ -357,6 +357,18 @@ local function summaryLine(prefix, r)
     return ("%s: %d critical, %d high, %d medium, %d low"):format(prefix, c.critical, c.high, c.medium, c.low)
 end
 
+-- "pages open in 2950 ms, the slowest: UnitFrames 310, ActionBars 220, …" (the first opening builds a page)
+local function opening(pages)
+    if not pages then return "" end
+    local all, slowest = 0, {}
+    table.sort(pages, function(a, b) return a.ms > b.ms end)
+    for i, p in ipairs(pages) do
+        all = all + p.ms
+        if i <= 6 then slowest[i] = p.page .. " " .. p.ms end
+    end
+    return ("%d pages open in %d ms, the slowest: %s"):format(#pages, all, table.concat(slowest, ", "))
+end
+
 local function finish()
     table.sort(report.issues, function(a, b)
         if a.sev ~= b.sev then return a.sev < b.sev end
@@ -368,7 +380,7 @@ local function finish()
     local lines = { ("Phoenix UI dev diagnostics %s  version %s  flavor %s  reason %s"):format(
         date("%Y-%m-%d %H:%M:%S", report.time), tostring(ns.version), tostring(ns.flavor), report.reason),
         ("critical %d  high %d  medium %d  low %d  (texts checked %d)"):format(counts.critical, counts.high,
-            counts.medium, counts.low, report.textsChecked or 0), "" }
+            counts.medium, counts.low, report.textsChecked or 0), report.perf and opening(report.perf.pages) or "" }
     for _, i in ipairs(report.issues) do
         lines[#lines + 1] = ("[%s] %-18s %s  %s"):format(SEV[i.sev]:upper(), i.kind, i.what, i.detail)
     end
@@ -438,7 +450,7 @@ function D:AuditPages(done)
     if not C.loaded and ns.Launcher and ns.Launcher.Load then ns.Launcher:Load() end
     local pages = {}
     for _, g in ipairs(C:Groups()) do for _, key in ipairs(g.entries or {}) do pages[#pages + 1] = key end end
-    local i, pageIssues = 0, {}
+    local i, pageIssues, opened = 0, {}, {}
     local ticker
     ticker = C_Timer.NewTicker(0.3, function()
         if InCombatLockdown() then ticker:Cancel(); return end
@@ -454,12 +466,15 @@ function D:AuditPages(done)
             ticker:Cancel()
             local r = D:Audit("pages")
             for _, x in ipairs(pageIssues) do if #r.issues < MAX_ISSUES then r.issues[#r.issues + 1] = x end end
+            r.perf.pages = opened
             report = r
             finish()
             if done then done(r) end
             return
         end
+        local t = GetTimePreciseSec()
         C:Show(pages[i])
+        opened[i] = { page = pages[i], ms = round((GetTimePreciseSec() - t) * 1000) }
     end)
     return true
 end
@@ -746,7 +761,7 @@ function D:Slash(rest)
     end
 end
 
---[[ /pui dev perf (GUI polish plan §8): memory and the game's recent average CPU time per frame of every loaded
+--[[ /pui dev perf: memory and the game's recent average CPU time per frame of every loaded
     Phoenix addon, from C_AddOnProfiler, with the plan's budget for the settings window beside it. Read-only. ]]
 D.PERF_BUDGET_MS = 0.2 -- the settings window open and idle, per frame
 function D:PerfLines()

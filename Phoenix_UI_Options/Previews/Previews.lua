@@ -78,7 +78,7 @@ function P.Caption(parent, text)
 end
 
 ---------------------------------------------------------------- stage
--- 1 = real size, never zoomed up (EllesmereUI's previews show the frame exactly as it is in the world; owner, 8 Nov).
+-- 1 = real size, never zoomed up: the frame exactly as it is in the world.
 -- Bigger samples still scale down to fit.
 P.MAX_ZOOM = 1
 P.MAX_HEIGHT = 320 -- tallest a preview gets on the page; bigger content scales down
@@ -87,7 +87,7 @@ function P:Create(kind, parent, m, page)
     local def = self.kinds[kind]
     local stage = CreateFrame("Frame", nil, parent)
     stage:SetHeight(def and def.height or 120)
-    -- No box of its own and no clipping (t228, EllesmereUI's way): the real sample is drawn straight onto the
+    -- No box of its own and no clipping: the real sample is drawn straight onto the
     -- preview card and the stage is sized to what it holds, so nothing is squeezed or cut and no empty band is left.
     stage:SetClipsChildren(false)
     stage.states = {}
@@ -143,6 +143,10 @@ function P:Create(kind, parent, m, page)
         local l, r, t, b
         local function grow(obj)
             if obj.puiGrip or obj.puiNoMeasure or not obj:IsShown() then return end
+            if obj.puiSpread then -- a holder without a size of its own: what hangs on it counts
+                for _, c in ipairs({ obj:GetChildren() }) do grow(c) end
+                return
+            end
             local ol, or_, ot, ob = obj:GetLeft(), obj:GetRight(), obj:GetTop(), obj:GetBottom()
             if not (ol and or_ and ot and ob) or or_ - ol <= 0 then return end
             local s = (obj.GetEffectiveScale and obj:GetEffectiveScale() or stage:GetEffectiveScale()) / stage:GetEffectiveScale()
@@ -172,10 +176,10 @@ function P:Create(kind, parent, m, page)
         local needW = math.max(r - mid, mid - l) * 2 + pad
         local cw, ch = needW, t - b
         -- how far the drawn sample sits off the stage's centre: the preview band shifts the stage by it, so every
-        -- sample shows centred as in EllesmereUI, however its preview lays it out
+        -- sample shows centred, however its preview lays it out
         stage.contentShift = (l + r) / 2 - mid
         -- height from the content: centred samples get the margin on both sides; top-anchored ones keep their
-        -- top and lose the empty band below (t228: no gaps)
+        -- top and lose the empty band below
         local h0 = t0 - b0
         local gapT, gapB = t0 - t, b - b0
         local inner
@@ -215,7 +219,7 @@ function P:Create(kind, parent, m, page)
         -- third argument: every element being edited (multi-select / Edit all), the picked one first
         if draw then ns.SafeCall(draw, self, page.scope and page.scope.unit, page.Targets and page:Targets() or nil) end
         -- self-fitting previews (selfFit) scale their own content to the stage: measuring them as well stacked
-        -- the two scales and shrank the sample on every visit (t213 #1)
+        -- the two scales and shrank the sample on every visit
         if not (def and def.selfFit) and not measureQueued and self:IsVisible() then
             measureQueued = true
             C_Timer.After(0, function() ns.SafeCall(measure) end)

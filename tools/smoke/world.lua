@@ -139,8 +139,11 @@ function World.Before(env, fm, CreateFrame, magic)
         end,
         SortBags = function() end, GetSortBagsRightToLeft = function() return false end, SetSortBagsRightToLeft = function() end,
     })
-    rawset(env, "C_CurrencyInfo", { GetBackpackCurrencyInfo = function() return nil end,
-        GetCoinTextureString = function() return "123g 45s 67c" end })
+    local MONEY = { "Valorstones", "Weathered Crest", "Carved Crest", "Runed Crest", "Resonance Crystals", "Honor" }
+    rawset(env, "C_CurrencyInfo", { GetBackpackCurrencyInfo = function() return nil end, GetCoinTextureString = function() return "123g 45s 67c" end,
+        GetCurrencyListSize = function() return #MONEY end, GetCurrencyListInfo = function(i) return { name = MONEY[i], quantity = 120 * i } end,
+        GetCurrencyListLink = function(i) return "currency:" .. i end, GetCurrencyIDFromLink = function(link) return tonumber(link:match("%d+")) end,
+        GetCurrencyInfo = function(id) return MONEY[id] and { name = MONEY[id], quantity = 120 * id, maxQuantity = 0, iconFileID = ICON .. "INV_Misc_Coin_01" } end })
     -- item facts, read from the bags above
     local function info(loc) return loc and loc.bag and env.C_Container.GetContainerItemInfo(loc.bag, loc.slot) end
     rawset(env, "ItemLocation", { CreateFromBagAndSlot = function(_, bag, slot)

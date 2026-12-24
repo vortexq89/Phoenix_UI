@@ -145,7 +145,7 @@ local schema = {
     ------------------------------------------------------------ areas
     { type = "tab", label = "FCT_TAB_AREAS" },
     { type = "header", label = "FCT_AREA_HEADER", icon = "layout" },
-    scroll({ type = "button", label = "FCT_UNLOCK", desc = "FCT_UNLOCK_DESC", button = "FCT_UNLOCK_BUTTON", icon = "movers",
+    scroll({ type = "button", label = "FCT_UNLOCK", desc = "FCT_UNLOCK_DESC", button = "AB_LAYOUT_MODE_BUTTON", icon = "movers",
       combat = true, func = unlock, keywords = "move drag unlock areas position" }),
     scroll({ type = "toggle", key = "scroll.areas.@.show", label = "FCT_AREA_SHOW", desc = "FCT_AREA_SHOW_DESC" }),
     { type = "input", label = "FCT_AREA_NEW", desc = "FCT_AREA_NEW_DESC", keywords = "custom scroll area add new",

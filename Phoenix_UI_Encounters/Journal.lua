@@ -2,7 +2,7 @@
 local _, ns = ...
 local M = ns:GetModule("Encounters")
 
---[[ Boss modules (BigWigs / LittleWigs parity, t201): every raid and dungeon of every expansion, read from the
+--[[ Boss modules: every raid and dungeon of every expansion, read from the
     game's Encounter Journal through the shared core reader ns.Journal (Core/Journal.lua), and per-ability
     choices for each boss: hide, emphasise, sound or count-in on the timeline bars (Bars.lua). Choices are
     stored per spell ID in timeline.abilities; data defaults come from ns.EncounterData (Data.lua). ]]

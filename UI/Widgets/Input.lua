@@ -112,7 +112,7 @@ function W:TextArea(parent, width, height)
     holder:SetScript("OnSizeChanged", function(_, w) e:SetWidth(math.max(40, w - 28)) end)
     holder.edit = e
     Skin:Register(holder, function(self)
-        Skin:Panel(self, "sunken", { border = "border.subtle", round = W.EUI.radius.control })
+        Skin:Panel(self, "sunken", { border = "border.subtle", round = W.Metrics.radius.control })
         e:SetFont(Theme:Font("small"))
         e:SetTextColor(Theme:Color("text.secondary"))
     end)

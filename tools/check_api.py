@@ -171,24 +171,11 @@ if not (main_iface and opt_iface and main_iface.group(1) == opt_iface.group(1)):
     problems.append("Phoenix_UI_Options.toc: ## Interface must match Phoenix_UI.toc")
 if re.findall(r"^## Version:\s*(\S+)", opt_text, re.M) != re.findall(r"^## Version:\s*(\S+)", toc.read_text(encoding="utf-8"), re.M):
     problems.append("Phoenix_UI_Options.toc: ## Version must match Phoenix_UI.toc")
-# WoW Forever TOCs: generated from the retail ones (tools/gen_tocs.py), so the same files load in the same order.
+# WoW Forever TOCs: exactly what tools/gen_tocs.py makes of the retail ones.
 import subprocess  # noqa: E402
 gen = subprocess.run([sys.executable, str(ROOT / "tools" / "gen_tocs.py"), "--check"], capture_output=True, text=True)
 problems.extend(line for line in gen.stdout.splitlines() if line.strip())
 
-
-def toc_files(path):
-    return [l.strip() for l in path.read_text(encoding="utf-8").splitlines() if l.strip() and not l.strip().startswith("#")]
-
-
-for t in [toc, OPTIONS_TOC, DATA_TOC] + PLUGIN_TOCS:
-    ft = t.with_name(t.stem + "_Forever.toc")
-    if not ft.exists():
-        problems.append(f"{ft.relative_to(ROOT)}: missing (run python3 tools/gen_tocs.py)")
-    elif toc_files(ft) != toc_files(t):
-        problems.append(f"{ft.relative_to(ROOT)}: file list differs from {t.name}")
-    elif not re.search(r"^## Interface:\s*16\d{3}\s*$", ft.read_text(encoding="utf-8"), re.M):
-        problems.append(f"{ft.relative_to(ROOT)}: ## Interface must be the WoW Forever one (16xxx)")
 pkg = (ROOT / ".pkgmeta").read_text(encoding="utf-8")
 for folder in ("Phoenix_UI_Options", "Phoenix_UI_Data") + PLUGIN_DIRS:
     if f"Phoenix_UI/{folder}: {folder}" not in pkg:

@@ -83,7 +83,7 @@ local function extend(row, extra) return with(row, extra) end
 
 --[[ One row per text element: the font picker, with a cog for size, outline, shadow, colour and (when the
     element is ours to place) its slot and offsets. opts: { min, max, place = bool, token, show = bool } ]]
---[[ design v4 (owner): what a text shows is picked from plain choices, never typed as tag codes. Each choice
+--[[ What a text shows is picked from plain choices, never typed as tag codes. Each choice
     carries an example of how it reads. A format made by hand earlier stays: it shows as "Custom format" in the
     list, with its text box under it (the box shows only then).
     Opt.Shows(key, label, kind, page, extra) -> pick row, custom row. kind: name | health | power | info | level.
@@ -153,7 +153,7 @@ function Opt.Text(path, label, opts)
     if opts.show then table.insert(cog, 1, { type = "toggle", key = path .. ".show", label = "SHOW" }) end
     -- each row knows whose it is (a quick bar holding two texts' sizes names them: "Timer · Font size")
     for _, row in ipairs(cog) do row.of = label end
-    -- opts.inline (design v4): the settings window lists the cog's rows right under the font row instead of in
+    -- opts.inline: the settings window lists the cog's rows right under the font row instead of in
     -- a popover, so every option of the text is on the page
     return extend({ type = "font", key = path .. ".font", label = label, allowDefault = true, cog = cog,
         inline = opts.inline, textRow = true, keywords = "font text size outline shadow" }, opts.row)
@@ -162,7 +162,7 @@ end
 -- A border row: the visual style picker, with size, colour (Class / Theme tokens) and shadow behind its cog.
 function Opt.Border(path, label, token, inline)
     return { type = "style", kind = "border", key = path .. ".style", label = label or "BORDER", values = Opt.BORDER,
-        inline = inline, -- design v4: true lists size, colour and shadow as rows under the style
+        inline = inline, -- true lists size, colour and shadow as rows under the style
         keywords = "border edge glow outline shadow pixel inset ember",
         cog = {
             { type = "range", key = path .. ".size", label = "BORDER_SIZE", min = 1, max = 6, step = 1 },

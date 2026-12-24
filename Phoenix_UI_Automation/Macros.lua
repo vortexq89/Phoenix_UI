@@ -73,7 +73,7 @@ function M:WriteSmartMacros()
     return n
 end
 
--- GUI-only macro helpers (t191): put a PUI macro on the cursor, or open the game's macro window.
+-- Macro helpers of the settings page: put a PUI macro on the cursor, or open the game's macro window.
 function M:PickupSmartMacro(name)
     if InCombatLockdown() then ns:Print(L.AUTO_MACROS_COMBAT); return false end
     local index = GetMacroIndexByName(name)

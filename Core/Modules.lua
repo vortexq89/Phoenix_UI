@@ -45,7 +45,7 @@ function ns:GetModule(key)
     return ns.modules[key]
 end
 
--- Advanced rows (EllesmereUI's cog): a row marked advanced = true moves behind the cog of the
+-- Advanced rows: a row marked advanced = true moves behind the cog of the
 -- setting row above it in the same section, so a page shows its simple settings and the details sit one click
 -- away. A row that already has a cog, a header, tab or description ends the run; an advanced row with nothing
 -- above it stays a row. The schema is not changed; rows that gain a cog are copies.

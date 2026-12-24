@@ -211,7 +211,7 @@ local function placeHolder(holder, p, w, hgt)
     holder:SetSize(math.max(1, w), math.max(1, hgt))
     holder:ClearAllPoints()
     holder:SetPoint(p.point, UIParent, p.point, p.x / scale, p.y / scale)
-    -- the holder is sized to the whole group: clamped, no setting can push the frames off screen (t213 #19)
+    -- the holder is sized to the whole group: clamped, no setting can push the frames off screen
     holder:SetClampedToScreen(true)
 end
 

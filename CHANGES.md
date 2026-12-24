@@ -3,6 +3,8 @@
 ## 2.0.0-beta2 (in progress, 30–31 Oct 2026)
 
 ### Fixed
+- **Group Frames settings** (24 Dec): the sample group was drawn behind the window, so its page showed an empty space. You see your group now while you change it. The arena sample no longer runs over the buttons above it, and every sample stands in the middle of its light.
+- **Names in other alphabets** (24 Dec): a Russian, Korean or Chinese name is written out on frames, nameplates, cast bars, meters, keystones, tooltips, friends and mail, whatever font you picked.
 - **Item level numbers** (24 Dec): blue and purple ones are brighter, so you can read them on a busy icon.
 - **Thin lines** (24 Dec) in Phoenix's windows are one pixel everywhere. Some were two, by where they fell on the screen.
 - **Two tabs lit at once** (24 Dec): in Dungeons & Raids, friends, mail and other windows of the game, the tab you left stayed lit beside the new one. One tab is lit now, and all of a window's tabs have one text size.
@@ -53,6 +55,9 @@
 - **Phoenix no longer damages the game's own interface** (6 Dec, owner): the world map and quest log are no longer covered by a backdrop; talent borders keep their colours; the calendar, premade group finder and currency tab are no longer overlapped by Phoenix additions; the objective tracker, Blizzard's fonts, the tooltip fonts, the micro menu and the minimap stay as the game draws them unless you turn Phoenix's restyle on; Blizzard nameplates no longer show through under Phoenix's; totems show in combat; the player cast bar can no longer disappear; turning a Phoenix unit frame or action bar off gives Blizzard's back; settings Phoenix changes (damage meter, boss timeline, cooldown text) are restored exactly.
 
 ### New
+- **WoW Forever** (24 Dec): Mythic+, Group Finder and SimulationCraft are not in that game, so Phoenix no longer installs their folders there. Your addon list has three lines less.
+- **A calmer settings window** (24 Dec): the "copy to all" arrows beside a setting are faint until you point at the row, and parts that were built and never shown are gone.
+- **Plain words in the settings** (24 Dec): about 90 explanations were written for programmers. They say now what a setting does for you, in all ten languages, and Layout mode has one name everywhere (it had up to six).
 - **Your bags as a list** (24 Dec): an item to a line, with its name, its number or its item level, under the same categories. Bags > Bag window > "Phoenix, as a list". The bank follows; one that is too full for your screen stays in tiles.
 - **Your characters** (24 Dec): a button in the bags and the bank opens a window with everything your characters wear, carry and have in the bank, and what lies in the Warband bank. One search looks through all of them at once. Each character joins when you play it, its bank when you open it. Right-click one to forget it.
 - **Who else has it** (24 Dec): an item's tooltip lists your other characters that have it, worn, in their bags or in the bank, and the number in all. Tooltip > "Your other characters too" switches it.

@@ -2,7 +2,7 @@
 local _, ns = ...
 local M = ns:GetModule("Automation")
 
---[[ CVar editor (WindTools idea, our own code): look up any console variable by name, read its value and the
+--[[ CVar editor: look up any console variable by name, read its value and the
     game's default, change it or put the default back, all from Automation > CVar editor. Writes go through
     ns.Combat (out of combat only); nothing is typed into chat and no slash command is needed. ]]
 

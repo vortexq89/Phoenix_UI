@@ -62,7 +62,7 @@ local function makeCard(parent)
     function c:Paint()
         local on = self.item and popup.owner and self.item.value == popup.owner.value
         local border = on and "accent.primary" or (self.hover and "border.strong" or "border.subtle")
-        Skin:Panel(self, self.hover and "hover" or "sunken", { border = border, round = W.EUI.radius.control })
+        Skin:Panel(self, self.hover and "hover" or "sunken", { border = border, round = W.Metrics.radius.control })
         Skin:Text(self.name, "small", on and "accent.text" or (self.hover and "text.primary" or "text.secondary"))
         self.check:SetShown(on and true or false)
     end
@@ -139,7 +139,7 @@ local function getPopup()
     p:EnableMouse(true)
     p:EnableMouseWheel(true)
     p.cards, p.offset = {}, 0
-    Skin:Register(p, function(f) Skin:Panel(f, "raised", { border = "border.strong", round = W.EUI.radius.card, shadow = 16 }) end)
+    Skin:Register(p, function(f) Skin:Panel(f, "raised", { border = "border.strong", round = W.Metrics.radius.card, shadow = 16 }) end)
     p.search = W:Input(p, 240, L.DROPDOWN_FILTER)
     p.search:SetPoint("TOPLEFT", PAD, -PAD)
     p.search.onTextChanged = function(_, text) p.query = text; p:Filter() end
@@ -240,7 +240,7 @@ function W:MediaPicker(parent, kind, items, width)
     d:SetSize(width or W.CONTROL_WIDTH, 26)
     d.kind, d.items = kind, items
     -- the chosen texture as a small neutral swatch before its name (an accent-tinted bar under the whole label read
-    -- as an orange button: GUI polish plan §6)
+    -- as an orange button)
     d.strip = W.Texture(d, "BORDER")
     d.strip:SetPoint("LEFT", 8, 0); d.strip:SetSize(46, 12)
     d.strip:Hide()

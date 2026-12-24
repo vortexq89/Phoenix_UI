@@ -169,7 +169,7 @@ local function sharedNow()
 end
 
 local function buildSchema()
-    -- EllesmereUI-style page tabs: your profile, which one loads automatically, share
+    -- tabs: your profile, which one loads automatically, share
     local schema = {
         { type = "tab", label = "PROFILES_TAB_PROFILE" },
         { type = "header", label = "ACTIVE_PROFILE", icon = "profiles" },
@@ -214,7 +214,7 @@ local function buildSchema()
     schema[#schema + 1] = { type = "button", label = "PRESETS_LINK", desc = "PRESETS_LINK_DESC", button = "PRESETS_OPEN",
         icon = "presets", func = function() Config:ShowLooks() end }
 
-    -- T2-8: modules whose settings are the same in every profile (chat, minimap, bags ... set once)
+    -- modules whose settings are the same in every profile (chat, minimap, bags ... set once)
     schema[#schema + 1] = { type = "header", label = "PROFILE_SHARED", icon = "link", desc = "PROFILE_SHARED_DESC" }
     schema[#schema + 1] = { type = "custom", label = "PROFILE_SHARED_PICK", desc = "PROFILE_SHARED_PICK_DESC", fullWidth = true,
       keywords = "share link same every all profiles mirror sync global", build = function(row)
@@ -236,7 +236,7 @@ local function buildSchema()
         return c
     end }
 
-    -- T2-8: modules that keep their own settings for each specialization, inside this profile
+    -- modules that keep their own settings for each specialization, inside this profile
     local _, _, class = UnitClass("player")
     local count = ns:Supports("specSelection") and class and C_SpecializationInfo.GetNumSpecializationsForClassID(class) or 0
     if count > 1 then

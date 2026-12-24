@@ -26,16 +26,20 @@ Previews\ActionBars.lua
 Previews\Auras.lua
 Previews\DataTexts.lua
 Previews\Tooltip.lua
-Previews\MythicPlus.lua
 Previews\Combat.lua
 Previews\DamageMeter.lua
 Previews\Tracker.lua
 Previews\Encounters.lua
-Previews\Sim.lua
 Config\Window.lua
 Config\Fade.lua
 Config\Groups.lua
 Config\PreviewDrag.lua
+Config\Values.lua
+Config\Rows.lua
+Config\Elements.lua
+Config\PreviewCard.lua
+Config\PageHeader.lua
+Config\Sections.lua
 Config\Renderer.lua
 Config\Search.lua
 Config\Home.lua
@@ -63,7 +67,6 @@ Options\NamePlates.lua
 Options\Tooltip.lua
 Options\ItemLevel.lua
 Options\Bags.lua
-Options\Sim.lua
 Options\Minimap.lua
 Options\DataTexts.lua
 Options\Movers.lua
@@ -78,6 +81,4 @@ Options\Chat.lua
 Options\AFK.lua
 Options\Quality.lua
 Options\Automation.lua
-Options\MythicPlus.lua
 Options\Quests.lua
-Options\GroupFinder.lua

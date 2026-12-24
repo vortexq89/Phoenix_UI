@@ -260,7 +260,7 @@ function M.ReplaceTabs(parent, defs, width, onPick)
     local t, prev = { buttons = {} }, nil
     for _, d in ipairs(defs) do
         local b = W:TabButton(parent, d.label, width)
-        -- never cut a label ("Reputati..." in the t146 character window; longer still in other locales)
+        -- never cut a label ("Reputati..." in the character window; longer still in other locales)
         b:SetWidth(math.max(width or 0, math.ceil(b.label:GetStringWidth() + 20)))
         if prev then b:SetPoint("LEFT", prev, "RIGHT", 4, 0) else b:SetPoint("TOPLEFT", 0, 0) end
         b.onClick = function() onPick(d.key) end

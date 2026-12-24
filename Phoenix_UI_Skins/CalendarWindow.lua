@@ -18,7 +18,7 @@ local pickDay, pickEvent, panel = nil, nil, "day"
 local pending -- { day, index, answer } waiting for CALENDAR_OPEN_EVENT
 local invites = {}
 
--- t156: the week starts where Blizzard's calendar starts it: CALENDAR_FIRST_WEEKDAY, set per locale by
+-- the week starts where Blizzard's calendar starts it: CALENDAR_FIRST_WEEKDAY, set per locale by
 -- Blizzard_Calendar (Monday for deDE / enGB / esES / frFR / itIT / ruRU, Sunday for enUS). 1 = Sunday.
 function M.CalendarWeekStart()
     local w = tonumber(_G.CALENDAR_FIRST_WEEKDAY)

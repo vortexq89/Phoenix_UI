@@ -2,7 +2,7 @@ local _, ns = ...
 local Secret, U = ns.Secret, ns.Util
 local M = ns.modules.Automation
 
---[[ Auto summon pet (EllesmereUI Forever Essentials reference; both clients). When the game takes your
+--[[ Auto summon pet (both games). When the game takes your
     companion away (a loading screen, death, a flight, a vehicle), Phoenix brings one back a moment later:
     a random favourite (any random pet while you have none) or the pet you had out last. A pet you put away
     yourself stays away until you summon one again: the journal's summon / dismiss calls are read from

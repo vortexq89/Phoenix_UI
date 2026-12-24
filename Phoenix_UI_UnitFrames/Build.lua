@@ -230,7 +230,7 @@ function M:Build(parent, key, opts)
     f.Debuffs = CreateFrame("Frame", nil, f)
     f.Debuffs.key, f.Debuffs.kind = key, "debuffs"
 
-    -- S9 cast bars attach here (M:CastBarAnchor); until then Blizzard's own target/focus/boss cast bar does
+    -- cast bars attach here (M:CastBarAnchor); until then Blizzard's own target/focus/boss cast bar does
     f.CastAnchor = CreateFrame("Frame", nil, f)
     f.CastAnchor:SetSize(1, 1)
 
@@ -394,7 +394,7 @@ local function layoutAuras(f, u, container, where, other)
     local rows = math.max(1, math.ceil(a.max / math.max(1, a.perRow)))
     local width = math.min(a.max, a.perRow) * (size + a.spacing) - a.spacing
     container:SetSize(math.max(1, width), rows * (size + a.spacing) - a.spacing)
-    -- each group can be nudged from its place (design v4: buffs and debuffs placed on their own)
+    -- each group can be nudged from its place (buffs and debuffs on their own)
     local debuffs = container.kind == "debuffs"
     local ox = tonumber(debuffs and a.debuffX or a.buffX) or 0
     local oy = tonumber(debuffs and a.debuffY or a.buffY) or 0
@@ -623,7 +623,7 @@ local function layoutTexts(self, f, u, g)
     text(f.NameText, u.name, area)
     text(f.HealthText, u.health, area)
     text(f.PowerText, u.power, g.power and f.PowerArea or area)
-    -- t146: the level ([level], anchored above the bar's top edge) sat on the attached class power segments;
+    -- the level ([level], anchored above the bar's top edge) sat on the attached class power segments;
     -- with class power attached above the frame, text placed above the top edge goes above the segments
     local cp, infoTo = g.classPower, f.Health
     if cp and cp[2] < 0 and f.ClassPower and tostring(u.info.anchor or ""):find("^TOP") and (u.info.y or 0) > 0 then
@@ -753,15 +753,13 @@ local function layoutExtras(self, f, u, g, key)
 end
 
 -- The frame's size, bars, texts and indicators from its settings. Secure frames: out of combat only.
+-- (Its strata is the holder's, set where it is placed: a sample in the settings window stays on the window's, not behind it.)
 function M:Layout(f)
     local key = f.unitKey
     local u = self:Unit(key)
     local cp = key == "player" and self.db.classPower or nil
     local g = M.Geometry(u, { classPower = cp and f.ClassPower and f.classPowerActive and cp or nil, noPower = f.noPower })
-    if not f.headerChild then
-        f:SetSize(u.width, u.height)
-        f:SetFrameStrata(u.strata)
-    end
+    if not f.headerChild then f:SetSize(u.width, u.height) end
     shape(f, u.powerBar.position == "inside")
     Skin:Backdrop(f, u.background, "bg.sunken")
     Skin:BorderSpec(f, u.border, "border.black")
@@ -780,7 +778,7 @@ function M:Layout(f)
     f.layoutDone = true
 end
 
--- Where S9's cast bar goes: under or over the frame, sized to it (none = no anchor in use).
+-- Where the cast bar goes: under or over the frame, sized to it (none = no anchor in use).
 function M:LayoutCastAnchor(f, u)
     local a = f.CastAnchor
     a:ClearAllPoints()

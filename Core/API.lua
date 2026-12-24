@@ -37,7 +37,7 @@ function api:RegisterPlugin(key, def)
     -- third-party keys are namespaced ("Vendor_Name"), so a later Phoenix plugin key can never be taken over
     check(key:find("_", 2, true) and not key:find("^Phoenix") and not (ns.Plugins and ns.Plugins.byKey[key])
         and not RESERVED[key], "plugin key must be Vendor_Name and not a Phoenix key: " .. key)
-    local copy = {} -- the module is a copy: one def table registered twice must not share state (L5)
+    local copy = {} -- the module is a copy: one def table registered twice must not share state
     for k, v in pairs(def) do copy[k] = v end
     def = copy
     def.thirdParty = true
@@ -45,7 +45,7 @@ function api:RegisterPlugin(key, def)
     def.icon = def.icon or "general"
     local m = ns:NewModule(key, def)
     -- Registered after Phoenix loaded its profile: bind, initialize and (after login) enable now.
-    if ns.DB.profile then -- NewModule already bound it (L6)
+    if ns.DB.profile then -- NewModule already bound it
         if m.OnInitialize and not ns.SafeCall(m.OnInitialize, m) then m.state = "errored" end
         if IsLoggedIn() and m.state ~= "errored" and m:ShouldEnable() then m:Enable() end
     end

@@ -1,7 +1,8 @@
 # Windows: how they are built
 
 The game screen has its own page, [SCREEN_DESIGN.md](SCREEN_DESIGN.md). This one is about the settings window, the small
-windows around it, and the game's own windows. The numbers live in one table, `W.EUI` (`UI/Widgets/Core.lua`); colours are theme tokens (`Core/Theme.lua`).
+windows around it, and the game's own windows. The numbers of the controls live in one table,
+`W.Metrics` (`UI/Widgets/Core.lua`), those of the window at the top of `Config/Window.lua`; colours are theme tokens (`Core/Theme.lua`).
 
 ## Principles
 
@@ -17,9 +18,9 @@ windows around it, and the game's own windows. The numbers live in one table, `W
 
 | Part | Value |
 |---|---|
-| Window | 1300 x 946, sidebar 295, header 138, tab strip 40, footer 82, page padding 45, corners 12 |
+| Window | 1300 x 946 (from 1100 x 700), sidebar 264, header 92, tab strip 40, footer 56, page padding 45, corners 12 |
 | Card | corners 10, title 15 px, rows 50 high, a hairline between rows |
-| Two settings in one row | from 350 px each, 42 px between them; three from 180 px |
+| Two settings in one row | from 350 px each, 42 px between them |
 | Button, field, dropdown | 28 high, corners 6 |
 | Switch | 38 x 20, a 14 px knob; checkbox 18, corners 5 |
 | Slider | 4 px track, 14 px knob, a value box beside it |
@@ -30,6 +31,28 @@ windows around it, and the game's own windows. The numbers live in one table, `W
 Header (module, one line of at most 95 characters, the switch), tabs (six at most), preview, cards. The first card of a page
 that starts with "who draws this" is called General. A toggle that is the first row under a header becomes the card's own switch.
 Every page opens on something that can be seen: a preview, or for Home the player's own frame.
+
+From top to bottom, and the file in `Phoenix_UI_Options/Config` that draws it. They share one table, `Config.Page`, and load in
+the order of the TOC (Values first, Renderer last).
+
+| Part | File | Stays or scrolls |
+|---|---|---|
+| title, summary, the module's switch, Move on screen, Reset page, number of changes, the tabs along the bottom | `PageHeader.lua` | stays |
+| element chips (Player … Arena, Bar 1 …), Edit all, Copy settings from | `Elements.lua` | stays |
+| the live sample, its states, Show in world, the controls that open on a part | `PreviewCard.lua`, samples in `Previews/` | stays |
+| sections: a title over a hairline, folded they show their values as chips | `Sections.lua` | scrolls |
+| rows: label, control, cog, ⇄ for every element, reset arrow; two to a line where their words fit | `Rows.lua` | scrolls |
+| what a row reads and writes: value, default, undo, the simple view | `Values.lua` | |
+| puts them together from a schema, tabs, finding and lighting up a row | `Renderer.lua` | |
+
+Rules:
+
+1. **A sample stands on the window.** Its holder decides the strata, never the frame in it, and it stays inside its band. What is
+   taller than the band is drawn smaller as a whole, never cut. `tools/pages.py` fails on a sample behind the window or outside its band.
+2. **A row says what it does in the player's words.** Label first, a description only where the label leaves a question.
+   `tools/check_locales.py` fails on words only an addon author knows (taint, CVar, secret, engine …).
+3. **A tool that is rarely used is quiet.** ⇄ rests at under half strength until the pointer is on its row; reset arrows are there
+   only while something is changed.
 
 ## Phoenix's versions of the game's windows
 
@@ -101,7 +124,8 @@ Rules:
 ## How it is checked
 
 ```bash
-PUI_SHOT_OUT=/tmp/p PUI_SHOT_PAGES=ALL lua5.1 tools/smoke/harness.lua . retail       # every page and tab as a scene
+python3 tools/pages.py retail                                                        # every settings page and tab: errors, samples out of place, text on text
+python3 tools/pages.py retail --out /tmp/p --pages Bags,UnitFrames__tab2             # those two as pictures (--focus KEY, --theme moonlight, --locale deDE)
 PUI_SHOT_OUT=/tmp/w PUI_SHOT_WINDOWS=1 lua5.1 tools/smoke/harness.lua . retail       # Phoenix's versions of the game's windows
 python3 tools/screen.py retail --out /tmp/s                                          # the game screen in four situations
 python3 tools/windows.py retail --out /tmp/b --windows character,worldmap            # Blizzard's windows, built from the game's own XML

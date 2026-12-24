@@ -404,7 +404,7 @@ local function shapePanel(frame, s, style, opts)
 end
 
 -- style: "base" | "raised" | "sunken" | "hover" | "overlay"; opts: { border, shadow, sheen, inset, art, alpha, sub }
---   Every box, dialog and group is a flat theme fill with a 1 px code border in its border token (t213 #4):
+--   Every box, dialog and group is a flat theme fill with a 1 px code border in its border token:
 --   the colour follows the theme live and the corners meet at any size. opts.art (the old picture frames)
 --   is accepted and ignored. alpha = a panel.alpha.* token name ("card", "rail" …) for the fill, fillA = a number.
 --   sub: the sublevel of the fill in the background layer (-8, the lowest), for a panel on the same frame level as what it lies on.
@@ -614,6 +614,7 @@ function Sk:TextSpec(fs, spec, role, token)
     local path, size = Theme:Font(role or "unit", spec.size)
     if spec.font and spec.font ~= "" then path = Media:Font(spec.font) end
     fs:SetFont(path, size, OUTLINES[spec.outline] or "")
+    if role == "unit" then self:Names(fs) end -- (Core/Fonts.lua)
     if spec.shadow then
         fs:SetShadowColor(0, 0, 0, 0.9)
         fs:SetShadowOffset(1, -1)

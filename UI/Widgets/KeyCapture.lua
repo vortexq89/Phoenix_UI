@@ -1,7 +1,7 @@
 local _, ns = ...
 local W = ns.Widgets
 
---[[ Key capture (audit 5 Dec, "no more typing"): a button that shows the bound key ("Ctrl-F", "Not bound").
+--[[ Key capture: a button that shows the bound key ("Ctrl-F", "Not bound").
     Click it and press the key or combination you want; mouse buttons 3-5 and the wheel count too. Esc cancels,
     Backspace or Delete clears, a right-click clears. The value is the game's binding string ("CTRL-F"), the same
     text the old typed boxes held, so every module reads it unchanged. Keyboard capture is never turned on in

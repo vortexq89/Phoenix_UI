@@ -1,7 +1,7 @@
 local _, ns = ...
 local Opt = ns.Opt
 
---[[ Unit Frames (plan v2 S8). Most rows act on Phoenix's own frames ("Frames owned by: Phoenix"); the rows of the
+--[[ Unit Frames. Most rows act on Phoenix's own frames ("Frames owned by: Phoenix"); the rows of the
     2.0 Blizzard skin show in Blizzard mode only. Rows that only make sense for some frames hide for the others
     (stacking for boss/arena, class resource for the player, cast bar anchor for target/focus/boss/arena). ]]
 local function blizzard(m) return m.db.mode ~= "phoenix" end
@@ -182,7 +182,7 @@ local function arenaRows(list)
 end
 
 ns:RegisterOptions("UnitFrames", arenaRows({
-    -- design v4: EllesmereUI's split by frame family; every section shows on every tab and the chips pick the frame
+    -- split by frame family: every section shows on every tab and the chips pick the frame
     { type = "scope", key = "units", label = "UF_FRAME", values = UNITS, groups = GROUPS,
       pairs = { player = "target", target = "player" } },
     { type = "preview", kind = "unitframe" },
@@ -206,7 +206,7 @@ ns:RegisterOptions("UnitFrames", arenaRows({
       cog = { { type = "range", key = "auras.zoom", label = "ICON_ZOOM", min = 0, max = 0.3, step = 0.01 } } }),
     bz(Opt.With(Opt.Border("auras.border"), { disabled = legacyAuras })),
     bz(Opt.Text("auras.count", "UF_AURA_COUNT_FONT", { max = 20, row = { disabled = legacyAuras } })),
-    { type = "header", label = "UF_SIZE", icon = "layout", wide = true },
+    { type = "header", label = "UF_SIZE", icon = "layout" },
     -- (reload: Blizzard's frame for that unit is parked or given back at load)
     px({ type = "toggle", gate = true, key = "units.@.enabled", label = "UF_ENABLE", desc = "UF_ENABLE_DESC", combat = true,
          reload = true }),
@@ -388,7 +388,7 @@ ns:RegisterOptions("UnitFrames", arenaRows({
     { type = "color", key = "colors.charged", label = "UF_CHARGED", desc = "UF_CHARGED_DESC", token = "accent.primary", reset = true,
       hidden = notPlayer, disabled = noClassPower },
     ------------------------------------------------------------ text
-    -- design v4: one section per text, holding what it shows and every option of its look and place
+    -- one section per text, holding what it shows and every option of its look and place
     { type = "header", label = "UF_TEXT", icon = "fonts" },
     bz({ type = "toggle", key = "fonts", label = "UF_FONTS", desc = "UF_FONTS_DESC" }),
     { type = "header", label = "UF_TAG_NAME", icon = "user" },

@@ -25,7 +25,7 @@ local M = ns:NewModule("Minimap", {
         bin = true, binColumns = 4, binSize = 28, binIgnore = "", binMouseover = false, binMode = "flyout",
         pingNames = true, worldMapCoords = true, worldMapScale = 1, zoneLevels = true,
         mapReveal = true, revealTint = false, revealAlpha = 0.85, -- (untinted: the map keeps its own colours)
-        -- review 29 (Extras.lua): info line, difficulty text, vault button, clicks, fade, mouse-over texts
+        -- Extras.lua: info line, difficulty text, vault button, clicks, fade, mouse-over texts
         info = false, infoLatency = "world", infoInterval = 2,
         infoText = Style.Text(10, { outline = "OUTLINE", anchor = "TOP" }),
         difficultyText = false, difficultyFont = Style.Text(12, { outline = "OUTLINE", anchor = "TOPLEFT", x = 2, y = -4 }),

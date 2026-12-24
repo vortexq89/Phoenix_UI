@@ -6,7 +6,7 @@ local Style, Secret = ns.Style, ns.Secret
 -- Nameplates and cast bars are not pingable; they keep f.unit and share this reader.
 local function unitOf(f) return f.puiUnit or f.unit end
 
---[[ UnitFrames v2 (plan v2 S8): Phoenix-owned unit frames with a Blizzard fallback.
+--[[ UnitFrames v2: Phoenix-owned unit frames with a Blizzard fallback.
 
     mode "phoenix"   Phoenix builds its own secure unit buttons (SecureUnitButtonTemplate) for the player, target,
                      target of target, focus, focus target, pet, boss 1-5 and (opt-in) arena 1-5, and parks
@@ -113,7 +113,7 @@ local function unit(o)
     }
 end
 
---[[ Arena extras (S18, sArena parity), only on the arena key: the class icon with its CC / defensive / important
+--[[ Arena extras, only on the arena key: the class icon with its CC / defensive / important
     aura, the trinket and racial, the game's DR tray (restyled), widgets, click actions and the stealth fade. ]]
 local function arenaExtras(u)
     u.strip.tag = "[spec]"
@@ -130,7 +130,7 @@ local function arenaExtras(u)
              border = Style.Border({ shadow = "none" }),
              text = Style.Text(10, { anchor = "CENTER", outline = "OUTLINE", shadow = false }) }
     u.widgets = { healer = true, focus = true, targets = true }
-    -- sArena parity: the arena dampening line, and in / out of range icons (retail; Forever has no arenas)
+    -- the arena dampening line, and in / out of range icons (retail; Forever has no arenas)
     u.dampening = { show = true, text = Style.Text(12, { anchor = "BOTTOM", outline = "OUTLINE", shadow = false, y = 4 }) }
     u.rangeIcon = { show = false, mode = "both", size = 16, anchor = "RIGHT", x = 18, y = 0,
                     inAtlas = "common-icon-checkmark-yellow", outAtlas = "common-icon-redx" }
@@ -139,7 +139,7 @@ local function arenaExtras(u)
 end
 
 -- Visual defaults: no unit-frame or plate text under 10-11 px (blurry at UI scale < 0.7); small frames 24 px tall.
--- Places (T1-5) fit the tightest fresh-install screen, 1080p at the game's default scale (1366x768 UI units), and stay
+-- Places fit the tightest fresh-install screen, 1080p at the game's default scale (1366x768 UI units), and stay
 -- the same from the bottom edge at every size, so nothing climbs into Blizzard's Cooldown Manager (its default rows
 -- sit at 240, 310 and 370 from the bottom): player and target flank the bars, focus above the player, boss frames
 -- in the right column between the debuffs and the damage meter (smoke test "default layout").
@@ -179,13 +179,13 @@ local DEFAULTS = {
     nicknames = "",
     -- modifier-click focus on every Phoenix unit frame, with an optional raid marker
     quickFocus = { key = "none", marker = 0 },
-    --[[ Detached player resource bars (S18): health, power (with a druid's mana while shapeshifted), the class
+    --[[ Detached player resource bars: health, power (with a druid's mana while shapeshifted), the class
         resource and the spec bar stacked in one movable block; missing ones collapse. ]]
     resources = {
         enabled = false, point = "CENTER", x = 0, y = -170, width = 220, spacing = 2, strata = "MEDIUM", scale = 1,
         texture = "", border = Style.Border({ shadow = "none" }), background = Style.Background({ alpha = 0.8 }),
         order = "default", smooth = true,
-        spark = true, gradient = false, visibility = "always", hideMounted = false, hiddenAlpha = 0, -- review 31
+        spark = true, gradient = false, visibility = "always", hideMounted = false, hiddenAlpha = 0,
         health = { show = true, height = 12, tag = "[health:percent]", color = "class", fixed = { r = 0.2, g = 0.8, b = 0.3 },
                    absorb = true, healAbsorb = true,
                    text = Style.Text(10, { anchor = "CENTER" }) },
@@ -300,7 +300,7 @@ tag("status", "%s", function(f, s) return s:Status(f) end)
 tag("group", "%s", function(f, s) return s:Group(f) end)
 tag("afk", "%s", function(f, s) return s:Away(f) end)
 tag("guild", "%s", function(f, s) return s:Guild(f) end)
--- an NPC's title (<Innkeeper>, <Flight Master>) and "guild for players, title for NPCs" (S17)
+-- an NPC's title (<Innkeeper>, <Flight Master>) and "guild for players, title for NPCs"
 tag("npctitle", "%s", function(f, s) return s:Title(f) end)
 tag("guild:title", "%s", function(f, s) return s:GuildOrTitle(f) end)
 tag("health:current", "%s", num("current"))
@@ -315,12 +315,12 @@ tag("power:max", "%s", pnum("max"))
 tag("power:percent", "%P", ppct)
 tag("power:current-max", "%s / %s", pnum("current"), pnum("max"))
 tag("altpower", "%s", function(f, s) return s:AltPowerText(f) end)
--- S18: the player's threat on the unit, the level in its difficulty colour, an arena enemy's spec, the unit's target
+-- the player's threat on the unit, the level in its difficulty colour, an arena enemy's spec, the unit's target
 tag("threat", "%P", function(f, s) return s:ThreatPercent(f) end)
 tag("level:color", "%s", function(f, s) return s:LevelColored(f) end)
 tag("spec", "%s", function(f, s) return s:SpecName(f) end)
 tag("target", "%s", function(f, s) return s:TargetName(f) end)
--- the arena opponent's number (arena3 -> 3), as sArena's arena numbers
+-- the arena opponent's number (arena3 -> 3)
 tag("arena:number", "%s", function(f)
     local n = tostring(f.token or unitOf(f) or ""):match("^arena(%d)$")
     return n or (f.sample and tostring(f.index or 1)) or ""
@@ -534,7 +534,7 @@ function M.ParseNicknames(str)
     return map
 end
 
---[[ Arena layout presets (S18): each sets the arena frame's shape; the icons and DR follow `mirrored`. ]]
+--[[ Arena layout presets: each sets the arena frame's shape; the icons and DR follow `mirrored`. ]]
 M.ARENA_LAYOUTS = {
     phoenix = { width = 200, height = 40, ph = 7, portrait = "hide", mirrored = false, zoom = 0.08, spacing = 34 },
     mirrored = { width = 200, height = 40, ph = 7, portrait = "hide", mirrored = true, zoom = 0.08, spacing = 34 },

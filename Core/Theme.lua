@@ -11,9 +11,8 @@ local function c(h, a)
     return { r, g, b, a or 1 }
 end
 
--- ONE theme (t213 #5, t215; Phoenix colours from 7 Nov 2026): Phoenix's own palette. Neutral graphite surfaces, white
--- borders and text at fixed alphas (they adapt to any surface), one accent: Phoenix ember by default. The build quality
--- (sizes, alphas, spacing) stays at the EllesmereUI bar; the colours are Phoenix's (plan section 18).
+-- One base theme: Phoenix's own palette. Neutral graphite surfaces, white
+-- borders and text at fixed alphas (they adapt to any surface), one accent: Phoenix ember by default.
 local function w(a) return { 1, 1, 1, a } end
 T.base = {
     ["bg.base"]       = c("101116", 1),              -- panel background

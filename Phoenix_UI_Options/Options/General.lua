@@ -206,11 +206,11 @@ local generalRows = {
     { type = "header", label = "GEN_SOUND", icon = "sound" },
     { type = "select", key = "theme.soundChannel", label = "GEN_CHANNEL", desc = "GEN_CHANNEL_DESC", values = CHANNELS,
       keywords = "sound channel master sfx volume" },
-    { type = "input", key = "mute", label = "GEN_MUTE", desc = "GEN_MUTE_DESC", wide = true,
+    { type = "input", key = "mute", label = "GEN_MUTE", desc = "GEN_MUTE_DESC",
       keywords = "mute sound file id silence annoying" },
     { type = "header", label = "ACCESSIBILITY", icon = "user" },
     { type = "toggle", key = "theme.reduceMotion", label = "REDUCE_MOTION", desc = "REDUCE_MOTION_DESC", keywords = "animation" },
-    -- T2-15 clean restore: every game setting Phoenix changed back to its value from before Phoenix (EllesmereUI)
+    -- clean restore: every game setting Phoenix changed goes back to its value from before Phoenix
     { type = "header", label = "GEN_RESTORE", icon = "reset", desc = "GEN_RESTORE_DESC" },
     { type = "custom", label = "GEN_RESTORE_COUNT", height = 30, keywords = "uninstall remove restore cvar clean game settings",
       get = function() return ns.L.GEN_RESTORE_COUNT_N:format(ns.Combat.ChangedCVars()) end, build = screenReadout },

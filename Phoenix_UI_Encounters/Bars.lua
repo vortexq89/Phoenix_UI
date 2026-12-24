@@ -8,7 +8,7 @@ local LEM = LibStub("LibEditMode")
     state from C_EncounterTimeline) and do all sorting, filtering and emphasis on those. The spell name and
     icon may be secret: they go straight into SetText / SetTexture and are never compared or stored on disk.
     Pull and break are Phoenix timers in the same stack, so the screen has one timer list, sorted by time.
-    Review 28 (BigWigs parity): emphasised bars can move to their own, bigger stack ("Move emphasised bars"),
+    Emphasised bars can move to their own, bigger stack ("Move emphasised bars"),
     bars drain or fill, a spark marks the fill edge, and the countdown voice can count an ability in
     (spellID=count, or every emphasised bar). ]]
 local B = {}
@@ -52,7 +52,7 @@ function M:CreateBar(parent)
     return f
 end
 
--- Bar groups (t202): "bars" the normal stack (timeline.*), "big" the emphasised stack (timeline.big.*),
+-- Bar groups: "bars" the normal stack (timeline.*), "big" the emphasised stack (timeline.big.*),
 -- "timers" the pull / break stack (timeline.timerBars.*). Each has its own size, look and anchor.
 function M:BarGroup(group)
     local db = self.db.timeline

@@ -73,7 +73,7 @@ local function report()
 end
 
 local schema = {
-    { type = "header", label = "DIAG_STATUS", icon = "diagnostics", wide = true },
+    { type = "header", label = "DIAG_STATUS", icon = "diagnostics" },
     { type = "description", text = "DIAG_INTRO" },
     { type = "custom", label = "DIAG_LAST_RUN", build = valueRow(function()
         local d = last()
@@ -113,7 +113,7 @@ local schema = {
         local d = last()
         return d and mediaSummary(d) or "–"
     end) },
-    { type = "header", label = "DIAG_REPORT", icon = "copy", wide = true },
+    { type = "header", label = "DIAG_REPORT", icon = "copy" },
     { type = "description", text = "DIAG_REPORT_DESC" },
     { type = "custom", label = "DIAG_REPORT_TEXT", fullWidth = true, height = 196, build = function(row)
         local area = W:TextArea(row, 400, 140)

@@ -3,7 +3,7 @@ local L = ns.L
 local W, Skin, Theme, Secret = ns.Widgets, ns.Skin, ns.Theme, ns.Secret
 local M = ns:GetModule("MythicPlus")
 
---[[ Party keystones (roadmap S3). Keystone data travels over the LibKeystone protocol (BigWigs, DBM and
+--[[ Party keystones. Keystone data travels over the LibKeystone protocol (BigWigs, DBM and
     other addons speak it): prefix "LibKS", "R" asks the party, "level,mapID,rating" answers. When an
     addon already embeds LibKeystone, Phoenix uses the library instead of answering a second time.
     Addon messages are restricted while chat is locked down (inside instances in 12.x): Phoenix never
@@ -195,6 +195,7 @@ function K:NewList(parent)
     Skin:Register(list, function(self)
         for _, r in ipairs(self.rows) do
             Skin:Text(r.name, "body"); Skin:Text(r.key, "body"); Skin:Text(r.rating, "number")
+            Skin:Names(r.name)
         end
         Skin:Text(self.hint, "desc", "text.muted")
     end)
@@ -212,7 +213,7 @@ function K.BuildRow(row)
     return list
 end
 
----------------------------------------------------------------- party keys window (S16)
+---------------------------------------------------------------- party keys window
 -- A small Phoenix window beside Blizzard's Mythic+ dungeon list (ChallengesFrame, Blizzard_ChallengesUI, load on
 -- demand): our own frame anchored to it, shown from post-hooks; nothing is written onto Blizzard's frame.
 local keysWindow, hookedChallenges

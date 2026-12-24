@@ -2,8 +2,7 @@ local _, ns = ...
 local M = ns.modules.UnitFrames
 local unitOf = M.UnitOf
 
---[[ Arena II (plan v2 S18, sArena Reloaded parity; original code — sArena ships without a licence, so nothing of
-    it is reused, only its feature list).
+--[[ Arena frames: what the plain unit frames do not know.
 
     DR      12.x sends diminishing returns only as UNIT_SPELL_DIMINISH_CATEGORY_STATE_UPDATED with a secret payload:
             an addon cannot read the category, the time or the immunity. The game's own arena frames
@@ -223,7 +222,7 @@ end
 
 ---------------------------------------------------------------- dampening and range icons
 --[[ Dampening: the game's commentator API gives the arena's dampening percent (plain); a one-second ticker shows
-    "Dampening: N%" over the arena frames while a match runs, as sArena does on 12.x. ]]
+    "Dampening: N%" over the arena frames while a match runs. ]]
 local DAMPENING_ID = 110310
 local damp, dampTicker
 function M.DampeningText(percent)

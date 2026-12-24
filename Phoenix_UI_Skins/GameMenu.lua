@@ -41,7 +41,7 @@ local rows = setmetatable({}, { __mode = "k" }) -- [blizzard button] = our overl
 local function paintRow(button)
     local o = rows[button]
     if not o then return end
-    -- t156: Blizzard disables Log Out / Exit while the logout or quit popup is up, and the store and add-ons in
+    -- Blizzard disables Log Out / Exit while the logout or quit popup is up, and the store and add-ons in
     -- kiosk mode (MainMenuFrameMixin:AddButton, SetEnabled + SetMotionScriptsWhileDisabled). A disabled row is
     -- muted and takes no hover accent, instead of looking like a live button.
     local off = button.IsEnabled and not button:IsEnabled()

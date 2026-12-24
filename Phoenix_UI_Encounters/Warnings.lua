@@ -8,8 +8,8 @@ local LEM = LibStub("LibEditMode")
     and handed to SetText / SetTexture untouched. Severity and duration are plain, so the banner sizes,
     colours, orders, times out and picks the sound by severity. The game's minimum-severity setting
     (encounterWarningsLevel) is honoured; "only when it targets me" cannot be, because the target is secret.
-    Review 28 (BigWigs parity): how many lines the banner keeps, and a red flash on the screen edges for a
-    critical warning (BigWigs "Flash"; plain severity decides it, nothing secret is read). ]]
+    The player also picks how many lines the banner keeps, and a red flash on the screen edges for a
+    critical warning (plain severity decides it, nothing secret is read). ]]
 local W = {}
 M.Warnings = W
 
@@ -238,7 +238,7 @@ function W:Enable()
         banner:Hide()
         banner:SetScript("OnUpdate", onUpdate)
         ns.EditMode:Register(banner, { key = "EncounterWarnings", name = ns.title .. " – " .. L.ENC_WARNINGS,
-            default = { point = "TOP", x = 0, y = -150 }, -- clear of the timeline stack (T1-5)
+            default = { point = "TOP", x = 0, y = -150 }, -- clear of the timeline stack
             active = function() return M:Draws("warnings") end,
             -- Layout mode: one sample line per severity while unlocked
             preview = function(unlocked)

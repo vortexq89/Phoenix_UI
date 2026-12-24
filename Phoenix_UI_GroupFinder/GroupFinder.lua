@@ -116,7 +116,7 @@ function M:Lockouts()
 end
 
 ---------------------------------------------------------------- one group as a plain record
--- The leader's realm from "Name-Realm" (Tust_EUI's LFG region badge); nil on your own realm or when unknown.
+-- The leader's realm from "Name-Realm"; nil on your own realm or when unknown.
 function M.LeaderRealm(name)
     if type(name) ~= "string" then return nil end
     local realm = name:match("%-(.+)$")

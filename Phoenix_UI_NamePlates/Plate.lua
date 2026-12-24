@@ -274,7 +274,7 @@ function M:LayoutPlate(p, kind)
     p.Forces:ClearAllPoints()
     p.Forces:SetPoint("LEFT", p.Health, "RIGHT", ic.elite and (ic.size + 4) or 4, 0)
     layoutTarget(p, s)
-    -- cast bar (the S9 engine, settings from this kind)
+    -- cast bar (CastBars' engine, settings from this kind)
     local cast = p.Cast
     cast.key = "plate." .. kind
     cast:ClearAllPoints()

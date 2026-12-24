@@ -1,7 +1,7 @@
 local _, ns = ...
 local Style = ns.Style
 
---[[ ActionBars v2 (plan v2 S7): Phoenix-owned action bars with a Blizzard fallback.
+--[[ ActionBars: Phoenix-owned action bars with a Blizzard fallback.
 
     mode "phoenix"   Blizzard's own action buttons (ActionButton1-12, MultiBar*Button1-12, PetActionButton1-10,
                      StanceButton1-10) are re-parented into Phoenix bar headers (SecureHandlerStateTemplate,
@@ -41,11 +41,11 @@ end
 local DEFAULTS = {
     mode = "phoenix",
     bars = {
-        bar1 = bar("BOTTOM", 0, 34), -- (T1-5: clear of the data text panel under it)
+        bar1 = bar("BOTTOM", 0, 34), -- (clear of the data text panel under it)
         bar2 = bar("BOTTOM", 0, 78),
         bar3 = bar("BOTTOM", 0, 122),
         -- the right side bars: 32 px buttons from above Blizzard's micro menu and bags (232x80 bottom right), so they
-        -- end under the minimap cluster (256 tall) even on a 768-tall screen (T1-5)
+        -- end under the minimap cluster (256 tall) even on a 768-tall screen
         bar4 = bar("BOTTOMRIGHT", -6, 98, vertical({ width = 32, height = 32 })),
         bar5 = bar("BOTTOMRIGHT", -42, 98, vertical({ width = 32, height = 32 })),
         -- off by default; when switched on they open on the left edge and right of bar 5, clear of everything.
@@ -215,7 +215,7 @@ function M.TargetAlpha(vis, s)
     -- linked bars are one mouseover group: hidden until any bar of the group is hovered (with fade on they
     -- fade instead of hiding)
     if vis.mouseover or (vis.linked and not vis.fade) then return 0 end
-    -- faded bars come back while you target or cast out of combat (ElvUI's fader and EllesmereUI's visibility rules)
+    -- faded bars come back while you target or cast out of combat
     if vis.fade and not s.combat and not (s.active and vis.keepActive ~= false) then return a * vis.oocAlpha end
     return a
 end

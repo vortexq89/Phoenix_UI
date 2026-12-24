@@ -27,7 +27,7 @@ local M = ns:NewModule("Tooltip", {
         idKinds = { spell = true, item = true, unit = true, aura = true, currency = true, quest = true,
             achievement = true, mount = true },
         itemCount = true, itemCountAlts = true,
-        vendorPrice = true, collected = true, keystone = true, gathering = true,     -- S17 item extras
+        vendorPrice = true, collected = true, keystone = true, gathering = true,     -- item extras
     },
 })
 
@@ -39,7 +39,7 @@ local ROLE_ATLAS = { TANK = "roleicon-tiny-tank", HEALER = "roleicon-tiny-healer
 ---------------------------------------------------------------- style (shared with the options preview)
 function M:StyleFrame(frame)
     Skin:Backdrop(frame, self.db.backdrop, "bg.raised")
-    -- the code border sits on the tooltip's edge (the picture panel drew its frame inside it, t213 #12)
+    -- the code border sits on the tooltip's edge (the picture panel drew its frame inside it)
     Skin:BorderSpec(frame, self.db.border, "border.strong")
 end
 
@@ -48,8 +48,8 @@ function M:BorderColor() return Skin:SpecColor(self.db.border.color, "border.str
 -- Line fonts; the line colours stay whatever the tooltip gives them.
 function M:StyleLines(header, body)
     if not self.db.fonts then return end
-    if header then Skin:TextSpec(header, self.db.header, "body") end
-    for _, fs in ipairs(body or {}) do Skin:TextSpec(fs, self.db.body, "desc") end
+    if header then Skin:TextSpec(header, self.db.header, "body"); Skin:Names(header) end
+    for _, fs in ipairs(body or {}) do Skin:TextSpec(fs, self.db.body, "desc"); Skin:Names(fs) end
 end
 
 function M:StyleHealthBar(bar)
@@ -326,8 +326,8 @@ function M:OnEnable()
 end
 
 -- Blizzard anchors the bar 2 px in from each side and 1 px below the tooltip; with the Phoenix border that
--- read as a narrower bar hanging under the box (t146 screenshot). Skinned, it sits flush under the tooltip
--- at its full width so the two borders meet (WindTools' layout), coloured by class or reaction (EllesmereUI).
+-- read as a narrower bar hanging under the box. Skinned, it sits flush under the tooltip
+-- at its full width so the two borders meet, coloured by class or reaction.
 local function placeBar(bar, phoenix)
     local tt = bar:GetParent()
     local inset, gap = phoenix and 0 or 2, phoenix and 0 or -1

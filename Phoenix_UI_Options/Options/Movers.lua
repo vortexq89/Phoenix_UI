@@ -30,7 +30,7 @@ local function frameRow(row, m, key)
     return holder
 end
 
--- A scale per Blizzard window (MoveAny level): pick the window, then its own scale; Reset follows the shared one.
+-- A scale per Blizzard window: pick the window, then its own scale; Reset follows the shared one.
 local WINDOWS = {}
 for _, name in ipairs(ns:GetModule("Movers").WINDOWS) do
     WINDOWS[#WINDOWS + 1] = { value = name, label = L["MOVERS_WIN_" .. name:upper()] }
@@ -40,7 +40,7 @@ local pickedWindow = WINDOWS[1].value
 local schema = {
     { type = "header", label = "MOVERS_UNLOCK_HEADER", icon = "movers" },
     { type = "description", text = "MOVERS_INTRO" },
-    { type = "button", label = "MOVERS_UNLOCK", desc = "MOVERS_UNLOCK_DESC", button = "MOVERS_UNLOCK_BUTTON", icon = "movers",
+    { type = "button", label = "UF_LAYOUT_MODE", desc = "MOVERS_UNLOCK_DESC", button = "AB_LAYOUT_MODE_BUTTON", icon = "movers",
       variant = "primary", combat = true, disabled = function(m) return not m:IsEnabled() end,
       func = function(m) ns.Config.frame:Hide(); m:SetUnlocked(true) end },
     { type = "toggle", key = "grid", label = "MOVERS_GRID", desc = "MOVERS_GRID_DESC" },
@@ -124,7 +124,7 @@ schema[#schema + 1] = { type = "button", label = "MOVERS_PROFILES_COPY", desc = 
     button = "MOVERS_PROFILES_COPY", icon = "copy", combat = true, hidden = noLayouts, func = function()
         if ns.EditMode:CopyLayout(copyFrom or ns.EditMode:Layouts()[1]) then copyFrom = nil end
     end }
--- Any frame (MoveAny level): type a name or click a frame, then it is a Layout mode entry like the ones above.
+-- Any frame: type a name or click a frame, then it is a Layout mode entry like the ones above.
 local anyName, anyPicked = "", nil
 local function rebuild() if ns.Config.RebuildPage then ns.Config:RebuildPage("Movers") end end
 local function anyAdd(m, name)

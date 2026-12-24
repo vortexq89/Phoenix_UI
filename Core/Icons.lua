@@ -165,7 +165,7 @@ function I:Apply(tex, name, size)
     s.size = size or s.size or tex:GetWidth()
     if s.size <= 0 then s.size = 16 end
     -- a texture held by one anchor and no size is drawn at the file's own size (the whole sheet): the
-    -- "orange staircase" over the previews (t146 c). Give a single-anchored glyph its size.
+    -- "orange staircase" over the previews. Give a single-anchored glyph its size.
     local free = size and (tex:GetNumPoints() or 0) < 2
     if I.game then
         if free then tex:SetSize(size, size) end
@@ -238,7 +238,7 @@ function I:Markup(name, size, token)
         math.floor(r * 255 + 0.5), math.floor(gr * 255 + 0.5), math.floor(b * 255 + 0.5))
 end
 
---[[ design v4 (owner): the window's emblem follows the addon colour. With the Phoenix colours it is the brand art
+--[[ The window's emblem follows the addon colour. With the Phoenix colours it is the brand art
     itself; with any other accent it is the light-only emblem painted top to bottom from the light accent to the
     deep one, with the hot highlights (EmblemShine256, ADD) as a lit sheen. ]]
 local function accentEmblem(tex, s)
@@ -317,7 +317,7 @@ function I:Within(root)
 end
 ns.Events:Listen("PUI_THEME_CHANGED", I, refreshAll)
 
---[[ Icon source: always Phoenix's own glyphs (t213 #16). The old automatic switch to stock game icons, when a
+--[[ Icon source: always Phoenix's own glyphs. The old automatic switch to stock game icons, when a
     diagnostics run found an atlas that had not loaded, swapped the whole window to spell icons; a saved
     "game" choice is cleared once. ]]
 function I:Source()

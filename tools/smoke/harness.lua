@@ -119,9 +119,8 @@ if Shot then Shot.Install({ frameMethods = frameMethods, regionMethods = regionM
 local mt = {}
 -- Methods the settings pages define on themselves: a call before the page defines one must fail as in the game
 -- (the catch-all below used to hand back a callable stub; turn 31 shipped a page:Refresh() called too early)
-local PAGE_METHODS = { BuildParts = true, FocusKey = true, MarkEditing = true, OnTab = true, PlaceBand = true,
-    PlaceOffBanner = true, Refresh = true, RefreshAll = true, SelectUnit = true, SetScopeGroup = true,
-    SetTab = true, Stick = true, Targets = true, Units = true, Layout = true }
+local PAGE_METHODS = { BuildParts = true, Focus = true, FocusKey = true, MarkEditing = true, OnTab = true, Refresh = true,
+    RefreshRows = true, SelectUnit = true, SetScopeGroup = true, SetTab = true, Targets = true, Units = true, Layout = true }
 mt.__index = function(self, k)
     local real = rawget(self, "__real") -- a window of Blizzard's own (tools/smoke/blizzard.lua): what it does not have is nil
     if real then return real(self, k, defaults) end
@@ -432,7 +431,9 @@ local LOD = { Phoenix_UI_Options = 0, Phoenix_UI_Data = 0 }
 -- plugin folders (Core/Plugins.lua); PUI_NOPLUGINS=1 boots Phoenix_UI as if none were installed
 local NOPLUGINS = os.getenv("PUI_NOPLUGINS") == "1"
 for _, p in ipairs(ns.Plugins and ns.Plugins.list or {}) do
-    if not NOPLUGINS then LOD[p.addon] = 0 end
+    -- (a plugin that is a retail feature as a whole is not installed on WoW Forever: tools/gen_tocs.py)
+    local toc = not NOPLUGINS and io.open(ROOT .. "/" .. p.addon .. "/" .. p.addon .. TOC_SUFFIX .. ".toc")
+    if toc then toc:close(); LOD[p.addon] = 0 end
 end
 local function loadLod(addon)
     LOD[addon] = LOD[addon] + 1
@@ -486,7 +487,7 @@ fire("PLAYER_ENTERING_WORLD", true, false)
 if Shot then
     Shot.Run({ errors = errors, World = World, Blizzard = Blizzard, fire = fire, frameMethods = frameMethods, regionMethods = regionMethods, ns = ns, Geo = Geo, frames = frames, regions = regions, scripts = scripts, env = env, slashes = slashes, out = SHOT })
     for _, e in ipairs(errors) do print("  error: " .. e) end
-    if not Shot.Watch then os.exit(0) end -- PUI_SHOT_WINDOWS: on to the tests that open Phoenix's own windows
+    if not Shot.Watch then os.exit(#errors == 0 and 0 or 1) end -- PUI_SHOT_WINDOWS: on to the tests that open Phoenix's own windows
 end
 
 if Journey then
@@ -1096,7 +1097,7 @@ try("no Reload badge at rest", function()
     assert(row.badge:IsShown(), "a changed reload row shows its Reload needed button: " .. tostring(row.mode))
     row.reloadArmed = nil; row.badge:Hide()
     -- GUI polish plan §1: the summary has its own line under the title, the full text in its tooltip
-    assert(page.header.descWraps == 1 and page.header.descHit, "the page summary sits on its own line")
+    assert(page.header.descArea and page.header.descHit, "the page summary sits on its own line")
 end)
 try("Buffs links to the reminders; empty previews say so", function()
     local page = ns.Config:Show("Auras")
@@ -2241,11 +2242,7 @@ try("hover preview", function()
     page.pinned.fold.onClick(page.pinned.fold)
     assert(page.pinned.collapsed and not page.pinned.pane:IsShown(), "the preview did not fold")
     page.pinned.fold.onClick(page.pinned.fold)
-    page:Stick()
-    -- Forever screenshots 11-07: at scroll 0 the preview must be on screen, not an empty band above the sections
-    page.scroll:SetVerticalScroll(0)
-    page:Stick()
-    assert(page.pinned:IsShown(), "the preview card is hidden at the top of the page")
+    assert(page.pinned:IsShown() and page.pinned.pane:IsShown(), "the preview did not open again")
 end)
 
 -- GUI polish plan §8, performance budget: a page is built once and reused (opening it again makes nothing new),
@@ -2289,6 +2286,20 @@ try("settings window performance budget", function()
         assert(#busy == 0, key .. ": " .. #busy .. " visible frames run an OnUpdate while idle (" .. table.concat(busy, ", ") .. ")")
     end
     print(("  performance budget: %d pages, largest %s with %d frames"):format(#keys, tostring(worstKey), worst))
+end)
+
+try("the full report says how long each settings page takes to open", function()
+    local timers, was, clock = env.C_Timer, env.C_Timer.NewTicker, 0
+    local tick, over
+    timers.NewTicker = function(_, fn) tick = fn; return { Cancel = function() over = true end } end
+    rawset(env, "GetTimePreciseSec", function() clock = clock + 0.025; return clock end)
+    local got
+    assert(ns.DevDiag:AuditPages(function(r) got = r end), "the page walk did not start")
+    while not over do tick() end
+    timers.NewTicker = was; rawset(env, "GetTimePreciseSec", nil)
+    local pages = got.perf.pages
+    assert(#pages > 30 and pages[1].ms == 25, "no opening times in the report")
+    assert(got.text:find(#pages .. " pages open in " .. #pages * 25 .. " ms, the slowest: ", 1, true), "the report does not say it")
 end)
 
 -- GUI polish plan §8: every text colour reads at 4.5:1 or better on every surface the window uses (WCAG AA)
@@ -2656,7 +2667,12 @@ try("flavor", function()
         assert(not m:IsEnabled(), k .. " could be switched on on Forever")
         assert(C:Show(k) == C.pages.home, "opening " .. k .. " on Forever did not fall back to Home")
     end
-    assert(ns.modules.Sim.db and type(ns.modules.Sim.db.mode) == "string", "a gated module lost its saved settings")
+    for _, k in ipairs({ "MythicPlus", "Sim", "GroupFinder" }) do
+        assert(ns.modules[k].placeholder and not ns.options[k], k .. " has code or a settings page on Forever")
+    end
+    ns.modules.Sim.db.mode = "kept" -- (a profile made on retail)
+    assert(ns.DB.profile.modules.Sim.mode == "kept", "a plugin this game lacks lost its saved settings")
+    ns.modules.Sim.db.mode = nil
     assert(labels.core == "RAIL_CORE" and keys.Encounters and keys.PvP, "Core lost Encounters or PvP on Forever")
     assert(not (tooltip.mplusRating or tooltip.simLine or plates.forces or plates["forcesText.font"] or bags.simArrow),
         "a Mythic+ or Sim option is left on Forever")
@@ -3389,10 +3405,11 @@ try("gates", function()
     page.tabs.onChange(page.tabs, 2)
     page:Layout()
     assert(gate.mode == "gate", "the gate row was not laid out in the card header")
+    local swatch = colors.control.swatches[1]
     ns.DB:Set(m, "threat.enabled", false); page:Refresh()
-    assert(colors.enabledState == false, "a gated-off card left its rows enabled")
+    assert(swatch.disabled, "a gated-off card left its rows enabled")
     ns.DB:Set(m, "threat.enabled", true); page:Refresh()
-    assert(colors.enabledState == true, "turning the gate on did not enable its rows")
+    assert(not swatch.disabled, "turning the gate on did not enable its rows")
     -- every gate is the first row under a header
     for key, schema in pairs(ns.options) do
         for i, item in ipairs(schema) do
@@ -6585,7 +6602,7 @@ try("global pages", function()
     local pr = C:Show("profiles")
     assert(pr.tabList and #pr.tabList == 3 and pr.tabList[3].label == ns.L.PROFILES_TAB_SHARE, "Profiles tabs")
     -- every General setting is still counted once (SC-002): 21 before the move
-    assert(C:Depth("General") >= 21, "General settings lost in the move: " .. C:Depth("General"))
+    assert(C:SettingsOf("General") >= 21, "General settings lost in the move: " .. C:SettingsOf("General"))
 end)
 -- a row on a global page writes to the module it names
 try("row owner", function()
@@ -6621,23 +6638,15 @@ end)
 try("settings flow", function()
     local C = ns.Config
     local page = C:Show("ActionBars")
-    assert(page.header.changed and page.header.crumb and page.header.move, "the Flow header lacks its parts")
+    assert(page.header.changed and page.header.move and page.header.reset, "the page header lacks its parts")
     rawset(page.scroll.child, "GetWidth", function() return 1160 end)
     page:Layout()
-    local xs = {}
+    -- one column of sections, two-up lines at least 50 high, a hairline between them
     for _, c in ipairs(page.cards) do
-        if c:IsShown() and not c.spans then
-            local pt = Geo.points[c] and Geo.points[c][1]
-            if pt then xs[tostring(pt.x)] = true end
-        end
+        local pt = c:IsShown() and Geo.points[c] and Geo.points[c][1]
+        assert(not pt or pt.x == 45, "a section beside another one, at " .. tostring(pt and pt.x))
     end
-    local n = 0
-    for _ in pairs(xs) do n = n + 1 end
-    local spans = 0
-    for _, c in ipairs(page.cards) do if c:IsShown() and c.spans then spans = spans + 1 end end
-    -- EllesmereUI layout: one column of sections, two-up lines at least 50 high, a hairline between them
-    assert(n == 0 and spans > 0, ("a 1160 px page is one column of sections (%d columns, %d spanning)"):format(n, spans))
-    local first, R = nil, ns.Widgets.EUI.row
+    local first, R = nil, ns.Widgets.Metrics.row
     for _, c in ipairs(page.cards) do if c:IsShown() and not c.collapsed then first = first or c end end
     local ruled, paired = 0, false
     for _, c in ipairs(page.cards) do for _, r in ipairs(c:IsShown() and c.rows or {}) do
@@ -7549,7 +7558,7 @@ try("action bars depth", function()
     local Config = ns.Config
     for key, target in pairs({ ActionBars = 112, CooldownText = 12 }) do
         local n = Config.CountSettings(ns.options[key])
-        assert(n >= target and Config.DEPTH[key] == target, ("%s has %d of %d settings"):format(key, n, target))
+        assert(n >= target, ("%s has %d of %d settings"):format(key, n, target))
     end
 end)
 
@@ -7566,6 +7575,68 @@ try("unit frame tags", function()
     local many = M.CompileTags(("[name]"):rep(12), 0)
     assert(#many.getters == M.MAX_TAG_VALUES, "more than 8 values are dropped")
     for _, name in ipairs(M.TAG_LIST) do assert(M.TAGS[name], "listed tag missing: " .. name) end
+end)
+-- tools/gen_tocs.py writes no WoW Forever file list for a plugin that is a retail feature as a whole
+try("only the plugins a game can use are installed", function()
+    for _, p in ipairs(ns.Plugins.list) do
+        assert((LOD[p.addon] ~= nil) == ns:Supports(p.feature), p.addon .. (LOD[p.addon] and " is installed for nothing" or " is not installed"))
+    end
+end)
+-- A builder never lifts or lowers a sample: its layer is that of the window it is shown in (the group sample lay behind the settings)
+try("samples stay on the settings window", function()
+    local keep, moved = rawget(frameMethods, "SetFrameStrata"), {}
+    frameMethods.SetFrameStrata = function(self, s) moved[self] = s end
+    local ok, err = pcall(function()
+        for _, key in ipairs({ "UnitFrames", "GroupFrames", "CastBars", "NamePlates", "Auras" }) do
+            local page = ns.Config:Show(key)
+            for _, e in ipairs(page.scope and page.scope.all or { false }) do
+                if e then page:SelectUnit(e.value) end
+                page.preview:Redraw()
+            end
+            for frame, strata in pairs(moved) do
+                local p = frame
+                while p and p ~= page.preview do p = Geo.parent[p] end
+                assert(not p, key .. ": a sample frame was put on " .. tostring(strata))
+            end
+        end
+    end)
+    frameMethods.SetFrameStrata = keep
+    assert(ok, err)
+end)
+try("names are written in every alphabet", function()
+    local Skin, Media = ns.Skin, ns.Media
+    local keep, game, made = rawget(env, "CreateFontFamily"), rawget(env, "GameFontNormal"), {}
+    rawset(env, "CreateFontFamily", function(name, members) made[#made + 1] = members; return { family = name } end)
+    rawset(env, "GameFontNormal", { GetFontObjectForAlphabet = function(_, a) return { GetFont = function() return "Fonts\\" .. a, 12, "" end } end })
+    local w = { font = {}, color = { 1, 0, 0, 1 }, shadow = { 0, 0, 0, 0.9 }, side = "LEFT" }
+    local fs = { GetFont = function() return unpack(w.font) end, SetFont = function(_, ...) w.font = { ... }; w.object = nil end,
+        GetFontObject = function() return w.object end, GetTextColor = function() return unpack(w.color) end, SetTextColor = function(_, ...) w.color = { ... } end,
+        GetShadowColor = function() return unpack(w.shadow) end, SetShadowColor = function(_, ...) w.shadow = { ... } end,
+        GetShadowOffset = function() return unpack(w.offset or { 0, 0 }) end, SetShadowOffset = function(_, ...) w.offset = { ... } end,
+        GetJustifyH = function() return w.side end, SetJustifyH = function(_, v) w.side = v end, GetJustifyV = function() return "MIDDLE" end, SetJustifyV = function() end,
+        SetFontObject = function(_, o) w.object, w.color, w.shadow, w.side = o, { 1, 1, 1, 1 }, { 0, 0, 0, 0 }, "CENTER" end }
+    local ok, err = pcall(function()
+        Skin:TextSpec(fs, { size = 13, font = "BarlowBold", outline = "OUTLINE", shadow = true }, "unit")
+        local m = made[1]
+        assert(#made == 1 and w.object and #m == 5, "a name wears a family of five alphabets")
+        assert(m[1].file == Media:Get("BarlowBold").path and m[1].height == 13 and m[1].flags == "OUTLINE", "Latin in the player's face")
+        assert(m[2].file == Media:Get("PTSansNarrowBold").path, "a face without Cyrillic: " .. m[2].file)
+        assert(m[3].file == "Fonts\\korean" and m[4].file == "Fonts\\simplifiedchinese" and m[5].height == 13, "the rest is the game's")
+        assert(w.color[2] == 0 and w.side == "LEFT" and w.shadow[4] == 0.9, "colour, side and shadow stay")
+        Skin:TextSpec(fs, { size = 13, font = "BarlowBold", outline = "OUTLINE" }, "unit")
+        assert(#made == 1, "one family for one look")
+        Skin:TextSpec(fs, { size = 14 }, "unit")
+        assert(#made == 2 and made[2][1].file == made[2][2].file, "Phoenix's own font has both")
+        fs:SetFont("Interface\\AddOns\\Other\\Face.ttf", 12, ""); Skin:Names(fs)
+        assert(made[3][2].file == "Fonts\\russian", "another addon's face: the game's Cyrillic")
+        Skin:TextSpec(fs, { size = 13 }, "number")
+        assert(#made == 3 and not w.object, "a number needs no family")
+        rawset(env, "CreateFontFamily", function() error("no") end)
+        Skin:TextSpec(fs, { size = 99 }, "unit")
+        assert(w.font[2] == 99 and not w.object, "where the client makes none, the face alone")
+    end)
+    rawset(env, "CreateFontFamily", keep); rawset(env, "GameFontNormal", game)
+    assert(ok, err)
 end)
 try("numbers are written in one place", function()
     local N = ns.Numbers
@@ -7642,7 +7713,7 @@ try("unit frames blizzard fallback", function()
 end)
 try("unit frames depth (S8)", function()
     local n = ns.Config.CountSettings(ns.options.UnitFrames)
-    assert((n >= 359 or not RETAIL) and ns.Config.DEPTH.UnitFrames == 359, ("UnitFrames has %d of 359 settings"):format(n))
+    assert((n >= 359 or not RETAIL), ("UnitFrames has %d of 359 settings"):format(n))
     print(("  UnitFrames settings: %d"):format(n))
 end)
 
@@ -7728,7 +7799,7 @@ try("cast bars blizzard fallback", function()
 end)
 try("cast bars depth (S9)", function()
     local n = ns.Config.CountSettings(ns.options.CastBars)
-    assert(n >= 105 and ns.Config.DEPTH.CastBars == 105, ("CastBars has %d of 105 settings"):format(n))
+    assert(n >= 105, ("CastBars has %d of 105 settings"):format(n))
     print(("  CastBars settings: %d"):format(n))
 end)
 -- auras (S9): header attributes, slots, time formats, headers and buttons, test auras, depth
@@ -7791,7 +7862,7 @@ try("auras blizzard fallback", function()
 end)
 try("auras depth (S9)", function()
     local n = ns.Config.CountSettings(ns.options.Auras)
-    assert(n >= 41 and ns.Config.DEPTH.Auras == 41, ("Auras has %d of 41 settings"):format(n))
+    assert(n >= 41, ("Auras has %d of 41 settings"):format(n))
     print(("  Auras settings: %d"):format(n))
 end)
 
@@ -7909,7 +7980,7 @@ try("nameplates blizzard fallback", function()
 end)
 try("nameplates depth (S10)", function()
     local n = ns.Config.CountSettings(ns.options.NamePlates)
-    assert(n >= 100 and ns.Config.DEPTH.NamePlates == 100, ("NamePlates has %d of 100 settings"):format(n))
+    assert(n >= 100, ("NamePlates has %d of 100 settings"):format(n))
     print(("  NamePlates settings: %d"):format(n))
 end)
 
@@ -8106,7 +8177,7 @@ try("aura reminders and aura bars", function()
     T:RefreshAuraBars()
 end)
 
-try("mythic+ timer clock layout", function()
+retailTry("mythic+ timer clock layout", function()
     local MP = ns.modules.MythicPlus
     assert(MP.db.clockAlign == "LEFT", "align default")
     MP.db.clockAlign = "CENTER"
@@ -9040,8 +9111,8 @@ try("window art and the retired plugin art calls", function()
     PUI:SetModuleIcon("Chat", "x")
 end)
 try("switch and look table", function()
-    local E = ns.Widgets.EUI
-    assert(E and E.toggle.w == 38 and E.toggle.h == 20 and E.window.sidebar == 295 and E.row.h == 50, "look table")
+    local E = ns.Widgets.Metrics
+    assert(E and E.toggle.w == 38 and E.toggle.h == 20 and E.row.h == 50, "look table")
     local tg = ns.Widgets:Toggle(env.UIParent)
     local function near(a, b) return math.abs(a - b) < 0.5 end -- (sizes stand on whole screen pixels)
     assert(near(tg:GetWidth(), 38) and near(tg.knob:GetWidth(), tg:GetHeight() - 2 * E.toggle.pad), "38x20, a knob 3 px inside it")
@@ -9058,7 +9129,7 @@ try("slider, checkbox and fields", function()
     local sl = W:Slider(env.UIParent, 0, 10, 1)
     local top, fill, track = sl.knob:GetFrameLevel(), sl.fillFrame:GetFrameLevel(), sl.trackFrame:GetFrameLevel()
     frameMethods.SetFrameLevel, frameMethods.GetFrameLevel = setL, getL
-    assert(sl.glow and math.abs(sl.thumb:GetWidth() - W.EUI.slider.knob) < 0.5 and sl.box:GetWidth() == 46, "14 px knob, halo, 46 px box")
+    assert(sl.glow and math.abs(sl.thumb:GetWidth() - W.Metrics.slider.knob) < 0.5 and sl.box:GetWidth() == 46, "14 px knob, halo, 46 px box")
     assert(top > fill and fill > track, "the knob is drawn under its track")
     rawset(sl.bar, "SetScript", function(_, k, fn) assert(k ~= "OnUpdate" or fn == nil, "slider drag must not use OnUpdate") end)
     local down = sl.bar:GetScript("OnMouseDown"); if down then down(sl.bar) end
@@ -9104,7 +9175,7 @@ try("group frames blizzard fallback", function()
 end)
 try("group frames depth (S11)", function()
     local n = ns.Config.CountSettings(ns.options.GroupFrames)
-    assert(n >= 67 and ns.Config.DEPTH.GroupFrames == 67, ("GroupFrames has %d of 67 settings"):format(n))
+    assert(n >= 67, ("GroupFrames has %d of 67 settings"):format(n))
     print(("  GroupFrames settings: %d"):format(n))
 end)
 
@@ -9360,7 +9431,7 @@ try("cooldown manager test and preview", function()
 end)
 try("cooldown manager depth (S12)", function()
     local n = ns.Config.CountSettings(ns.options.Tracker)
-    assert(n >= 59 and ns.Config.DEPTH.Tracker == 59, ("Tracker has %d of 59 settings"):format(n))
+    assert(n >= 59, ("Tracker has %d of 59 settings"):format(n))
     print(("  Tracker settings: %d"):format(n))
 end)
 
@@ -9523,7 +9594,7 @@ end)
 try("chat, minimap and tooltip depth (S13a)", function()
     for key, target in pairs({ Chat = 51, Minimap = 41, Tooltip = 45 }) do
         local n = ns.Config.CountSettings(ns.options[key])
-        assert(n >= target and ns.Config.DEPTH[key] == target, ("%s has %d of %d settings"):format(key, n, target))
+        assert(n >= target, ("%s has %d of %d settings"):format(key, n, target))
         print(("  %s settings: %d"):format(key, n))
     end
 end)
@@ -9726,7 +9797,7 @@ end)
 try("bags, data texts and skins depth (S13b)", function()
     for key, target in pairs({ Bags = 42, DataTexts = 47, Skins = 28 }) do
         local n = ns.Config.CountSettings(ns.options[key])
-        assert(n >= target and ns.Config.DEPTH[key] == target, ("%s has %d of %d settings"):format(key, n, target))
+        assert(n >= target, ("%s has %d of %d settings"):format(key, n, target))
         print(("  %s settings: %d"):format(key, n))
     end
 end)
@@ -9900,7 +9971,7 @@ try("quest helper maths and automation (S14)", function()
 end)
 try("quests depth (S14)", function()
     local n = ns.Config.CountSettings(ns.options.Quests)
-    assert(n >= 27 and ns.Config.DEPTH.Quests == 27, ("Quests has %d of 27 settings"):format(n))
+    assert(n >= 27, ("Quests has %d of 27 settings"):format(n))
     print(("  Quests settings: %d"):format(n))
     local inContent = false
     for _, g in ipairs(ns.Config.GROUPS) do
@@ -10177,7 +10248,7 @@ try("group finder depth and gating (S15)", function()
     for _, g in ipairs(ns.Config.GROUPS) do
         if g.key == "reskin" then for _, e in ipairs(g.entries) do if e == "GroupFinder" then inContent = true end end end
     end
-    assert(inContent and ns.Config.DEPTH.GroupFinder == 13, "Group Finder is not in the UI Reskin group with its target")
+    assert(inContent, "Group Finder is not in the UI Reskin group with its target")
     if RETAIL then
         local n = ns.Config.CountSettings(ns.options.GroupFinder)
         assert(n >= 14, ("GroupFinder has %d of 14 settings"):format(n))
@@ -10269,10 +10340,13 @@ try("remaining modules styling and previews (S16)", function()
 end)
 
 try("settings consistency (S16)", function()
-    -- every module page reaches its plan v2 target (retail: Forever lacks the encounter timeline and other APIs)
-    for key, target in pairs(ns.Config.DEPTH) do
+    -- no page loses settings by accident (retail: Forever lacks the encounter timeline and other APIs)
+    for key, target in pairs({ ActionBars = 112, CooldownText = 12, Tracker = 59, UnitFrames = 359, GroupFrames = 67, NamePlates = 100,
+        CastBars = 105, Auras = 41, CombatText = 26, DamageMeter = 24, SpellHistory = 12, Chat = 51, Minimap = 41, Tooltip = 45,
+        Bags = 42, ItemLevel = 19, DataTexts = 47, Skins = 28, General = 21, profiles = 8, Movers = 11, Quality = 11, Automation = 13,
+        AFK = 4, Bugs = 12, MythicPlus = 31, Encounters = 63, PvP = 18, Sim = 8, Quests = 27, GroupFinder = 13, diagnostics = 3 }) do
         if RETAIL and ns.Config:EntryExists(key) then
-            local n = ns.Config:Depth(key)
+            local n = ns.Config:SettingsOf(key)
             assert(n >= target, ("%s has %d of %d settings"):format(key, n, target))
         end
     end
@@ -11038,7 +11112,7 @@ try("arena II depth and Forever gating (S18)", function()
     for key, target in pairs({ UnitFrames = 359, CastBars = 105, PvP = 18 }) do
         local n = ns.Config.CountSettings(ns.options[key])
         -- targets are retail counts; Forever hides the arena-only rows
-        assert((n >= target or not RETAIL) and ns.Config.DEPTH[key] == target, ("%s has %d of %d settings"):format(key, n, target))
+        assert((n >= target or not RETAIL), ("%s has %d of %d settings"):format(key, n, target))
     end
     -- arena-only rows carry the arena feature (hidden on Forever, which has no arenas)
     local gated = 0
@@ -11214,7 +11288,7 @@ try("group frames click casting", function()
     assert(n == M.CLICK_SLOTS, "binding rows: " .. n)
 end)
 
-try("interrupt tracker", function()
+retailTry("interrupt tracker", function()
     local M = ns.modules.MythicPlus
     assert(M.KickFor("ROGUE") == 1766 and M.KickFor("DRUID", 102) == 78675 and M.KickFor("DRUID", 105) == nil
         and M.KickFor("PRIEST") == nil and M.KickFor("PRIEST", 258) == 15487 and M.KickFor("HUNTER", 255) == 187707
@@ -11454,11 +11528,13 @@ try("live bugs: PUI_ event bus, keystones, spell history font, preview scale", f
     ok, err = pcall(ns.Events.Fire, ns.Events, "PUI_SETTING_CHANGED", "General", "theme.emblemFX", true)
     assert(ok, "Emblem FX setting listener failed: " .. tostring(err))
     -- 2) Keystones.lua:22: the keystone API returning nothing (no key owned) must read as 0
-    local oldMP = rawget(env, "C_MythicPlus")
-    rawset(env, "C_MythicPlus", { GetOwnedKeystoneLevel = function() end, GetOwnedKeystoneChallengeMapID = function() end })
-    ok, err = pcall(ns.modules.MythicPlus.Keystones.Own, ns.modules.MythicPlus.Keystones)
-    rawset(env, "C_MythicPlus", oldMP)
-    assert(ok, "Keystones:Own with no key throws: " .. tostring(err))
+    if RETAIL then
+        local oldMP = rawget(env, "C_MythicPlus")
+        rawset(env, "C_MythicPlus", { GetOwnedKeystoneLevel = function() end, GetOwnedKeystoneChallengeMapID = function() end })
+        ok, err = pcall(ns.modules.MythicPlus.Keystones.Own, ns.modules.MythicPlus.Keystones)
+        rawset(env, "C_MythicPlus", oldMP)
+        assert(ok, "Keystones:Own with no key throws: " .. tostring(err))
+    end
     -- 3) SpellHistory.lua:27: SetText before a font is set ("Font not set")
     local SH = ns.modules.SpellHistory
     local f = CreateFrame("Frame"); f.tex = f:CreateTexture()
@@ -11797,7 +11873,7 @@ try("round shapes are drawn pixel for pixel", function()
                 W:Dropdown(env.UIParent, { { value = 1, label = "a" } }):SetValue(1)
                 W:Badge(env.UIParent, "New", "accent.primary"); W:Dot(env.UIParent, 6); W:ColorSwatch(env.UIParent)
                 local card = env.CreateFrame("Frame", nil, env.UIParent); card:SetSize(300, 120)
-                Skin:Panel(card, "raised", { border = "border.subtle", round = W.EUI.radius.card })
+                Skin:Panel(card, "raised", { border = "border.subtle", round = W.Metrics.radius.card })
                 local even = tg:GetHeight() / one
                 assert(math.abs(even / 2 - math.floor(even / 2 + 0.5)) < 0.001, "the switch is not an even number of pixels high")
                 for t in pairs(made) do

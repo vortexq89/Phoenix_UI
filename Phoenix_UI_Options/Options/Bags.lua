@@ -105,7 +105,7 @@ ns:RegisterOptions("Bags", {
     { type = "range", key = "scale", label = "SCALE", min = 0.5, max = 1.5, step = 0.05, percent = true, disabled = phoenixOff },
     { type = "toggle", key = "reagents", label = "BAGS_REAGENTS", desc = "BAGS_REAGENTS_DESC", keywords = "reagent bag crafting",
       hidden = function(m) return m.db.view ~= "combined" end },
-    { type = "custom", key = "categories", label = "BAGS_CATEGORIES", desc = "BAGS_CATEGORIES_DESC", fullWidth = true, height = 60,
+    { type = "custom", key = "categories", label = "BAGS_CATEGORIES", desc = "BAGS_CATEGORIES_DESC", fullWidth = true,
       resettable = true, keywords = "sections groups order drag", build = categoryRow, disabled = categoriesOff },
     { type = "select", key = "catSort", label = "BAGS_CAT_SORT", desc = "BAGS_CAT_SORT_DESC", values = CAT_SORT,
       disabled = categoriesOff },

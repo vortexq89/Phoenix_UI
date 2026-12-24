@@ -3,7 +3,7 @@ local _, ns = ...
 local L = ns.L
 local M = ns:GetModule("Automation")
 
---[[ Announcements (WindTools idea, t193): three switches, all off by default, each one line to your group.
+--[[ Announcements: three switches, all off by default, each one line to your group.
       * new keystone: after a Mythic+ run, your new key (dungeon and level) once it is in your bags
       * instance reset: when you reset instances, the group hears that it worked
       * thanks: after a finished key, your own short message (empty = a default thank-you)

@@ -4,7 +4,7 @@ local Style = ns.Style
 --[[ CombatText: the combat-log driven scrolling text of 11.x cannot exist in 12.x (COMBAT_LOG_EVENT
     is unavailable to addons). Blizzard's floating combat text v2 is the native replacement; this
     page gathers its CVars in one place (account CVars, not profile data).
-    S16 adds, as profile settings:
+    And, as profile settings:
     * the floating damage font: the client reads the DAMAGE_TEXT_FONT global once, at login (only C reads
       it, no FrameXML Lua does), so it is set here at load and needs a relog;
     * Phoenix scrolling combat text (Scroll.lua): four areas, four animations, per-event routing, colours, sizes

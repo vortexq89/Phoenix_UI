@@ -2,7 +2,7 @@ local _, ns = ...
 local L, Opt = ns.L, ns.Opt
 local W = ns.Widgets
 
--- Buttons to keep on the minimap (audit 5 Dec, no more typing): every addon button Phoenix knows is a chip; a lit
+-- Buttons to keep on the minimap: every addon button Phoenix knows is a chip; a lit
 -- chip stays on the minimap edge. The setting stays the comma separated names the bin already reads; a name saved
 -- earlier for an addon not loaded now is kept as its own chip.
 local function ignoreRow(row, m, page)

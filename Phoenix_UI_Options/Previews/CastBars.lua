@@ -4,7 +4,7 @@ local L, P, Skin, Theme = ns.L, ns.Previews, ns.Skin, ns.Theme
 --[[ The cast bar picked in the scope bar. Phoenix mode: three bars built by CastBars itself (M:BuildBar / LayoutBar /
     StartSample, the code that draws the real bars) fed frozen sample casts - a cast, a channel and a locked cast
     (an empowered cast for the player) - so latency, ticks, stages, the kick tick and the glows all show. Nothing
-    reads a unit. For the player (S18) the GCD bar (on the cast bar or standalone) and the swing bar (with its hand
+    reads a unit. For the player the GCD bar (on the cast bar or standalone) and the swing bar (with its hand
     labels) show too, drawn by the same CastBars code. Blizzard mode: the 2.0 skin drawn on plain bars. State: the interrupted flash. ]]
 local STATES = {
     { sample = "PREVIEW_SPELL_CAST", barType = "standard", value = 0.62, time = "1.1", icon = 1 },

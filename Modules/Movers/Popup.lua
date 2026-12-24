@@ -56,12 +56,14 @@ local function build()
     p.linkLabel = W.Text(p, "body", "text.secondary")
     p.linkLabel:SetText(L.MOVERS_LINK)
     p.link = W:Dropdown(p, {}, nil, 256)
-    -- hide (MoveAny's per-frame hide), for the frames whose opacity Movers owns
+    -- hide, for the frames whose opacity Movers owns
     p.hideLabel = W.Text(p, "body", "text.secondary")
     p.hideLabel:SetText(L.MOVERS_HIDE)
     p.hide = W:Toggle(p)
     p.all = W:Button(p, L.MOVERS_SETTINGS, "secondary", "cog", 256)
-    Skin:Register(p, function(self) Skin:Panel(self, "raised", { border = "border.strong", round = W.EUI.radius.card, shadow = 16 }) end)
+    Skin:Register(p, function(self)
+        Skin:Panel(self, "raised", { border = "border.strong", round = W.Metrics.radius.card, shadow = 16 })
+    end)
     p:Hide()
     return p
 end

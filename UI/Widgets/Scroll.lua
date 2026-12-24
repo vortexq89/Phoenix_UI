@@ -1,7 +1,7 @@
 local _, ns = ...
 local W, Skin = ns.Widgets, ns.Skin
 
---[[ ScrollFrame with a slim themed bar (no Blizzard scroll templates). GUI polish plan §6: the thumb is a 4 px
+--[[ ScrollFrame with a slim themed bar (no Blizzard scroll templates). The thumb is a 4 px
     rounded pill in the 8 px gutter right of the content (content never sits under it), brighter while the pointer
     is over the list, accent while it is dragged. It can be dragged, and a click in the gutter jumps there. The drag
     follows the pointer on a C_Timer ticker that stops on release (no OnUpdate). ]]

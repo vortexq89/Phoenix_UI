@@ -2,7 +2,7 @@ local _, ns = ...
 local L = ns.L
 local W, Skin = ns.Widgets, ns.Skin
 
---[[ Movers: MoveAny-style positioning for the frames Edit Mode cannot reach (ARCHITECTURE §16).
+--[[ Movers: positioning for the frames Edit Mode cannot reach (ARCHITECTURE §16).
     * Only a curated list of Blizzard frames, each verified against 12.1.5 FrameXML to be outside Edit Mode
       and the UIParent managed-frame layout, plus Phoenix's own frames (M:Register).
     * A runtime guard refuses anything Edit Mode manages (frame.system, isManagedFrame, or listed in
@@ -12,10 +12,10 @@ local W, Skin = ns.Widgets, ns.Skin
       out of combat only (ns.Combat:Run); unlock mode itself closes when combat starts.
     * Positions are per profile: db.frames[key] = { point, x, y (UIParent units), scale, alpha }.
       The original anchors are kept in memory so "reset" restores Blizzard's own layout.
-    * S16: snapping to other frames' edges, an arrow-key switch, live coordinates, an unlock key (an override
+    * Snapping to other frames' edges, an arrow-key switch, live coordinates, an unlock key (an override
       binding to our own button, set out of combat) and one scale for Blizzard's UI panel windows (M.WINDOWS,
       none of them Edit Mode systems; scaled on show, protected ones out of combat only).
-    * MoveAny parity (t194 / t198): any named frame, a per-frame hide (alpha 0, kept against Blizzard's own SetAlpha)
+    * Any named frame, a per-frame hide (alpha 0, kept against Blizzard's own SetAlpha)
       and a scale per Blizzard window on top of the shared one (db.windowScales[name]).
     * A frame can be attached to another so they move together (db.links, Links.lua). ]]
 local M = ns:NewModule("Movers", {
@@ -45,10 +45,10 @@ M.BLIZZARD = {
 M.WINDOWS = { "CharacterFrame", "PVEFrame", "FriendsFrame", "MerchantFrame", "MailFrame", "GossipFrame", "QuestFrame",
     "BankFrame", "PlayerSpellsFrame", "CollectionsJournal", "EncounterJournal", "AchievementFrame", "ProfessionsFrame",
     "AuctionHouseFrame", "WeeklyRewardsFrame", "CommunitiesFrame", "PlayerChoiceFrame",
-    -- more of MoveAny's window list: presence-checked, load-on-demand ones scale when shown
+    -- not in every client, or loaded on demand (those scale when shown)
     "InspectFrame", "TradeFrame", "LootFrame", "ClassTrainerFrame", "FlightMapFrame", "GuildBankFrame", "DressUpFrame",
     "AddonList",
-    -- the rest of MoveAny's list
+    -- small ones
     "MacroFrame", "TimeManagerFrame", "CalendarFrame", "ItemSocketingFrame", "ItemUpgradeFrame",
     "ChallengesKeystoneFrame", "ArchaeologyFrame", "ScrappingMachineFrame", "ExpansionLandingPage",
     "ProfessionsBookFrame", "ProfessionsCustomerOrdersFrame", "PetStableFrame", "TabardFrame", "BlackMarketFrame",
@@ -162,7 +162,7 @@ local function restore(e)
     e.orig = nil
 end
 
----------------------------------------------------------------- undo / redo (T1-3)
+---------------------------------------------------------------- undo / redo
 -- Every move, scale, opacity, exact position and reset in Layout mode is a step that Undo takes back and Redo
 -- puts again (Ctrl+Z / Ctrl+Y over a box, or the toolbar). Steps on the same frame within a moment (a drag of the
 -- wheel, held arrow keys) are one step. The history is kept for this session only.
@@ -355,7 +355,7 @@ local function paintOverlay(o)
     -- the frame the selected one is attached to, and the ones attached to it, light up with it
     local kin = selected and not sel and M.AreLinked(o.entry.key, selected.key)
     -- glass rather than a slab: the box is easy to find and grab, and what it covers still shows through
-    Skin:Panel(o, "base", { border = (sel or kin) and "accent.primary" or "border.strong", round = W.EUI.radius.box,
+    Skin:Panel(o, "base", { border = (sel or kin) and "accent.primary" or "border.strong", round = W.Metrics.radius.box,
         fillA = o.big and 0.35 or 0.66 })
     o.linkIcon:SetShown(M.LinkTarget(o.entry.key) ~= nil)
     -- big boxes (combat text areas, banners) are mostly empty space: a faint fill keeps the frames under them
@@ -423,7 +423,7 @@ local function otherBoxes(self)
             if x then out[#out + 1] = { x, y, other:GetWidth(), other:GetHeight() } end
         end
     end
-    -- the screen too: its centre lines and edges pull a box (T1-3; a frame centred by hand landed a pixel off)
+    -- the screen too: its centre lines and edges pull a box (a frame centred by hand landed a pixel off)
     local sw, sh = UIParent:GetWidth(), UIParent:GetHeight()
     out[#out + 1] = { sw / 2, sh / 2, sw, sh }
     return out
@@ -481,7 +481,7 @@ function M.SetPosition(e, point, x, y)
     if toolbar then toolbar:Update() end
 end
 
--- A new anchor for a frame that stays where it is (T1-3 anchor picker): the offsets are worked out from the frame's
+-- A new anchor for a frame that stays where it is (the anchor picker): the offsets are worked out from the frame's
 -- current place, so picking TOPRIGHT keeps the frame put and only changes which corner its numbers count from.
 function M.OffsetsFor(point, cx, cy, w, h, sw, sh)
     local x, y = cx - sw / 2, cy - sh / 2
@@ -532,7 +532,7 @@ function M:ResetFrame(key)
     ns.Events:Fire("PUI_MOVERS")
 end
 
----------------------------------------------------------------- any frame (MoveAny level, t194)
+---------------------------------------------------------------- any frame
 -- Add any named frame to Layout mode, by typing its name or by clicking it on screen. It then moves, scales and
 -- fades like the built-in entries (per profile, db.frames["any:<name>"]). Frames Edit Mode manages, forbidden
 -- frames and the screen roots are refused; protected ones are placed out of combat only (apply / blocked).
@@ -638,7 +638,7 @@ function M:ResetAll()
     ns.Events:Fire("PUI_MOVERS")
 end
 
--- Hide (MoveAny's per-frame hide): the frame fades to nothing but keeps its place, its events and its Show/Hide
+-- Hide: the frame fades to nothing but keeps its place, its events and its Show/Hide
 -- logic, so nothing Blizzard does with it changes. Blizzard code that sets the frame's alpha itself is answered by a
 -- post-hook (never in combat on a protected frame). Phoenix's own frames (stores) have their own on/off switches,
 -- and noAlpha frames animate their alpha themselves, so neither offers it.
@@ -703,7 +703,7 @@ local function overlayFor(e)
     o:RegisterForDrag("LeftButton")
     o:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     o.fill = W.Texture(o, "BACKGROUND", 1)
-    Skin:RoundFill(o, o.fill, W.EUI.radius.box)
+    Skin:RoundFill(o, o.fill, W.Metrics.radius.box)
     o.label = W.Text(o, "body", "text.primary", "CENTER")
     o.label:SetPoint("CENTER", 0, 6)
     o.label:SetText(M:LabelOf(e))
@@ -750,7 +750,7 @@ local function overlayFor(e)
     o:SetScript("OnClick", function(_, button)
         if button == "RightButton" then M:ResetFrame(e.key) else selectEntry(e) end
     end)
-    -- T1-2 click to edit in the world: a double-click on a box opens that frame's settings, scoped to it
+    -- Click to edit in the world: a double-click on a box opens that frame's settings, scoped to it
     o:SetScript("OnDoubleClick", function(_, button)
         if button == "LeftButton" and M.OpenSettings then selectEntry(e); M.OpenSettings(e) end
     end)
@@ -965,7 +965,7 @@ function M:OnEnable()
     end)
     ns.Events:On("ADDON_LOADED", self, function() self:ApplyAll(); self:ApplyWindowScale() end) -- load-on-demand frames
     -- after login and every /reload Blizzard's Edit Mode lays its frames out again from its own layout, after
-    -- Phoenix placed them: the saved spots went back to the defaults (t213 #23). Place them again after it.
+    -- Phoenix placed them: the saved spots went back to the defaults. Place them again after it.
     local queued
     local function again()
         if queued then return end

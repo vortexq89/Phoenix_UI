@@ -19,15 +19,14 @@ ns.Config = Config
 Config.loaded = true
 Config.pages, Config.builders, Config.navRows = {}, {}, {}
 
-local TOP_H, RAIL_W, LIST_W, FOOTER_H = 0, 264, 0, 56 -- design v3 (4 Dec): slimmer rail and footer
+local RAIL_W, FOOTER_H = 264, 56
 local HEAD_H = 122 -- the rail head: brand and search
 local NAV_ROW, NAV_HEAD = 30, 32
 local ROUND = 12 -- the window's own corners
 local MIN_SCALE, MAX_SCALE = 0.7, 1.4
 local DEFAULT_W, DEFAULT_H = 1300, 946
 local MIN_W, MIN_H = 1100, 700
--- the window never covers more of the screen than this (5 Dec, owner: 80 % x 85 % plus the readable boost made it
--- far too big on a 1440p screen)
+-- the window never covers more of the screen than this (80 % x 85 % was far too big at 1440p)
 local SCREEN_W, SCREEN_H = 0.66, 0.72
 Config.RAIL_W, Config.MIN_W, Config.MIN_H = RAIL_W, MIN_W, MIN_H
 Config.HEAD_H, Config.FOOTER_H, Config.DEFAULT_W, Config.DEFAULT_H = HEAD_H, FOOTER_H, DEFAULT_W, DEFAULT_H
@@ -51,7 +50,7 @@ local function savePosition(f)
     s.point, s.rel, s.x, s.y = point, rel, x, y
     s.w, s.h = f:GetSize()
 end
--- the window moves from its whole top edge: the rail head, a strip along the top border and every page header (t213 #22)
+-- the window moves from its whole top edge: the rail head, a strip along the top border and every page header
 function Config:StartDrag() if self.frame then self.frame:StartMoving() end end
 function Config:StopDrag()
     if not self.frame then return end
@@ -179,7 +178,7 @@ local function buildTopBar(f)
     f.topDrag = top
 
     h.emblem = h:CreateTexture(nil, "ARTWORK")
-    -- design v4: a crest-sized emblem and a large wordmark, as the head of the window
+    -- a crest-sized emblem and a large wordmark, as the head of the window
     h.emblem:SetSize(40, 40)
     ns.Icons:AccentEmblem(h.emblem, 40)
     ns.EmblemFX:Attach(h.emblem, 40)
@@ -245,7 +244,7 @@ local function buildTopBar(f)
 end
 
 ---------------------------------------------------------------- page rows
--- design v3: a module that runs needs no mark; one that is off says Off, one in trouble shows a coloured dot
+-- a module that runs needs no mark; one that is off says Off, one in trouble shows a coloured dot
 local function paintStatus(self, m)
     if not (m and not m.locked) then self.dot:Hide(); self.off:Hide(); return end
     local token = (m.state == "errored" and "state.danger") or (m.needsReload and "state.warning")
@@ -273,7 +272,7 @@ local function navRow(parent, key)
     r.key = key
     -- the open page is a rounded key in the accent tint, with an accent bar at the rail's edge
     r.bg = W.Texture(r, "BACKGROUND")
-    Skin:RoundFill(r, r.bg, W.EUI.radius.nav, 10, 1)
+    Skin:RoundFill(r, r.bg, W.Metrics.radius.nav, 10, 1)
     r.bar = W.Texture(r, "ARTWORK")
     r.bar:SetPoint("LEFT")
     r.bar:SetSize(3, 18)
@@ -289,7 +288,7 @@ local function navRow(parent, key)
     r.off:SetPoint("RIGHT", -16, 0)
     r.off:SetText(L.OFF)
     r.off:Hide()
-    -- the dot is the module's switch, as EllesmereUI's sidebar toggles: click turns the module on or off
+    -- the dot is the module's switch: a click turns the module on or off
     local m0 = ns.modules[key]
     if m0 and not m0.locked then
         r.switch = CreateFrame("Button", nil, r)
@@ -335,7 +334,6 @@ local function navRow(parent, key)
             W.Color(self.switch.icon, self.switch.hover and "accent.primary" or "text.primary", self.switch.hover and 1 or 0.7)
         end
         Skin:Text(self.off, "small", "text.muted", 11)
-        self.now, self.target = Config:Depth(self.key)
         paintStatus(self, m)
     end
     r:SetScript("OnEnter", function(self) self.hover = true; self:Paint() end)
@@ -351,7 +349,7 @@ end
 -- Section heading inside the open group.
 local function heading(parent)
     local fs = W.Text(parent, "small", "text.muted")
-    -- design v4: group names in the accent colour, as EllesmereUI's sidebar reads
+    -- group names in the accent colour
     Skin:Register(fs, function(t) Skin:Text(t, "heading", "accent.primary", 15) end)
     return fs
 end
@@ -420,7 +418,7 @@ function Config:LayoutSidebar()
             end
             y = y + 2
         else
-            -- design v3: every group is open under its heading (one list to scan, as in EllesmereUI)
+            -- every group is open under its heading (one list to scan)
             head(g.label)
             for _, key in ipairs(g.entries) do
                 local row = self.navRows[key]
@@ -436,7 +434,7 @@ function Config:LayoutSidebar()
     sb.scroll:UpdateBar()
 end
 
----------------------------------------------------------------- window art (design v2 "Forge")
+---------------------------------------------------------------- window art
 --[[ The art behind the window, drawn from Phoenix's own generated files (Media/Window, tools/media/gen_window_art.py):
       surface   smooth graphite lit from above, with the Phoenix wings as a faint watermark (cover-fit, top anchored)
       rail      the same graphite, darker, behind the sidebar, with a soft accent light behind the brand
@@ -516,7 +514,7 @@ local function buildFooter(f)
     ft.profileDD.onChange = function(d, name) ns.DB:SetProfile(name); d:SetValue(name) end
     ft.profileDD:SetValue(ns.DB:GetProfileName())
     W.AttachTooltip(ft.profileDD, L.PROFILE, L.PROFILE_SWITCH_DESC)
-    -- Undo: takes back the last change made in this window (Renderer.lua keeps the steps)
+    -- Undo: takes back the last change made in this window (Values.lua keeps the steps)
     ft.undo = W:Button(ft, L.UNDO, "ghost", "reset")
     ft.undo:SetHeight(30)
     ft.undo:SetPoint("LEFT", ft.profileDD, "RIGHT", 8, 0)
@@ -529,7 +527,7 @@ local function buildFooter(f)
         ft.undo:SetEnabledState(self.CanUndo ~= nil and self:CanUndo())
     end
     Config:UpdateUndo()
-    -- Simple view: hides the fine-tuning rows on every page (Renderer.lua decides which)
+    -- Simple view: hides the fine-tuning rows on every page (Values.lua decides which)
     ft.simple = W:Button(ft, L.SIMPLE_VIEW, "ghost", "hide", 160)
     ft.simple:SetHeight(30)
     ft.simple:SetPoint("LEFT", ft.undo, "RIGHT", 6, 0)
@@ -539,7 +537,7 @@ local function buildFooter(f)
         self.simpleGen = (self.simpleGen or 0) + 1
         ft.simple:SetText(on and L.SIMPLE_VIEW_ALL or L.SIMPLE_VIEW)
         local page = self.current and self.pages and self.pages[self.current]
-        if page and page.RefreshAll then page:RefreshAll() end
+        if page and page.RefreshRows then page:RefreshRows() end
     end
     ft.simple.onClick = function() Config:SetSimple(not ns.DB.sv.global.ui.simple) end
     if ns.DB.sv.global.ui.simple then ft.simple:SetText(L.SIMPLE_VIEW_ALL) end
@@ -562,7 +560,7 @@ local function buildFooter(f)
     ft.scaleLabel = W.Text(f.winTray, "small", "text.muted", "RIGHT")
     ft.scaleLabel:SetPoint("RIGHT", ft.scale, "LEFT", -8, 0)
     ft.scaleLabel:SetText(L.SCALE)
-    -- design v4: Reload UI and Close at the right of the bar, as in EllesmereUI
+    -- Reload UI and Close at the right of the bar
     ft.closeBtn = W:Button(ft, L.CLOSE, "primary", nil, 96)
     ft.closeBtn:SetHeight(30)
     ft.closeBtn:SetPoint("RIGHT", -26, 0)
@@ -626,7 +624,7 @@ function Config:SetStatus(text, token, icon)
     ns.Icons:Apply(ft.statusIcon, icon or STATUS_ICON[ft.statusToken] or "preview", 12)
     W.Color(ft.statusIcon, ft.statusToken)
     ft.statusIcon:SetShown((text or "") ~= "")
-    ft:Arrange() -- design v3: the line shows only for a warning or an error
+    ft:Arrange() -- the line shows only for a warning or an error
 end
 
 function Config:UpdateFooter()
@@ -656,7 +654,7 @@ function Config:Build()
     setScale(f, math.max(MIN_SCALE, math.min(MAX_SCALE, tonumber(s.scale) or 1)))
     Skin:Register(f, function(self)
         Skin:Panel(self, "base", { border = "border.strong", shadow = 18, round = ROUND })
-        -- design v2 "Forge" (7 Nov): graphite under everything (never pure black), the window art on top of it
+        -- graphite under everything (never pure black), the window art on top of it
         -- (buildArt); General > Window art off leaves the plain graphite.
         if not self.flatBG then
             self.flatBG = W.Texture(self, "BACKGROUND", -7, Media.textures.WHITE)
@@ -665,7 +663,7 @@ function Config:Build()
         end
         Skin:SetCorners(self, { round = ROUND }, 1) -- what fills the window's edge keeps its round corners (Config.ClipToWindow)
         W.Color(self.flatBG, "bg.base", 1)
-        -- design v4: the window's edge carries a soft ember light, so it reads as an object over the world
+        -- the window's edge carries a soft ember light, so it reads as an object over the world
         local r, g, b = Theme:Color("accent.primary")
         Skin:SetBorderColor(self, r, g, b, 0.45)
         Skin:Glow(self, 14, "Soft", r, g, b, 0.28)
@@ -681,7 +679,7 @@ function Config:Build()
     buildFooter(f)
 
     local content = CreateFrame("Frame", nil, f)
-    content:SetPoint("TOPLEFT", RAIL_W + LIST_W, -TOP_H)
+    content:SetPoint("TOPLEFT", RAIL_W, 0)
     content:SetPoint("BOTTOMRIGHT", 0, FOOTER_H)
     content:SetClipsChildren(true)
     f.content = content

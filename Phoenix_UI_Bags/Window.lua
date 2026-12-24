@@ -8,7 +8,7 @@ local L, W, Skin, Marks = ns.L, ns.Widgets, ns.Skin, ns.Marks
 
     Safety: Blizzard's bag frames (each ContainerFrame, the combined backpack and their holder) are tucked away by parenting them
     to a hidden frame of ours; they are never moved, hidden or written to. Sorting is C_Container.SortBags; categories only change
-    where buttons are drawn, never where items sit. S17: an optional bag bar beside the title shows the equipped bags (icon, the
+    where buttons are drawn, never where items sit. An optional bag bar beside the title shows the equipped bags (icon, the
     game's item tooltip); hovering one dims every slot of the other bags. ]]
 local M = ns:GetModule("Bags")
 
@@ -60,7 +60,7 @@ local function dropBox(icon, text, onDrop)
     b:SetScript("OnClick", take)
     b:Hide()
     Skin:Register(b, function(self)
-        Skin:Panel(self, "raised", { border = "accent.primary", round = W.EUI.radius.control })
+        Skin:Panel(self, "raised", { border = "accent.primary", round = W.Metrics.radius.control })
         Skin:Text(self.text, "small", "text.primary", 11)
     end)
     return b
@@ -263,7 +263,7 @@ function M.HeadingMenu(owner, key)
     end)
 end
 
----------------------------------------------------------------- bag bar (S17)
+---------------------------------------------------------------- bag bar
 -- The equipped bag containers the bar shows (bags 1-4 and the reagent bag), without the backpack.
 function M.BarBags()
     local out = {}
@@ -374,7 +374,7 @@ local tuckParent
 local homes = {} -- frame -> the parent Blizzard gave it
 -- Blizzard parents every bag frame (ContainerFrame1..N and ContainerFrameCombinedBags) to UIParent, or to the
 -- fullscreen panel of the moment (ContainerFrame_SetFullScreenFrame), not to ContainerFrameContainer, so
--- each frame is tucked on its own and again after Blizzard moves them (t146: the combined backpack showed
+-- each frame is tucked on its own and again after Blizzard moves them (the combined backpack showed
 -- behind the Phoenix window). They still open, close and report IsShown; they just draw nowhere.
 local function bagFrames()
     local list = {}

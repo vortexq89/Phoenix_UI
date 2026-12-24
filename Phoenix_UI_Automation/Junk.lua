@@ -2,7 +2,7 @@ local _, ns = ...
 local L, W = ns.L, ns.Widgets
 local M = ns.modules.Automation
 
---[[ Junk window (EllesmereUI Forever Essentials reference; both clients). A Phoenix popup listing the poor-quality
+--[[ Junk window (both games). A Phoenix popup listing the poor-quality
     (grey) items in your bags with their real icons, counts and vendor value, and the total. At a vendor it opens
     by itself when you have junk (unless "Sell junk" already sold it) with Sell all and per-row Sell; away from a
     vendor a row's Destroy needs a second click on the same row within five seconds. Every sale or deletion is your

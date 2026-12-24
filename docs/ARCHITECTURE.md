@@ -243,6 +243,10 @@ build the matching option rows (a font row with a cog for size/outline/shadow/co
 `ns.Skin:TextSpec/Place/BorderSpec/Backdrop/IconZoom` apply a spec to a frame. Modules style their frames through
 these helpers only, which is what lets the previews reuse the same code.
 
+A text that shows players' names wears a font family, so a Russian, Korean or Chinese name is never a row of boxes: the chosen
+face for Latin letters, a Phoenix face or the game's for Cyrillic, the game's own for the rest. `TextSpec(fs, spec, "unit")`
+does it by itself; any other text with names says `ns.Skin:Names(fs)` after every `SetFont` (`Core/Fonts.lua`).
+
 Presets change the accent family over one shared dark surface palette: **Phoenix Ember** (default), **Frost**, **Fel**, **Arcane**, **Class** (`C_ClassColor.GetClassColor`) and **Custom** (`theme.custom = { r, g, b }`). Changing a preset fires `PUI_THEME_CHANGED`, and every skinned object re-applies from tokens (registry of weak-keyed skinned objects).
 
 ---
@@ -265,7 +269,10 @@ Presets change the accent family over one shared dark surface palette: **Phoenix
 * **Sidebar** (`Config/Groups.lua`): every module and page sits in exactly one group.
 * **Search** (`Config/Search.lua`): indexes every row (label, description, keywords, module, group) and the rows inside cogs, with a
   list of players' words (hp, cd, np, m+, ilvl). A result opens its page and tab, scrolls to the row and lights it.
-* **Rows** (`Config/Renderer.lua`): a page is a list of rows, no interface code. Types: `tab`, `header`, `preview`, `scope`, `toggle`,
+* **Pages** (`Config/Renderer.lua`): a header that stays put (`PageHeader.lua`), the element chips (`Elements.lua`) and the live
+  preview (`PreviewCard.lua`) under it, and one column of sections that scrolls (`Sections.lua`, their rows in `Rows.lua`).
+  `Values.lua` is what a row reads and writes: its value, default, undo, the simple view. These files share `Config.Page`.
+* **Rows**: a page is a list of rows, no interface code. Types: `tab`, `header`, `preview`, `scope`, `toggle`,
   `range`, `select`, `font`, `texture`, `style`, `color`, `colors`, `chips`, `key`, `input`, `button`, `description`, `custom`.
   Per row: `key` or `get`/`set`, `label`, `desc`, `keywords`, `disabled = fn(m)`, `hidden = fn(m)`, `reload`, `combat` (applies after
   combat), `feature`, `cog = { ... }`. Keys with `@` belong to the element picked in the `scope` row and can be copied to all.
@@ -712,7 +719,8 @@ API differences: `docs/research/wow-forever.md`.
 
 * **TOCs.** The client picks `<Addon>_Forever.toc` on Forever and `<Addon>.toc` elsewhere. Both list the same files
   in the same order; only `## Interface` differs, so `tools/gen_tocs.py` writes the Forever ones and `check_api.py`
-  fails when they drift. Never edit a `_Forever.toc` by hand.
+  fails when they drift. Never edit a `_Forever.toc` by hand. A plugin whose own `feature` Forever does not have
+  (Mythic+, the premade group list, SimulationCraft) gets no Forever TOC, and its folder is not installed there.
 * **Detection.** `Core/Flavor.lua` (loaded right after `Namespace.lua`) sets `ns.flavor` from `GetBuildInfo()`'s
   interface number (16000–19999 = Forever) and `ns.gameName` for Diagnostics.
 * **Features, not flavours.** Code never asks "is this Forever?"; it asks `ns:Supports(feature)`. `ns.FEATURES`

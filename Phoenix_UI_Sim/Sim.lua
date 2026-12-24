@@ -296,7 +296,7 @@ function M:BagItems()
     return out
 end
 
----------------------------------------------------------------- bank and Great Vault (S16)
+---------------------------------------------------------------- bank and Great Vault
 -- The bank is only readable while it is open: its wearable gear is remembered per character (links and item
 -- levels; saved with the sim data) and offered when "Include bank" is on. Vault picks are read live from
 -- C_WeeklyRewards once rewards are ready to claim.

@@ -55,7 +55,7 @@ ns:RegisterOptions("MythicPlus", {
     { type = "toggle", key = "autoInsert", label = "MPLUS_AUTO_INSERT", desc = "MPLUS_AUTO_INSERT_DESC",
       keywords = "keystone font of power" },
     { type = "toggle", key = "reportKey", label = "MPLUS_REPORT", desc = "MPLUS_REPORT_DESC" },
-    { type = "header", label = "MPLUS_KEYS", icon = "groupframes", wide = true },
+    { type = "header", label = "MPLUS_KEYS", icon = "groupframes" },
     { type = "toggle", key = "partyKeys", label = "MPLUS_KEYS_SHARE", desc = "MPLUS_KEYS_SHARE_DESC",
       keywords = "keystone party keys libkeystone bigwigs dbm" },
     { type = "toggle", key = "keysWindow", label = "MPLUS_KEYS_WINDOW", desc = "MPLUS_KEYS_WINDOW_DESC",

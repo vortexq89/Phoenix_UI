@@ -159,7 +159,7 @@ local function lookCard(parent, p, width, onApply, small)
         local pr, pg, pb = Theme:Color("accent.primary")
         local lit = self.inUse or self.hover
         Skin:Panel(self, self.hover and "hover" or "raised",
-            { border = lit and "accent.primary" or "border.subtle", round = W.EUI.radius.card })
+            { border = lit and "accent.primary" or "border.subtle", round = W.Metrics.radius.card })
         self.accent:SetColorTexture(pr, pg, pb, 1)
         self.title:SetFont(g.uiFont ~= "" and Media:Font(g.uiFont) or Theme:Font("body"), 15, "")
         self.title:SetTextColor(Theme:Color("text.primary"))
@@ -236,7 +236,7 @@ local function cardsRow(row)
 end
 
 local schema = {
-    { type = "header", label = "APPEARANCE_THEMES", icon = "presets", wide = true },
+    { type = "header", label = "APPEARANCE_THEMES", icon = "presets" },
     { type = "description", text = "PRESETS_INTRO" },
     { type = "custom", label = "", fullWidth = true, build = cardsRow,
       keywords = "theme look preset ember clean vivid grove crimson moonlight blue violet green red silver" },
@@ -293,7 +293,7 @@ local function modRow(parent, m, onToggle)
     r.toggle:SetPoint("RIGHT", -10, 0)
     r.toggle.onChange = function(_, v) onToggle(m, v) end
     Skin:Register(r, function(self)
-        Skin:Panel(self, "raised", { border = "border.subtle", round = W.EUI.radius.card })
+        Skin:Panel(self, "raised", { border = "border.subtle", round = W.Metrics.radius.card })
         Skin:Text(self.label, "body", "text.primary")
         Skin:Text(self.desc, "small", "text.muted")
     end)

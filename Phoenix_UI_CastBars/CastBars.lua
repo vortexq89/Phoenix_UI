@@ -1,10 +1,10 @@
 local _, ns = ...
 local Style, Secret, Skin = ns.Style, ns.Secret, ns.Skin
 
---[[ CastBars v2 (plan v2 S9): Phoenix-owned cast bars with a Blizzard fallback.
+--[[ CastBars: Phoenix-owned cast bars with a Blizzard fallback.
 
     mode "phoenix"   Phoenix draws its own bars for the player, target, focus, pet, boss 1-5 and arena 1-5. Target,
-                     focus, boss and arena bars sit on the Unit Frames cast bar anchors (S8) when those frames are
+                     focus, boss and arena bars sit on the Unit Frames cast bar anchors when those frames are
                      Phoenix's and the anchor is in use, otherwise they stand alone and move in Layout mode. The
                      player bar replaces Blizzard's (Edit Mode's) bar, which is parked: events off, hidden.
     mode "blizzard"  Blizzard keeps its bars; Phoenix only dresses them (Blizzard.lua, the 2.0 behaviour).
@@ -33,7 +33,7 @@ for _, key in ipairs(KEYS) do
         TOKENS[key] = { key }
     end
 end
--- bars that can sit on a Unit Frames cast bar anchor (the S8 hook-up point)
+-- bars that can sit on a Unit Frames cast bar anchor (UnitFrames:CastBarAnchor)
 local ATTACHABLE = { target = true, focus = true, boss = true, arena = true }
 
 local function bar(o)
@@ -93,7 +93,7 @@ local M = ns:NewModule("CastBars", {
     defaults = DEFAULTS,
 })
 M.KEYS, M.COUNT, M.TOKENS, M.ATTACHABLE, M.DEFAULTS = KEYS, COUNT, TOKENS, ATTACHABLE, DEFAULTS
--- The settings shape of one bar; other modules that draw bars with this engine (nameplates, S10) build theirs with it.
+-- The settings shape of one bar; other modules that draw bars with this engine (nameplates) build theirs with it.
 M.NewBarSettings = bar
 --[[ Settings sources: key -> function(key) returning a bar's settings table. A module that draws its own bars with
     this engine registers its keys here (NamePlates: "plate.enemy", "plate.friendly"), so BuildBar / LayoutBar /
