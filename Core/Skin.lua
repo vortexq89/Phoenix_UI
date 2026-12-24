@@ -736,6 +736,7 @@ local function inner(frame, thick, r, g, b, a)
 end
 
 -- The style and size a spec draws with ("theme" resolved through Appearance & General).
+-- Its style, its size, and how many pixels its line is thick (0: it has none).
 function Sk:ResolveBorder(spec)
     local style, size = spec.style or "solid", spec.size or 1
     if style == "theme" then
@@ -743,7 +744,8 @@ function Sk:ResolveBorder(spec)
         style, size = t.borderStyle or "phoenix", t.borderSize or size
         if style == "theme" then style = "phoenix" end
     end
-    return style, size
+    if style == "none" or style == "glow" then return style, size, 0 end
+    return style, size, style == "pixel" and 1 or style == "thick" and math.max(2, size * 2) or size
 end
 
 -- The shadow a spec draws with ("auto": the style decides).
@@ -773,13 +775,12 @@ local function castShadow(self, frame, spec, style, size)
 end
 
 function Sk:BorderSpec(frame, spec, token)
-    local style, size = self:ResolveBorder(spec)
+    local style, size, thick = self:ResolveBorder(spec)
     local color = spec.color
     if spec.style == "theme" and type(color) ~= "table" then color = Theme.settings.borderColor end
     local r, g, b, a = self:SpecColor(color, token or "border.black")
-    local lines = style ~= "none" and style ~= "glow"
-    local thick = (style == "pixel" and 1) or (style == "thick" and math.max(2, size * 2)) or size
-    self:SetCorners(frame, spec, lines and math.floor(thick + 0.5) or 0)
+    local lines = thick > 0
+    self:SetCorners(frame, spec, math.floor(thick + 0.5))
     local s = state[frame]
     hideLines(s, "inner")
     if not lines then

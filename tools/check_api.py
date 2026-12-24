@@ -312,8 +312,8 @@ for f in sorted((ROOT / "Media").rglob("*")):
     if f.suffix.lower() not in (".tga", ".ttf", ".blp", ".png"):
         continue
     stem = f.stem
-    # Round1 .. Round30, Icon1 .. Icon32: the mask is picked by its corner size (Core/Corners.lua, ns.ShapeData)
-    sized = re.fullmatch(r"(Round|Icon)\d+", stem)
+    # Round1 .. Round30, Icon1 .. Icon32, Edge1_1 .. Edge3_8: picked by corner size (Core/Corners.lua, ns.ShapeData)
+    sized = re.fullmatch(r"(Round|Icon|Edge)[\d_]+", stem)
     used = (sized and sized[1] in literals) or stem in literals or f.name in literals or stem in ICON_TIERS or (toc_icon and toc_icon.endswith(stem))
     if not used:
         problems.append(f"{f.relative_to(ROOT)}: never referenced (dead media)")

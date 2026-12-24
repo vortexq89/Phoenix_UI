@@ -142,16 +142,26 @@ local function buildTools(bar, page, m, item)
     bar.copy.onChange = function(_, src) copyFrom(page, m, item, src) end
 end
 
-function Page.Elements(page, m, item)
+-- Which element a page is about: page.scope. A plain page has no chips to pick another.
+function Page.Scope(page, m, item)
     local values, all = {}, {}
     for i, v in ipairs(type(item.values) == "function" and item.values(m) or item.values) do
         all[i] = { value = v.value, label = text(v.label) }
         values[i] = all[i]
     end
     local scope = { unit = values[1].value, mode = "this", multi = {}, root = item.key, values = values, all = all, pairs = item.pairs }
+    function scope:Label()
+        for _, v in ipairs(self.values) do if v.value == self.unit then return v.label end end
+        return ""
+    end
     page.scope = scope
     page.Targets = targets
+    return scope
+end
 
+function Page.Elements(page, m, item)
+    local scope = Page.Scope(page, m, item)
+    local values, all = scope.values, scope.all
     local bar = CreateFrame("Frame", nil, page)
     scope.bar, bar.page = bar, page
     bar:SetHeight(64)
@@ -217,11 +227,6 @@ function Page.Elements(page, m, item)
         bar.units:SetValue(u)
         bar.units.onChange(bar.units, u, false)
         return true
-    end
-
-    function scope:Label()
-        for _, v in ipairs(self.values) do if v.value == self.unit then return v.label end end
-        return ""
     end
 
     if item.families then -- the family last open on this page opens again; never the whole chip row

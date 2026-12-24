@@ -49,4 +49,5 @@ ns.ShapeData = {
     },
     mask = 30, -- Media/Textures/Round1 .. Round30
     icon = 32, -- Media/Textures/Icon1 .. Icon32
+    edge = { 5, 8, 8 }, -- Media/Textures/Edge<thickness>_1 .. the largest corner there is
 }

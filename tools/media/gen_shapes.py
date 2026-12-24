@@ -13,6 +13,7 @@ Outputs (run from the repo root: python3 tools/media/gen_shapes.py):
                               (sliced by the game: the corners keep their pixels, the middle stretches)
   Media/Textures/Icon<k>.tga  a whole rounded box of 64 texels with k texel corners, for game icons, which must not wear a
                               sliced mask (Core/Corners.lua)
+  Media/Textures/Edge<t>_<r>.tga  the edge of a tooltip the game draws itself: t px thick, with r px corners
   Media/Textures/MapRing.tga  the round minimap's frame
   Media/Textures/RoundSwipe.tga  the same for a cooldown's sweep, which the game can only stretch whole"""
 import pathlib
@@ -52,6 +53,23 @@ def save_box(size, r, name):
     alpha = Image.fromarray((box * 255 + 0.5).astype(np.uint8))
     white = Image.new("L", alpha.size, 255)
     Image.merge("RGBA", (white, white, white, alpha)).save(ROOT / "Media" / "Textures" / (name + ".tga"), compression=None)
+
+
+# The largest corner of an edge that thick: the background inside it is a plain rectangle, and must not stick out.
+EDGE = {1: 5, 2: 8, 3: 8}
+
+
+def save_edge(t, r, n=14):
+    """The eight pieces of a backdrop's edge side by side: left, right, top, bottom (both lying on their side), then the corners.
+    The game cuts one texel off each side of a piece, so 14 of the 16 are seen."""
+    side, turn = np.zeros((n, n), np.float32), np.zeros((n, n), np.float32)
+    side[:, :t] = turn[:, :t] = turn[:t] = 1
+    turn[:r, :r] = corner(r, t)
+    pieces = [side, side[:, ::-1]] * 2 + [turn, turn[:, ::-1], turn[::-1], turn[::-1, ::-1]]
+    art = np.concatenate([np.pad(p, 1, mode="edge") for p in pieces], axis=1)
+    alpha = Image.fromarray((art * 255 + 0.5).astype(np.uint8))
+    white = Image.new("L", alpha.size, 255)
+    Image.merge("RGBA", (white, white, white, alpha)).save(ROOT / "Media" / "Textures" / ("Edge%d_%d.tga" % (t, r)), compression=None)
 
 
 def map_ring(n=256, r=112):
@@ -100,6 +118,9 @@ def main():
         save_box(32 if r <= 14 else 64, r, "Round%d" % r)  # (sizes are powers of two, as the game wants them)
     for k in range(1, MAX_ICON + 1):
         save_box(64, k, "Icon%d" % k)
+    for t, most in EDGE.items():
+        for r in range(1, most + 1):
+            save_edge(t, r)
     save_box(64, 7, "RoundSwipe")
     map_ring()
 
@@ -118,7 +139,9 @@ def main():
             line += part
         out += [line, "    },"]
     out += ["    mask = %d, -- Media/Textures/Round1 .. Round%d" % (MAX_MASK, MAX_MASK),
-            "    icon = %d, -- Media/Textures/Icon1 .. Icon%d" % (MAX_ICON, MAX_ICON), "}", ""]
+            "    icon = %d, -- Media/Textures/Icon1 .. Icon%d" % (MAX_ICON, MAX_ICON),
+            "    edge = { %s }, -- Media/Textures/Edge<thickness>_1 .. the largest corner there is" % ", ".join(map(str, EDGE.values())),
+            "}", ""]
     (ROOT / "Core" / "ShapeData.lua").write_text("\n".join(out), encoding="utf-8")
     print("used %d of %d rows" % (y + shelf, HEIGHT))
 

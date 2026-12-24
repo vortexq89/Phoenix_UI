@@ -76,6 +76,7 @@ local AURA_POS = { { value = "above", label = "UF_AURA_ABOVE" }, { value = "belo
     { value = "off", label = "OFF" } }
 local AURA_FILTER = { { value = "all", label = "UF_FILTER_ALL" }, { value = "player", label = "UF_FILTER_MINE" },
     { value = "raid", label = "UF_FILTER_RAID" } }
+local BUFF_FILTER = { AURA_FILTER[1], AURA_FILTER[2], AURA_FILTER[3], { value = "purge", label = "NP_FILTER_PURGEABLE" } }
 local AURA_ORDER = { { value = "name", label = "NP_ORDER_NAME" }, { value = "game", label = "NP_ORDER_GAME" },
     { value = "time", label = "NP_ORDER_TIME" } }
 local AURA_GROW = { { value = "RIGHT", label = "GROW_RIGHT" }, { value = "LEFT", label = "GROW_LEFT" } }
@@ -459,7 +460,7 @@ ns:RegisterOptions("UnitFrames", arenaRows({
     { type = "header", label = "UF_AURAS", icon = "auras" },
     px({ type = "select", key = "units.@.auras.buffs", label = "UF_BUFFS", values = AURA_POS, combat = true }),
     px({ type = "select", key = "units.@.auras.debuffs", label = "UF_DEBUFFS", values = AURA_POS, combat = true }),
-    px({ type = "select", key = "units.@.auras.buffFilter", label = "UF_BUFF_FILTER", values = AURA_FILTER, disabled = auraOff }),
+    px({ type = "select", key = "units.@.auras.buffFilter", label = "UF_BUFF_FILTER", values = BUFF_FILTER, disabled = auraOff }),
     px({ type = "select", key = "units.@.auras.debuffFilter", label = "UF_DEBUFF_FILTER", values = AURA_FILTER, disabled = auraOff }),
     px({ type = "select", key = "units.@.auras.order", label = "NP_ORDER", desc = "NP_ORDER_DESC", values = AURA_ORDER, disabled = auraOff,
       keywords = "sort order" }),
@@ -488,7 +489,7 @@ ns:RegisterOptions("UnitFrames", arenaRows({
     px({ type = "range", key = "units.@.auras.gap", label = "UF_AURA_GAP", min = 0, max = 30, step = 1, disabled = auraOff,
       combat = true }),
     px({ type = "select", key = "units.@.auras.growth", label = "ICON_GROWTH", values = AURA_GROW, disabled = auraOff, combat = true }),
-    px({ type = "toggle", key = "units.@.auras.dispel", label = "UF_DISPEL", desc = "UF_DISPEL_DESC", disabled = auraOff }),
+    px({ type = "toggle", key = "units.@.auras.dispel", label = "UF_DISPEL", desc = "UF_DISPEL_ENEMY_DESC", disabled = auraOff }),
     px({ type = "toggle", key = "units.@.auras.desat", label = "UF_DESAT", desc = "UF_DESAT_DESC", disabled = auraOff }),
     px({ type = "range", key = "units.@.auras.zoom", label = "ICON_ZOOM", min = 0, max = 0.3, step = 0.01, disabled = auraOff }),
     px({ type = "toggle", key = "units.@.auras.swipe", label = "UF_SWIPE", disabled = auraOff }),

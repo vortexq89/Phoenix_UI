@@ -325,13 +325,15 @@ return function(T)
         rawset(env, "GetNumShapeshiftForms", function() return 0 end)
         for _, m in ipairs(ns.moduleList) do
             local page = not m.placeholder and not m.hidden and C:Show(m.key)
-            for _, u in ipairs(page and page.scope and (page.scope.all or page.scope.values) or {}) do
+            local units = page and page.scope and (page.scope.all or page.scope.values) or {}
+            for _, u in ipairs(units) do
                 -- (Layout mode's button for a boss frame opened the player's settings)
                 assert(page:SelectUnit(u.value) and page.scope.unit == u.value, m.key .. ": " .. u.value .. " cannot be picked")
                 for i, g in ipairs(page.scopeGroups or {}) do
                     for _, unit in ipairs(g.units) do assert(unit ~= u.value or page.tab == i, u.value .. " is picked on another tab") end
                 end
             end
+            if units[1] then page:SelectUnit(units[1].value) end
             for _, row in ipairs(page and page.rows or {}) do
                 local it = row.item
                 if it.type == "description" and it.hidden then

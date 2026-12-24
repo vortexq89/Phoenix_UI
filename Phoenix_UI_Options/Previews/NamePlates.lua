@@ -142,7 +142,7 @@ end
                wear = what the sample plate has (M.Samples), cast = its cast, over = how that ended,
                tank = for a tank only (true) or for everybody else (false),
                cvar = a setting of the game that counts for it, dim = fainter than your target, needs = faint while that is off } ]]
-local CLOSE = { texts = true, auras = true }
+local CLOSE = { texts = true, auras = true, all = true } -- (all: the Studio)
 local CLOSE_SCALE, COLUMNS, ROOM, LINE, BAND = 2.2, 4, 36, 14, 920
 local CAST = { kind = "cast", total = 2.5, elapsed = 1.5 }
 local SIZE = { "styles.@.width", "styles.@.height", "styles.@.color" }
@@ -206,11 +206,12 @@ local function dress(s, samples, st, close, kind)
     local real = kind ~= "friendly" and (P.RealUnit("target") or P.RealUnit("focus"))
     if real then s.name, s.level = real.name or s.name, real.level or s.level end
     s.target = st.target
-    s.marker = (st.marker or close == "texts") and 8 or nil
-    s.quest = st.quest or close == "texts"
+    local texts = close == "texts" or close == "all"
+    s.marker = (st.marker or texts) and 8 or nil
+    s.quest = st.quest or texts
     s.absorb = st.absorb and math.floor(s.hpMax * 0.15) or 0
     if st.low then s.hp = math.floor(s.hpMax * 0.14) end
-    if close == "auras" then
+    if close == "auras" or close == "all" then
         s.cc = samples[2].cc
         for i, icon in ipairs(s.buffs and { "sentry", "watch" } or {}) do
             s.buffs[i + 1] = { icon = ns.modules.UnitFrames.SAMPLE_ICONS[icon], duration = 30, elapsed = 9 * i }
@@ -327,6 +328,7 @@ P:Register("nameplate", {
                 cell.plate:SetPoint("CENTER")
                 cell.plate:EnableMouse(false)
                 cell.name = ns.Widgets.Text(cell, "small", "text.muted", "CENTER")
+                cell:Hide()
                 cells[i] = cell
             end
             if not cell:IsShown() then

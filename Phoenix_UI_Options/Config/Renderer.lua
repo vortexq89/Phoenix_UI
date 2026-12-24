@@ -28,7 +28,7 @@ function Config.BuildModulePage(parent, key)
 end
 
 ---------------------------------------------------------------- tabs
-local function tabBar(page, items)
+function Page.TabBar(page, items)
     local h = page.header
     h.tabBar = W:Tabs(h, items)
     h.tabBar:SetPoint("BOTTOMLEFT", PAD - 12, 1); h.tabBar:SetPoint("BOTTOMRIGHT", -PAD, 1)
@@ -44,7 +44,7 @@ local function makeFamily(page, key)
     if not family then return end
     local items = {}
     for i, k in ipairs(family.pages) do items[i] = { value = k, label = (Config:EntryInfo(k)) } end
-    local bar = tabBar(page, items)
+    local bar = Page.TabBar(page, items)
     bar:SetValue(key)
     bar.onChange = function(_, v)
         bar:SetValue(key) -- this page keeps its own tab lit: the other page shows its own strip
@@ -58,7 +58,7 @@ end
 local function makeTabs(page, key)
     local items = {}
     for i, t in ipairs(page.tabList) do items[i] = { value = i, label = t.label } end
-    local bar, tabs = tabBar(page, items), { value = 1 }
+    local bar, tabs = Page.TabBar(page, items), { value = 1 }
     page.tabs = tabs
     bar.onChange = function(_, v) tabs.onChange(tabs, v) end
     function tabs:SetValue(v) self.value = v; page.tab = v; bar:SetValue(v) end
@@ -148,6 +148,7 @@ local function addTab(page, tab)
 end
 
 local function addScope(page, m, item)
+    if page.plain then return Page.Scope(page, m, item) end
     page.tops[#page.tops + 1] = Page.Elements(page, m, item)
     -- a scope with groups (Main / Boss / Small frames) makes the page's tabs: every section shows on every tab, and a tab
     -- picks which elements the chips offer
@@ -304,7 +305,7 @@ function Methods:Layout()
     end
     child:SetHeight(y + PAD) -- the last row clears the footer's edge at full scroll
     scroll:UpdateBar()
-    self.header:Changed()
+    if self.header then self.header:Changed() end
 end
 
 -- every row reads its value again and decides anew whether it shows
@@ -316,7 +317,7 @@ function Methods:RefreshRows()
 end
 
 function Methods:Refresh()
-    self.header:Refresh()
+    if self.header then self.header:Refresh() end
     self:RefreshRows()
 end
 
@@ -380,16 +381,19 @@ local function changed(page, moduleKey)
 end
 
 -- m: a module, or a table like one: { key, label, desc, icon, locked = true (no switch), db = {} }.
-function Config.BuildSchemaPage(parent, m, schema)
+-- plain: nothing but the rows, for a page inside another one (the Studio, which says whose they are: page.scope.unit).
+function Config.BuildSchemaPage(parent, m, schema, plain)
     local page = CreateFrame("Frame", nil, parent)
     page.m, page.schema = m, schema or {}
     page.cards, page.rows, page.tops, page.tabList, page.tab = {}, {}, {}, {}, 1
-    page.headerH = Page.HeaderHeight()
+    page.plain, page.headerH = plain, plain and 0 or Page.HeaderHeight()
     page.scroll = W:Scroll(page)
     page.scroll:SetPoint("TOPLEFT", 0, -page.headerH)
     page.scroll:SetPoint("BOTTOMRIGHT", -10, 0)
-    page.header = Page.Header(page, m)
-    page.header:SetPoint("TOPLEFT"); page.header:SetPoint("TOPRIGHT")
+    if not plain then
+        page.header = Page.Header(page, m)
+        page.header:SetPoint("TOPLEFT"); page.header:SetPoint("TOPRIGHT")
+    end
     addItems(page, m, page.schema)
     if #page.tabList > 1 then makeTabs(page, m.key) end
     if page.scopeGroups then page:SetScopeGroup(page.tab) end -- its first group's elements, never the whole list

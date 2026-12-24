@@ -259,6 +259,10 @@ function Looks.Hook(b, s)
     end
     if s.types then
         local options = { style = Enum.CustomAuraButtonDispelTypeTextureStyle.PreserveAsset, customDispelColorCurve = typeColors() }
+        if s.types == "purge" then
+            options.showWhenHarmful, options.showWhenHelpful = false, true
+            options.stealableFilter = Enum.CustomAuraButtonDispelTypeStealableFilter.Stealable
+        end
         for _, t in ipairs(typed(b, s)) do b:AddDispelTypeTexture(t, options) end
     end
     if s.glow then for _, piece in ipairs(Skin:BorderPieces(b.glow)) do b:AddPandemicRegion(piece) end end
@@ -300,7 +304,7 @@ function Looks.Fill(b, s, sample)
         if sample.duration then b.Cooldown:SetCooldown(GetTime() - (sample.elapsed or 0), sample.duration) end
     end
     if s.types then
-        local r, g, bl = ns.Util.DispelColor(sample.dispel)
+        local r, g, bl = ns.Util.DispelColor((s.types ~= "purge" or sample.purge) and sample.dispel or nil)
         for _, t in ipairs(typed(b, s)) do
             t:SetShown(r ~= nil)
             if r then t:SetVertexColor(r, g, bl, 1) end

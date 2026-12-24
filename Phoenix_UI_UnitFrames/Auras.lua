@@ -18,7 +18,7 @@ local unitOf = M.UnitOf
     The class icon of an arena frame makes way for what matters most on that enemy: crowd control, a big defensive, an important
     buff. Three icons lie on it, the first of those on top. ]]
 local FILTERS = {
-    buffs = { player = "HELPFUL|PLAYER", raid = "HELPFUL|RAID" },
+    buffs = { player = "HELPFUL|PLAYER", raid = "HELPFUL|RAID", purge = "HELPFUL|RAID_PLAYER_DISPELLABLE" },
     debuffs = { player = "HARMFUL|PLAYER", raid = "HARMFUL|RAID" },
 }
 local ICON_AURAS = { { "HELPFUL|IMPORTANT", "important" }, { "HELPFUL|BIG_DEFENSIVE", "defensive" }, { "HARMFUL|CROWD_CONTROL", "cc" } }
@@ -39,7 +39,7 @@ local function addRows(rows, a, kind, hide)
     local newLine = #rows > 0
     local function add(name, filter, o)
         o.kind, o.filter, o.size, o.max, o.sort, o.hide = name, filter, M.AuraSize(a, kind), a.max, a.order, hide
-        o.style, o.types, o.tips, o.newLine = "icon", kind == "debuffs" and a.dispel, a.tooltips and "always" or nil, newLine
+        o.style, o.types, o.tips, o.newLine = "icon", a.dispel and (kind == "debuffs" or "purge"), a.tooltips and "always" or nil, newLine
         rows[#rows + 1] = o
         newLine = false
     end

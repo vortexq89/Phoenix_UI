@@ -148,6 +148,9 @@ return function(ADDONS)
             return unpack(out)
         end }, { __index = string })
     G.strsplit = G.string.split
+    for _, kind in ipairs({ "MAGIC", "CURSE", "DISEASE", "POISON", "BLEED", "NONE" }) do
+        G["DEBUFF_TYPE_" .. kind .. "_COLOR"] = { GetRGBA = function() return 1, 0, 0, 1 end }
+    end
     G.table = setmetatable({ create = function() return {} end,
         keys = function(t) local out = {} for k in pairs(t) do out[#out + 1] = k end return out end,
         contains = function(t, v) for _, x in pairs(t) do if x == v then return true end end return false end,

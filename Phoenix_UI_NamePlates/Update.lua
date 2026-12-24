@@ -517,7 +517,7 @@ function M.Samples()
           cast = { kind = "cast", name = L.PREVIEW_SPELL_CAST, icon = icons.bolt, total = 2.5, elapsed = 1.4, kick = 0.6,
                    important = true, target = me },
           debuffs = debuffs(icons), others = { { icon = icons.shout, duration = 20, elapsed = 8 } },
-          buffs = { { icon = icons.shield, duration = 10, elapsed = 3 } },
+          buffs = { { icon = icons.shield, duration = 10, elapsed = 3, dispel = "Magic", purge = true } },
           classPowerKind = "ComboPoints", classPower = 3, classPowerMax = 5 },
         { kind = "enemy", name = L.PREVIEW_MOB_NEUTRAL, level = 90, classification = "rare", reaction = 4,
           hp = 260000, hpMax = 1500000, threat = 1, quest = true, focus = true, marker = 2,

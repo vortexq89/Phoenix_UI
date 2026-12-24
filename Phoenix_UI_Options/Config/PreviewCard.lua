@@ -106,6 +106,18 @@ local function previewStore() -- [module key] = false: folded
     return ui.previews
 end
 
+-- The states a kind of sample can be shown in, as chips (nil: it has none). onChange({ [state] = true }).
+function Config.StateChips(parent, kind, onChange)
+    local states = ns.Previews:States(kind)
+    if not states then return nil end
+    local values = {}
+    for i, st in ipairs(states) do values[i] = { value = st.key, label = text(st.label), icon = st.icon } end
+    local chips = W:Chips(parent, values, true)
+    chips.onChange = function(_, set) onChange(set) end
+    W.AttachTooltip(chips, L.PREVIEW_STATES, L.PREVIEW_STATES_DESC)
+    return chips
+end
+
 -- What "Show in world" does for a module: its test frames, a sample encounter, or nothing.
 local function worldAction(m)
     if not (m.ShowTest or m.Test) then return nil end
@@ -200,17 +212,10 @@ local function buildTools(card, page, m, item)
         card.size:SetHeight(24)
         card.size.onClick = function(b) Config.QuickEdit(page, m, key, b) end
     end
-    local states = ns.Previews:States(item.kind)
-    if states then
-        local values = {}
-        for i, st in ipairs(states) do values[i] = { value = st.key, label = text(st.label), icon = st.icon } end
-        card.states = W:Chips(card, values, true)
-        card.states.onChange = function(_, set)
-            card.pane.states, card.pane.touched = set, nil
-            card.pane:Redraw()
-        end
-        W.AttachTooltip(card.states, L.PREVIEW_STATES, L.PREVIEW_STATES_DESC)
-    end
+    card.states = Config.StateChips(card, item.kind, function(set)
+        card.pane.states, card.pane.touched = set, nil
+        card.pane:Redraw()
+    end)
     local world = item.world or worldAction(m)
     if world then
         card.world = W:Button(card, L.PREVIEW_WORLD, "ghost", "test")

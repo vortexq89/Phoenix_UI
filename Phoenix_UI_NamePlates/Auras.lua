@@ -117,7 +117,8 @@ local function buffRow(s, kind)
     local a, filter = s.auras, kind == "enemy" and M.BUFF_FILTERS[s.auras.buffs]
     return { size = a.buffSize, spacing = a.spacing, perRow = a.buffMax, gap = 0, left = true, point = "RIGHT", on = "LEFT",
         x = -4, y = 0,
-        filter and { sample = "buffs", filter = filter, max = a.buffMax, sort = a.order, style = "icon", size = a.buffSize } or nil }
+        filter and { sample = "buffs", filter = filter, max = a.buffMax, sort = a.order, style = "icon", size = a.buffSize,
+            types = a.dispel and "purge" } or nil }
 end
 
 function M:AurasOf(kind)

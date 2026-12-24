@@ -166,11 +166,16 @@ local function buildButtons(h, page, m)
         Page.ArmReset(h.reset, L.RESET_MODULE_CONFIRM:format(text(m.label)), function() resetModule(page, m) end)
         place(h.reset, 4, -54)
     end
-    if m.key == "UnitFrames" and Config.Studio then
+    if m.key and Config.Studio.Has(m.key) then
         -- Phoenix Studio (docs/STUDIO.md): the same settings, changed by clicking the frame's parts
         h.studio = W:Button(h, L.STUDIO_OPEN, "primary", "editmode")
-        h.studio.onClick = function() Config:Show("ufstudio") end
+        h.studio.onClick = function() Config.Studio.Open(m.key, page.scope and page.scope.unit) end
         place(h.studio, 10)
+    end
+    if m.action then -- (a built-in page's own)
+        h.action = W:Button(h, L[m.action.label], "secondary", m.action.icon)
+        h.action.onClick = m.action.run
+        place(h.action, 10, -54)
     end
     local buttons = last ~= nil
     buildChanged(h, page)

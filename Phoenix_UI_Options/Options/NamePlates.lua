@@ -325,7 +325,7 @@ local schema = {
     { type = "header", label = "UF_LOOK", icon = "border" },
     px({ type = "range", key = "styles.@.auras.zoom", label = "ICON_ZOOM", min = 0, max = 0.3, step = 0.01 }),
     px({ type = "toggle", key = "styles.@.auras.swipe", label = "UF_SWIPE" }),
-    px({ type = "toggle", key = "styles.@.auras.dispel", label = "UF_DISPEL", desc = "UF_DISPEL_DESC" }),
+    px({ type = "toggle", key = "styles.@.auras.dispel", label = "UF_DISPEL", desc = "UF_DISPEL_ENEMY_DESC" }),
     px({ type = "toggle", key = "styles.@.auras.desat", label = "UF_DESAT", desc = "UF_DESAT_DESC" }),
     px(Opt.Border("styles.@.auras.border", "UF_AURA_BORDER")),
     px(Opt.Text("styles.@.auras.count", "UF_AURA_COUNT_FONT", { place = true, max = 18 })),

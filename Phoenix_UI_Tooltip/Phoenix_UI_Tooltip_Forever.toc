@@ -18,4 +18,5 @@
 
 Bridge.lua
 Tooltip.lua
+Auras.lua
 Extras.lua

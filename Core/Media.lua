@@ -65,6 +65,7 @@ M.textures = {
     -- minimap rectangle masks: the percent of the map's height that stays visible
     MINIMAP_RECT50 = T .. "MinimapRect50", MINIMAP_RECT60 = T .. "MinimapRect60", MINIMAP_RECT70 = T .. "MinimapRect70",
     MINIMAP_RECT80 = T .. "MinimapRect80", MINIMAP_RECT90 = T .. "MinimapRect90",
+    EDGE = T .. "Edge",              -- <thickness>_<corner>: a tooltip's edge for the game to draw (Phoenix_UI_Tooltip/Auras.lua)
     ROUND = T .. "Round",            -- .. 1 to 30: a rounded box per corner size, sliced (Core/Corners.lua)
     ROUND_ICON = T .. "Icon",        -- .. 1 to 32: the same drawn whole, for the game's icons
     ROUND_SWIPE = T .. "RoundSwipe", -- a cooldown's sweep with those corners

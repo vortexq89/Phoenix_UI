@@ -193,8 +193,8 @@ return function(T)
             set:Samples({}, { { { icon = 15 } } })
             for k in pairs(last) do last[k] = nil end
             set:Layout(none, LOOK, rows)
-            set:Samples({}, { { { icon = 15 }, { icon = 12 } } })
-            assert(w.state(set.tiles[2].Icon).texture == 12, "the look of the last profile")
+            set:Samples({}, { { { icon = 12 }, { icon = 15 } } })
+            assert(w.state(set.tiles[2].Icon).texture == 15, "the look of the last profile")
         end)
     end)
 

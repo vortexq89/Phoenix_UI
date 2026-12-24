@@ -11,8 +11,8 @@ local W, Skin = ns.Widgets, ns.Skin
     for free. Every change is written through Config.SetRowValue, the path the sliders take, so it applies live,
     honours multi-select and scope (@), is clamped to the row's min / max and snapped to its step.
 
-    A part may hang on one of nine points of a frame (hot.on, with a "point" setting beside its x and y): wherever it is
-    dragged, it is measured from the nearest one, so it keeps its place when that frame gets another size.
+    A part may hang on one of nine points of a frame (hot.on, with a "point" setting beside its x and y; a text, with its
+    "anchor"): wherever it is dragged, it is measured from the nearest one, so it keeps its place when that frame gets another size.
 
     No OnUpdate: while a button is held a C_Timer ticker samples the cursor and stops itself on release. ]]
 local D = {}
@@ -42,11 +42,26 @@ end
 -- A setting next to x and y of the same element, in a row's cog or not.
 local function beside(page, m, prefix, leaf) return prefix and (ns.Config.ItemFor(page, m, prefix .. leaf)) or nil end
 
+-- Where a part keeps its place: the prefix of its x and y, or { x = key, y = key }. A text's stand with its font (tags.health ->
+-- health.x), buffs and debuffs have a pair of their own, and a quick bar that names an x says whose it is.
+function D.PlaceOf(key, quick)
+    local auras, kind = key:match("^(.-auras%.)(%a+)s$")
+    if auras then return { x = auras .. kind .. "X", y = auras .. kind .. "Y" } end
+    for _, k in ipairs(quick or {}) do
+        if k:match("%.x$") then return (split(k)) end
+    end
+    local text, name = key:match("^(.-)tags%.([%w_]+)$")
+    return text and text .. name .. "." or (split(key))
+end
+
 -- The rows a drag can drive: { w, h, s, x, y } (each a row item or nil), all sharing one element prefix.
 -- `prefix` (from a P.Hot part) narrows the search to that element; otherwise the element of the first width /
 -- size row on the page wins, so a corner drag never mixes one bar's width with another's height.
 function D.Pick(page, m, prefix)
     if not (page and page.rows) then return nil end
+    if type(prefix) == "table" then
+        return { x = ns.Config.ItemFor(page, m, prefix.x), y = ns.Config.ItemFor(page, m, prefix.y) }
+    end
     local unit = page.scope and page.scope.unit
     local sets, order = {}, {}
     for _, row in ipairs(page.rows) do
@@ -135,17 +150,32 @@ function D.Way(way, at, x, y)
     return way
 end
 
+-- A text's box may be wider than its words: { left, bottom, width, height } of what is seen of a part.
+local function seen(part)
+    local left, bottom, w, h = part:GetLeft(), part:GetBottom(), part:GetWidth(), part:GetHeight()
+    if left and part.GetStringWidth then
+        local words, side = math.min(w, part:GetStringWidth()), part:GetJustifyH()
+        left, w = left + (side == "RIGHT" and w - words or side == "CENTER" and (w - words) / 2 or 0), words
+    end
+    return left, bottom, w, h
+end
+
+local TEXT_INSET = 4 -- (Skin:Place)
 local function hanging(page, m, hot, prefix)
-    local point = hot and hot.on and beside(page, m, prefix, "point")
-    local part = point and (hot.first or hot.part)
-    local left, bottom = part and part:GetLeft(), part and part:GetBottom()
-    if not (left and bottom and hot.on:GetLeft()) then return nil end
-    left, bottom = left - hot.on:GetLeft(), bottom - hot.on:GetBottom()
-    local inset = hot.inset or 0
+    if not hot or type(prefix) ~= "string" then return nil end
+    local isText = hot.part.GetStringWidth ~= nil
+    local on = hot.on or isText and select(2, hot.part:GetPoint(1))
+    local point = on and beside(page, m, prefix, isText and "anchor" or "point")
+    if not point then return nil end
+    local left, bottom, w, h = seen(hot.first or hot.part)
+    if not (left and bottom and on:GetLeft()) then return nil end
+    left, bottom = left - on:GetLeft(), bottom - on:GetBottom()
+    local inset = isText and TEXT_INSET or hot.inset or 0
+    local rise = isText and 0 or inset
     local function where(dx, dy) -- the point, how far from it, and on which side of it
-        local at, x, y = D.Nearest(hot.on:GetWidth(), hot.on:GetHeight(), part:GetWidth(), part:GetHeight(), left + dx, bottom + dy)
+        local at, x, y = D.Nearest(on:GetWidth(), on:GetHeight(), w, h, left + dx, bottom + dy)
         x = x + (at:find("LEFT") and -inset or at:find("RIGHT") and inset or 0)
-        y = y + (at:find("TOP") and inset or at:find("BOTTOM") and -inset or 0)
+        y = y + (at:find("TOP") and rise or at:find("BOTTOM") and -rise or 0)
         return at, x, y, at .. (x < 0 and "<" or ">") .. (y < 0 and "v" or "^")
     end
     local get, set, grow = ns.Config.GetRowValue, ns.Config.SetRowValue, beside(page, m, prefix, "grow")
@@ -375,7 +405,7 @@ function D:AttachHot(hot, page, m)
     hot:SetScript("OnMouseWheel", function(self, delta) D.WheelSize(page, m, self.key, delta, self.quick) end)
     -- the body: a press that turns into a drag moves the part; a press that does not stays a click
     hot:RegisterForDrag("LeftButton")
-    hot:SetScript("OnDragStart", function(self) self.drag = D:Begin(page, m, self, "move", (split(self.key or "")), self) end)
+    hot:SetScript("OnDragStart", function(self) self.drag = D:Begin(page, m, self, "move", D.PlaceOf(self.key or "", self.quick), self) end)
     hot:SetScript("OnDragStop", function(self)
         if self.drag and active == self.drag then D:Stop() end
         self.suppress = self.drag and self.drag.moved

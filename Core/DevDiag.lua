@@ -300,6 +300,11 @@ end
 
 local function listSpells() -- (what the raid frames and nameplates find your spells by)
     report.spells = ns.SpellAuras.Report()
+    local built = ns.AuraSet.built
+    if built.sets > 0 then
+        report.spells[#report.spells + 1] = ("Frames with buffs and debuffs made: %d in %.1f ms, the longest %.1f ms, %d waited their turn")
+            :format(built.sets, built.ms, built.longest, built.waited)
+    end
 end
 
 local function auditPerf()

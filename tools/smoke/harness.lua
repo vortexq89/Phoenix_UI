@@ -658,7 +658,7 @@ for _, m in ipairs(ns.moduleList or {}) do
         elseif item.get and item.set then
             try("set " .. m.key .. "." .. tostring(item.label), function() item.set(m, item.get(m)) end)
         end
-        if item.disabled then try("disabled " .. m.key, item.disabled, m) end
+        if item.disabled then try("disabled " .. m.key, item.disabled, m, unit) end
         if item.hidden then try("hidden " .. m.key, item.hidden, m, unit) end
     end)
   end
@@ -2012,54 +2012,99 @@ try("layout coverage", function()
     C:Show("SpellHistory")
     assert(C.navRows.SpellHistory:IsShown(), "showing a page did not open its group")
 end)
--- Phoenix Studio S1 (docs/STUDIO.md): Player and Target on the canvas, their parts listed, a part opens only its rows
-try("studio unit frames", function()
+-- Phoenix Studio (docs/STUDIO.md): the frames on the canvas, their parts listed, a part opens only its rows
+try("studio: unit frames", function()
     local C, S = ns.Config, ns.Config.Studio
-    assert(S, "Studio did not load")
     local function has(list, v) for _, x in ipairs(list) do if x == v then return true end end end
     assert(has(S.PrefixesFor("units.@.width"), "height") and has(S.PrefixesFor("units.@.bar"), "absorb"), "part prefixes")
     assert(S.Matches("units.@.portraitSize", { "portrait" }) and S.Matches("units.@.bar.texture", { "bar" })
         and not S.Matches("units.@.barrier", { "bar" }), "a part takes its own keys and only those")
     -- a text brings its font, size and place rows, and "power" text never takes the power bar's rows
-    local keys = {}
-    for _, it in ipairs(S.Schema("units.@.tags.power")) do if it.key then keys[it.key] = true end end
+    local function keysOf(module, id)
+        local keys = {}
+        for _, it in ipairs(S.Schema(module, id)) do if it.key then keys[it.key] = true end end
+        return keys
+    end
+    local keys = keysOf("UnitFrames", "units.@.tags.power")
     assert(keys["units.@.tags.power"] and keys["units.@.power.font"], "the power text lacks its format or font row")
     for k in pairs(keys) do assert(not k:find("powerBar", 1, true), "the power text took " .. k) end
-    C:Show("ufstudio")
-    local page = C.pages.ufstudio
-    assert(page and page.st, "the Studio page was not built")
-    local st = page.st
-    assert(st.stages.player and st.stages.target and st.stages.player:IsShown() and st.stages.target:IsShown(),
-        "Player and Target are not both on the canvas")
-    local parts = {}
-    for _, r in ipairs(st.rows) do if r:IsShown() and r.key then parts[r.unit .. "|" .. r.key] = r end end
+    assert(keysOf("UnitFrames", "classPower.height")["classPower.show"], "a part of its own section opens nothing")
+    local page = S.Open("UnitFrames", "target")
+    assert(C.current == "studio" and page.set.view.value == "pair", "a click on Open Studio, with the target picked")
+    local st = page.set
+    assert(st.stages.player:IsShown() and st.stages.target:IsShown(), "Player and Target are not both on the canvas")
+    assert(st.current and st.current.id == "units.@.width", "nothing is open from the start")
+    local function row(unit, id)
+        for _, r in ipairs(page.rowPool) do if r:IsShown() and r.part.unit == unit and r.part.id == id then return r end end
+    end
     for _, k in ipairs({ "player|units.@.width", "player|units.@.bar", "player|units.@.powerBar", "player|units.@.tags.health",
         "target|units.@.tags.name", "target|units.@.portrait" }) do
-        assert(parts[k], "the parts list misses " .. k)
+        assert(row(k:match("^(.-)|(.+)$")), "the parts list misses " .. k)
     end
     -- choosing the target's health bar opens the target's health-bar rows and nothing else
-    local r = parts["target|units.@.bar"]
-    r:GetScript("OnClick")(r)
-    local p = st.pages["target|units.@.bar"]
+    row("target", "units.@.bar"):Click()
+    local p = st.pages["units.@.bar"]
     assert(p and p:IsShown() and p.scope.unit == "target", "the inspector is not the target's")
     local n = 0
-    for _, row in ipairs(p.rows) do
-        local k = row.item and row.item.key
+    for _, r in ipairs(p.rows) do
+        local k = r.item and r.item.key
         if k then
             n = n + 1
             assert(S.Matches(k, { "bar", "absorb" }), "the health bar inspector shows " .. k)
         end
     end
     assert(n >= 6, "the health bar inspector has only " .. n .. " rows")
-    assert(st.sel:IsShown(), "the chosen part has no outline")
+    assert(page.sel:IsShown(), "the chosen part has no outline")
+    -- the wheel over a part sizes it, and opens it
+    local text
+    for _, hot in ipairs(st.stages.target.hots) do if hot.key == "units.@.tags.health" and hot:IsShown() then text = hot end end
+    local u = ns.modules.UnitFrames.db.units.target
+    local size = u.health.size
+    text:GetScript("OnMouseWheel")(text, 1)
+    assert(u.health.size == size + 1 and st.current.id == "units.@.tags.health" and st.current.unit == "target", "the wheel does nothing here")
+    text:GetScript("OnMouseWheel")(text, -1)
     -- another frame replaces the pair
-    page.picker:SetValue("focus")
-    page.picker.onChange(page.picker, "focus")
+    p = st.pages["units.@.tags.health"]
+    page:Pick("UnitFrames", "focus")
     assert(st.stages.focus:IsShown() and not st.slots.player:IsShown(), "the frame picker did not swap the canvas")
-    assert(not st.current, "the choice survived a frame change")
-    C:Show("UnitFrames")
-    local h = C.pages.UnitFrames.header
-    assert(h.studio and h.studio:IsShown(), "the Unit Frames page has no way into Studio")
+    assert(st.current.unit == "focus" and not p:IsShown(), "the last frame's settings are still open")
+    row("focus", "units.@.bar"):Click()
+    assert(st.pages["units.@.bar"].scope.unit == "focus" and st.pages["units.@.bar"]:IsShown(), "the focus shows the target's settings")
+    page.header.action.onClick()
+    assert(C.current == "UnitFrames" and C.pages.UnitFrames.scope.unit == "focus", "All settings does not lead to the same frame")
+    C.pages.UnitFrames:SelectUnit("player")
+end)
+try("studio: nameplates and group frames", function()
+    local C, S = ns.Config, ns.Config.Studio
+    for _, case in ipairs({ { "NamePlates", "friendly", "styles.@.nameTag", "UF_TAG_NAME" },
+        { "GroupFrames", "raid", "profiles.@.powerBar.height", "UF_POWER_BAR" } }) do
+        local module, unit, key, section = unpack(case)
+        C:Show(module)
+        local h = C.pages[module].header
+        assert(h.studio and h.studio:IsShown(), "no way into the Studio from " .. module)
+        local page = S.Open(module, unit)
+        local st = page.set
+        assert(st.kind.module == module and st.view.value == unit and st.slots[unit]:IsShown(), module .. ": another frame is on the canvas")
+        assert(S.SectionOf(module, key) == section, tostring(S.SectionOf(module, key)))
+        -- a click on the part of the sample
+        local stage, hot = st.stages[unit], nil
+        for _, x in ipairs(stage.hots) do if x.key == key and x:IsShown() then hot = hot or x end end
+        assert(hot, module .. ": no " .. key .. " on the sample")
+        stage.onHot(key, hot)
+        assert(st.current.id == section and st.pages[section]:IsShown() and page.sel:IsShown(), module .. ": it opens nothing")
+        local mine = {}
+        for _, r in ipairs(st.pages[section].rows) do mine[r.item.key or ""] = true end
+        assert(mine[key] and not mine["styles.@.width"] and not mine["profiles.@.width"], "the rows of that part, and only those")
+        -- every part of the list opens
+        for i = 1, #page.rowPool do
+            local r = page.rowPool[i]
+            if r:IsShown() and r.part.id then
+                r:Click()
+                assert(#st.pages[r.part.id].rows > 0, module .. ": nothing under " .. r.part.label)
+            end
+        end
+    end
+    C:Show("home")
 end)
 -- design v4: the wheel over a preview part sizes it; it knows which setting each part's key means
 try("wheel sizes a part", function()
@@ -2122,6 +2167,7 @@ end)
 try("editing mark", function()
     local C = ns.Config
     local page = C:Show("UnitFrames")
+    page:SelectUnit("player")
     assert(page:FocusKey("units.@.auras.size"), "no auras size row")
     local a = page.editingCard
     assert(a and a.editingText and a.editingText:IsShown()
@@ -2154,6 +2200,7 @@ try("text pickers", function()
     assert(not custom.hidden(m, "player"), "a hand-made format lost its box")
     local C = ns.Config
     local page = C:Show("UnitFrames")
+    page:SelectUnit("player")
     local inputs = 0
     for _, row in ipairs(page.rows or {}) do
         local k = row.item.key
@@ -2360,7 +2407,9 @@ try("settings window performance budget", function()
         local n = 0
         for _, fr in ipairs(frames) do if under(fr, page) then n = n + 1 end end
         if n > worst then worst, worstKey = n, key end
-        assert(n <= FRAME_BUDGET, ("%s owns %d frames (budget %d)"):format(key, n, FRAME_BUDGET))
+        -- (the Studio holds the parts of three pages, each made when it is first opened: here, by its test, all of them)
+        local budget = key == "studio" and 1.5 * FRAME_BUDGET or FRAME_BUDGET
+        assert(n <= budget, ("%s owns %d frames (budget %d)"):format(key, n, budget))
         C:Show("home")
         local f1 = #frames
         C:Show(key)
@@ -6636,6 +6685,41 @@ try("preview drag: an icon hangs on the nearest point", function()
     m.ResetSpots()
     assert(ok, err)
 end)
+try("preview drag: a text goes where it is dropped", function()
+    local C, D, m = ns.Config, ns.PreviewDrag, ns.modules.UnitFrames
+    assert(D.PlaceOf("units.@.tags.health") == "units.@.health." and D.PlaceOf("units.@.width") == "units.@.", "where a part keeps its place")
+    assert(D.PlaceOf("styles.@.nameTag", { "styles.@.nameTag", "styles.@.name.size", "styles.@.name.x" }) == "styles.@.name.", "by its quick bar")
+    assert(D.PlaceOf("units.@.auras.debuffs").y == "units.@.auras.debuffY", "debuffs have a place of their own")
+    local page = C:Show("UnitFrames")
+    page:SelectUnit("player")
+    local u, timer = m.db.units.player, rawget(env, "C_Timer")
+    local was = ns.Util.DeepCopy(u)
+    rawset(env, "C_Timer", setmetatable({ NewTicker = function() return { Cancel = function() end } end }, { __index = timer }))
+    local function box(l, b, w, h)
+        return { GetLeft = function() return l end, GetBottom = function() return b end, GetWidth = function() return w end,
+            GetHeight = function() return h end, GetEffectiveScale = function() return 1 end }
+    end
+    local ok, err = pcall(function()
+        u.health.anchor, u.health.x, u.health.y = "RIGHT", 0, 0
+        local on = box(100, 100, 200, 40)
+        local text = box(196, 114, 100, 12) -- 100 wide, 60 of it words, on the right side
+        text.GetStringWidth, text.GetJustifyH, text.GetPoint = function() return 60 end, function() return "RIGHT" end, function() return "RIGHT", on end
+        local drag = assert(D:Begin(page, m, box(0, 0, 10, 10), "move", D.PlaceOf("units.@.tags.health"), { part = text }), "it cannot be dragged")
+        local function is() return ("%s %d %d"):format(u.health.anchor, u.health.x, u.health.y) end
+        drag.Move(-10, 3)
+        assert(is() == "RIGHT -10 3", "it does not keep up with the pointer: " .. is())
+        drag.Move(-130, 0)
+        assert(is() == "LEFT 2 0", "it should hang on the other side: " .. is())
+        drag.Move(-66, 12)
+        assert(is() == "TOP 0 -2", "it should hang in the middle of the top: " .. is())
+        D:Stop()
+    end)
+    D:Stop()
+    rawset(env, "C_Timer", timer)
+    for k, v in pairs(was) do u[k] = v end
+    m:Refresh()
+    assert(ok, err)
+end)
 try("a look brings its usual place along", function()
     local C, m = ns.Config, ns.modules.NamePlates
     local page, ind = C:Show("NamePlates"), m:Style("enemy").indicators[1]
@@ -9782,6 +9866,37 @@ try("chat windows and bar (S13a)", function()
     db.shortChannels, db.itemLevels, db.roleIcons, db.keywordOwnName = false, true, true, true
     C:Refresh()
 end)
+try("the tooltip of the game's aura buttons wears the same look", function()
+    local M, was = ns.modules.Tooltip, rawget(env, "AuraContainerInbound")
+    local keep, reset, got = ns.Util.DeepCopy(M.db), 0, nil
+    rawset(env, "AuraContainerInbound", { SetTooltipBackdrop = function(o) got = o end, ResetTooltipStyle = function() reset, got = reset + 1, nil end })
+    local ok, e = pcall(function()
+        M.db.skin, M.db.border, M.db.backdrop = true, { style = "solid", size = 1, round = 4, color = { r = 1, g = 0, b = 0 } },
+            { style = "solid", alpha = 0.7, color = { r = 0, g = 1, b = 0 } }
+        M:Refresh()
+        local info = got.backdropInfo
+        assert(info.edgeFile:find("Edge1_%d$") and info.edgeSize == 14 * info.insets.left, "a round corner: " .. tostring(info.edgeFile))
+        assert(got.centerColor.g == 1 and got.centerColor.a == 0.7 and got.borderColor.r == 1, "the colours")
+        M.db.border.round, M.db.border.size = 0, 2
+        M:Refresh()
+        info = got.backdropInfo
+        assert(info.edgeFile == ns.Media.textures.WHITE and info.edgeSize == info.insets.left, "a square one")
+        M.db.border.style = "none"
+        M:Refresh()
+        assert(got.backdropInfo.edgeFile == nil and got.backdropInfo.insets.left == 0, "no border")
+        got = nil
+        ns.Events:Fire("PUI_THEME_CHANGED")
+        assert(got, "another theme, and it keeps the old look")
+        M.db.skin = false
+        M:Refresh(); M:Refresh()
+        assert(reset == 1 and not got, "the game's look comes back, once")
+    end)
+    for k, v in pairs(keep) do M.db[k] = v end
+    M:Refresh()
+    rawset(env, "AuraContainerInbound", was)
+    assert(ok, e)
+end)
+
 try("tooltip extras (S13a)", function()
     local T = ns.modules.Tooltip
     local lines, tip = {}, { AddLine = function() end }

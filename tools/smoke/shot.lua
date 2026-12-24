@@ -663,7 +663,8 @@ function S.Run(ctx)
         if page.scroll and scripts[page.scroll] and scripts[page.scroll].OnSizeChanged then
             scripts[page.scroll].OnSizeChanged(page.scroll, rawget(page.scroll, "__w"), rawget(page.scroll, "__h"))
         end
-        if page.preview then page.preview:Redraw(); page.preview:MeasureContent() end -- (as the game does once the stage has a size)
+        -- (as the game does once a sample has a size; the Studio has several)
+        for _, s in pairs(page.preview and { page.preview } or page.set and page.set.stages or {}) do s:Redraw(); s:MeasureContent() end
         if page.Layout then page:Layout() end
         C:LayoutSidebar()
         -- the game fires OnSizeChanged once anchors give a frame its real size (tab strips measure then)

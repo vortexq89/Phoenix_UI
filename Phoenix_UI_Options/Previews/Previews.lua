@@ -111,6 +111,7 @@ function P:Create(kind, parent, m, page)
     stage.states = {}
     stage.kind = kind
     stage.portrait = page and page.portrait
+    stage.close = page and page.close
     stage.isSample = true -- the real frames at the player's own sizes (the design lint leaves their text size alone)
     -- every stage built, for the developer diagnostics' "preview fit" check (Core/DevDiag.lua)
     self.stages = self.stages or {}

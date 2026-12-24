@@ -11,7 +11,8 @@ local Skin, Media, Secret, Looks = ns.Skin, ns.Media, ns.Secret, ns.AuraLooks
           within = seconds                      nothing that lasts longer, and nothing that lasts for ever
           sort =                                which one, if there are several (as in a row)
           glow = bool, flash = bool, color = { r, g, b, a }, alpha = number,
-          types = bool                          coloured by the aura's type (an icon: a line around it)
+          types = bool | "purge"                coloured by the aura's type (an icon: a line around it); "purge": only a buff that
+                                                can be purged or stolen
           missing = bool                        its picture in grey as long as the aura is not there (set:Missing)
           moves = bool                          goes along when the rows are moved (set:Shift)
           over = number                         on top of others in the same place
@@ -29,7 +30,7 @@ local Skin, Media, Secret, Looks = ns.Skin, ns.Media, ns.Secret, ns.AuraLooks
           { filter =, ids = | hide = { [774] = true } (only these | not these), max =, size =, width = (nil: as high),
             sort = "game" | "name" | "time" | "last" (what ends last) | "unit" (what bosses do first),
             style = "icon" | "square", color = (of a square), look =,
-            glow = bool, grey = bool, types = bool, newLine = bool,
+            glow = bool, grey = bool, types = bool | "purge", newLine = bool,
             side = "foe" | "friend"             only on such units (set:SetUnit)
             tips = "always" | "ooc" }, … }      a tooltip under the mouse (nil: none, and the mouse belongs to the frame underneath)
 
@@ -44,13 +45,15 @@ local Skin, Media, Secret, Looks = ns.Skin, ns.Media, ns.Secret, ns.AuraLooks
         set:Shift(x, y)                    the rows, that much further to the right and up
         set:Clear()                        nobody's, and no signs
         set:Samples(list, lists)           a frame without a unit (previews, test frames):
-                                           list[i] = { icon, duration, elapsed, count, glow, dispel }, or nil for "not there";
+                                           list[i] = { icon, duration, elapsed, count, glow, dispel, purge }, or nil for "not there";
                                            lists[r] = the icons of row r: { { …, dispel = "Magic" }, … }
         set.buttons[i], set.tiles[n]       the buttons of its spots, and of a sample's rows (tile.row = which)
+    ns.AuraSet.built                       how many containers were made, how many had to wait, and the milliseconds it took
 
     A button the container made is out of bounds while auras are secret, so a new look waits until they are not. What a set
     looks for, whether it is on, and the unit may change at any time. A set makes its container when it first has a unit (frames
-    for a focus or five bosses may wait all evening), in a fight too. ]]
+    for a focus or five bosses may wait all evening), in a fight too, and only a few of them in one picture: twenty enemies may
+    come into view at once. ]]
 local Set = {}
 Set.__index = Set
 
@@ -255,6 +258,44 @@ local function live(set)
     watch(set)
 end
 
+---------------------------------------------------------------- one after another
+local ENOUGH = 4 -- milliseconds of making containers in one frame; whoever comes after that waits for the next one
+local built = { sets = 0, waited = 0, ms = 0, longest = 0 }
+local spent, queue, builder = 0, {}, CreateFrame("Frame")
+builder:Hide()
+
+local function build(set)
+    local from = GetTimePreciseSec()
+    set.later = nil
+    ns.SafeCall(live, set)
+    local ms = (GetTimePreciseSec() - from) * 1000
+    spent = spent + ms
+    built.sets, built.ms, built.longest = built.sets + 1, built.ms + ms, math.max(built.longest, ms)
+    builder:Show()
+end
+
+builder:SetScript("OnUpdate", function(self)
+    spent = 0
+    while queue[1] and spent < ENOUGH do
+        local set = table.remove(queue, 1)
+        set.queued = nil
+        if set.unit and set.later then build(set) end
+    end
+    if not queue[1] and spent == 0 then self:Hide() end
+end)
+
+-- A set that has its container is brought up to date at once.
+local function start(set)
+    set.later = nil
+    if set.native ~= nil then return ns.SafeCall(live, set) end
+    if spent < ENOUGH then return build(set) end
+    set.later = true
+    if set.queued then return end
+    set.queued = true
+    queue[#queue + 1] = set
+    built.waited = built.waited + 1
+end
+
 ---------------------------------------------------------------- a frame without a unit
 -- Button i of ours in a list, wearing a look.
 local function ownButton(set, list, i, parent, s)
@@ -361,7 +402,7 @@ function Set:Layout(spots, a, rows)
     drawSigns(self)
     showSigns(self)
     if self.sample then return end
-    if self.unit or self.native then ns.SafeCall(live, self) else self.later = true end
+    if self.unit or self.native then start(self) else self.later = true end
 end
 
 function Set:Read()
@@ -380,8 +421,7 @@ function Set:SetUnit(unit, who, side)
         for r in ipairs(self.native and self.lines or NONE) do self.native:SetAuraGroupEnabled("row" .. r, counts(self, r)) end
     end
     if first then
-        self.later = nil
-        ns.SafeCall(live, self)
+        start(self)
     else
         watch(self)
         if same then self:Read() end -- somebody else took this place in the group
@@ -421,7 +461,7 @@ function Set:Clear()
     if self.owner.sample then self:Samples(NONE, NONE) else self:SetUnit(nil) end
 end
 
-ns.AuraSet = { Places = placesIn }
+ns.AuraSet = { Places = placesIn, built = built }
 function ns.AuraSet.New(owner, health, shape)
     local theirs = {}
     return setmetatable({ owner = owner, health = health, shape = shape or owner, missing = false, sample = false, x = 0, y = 0,

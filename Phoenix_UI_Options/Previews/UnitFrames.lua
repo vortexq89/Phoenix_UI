@@ -226,11 +226,12 @@ function partHots(view, f)
     P.Hot(view, f.NameText, "units.@.tags.name", L.UF_TAG_NAME)
     P.Hot(view, f.HealthText, "units.@.tags.health", L.UF_TAG_HEALTH)
     P.Hot(view, f.PowerText, "units.@.tags.power", L.UF_TAG_POWER)
+    P.Hot(view, f.InfoText, "units.@.tags.info", L.UF_TAG_INFO)
     P.Hot(view, f.PortraitHolder, "units.@.portrait", L.UF_TAB_PORTRAIT)
     P.Hot(view, f.Marker, "units.@.icons.marker", L.PREVIEW_STATE_MARKER)
     -- the info strip and the class resource are parts too
     if f.Strip then
-        P.Hot(view, f.Strip, "units.@.strip.height", L.UF_TAG_INFO, { "units.@.strip.show", "units.@.strip.height",
+        P.Hot(view, f.Strip, "units.@.strip.height", L.UF_STRIP, { "units.@.strip.show", "units.@.strip.height",
             "units.@.strip.gap", "units.@.tags.info" })
     end
     if f.ClassPower then

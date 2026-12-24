@@ -1,8 +1,8 @@
 Fixed: on some characters every window of the game kept its old look. They all wear Phoenix again
-A sound for any buff or debuff, in fights too: pick a spell, whose it is and when it plays: when it appears, stacks or ends. Buffs & Debuffs > Sounds
-Every sample in the settings now has the real size and follows every setting you change. For a ready check, a dead player or your resource bars it shows you that moment
-Nameplates show one plate for each case: aggro, tapped, quest mob, a cast you can't stop, an interrupted one. Click a plate to get to its settings
-Group Frames show your group in the order you set, with group names, main tanks, pets and the raid marker bar
-"Settings" on a boss, arena or small frame in Layout mode opens that frame's own settings
-Tidier settings pages: everything about one text stands together, and settings that do nothing at the moment are grey
+Studio now has nameplates, party and raid frames too: click any part of the sample and only its settings open
+A sound for any buff or debuff, in fights too: pick a spell, whose it is and when it plays. Buffs & Debuffs > Sounds
+Buffs on an enemy that you can purge or steal have a border in the colour of their type, on frames and nameplates
+Every sample in the settings has its real size and follows every setting you change
+The Nameplates page shows one plate for each case: aggro, tapped, quest mob, a cast you can't stop. Click one to get to its settings
+Tooltips over buffs and debuffs look like all your other tooltips
 Close the game fully and start it again to load the new files

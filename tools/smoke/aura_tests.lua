@@ -124,6 +124,73 @@ return function(T)
         end) end)
     end)
 
+    try("unit frame auras: an edge around an enemy's buff that can be purged", function()
+        world(function(w) settings("target", function(u)
+            local a = u.auras
+            a.buffs, a.debuffs, a.buffFilter, a.dispel = "above", "off", "all", true
+            local f = live("target", "target")
+            local function edges()
+                local out = {}
+                for i, s in ipairs(seen(w, f.auras[1])) do
+                    local edge = w.state(s.b.Dispel)
+                    out[i] = s.name .. (edge.shown and " " .. tostring(edge.color[1]) or "")
+                end
+                return table.concat(out, ", ")
+            end
+            w.fight(true)
+            w.auras("target", { 774, mine = false, type = "Magic", steal = true }, { 8936, mine = false, type = "Magic" }, { 1079, bad = true, type = "Magic" })
+            assert(edges() == "Regrowth, Rejuvenation Magic", edges())
+            a.dispel = false
+            again(f)
+            w.fight(false)
+            w.auras("target", { 774, mine = false, type = "Magic", steal = true })
+            assert(edges() == "Rejuvenation", "switched off: " .. edges())
+            a.dispel, a.buffFilter = true, "purge"
+            assert(UF:AurasOf("target") and (UF.ResetAuras() or UF:AurasOf("target"))[1][1].filter == "HELPFUL|RAID_PLAYER_DISPELLABLE", "only those")
+        end) end)
+    end)
+
+    try("auras: twenty enemies at once are not made in one picture", function()
+        world(function(w)
+            local clock, made, frame, builder = 0, 0, nil, nil
+            for f, on in pairs(T.scripts) do
+                if on.OnUpdate and debug.getinfo(on.OnUpdate, "S").source:find("UI/Auras/Set.lua", 1, true) then frame, builder = f, on.OnUpdate end
+            end
+            builder(frame) -- (the picture after whatever came before)
+            local was = { rawget(env, "GetTimePreciseSec"), rawget(env, "CreateFrame") }
+            rawset(env, "GetTimePreciseSec", function() return clock end)
+            rawset(env, "CreateFrame", function(kind, ...)
+                if kind == "AuraContainer" then made, clock = made + 1, clock + 0.003 end
+                return was[2](kind, ...)
+            end)
+            local ok, e = pcall(function()
+                local a = UF.db.units.target.auras
+                local rows = { size = 20, spacing = 2, perRow = 4, gap = 4, point = "BOTTOMLEFT", on = "TOPLEFT", x = 0, y = 4,
+                    { filter = "HARMFUL", max = 4, size = 20, style = "icon" } }
+                local sets = {}
+                for i = 1, 6 do
+                    local f = env.CreateFrame("Frame")
+                    sets[i] = ns.AuraSet.New(f, f, f)
+                    sets[i]:Layout({}, a, rows)
+                    sets[i]:SetUnit("nameplate" .. i, "guid" .. i)
+                end
+                assert(made == 2, "made at once: " .. made)
+                sets[4]:SetUnit(nil) -- (gone again before its turn)
+                sets[3]:SetUnit("nameplate3", "somebody else")
+                assert(frame:IsShown(), "nobody makes the others")
+                builder(frame); assert(made == 4, "one picture later: " .. made)
+                builder(frame); assert(made == 5, "two pictures later: " .. made)
+                builder(frame); assert(made == 5 and not frame:IsShown(), "it never rests")
+                sets[4]:SetUnit("nameplate4", "guid4")
+                assert(made == 6, "one that comes alone waits")
+                w.auras("nameplate5", { 1079, bad = true })
+                assert(names(w, sets[5]) == "Rip", "the one that waited: " .. names(w, sets[5]))
+            end)
+            rawset(env, "GetTimePreciseSec", was[1]); rawset(env, "CreateFrame", was[2])
+            assert(ok, e)
+        end)
+    end)
+
     try("unit frame auras: samples, and back to the real unit", function()
         world(function(w) settings("target", function(u)
             local a = u.auras

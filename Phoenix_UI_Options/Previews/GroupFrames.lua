@@ -125,6 +125,8 @@ local function wears(m, view)
     local all = m.SAMPLE_DEBUFFS
     WEARS.auras = WEARS.auras or { { private = true, debuffs = { all[2] }, dispel = all[2].dispel }, { spells = "all" },
         [4] = { spells = "none", debuffs = all } }
+    WEARS.all = WEARS.all or { WEARS.auras[1], { spells = "all", ready = "ready" }, -- (the Studio)
+        [4] = { spells = "none", debuffs = all, phase = true } }
     local out = {}
     for i in pairs(CLOSE) do out[i] = U.DeepCopy(WEARS[view.close] and WEARS[view.close][i] or {}) end
     out[2].isTarget, out[4].far = view.states.target, view.states.range

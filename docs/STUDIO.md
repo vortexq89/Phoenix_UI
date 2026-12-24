@@ -45,4 +45,7 @@ Buffs, Debuffs = auras.*; Cast bar = cast.*; Class resource = the Resources buil
 3. **S3** Floating bar and inline tag edit; colour swatches.
 4. **S4** Scenes (reuse the preview states, add casting, shielded, aura count); Mirror Player ⇄ Target.
 5. **S5** History dots and hold-Space before/after; right-click menu (reset, hide, copy to Focus / Boss …).
-6. **S6** The same Studio for Group Frames (party, raid), Nameplates and Action Bars.
+6. **S6** (built 24 Dec, turn 80, for Nameplates and Group Frames) One Studio page with a tab for each kind of frame. The two new
+   ones have a section for each part on their full page, so there a part is a section and the list is the page's own order; the
+   samples wear everything at once (`close = "all"`). The states over a page's sample are under the canvas too (S4 in part).
+   Left: Action Bars.

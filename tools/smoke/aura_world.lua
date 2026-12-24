@@ -86,6 +86,9 @@ return function(T)
         rawset(env.Enum, "GroupBuffItemFlags", { HideByDefault = 1 })
         rawset(env.Enum, "StatusBarTimerDirection", { ElapsedTime = 0, RemainingTime = 1 })
         local W = dofile(T.ROOT .. "/tools/smoke/aura_container.lua")(T.ADDONS)
+        for _, n in ipairs({ "CustomAuraButtonDispelTypeStealableFilter", "CustomAuraButtonDispelTypeTextureStyle" }) do
+            rawset(env.Enum, n, W.G.Enum[n]) -- (the same numbers on both sides)
+        end
         local w = { W = W, state = W.state, timers = {}, hidden = hidden or { 1126 }, guid = {}, near = {}, combat = false, cooldowns = {}, fighting = {}, friend = {} }
         local item = T.item
         w.list = { item(1126, true, true), item(774, true), item(8936, true), item(33763, true), item(48438, true), item(155777, false) }
@@ -151,7 +154,7 @@ return function(T)
                 for k, v in pairs(a.flags or {}) do flags[k] = v end
                 table.insert(W.auras[unit], { auraInstanceID = instance, spellId = a[1], name = SPELLS[a[1]][1], icon = SPELLS[a[1]][2],
                     isHelpful = not a.bad, mine = a.mine ~= false, duration = a.whole or 15, expirationTime = W.now + (a.left or 10),
-                    applications = a.count or 0, dispelName = a.type, flags = flags })
+                    applications = a.count or 0, dispelName = a.type, isStealable = a.steal or false, flags = flags })
             end
             W.Update(unit)
         end

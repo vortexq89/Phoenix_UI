@@ -323,6 +323,7 @@ function M:OnEnable()
     self:SyncHealthBar()
     styleFonts()
     self:ApplyScale()
+    Skin:Register(self, function() self:StyleAuraTips() end)
 end
 
 -- Blizzard anchors the bar 2 px in from each side and 1 px below the tooltip; with the Phoenix border that
@@ -395,6 +396,7 @@ function M:Refresh()
     self:ApplyScale()
     self:PlaceMover()
     for tt in pairs(skinned) do self:StyleFrame(tt); border(tt) end
+    self:StyleAuraTips()
     self:SyncHealthBar()
     if self.hbOn then
         self:StyleHealthBar(GameTooltip.StatusBar)

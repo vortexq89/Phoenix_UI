@@ -3,6 +3,10 @@ local _, ns = ...
 ns.CHANGELOG = {
     { version = "2.0.0-beta2",
         new = {
+            { "24 Dec", "Put a text where you want it", "Drag the name, health or any other text of a sample to its place, and buffs and debuffs too" },
+            { "24 Dec", "Studio for nameplates and group frames", "The Unit Frames Studio is now one page, Studio, with a tab for unit frames, nameplates and party and raid frames" },
+            { "24 Dec", "Buffs you can purge or steal", "On your target, your focus, bosses, arena enemies and nameplates such a buff has a border in the colour of its type, in fights too" },
+            { "24 Dec", "Tooltips of buffs and debuffs", "The tooltip over an icon on a unit frame or nameplate has the background, border and corners of your other tooltips" },
             { "24 Dec", "Sounds for buffs and debuffs", "Buffs & Debuffs > Sounds plays a sound of your choice when a spell you pick appears, gains a stack or ends, on you, your target, your focus, your pet, a boss or somebody in your party" },
             { "24 Dec", "Samples as large as the real thing", "Every sample in the settings stands at its true size, its own Scale included, and follows every setting you change" },
             { "24 Dec", "Easier settings pages", "Everything about one text stands together under its own heading, and no name is written twice" },
@@ -19,12 +23,9 @@ ns.CHANGELOG = {
             { "24 Dec", "Missing spells on raid frames", "An indicator can show its spell in grey on everybody who does not have it" },
             { "24 Dec", "Your heals on the raid frames", "Each heal and shield of yours has its own place on the party and raid buttons, in fights too, and its time runs" },
             { "24 Dec", "Spells you pick", "Six indicators show any spell as an icon, a coloured square, a bar that runs out, the colour of the health bar or an outline" },
-            { "24 Dec", "Raid frames up close", "The Text, Auras and Status icons tabs show three players, large" },
-            { "24 Dec", "WoW Forever", "Mythic+, Group Finder and SimulationCraft are not in that game, so Phoenix no longer installs their folders there" },
-            { "24 Dec", "A calmer settings window", "The \"copy to all\" arrows beside a setting are faint until you point at the row, and parts that were built and never shown are gone" },
-            { "24 Dec", "Plain words in the settings", "About 90 explanations were written for programmers" },
         },
         fixed = {
+            { "24 Dec", "Many enemies at once", "Their buff and debuff icons are made over a few pictures instead of all in one, so a large pull no longer makes the game stutter" },
             { "24 Dec", "The game's windows in the Phoenix look", "On some characters one window without a font stopped the whole look, and every window kept the game's own" },
             { "24 Dec", "Settings of boss, arena and small frames", "\"Settings\" on their box in Layout mode opens their own tab" },
             { "24 Dec", "Notes in the settings", "Show only when they are true" },
@@ -38,7 +39,6 @@ ns.CHANGELOG = {
             { "24 Dec", "Size and move handles under a sample", "Are there from the start" },
             { "24 Dec", "Rows that do nothing just now", "Are grey: border and shadow size with a border style that has no use for them, the font of a text that shows nothing, a fixed colour while another way of colouring is picked" },
             { "24 Dec", "Tabs that count for every element", "Say so, instead of offering \"Edit all\" and \"Copy settings from…\" for something that is the same for all" },
-            { "24 Dec", "Boss warnings", "Two at once stand in rows of their own, each with its icon right beside the words" },
         },
     },
     { version = "2.0.0-beta1",
