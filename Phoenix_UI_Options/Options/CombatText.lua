@@ -241,7 +241,7 @@ for i, item in ipairs(schema) do
     if item.type == "header" and item.label == "FCT_AREA_POWER" then
         local at = i + 1
         for _, token in ipairs(ns.modules.CombatText.POWERS) do
-            table.insert(schema, at, event("p_" .. token:lower(), { label = type(_G[token]) == "string" and _G[token] or token,
+            table.insert(schema, at, event("p_" .. token:lower(), { label = ns.Theme.PowerName(token),
                 desc = "FCT_EV_POWER_DESC", keywords = "power gain energize " .. token:lower() }))
             at = at + 1
         end

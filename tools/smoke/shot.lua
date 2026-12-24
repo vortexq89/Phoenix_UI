@@ -757,6 +757,10 @@ function S.Run(ctx)
         E:Record("error", "Core/Fonts.lua:113: FontString:SetFont(): Invalid font height (0.000000): height must be > 0", stack, "size = 0")
         E:Record("taint", "Interface action failed because of an AddOn", stack, "", "Phoenix_UI_Skins", 12)
         local bugs = ns.modules.Bugs:GetViewer(); bugs:Open(); scene("bugs", bugs); bugs:Hide()
+        -- what was searched for, over a page with a title, tabs and a sample (25 Dec, Retail: all three showed through)
+        local under = C:Show("GroupFrames")
+        under:SetAlpha(1); arrange(under); sizeTexts(); settle()
+        C:Search("pinned"); scene("search", window); C:Search("")
         f = window
     end
     if Follow then

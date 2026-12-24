@@ -460,8 +460,10 @@ end
 -- Every options page in turn (one per timer tick so each lays out), then the audit. On demand only.
 function D:AuditPages(done)
     local C = ns.Config
-    if InCombatLockdown() or not (C and C.Groups and C.Show) then return false end
+    if InCombatLockdown() or not C then return false end
+    -- (first: until the settings were open once, there are no pages to ask for)
     if not C.loaded and ns.Launcher and ns.Launcher.Load then ns.Launcher:Load() end
+    if not (C.Groups and C.Show) then return false end
     local pages = {}
     for _, g in ipairs(C:Groups()) do for _, key in ipairs(g.entries or {}) do pages[#pages + 1] = key end end
     local i, pageIssues, opened = 0, {}, {}

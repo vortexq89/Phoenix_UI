@@ -2433,6 +2433,13 @@ try("the full report says how long each settings page takes to open", function()
     local tick, over
     timers.NewTicker = function(_, fn) tick = fn; return { Cancel = function() over = true end } end
     rawset(env, "GetTimePreciseSec", function() clock = clock + 0.025; return clock end)
+    -- right after a login the settings are not loaded yet (25 Dec, Retail: it said it was checking, and did nothing)
+    local C, load, groups = ns.Config, ns.Launcher.Load, ns.Config.Groups
+    C.loaded, C.Groups = nil, nil
+    ns.Launcher.Load = function() C.loaded, C.Groups = true, groups; return true end
+    local started = ns.DevDiag:AuditPages(function() end)
+    ns.Launcher.Load, C.loaded, C.Groups = load, true, groups
+    assert(started, "the page walk does not start before the settings were open once")
     local got
     assert(ns.DevDiag:AuditPages(function(r) got = r end), "the page walk did not start")
     while not over do tick() end
@@ -2440,6 +2447,21 @@ try("the full report says how long each settings page takes to open", function()
     local pages = got.perf.pages
     assert(#pages > 30 and pages[1].ms == 25, "no opening times in the report")
     assert(got.text:find(#pages .. " pages open in " .. #pages * 25 .. " ms, the slowest: ", 1, true), "the report does not say it")
+end)
+
+-- (25 Dec, Retail: a row of the Combat Text page was called ESSENCE)
+try("a power's name in the game's own words", function()
+    local names = { POWER_TYPE_ESSENCE = "Essence", COMBO_POINTS = "Combo |4Point:Points;", ARCANE_CHARGES_POWER = "Arcane |4Charge:Charges;",
+        MANA = "Mana" }
+    local was = {}
+    for k, v in pairs(names) do was[k] = rawget(env, k); rawset(env, k, v) end
+    was.COMBO_POINTS_POWER, was.ESSENCE = rawget(env, "COMBO_POINTS_POWER"), rawget(env, "ESSENCE")
+    rawset(env, "COMBO_POINTS_POWER", nil); rawset(env, "ESSENCE", nil)
+    local name = ns.Theme.PowerName
+    local got = table.concat({ name("ESSENCE"), name("COMBO_POINTS"), name("ARCANE_CHARGES"), name("MANA"), name("NO_SUCH_POWER") }, ", ")
+    for k in pairs(names) do rawset(env, k, was[k]) end
+    rawset(env, "COMBO_POINTS_POWER", was.COMBO_POINTS_POWER); rawset(env, "ESSENCE", was.ESSENCE)
+    assert(got == "Essence, Combo Points, Arcane Charges, Mana, NO_SUCH_POWER", got)
 end)
 
 -- GUI polish plan §8: every text colour reads at 4.5:1 or better on every surface the window uses (WCAG AA)

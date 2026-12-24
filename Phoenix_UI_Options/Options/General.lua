@@ -58,8 +58,6 @@ local function classColors(first, last)
 end
 
 -- Power and dispel colour overrides: swatch rows like the class colours (right-click returns to the game's colour).
-local POWER_LABEL = { MAELSTROM = "MAELSTROM_POWER", INSANITY = "INSANITY_POWER", CHI = "CHI_POWER", SOUL_SHARDS = "SOUL_SHARDS_POWER",
-    ARCANE_CHARGES = "ARCANE_CHARGES_POWER", ESSENCE = "POWER_TYPE_ESSENCE" }
 local function powerColors(first, last)
     local keys, tokens, labels = {}, {}, {}
     for i = first, last do
@@ -67,8 +65,7 @@ local function powerColors(first, last)
         if not p then break end -- (and fewer powers)
         keys[#keys + 1] = "theme.powerColors." .. p
         tokens[#tokens + 1] = "power." .. p
-        local g = rawget(_G, POWER_LABEL[p] or p)
-        labels[#labels + 1] = type(g) == "string" and g or p
+        labels[#labels + 1] = ns.Theme.PowerName(p)
     end
     return { type = "colors", keys = keys, tokens = tokens, labels = labels, keywords = "power colour color mana rage energy override",
         feature = #keys == 0 and "retailClasses" or nil }

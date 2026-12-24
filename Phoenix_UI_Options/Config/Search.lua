@@ -8,6 +8,7 @@ local Config = ns.Config
     area; clicking a result opens the page (expanding its sidebar group), switches to the row's tab, scrolls it
     into view and flashes it. ]]
 local MAX_RESULTS, RESULT_H = 40, 44
+local TEXT_LEFT, TEXT_RIGHT, TEXT_EDGE = 54, 208, 6 -- a row's two lines: after its tile, up to its value, from its upper and lower edge
 local index
 
 --[[ Words people type for what the options call something else. A query word matches a row when the word or
@@ -127,10 +128,14 @@ local function resultRow(parent, i)
     ns.Skin:RoundFill(r.tile, r.iconBg, W.Metrics.radius.control)
     r.icon = W.Icon(r.tile, "search", 14)
     r.icon:SetPoint("CENTER")
+    -- two lines beside the tile, the name over where it is: each from the row's own edges, so neither leans on the other's height
     r.label = W.Text(r, "body", "text.primary")
-    r.label:SetPoint("TOPLEFT", r.tile, "TOPRIGHT", 12, -1)
+    r.label:SetPoint("TOPLEFT", TEXT_LEFT, -TEXT_EDGE)
+    r.label:SetWordWrap(false)
     r.path = W.Text(r, "small", "text.muted")
-    r.path:SetPoint("BOTTOMLEFT", r.tile, "BOTTOMRIGHT", 12, 1)
+    r.path:SetPoint("BOTTOMLEFT", TEXT_LEFT, TEXT_EDGE)
+    r.path:SetPoint("BOTTOMRIGHT", -TEXT_RIGHT, TEXT_EDGE)
+    r.path:SetWordWrap(false)
     r.go = W.Icon(r, "chevron-right", 12)
     r.go:SetPoint("RIGHT", -16, 0)
     -- what the setting is now ("On", "Off", "Large", "80%") and a mark when it needs a reload
@@ -139,7 +144,6 @@ local function resultRow(parent, i)
     r.value:SetWidth(160)
     r.reload = W:Badge(r, L.RELOAD_NEEDED, "accent.primary", "reload")
     r.reload:SetPoint("RIGHT", r.value, "LEFT", -8, 0)
-    r.label:SetPoint("RIGHT", r.reload, "LEFT", -8, 0)
     local function paint(self)
         W.Color(self.bg, "bg.hover", (self.hover or self.selected) and 0.7 or 0)
         W.TileColor(self.iconBg, self.icon, "accent.soft")
@@ -255,6 +259,13 @@ function Config:SearchEnter()
     return true
 end
 
+-- The results stand in for the open page, which is out of sight for as long: its title, its tabs and its sample lie above
+-- anything that is put over the page.
+local function swap(on)
+    local page = Config.pages and Config.pages[Config.current]
+    if page then page:SetShown(not on) end
+end
+
 local function getResults()
     if Config.results then return Config.results end
     local f = CreateFrame("Frame", nil, Config.frame.content)
@@ -277,7 +288,10 @@ end
 function Config:Search(query)
     query = strtrim(query or ""):lower()
     if #query < 2 then
-        if self.results then self.results:Hide() end
+        if self.results and self.results:IsShown() then
+            self.results:Hide()
+            swap(false)
+        end
         return
     end
     if not index then buildIndex() end
@@ -309,7 +323,9 @@ function Config:Search(query)
             row.value:SetText(text or "")
             if text then Skin:Text(row.value, "body", token) end
             row.valueText = text
-            row.reload:SetShown(e.item ~= nil and e.item.reload == true)
+            local reload = e.item ~= nil and e.item.reload == true
+            row.reload:SetShown(reload)
+            row.label:SetPoint("TOPRIGHT", -TEXT_RIGHT - (reload and row.reload:GetWidth() + 8 or 0), -TEXT_EDGE)
             row:Show()
         end
     end
@@ -322,4 +338,5 @@ function Config:Search(query)
     f.scroll:SetVerticalScroll(0)
     f.scroll:UpdateBar()
     f:Show()
+    swap(true)
 end

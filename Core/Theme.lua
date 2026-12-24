@@ -112,6 +112,16 @@ T.POWERS = ns:PowerList({ "MANA", "RAGE", "FOCUS", "ENERGY", "RUNIC_POWER", "LUN
     "PAIN", "COMBO_POINTS", "HOLY_POWER", "CHI", "SOUL_SHARDS", "ARCANE_CHARGES", "ESSENCE" })
 T.DISPELS = { "Magic", "Curse", "Disease", "Poison", "Bleed" }
 
+-- A power's name in the game's own words. Some have another name than their token, and some are written for a number in front of
+-- them ("Combo |4Point:Points;"): those read as many.
+local POWER_NAME = { MAELSTROM = "MAELSTROM_POWER", INSANITY = "INSANITY_POWER", CHI = "CHI_POWER", SOUL_SHARDS = "SOUL_SHARDS_POWER",
+    ARCANE_CHARGES = "ARCANE_CHARGES_POWER", COMBO_POINTS = "COMBO_POINTS_POWER", ESSENCE = "POWER_TYPE_ESSENCE" }
+function T.PowerName(token)
+    local name = rawget(_G, POWER_NAME[token] or token) or rawget(_G, token)
+    if type(name) ~= "string" then return token end
+    return (name:gsub("|4[^:;]*:([^;]*);", "%1"))
+end
+
 -- Every token a theme decides (surfaces, borders, text, accent), written into out.
 local WHITE_WASH = { 1, 1, 1, 1 }
 local function themed(self, out, key, custom)

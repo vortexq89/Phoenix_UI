@@ -5,6 +5,9 @@
 ### Fixed
 - **Buffs and debuffs on your target, focus, boss, party and raid frames** (25 Dec): in the real game they did not show at all since the day before, and the bug window got an error each time such a frame came up. Found by looking at the game itself; they show again.
 - **Seven errors at login** (25 Dec) are gone: the window of the game's shop, which no addon may touch, and pages of text (a letter, a book, a quest) whose headings have no font of their own. Those windows wear the Phoenix look in full again, switching the look off gives a letter its own font back, and Shift-drag moves the game's windows again.
+- **Search in the settings** (25 Dec): the results stand alone. In the game the title, the tabs and the sample of the page that was open showed through them, and a result's name ran into the line under it.
+- **"/pui report full"** (25 Dec) works right after a login. Until the settings had been open once it said it was checking and did nothing.
+- **Combat Text, power gains** (25 Dec): the row for an Evoker's Essence is called Essence, not ESSENCE.
 - **The away screen** (25 Dec) goes at any key, as it says, and when the mouse moves. It stayed over the settings and Layout mode until your character moved or you clicked on it.
 - **The two handles under a sample in the settings** (25 Dec) stay in the corner of the sample's box. Beside a small sample they stood in the middle of nothing.
 - **Undo after changing the profile** (24 Dec) no longer writes a value of the last profile into the new one.
