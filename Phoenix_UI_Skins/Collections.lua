@@ -1,14 +1,17 @@
 local _, ns = ...
 local M = ns:GetModule("Skins")
 
---[[ Warband collections, skins plan window 16: mount and pet lists as Phoenix rows, toys and heirlooms as
-    sunken grid cells, the mount display and pet card on Phoenix cards, Mount / Summon as primary buttons.
+--[[ Warband collections, skins plan window 16: mounts, pets and sets as Phoenix rows, toys and heirlooms as
+    sunken grid cells, the mount display, the pet card and the three pets that fight on Phoenix cards, Mount / Summon as
+    primary buttons. The brown pages are gone (Dress.lua), so what the game writes on them in gold and brown is light.
     Every mount, pet, toy and heirloom icon is the game's own; favourites, filters and summons stay Blizzard's.
     Live both ways with its Skins switch, repainted on theme change (kit rows / cards). ]]
 
 local function on() return M:IsEnabled() and M.db.collections and true or false end
+local function dressed() return on() and M.OwnLook() end
 
-M.COLLECTION_LISTS = { { "MountJournal", "ScrollBox" }, { "PetJournal", "ScrollBox" } }
+M.COLLECTION_LISTS = { { "MountJournal", "ScrollBox" }, { "PetJournal", "ScrollBox" },
+    { "WardrobeCollectionFrame", "SetsCollectionFrame", "ListContainer", "ScrollBox" } }
 M.COLLECTION_GRIDS = { { "ToyBox", "iconsFrame" }, { "HeirloomsJournal", "iconsFrame" } }
 
 -- Grid cells (toys, heirlooms): every child button on a sunken Phoenix cell.
@@ -22,6 +25,18 @@ function M.GridCells(grid, isOn)
         end
     end
     return n
+end
+
+-- A toy or an heirloom: the game writes its name anew with every page, in gold if you own it and brown if you do not.
+local function cellWords(b)
+    M.KeepInk(b.name, dressed); M.KeepInk(b.special, dressed)
+end
+local function headings() -- (Head, Shoulders … over the heirlooms)
+    local list = _G.HeirloomsJournal and _G.HeirloomsJournal.heirloomHeaderFrames
+    for _, h in ipairs(dressed() and list or {}) do
+        ns.Skin:Face(h.text)
+        h.text:SetTextColor(ns.Theme:Color("text.secondary"))
+    end
 end
 
 -- Favourite star on a mount / pet row in the accent (Phoenix chrome tint on the star only, white again off).
@@ -100,7 +115,17 @@ function M:SkinCollections()
     local mj = _G.MountJournal
     if mj then M.KitCard(rawget(mj, "MountDisplay"), isOn, "sunken", false) end
     local pj = _G.PetJournal
-    if pj then M.KitCard(rawget(pj, "PetCard") or _G.PetJournalPetCard, isOn, "raised", false) end
+    if pj then
+        M.KitCard(rawget(pj, "PetCard") or _G.PetJournalPetCard, isOn, "raised", false)
+        for i = 1, 3 do M.KitCard(M.FramePath(pj, { "Loadout", "Pet" .. i }), dressed(), "raised", false) end
+        local words = _G.PetJournalLoadoutBorderSlotHeaderText -- (it stands on the edge of their card)
+        if words then
+            M.KitPlate(pj.loadoutBorder, dressed(), "raised", function(p)
+                p:SetPoint("LEFT", words, "LEFT", -12, 0); p:SetPoint("RIGHT", words, "RIGHT", 12, 0); p:SetHeight(22)
+            end)
+        end
+    end
+    headings()
     self:MountFilterChips(isOn)
     M.SkinPopupButton(_G.MountJournalMountButton, "primary", isOn)
     M.SkinPopupButton(_G.PetJournalSummonButton, "primary", isOn)
@@ -113,6 +138,12 @@ function M:SetupCollections()
     if collectionsHooked or not root then return end
     collectionsHooked = true
     root:HookScript("OnShow", function() M:SkinCollections() end)
+    local toys, heirlooms = M.FramePath(_G, { "ToyBox", "iconsFrame" }), _G.HeirloomsJournal
+    for i = 1, 18 do if toys and toys["spellButton" .. i] then cellWords(toys["spellButton" .. i]) end end
+    if heirlooms and heirlooms.UpdateButton then
+        hooksecurefunc(heirlooms, "UpdateButton", function(_, b) cellWords(b) end)
+        hooksecurefunc(heirlooms, "LayoutCurrentPage", headings)
+    end
 end
 M.SETUPS[#M.SETUPS + 1] = "SetupCollections"
 M.RESKINS[#M.RESKINS + 1] = "SkinCollections"

@@ -25,6 +25,11 @@ function M:SkinGuild()
             if rail then M.AvatarRing(row, o) end
         end)
     end
+    local info = M.FramePath(cf, { "GuildDetailsFrame", "Info" })
+    if info then -- (the blue strips of the guild challenges; the marks of the finished ones are on the same sheet and stay)
+        M.KeepHidden(info.BG, isOn and M.OwnLook())
+        for _, line in ipairs(info.Challenges or {}) do M.KitRow(line, isOn, { alpha = 0.4 }) end
+    end
     M.KitCard(cf.Chat, isOn, "sunken", false)
     M.KitCard(cf.ChatEditBox, isOn, "sunken", false)
 end

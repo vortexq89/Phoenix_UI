@@ -35,8 +35,9 @@ for addon in sorted(os.listdir(SRC)):
         if cand in tocs: pick = cand; break
     if not pick: continue
     lines = open(os.path.join(d, pick), errors="ignore").read().splitlines()
-    gt = [l for l in lines if l.startswith("## AllowLoadGameType:")]
-    if gt and not any(x.strip() in OK for x in gt[0].split(":", 1)[1].split(",")): continue
+    types = {k: {x.strip() for l in lines if l.startswith(f"## {k}LoadGameType:") for x in l.split(":", 1)[1].split(",")}
+             for k in ("Allow", "Exclude")}
+    if types["Allow"] and not types["Allow"] & set(OK) or types["Exclude"] & OWN: continue
     for l in lines:
         l = l.strip()
         if not l or l.startswith("#"): continue

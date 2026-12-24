@@ -79,11 +79,11 @@ function M.SkinPopupButton(b, variant, on)
         return
     end
     if not f then
-        f = CreateFrame("Frame", nil, b)
+        f = CreateFrame("Frame", nil, M.D.host(b))
         f.isPhoenix = true
         f:SetAllPoints()
         f:SetFrameLevel(b:GetFrameLevel()) -- (one lower, the window's own art could lie over it)
-        f.bg = W.Texture(f, "BACKGROUND", -8)
+        f.bg = W.Texture(f, "BACKGROUND", M.D.SUB.primary)
         f.bg:SetAllPoints()
         Skin:Border(f, "border.subtle")
         fills[b] = f

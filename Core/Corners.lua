@@ -11,6 +11,7 @@ local _, ns = ...
                                      the picture: the icon draws blank or as one small tile (seen in the game, 23 Dec). They
                                      wear a mask that is drawn whole. Everything else on a sliced mask is a file of ours, a
                                      plain colour or a portrait
+      Skin:ClipCircle(frame, tex)    a circle as large as the frame, whatever the corners are set to
       Skin:SetCorners(frame, spec)   the radius a border spec asks for, on everything clipped to frame (Skin:BorderSpec
                                      calls it, so a module only names its textures once, when it builds them)
       Skin:ArtChanged(tex)           after giving a clipped icon a new picture (see below)
@@ -99,8 +100,9 @@ local function loading(obj)
     return done == false
 end
 local function maskFor(sh, tex)
-    if not (sh.radius and sh.radius > 0) then return nil end
     local kind = sh.textures[tex]
+    if kind == "circle" then return sh.circle end
+    if not (sh.radius and sh.radius > 0) then return nil end
     if kind == "icon" then return sh.icon elseif kind then return sh.outer end
     return sh.inner
 end
@@ -136,7 +138,7 @@ function apply(frame, sh)
     local round = sh.radius and sh.radius > 0
     local inner, outer, icon
     for _, kind in pairs(sh.textures) do
-        if kind == "icon" then icon = true elseif kind then outer = true else inner = true end
+        if kind == "icon" then icon = true elseif kind == true then outer = true elseif not kind then inner = true end
     end
     sh.inner = round and inner and fitMask(frame, sh, "inner", sh.edge) or nil
     sh.outer = round and outer and fitMask(frame, sh, "outer", 0) or nil
@@ -163,10 +165,16 @@ local function clip(frame, tex, kind)
     end
     sh.textures[tex] = kind
     owner[tex] = sh
-    if sh.radius then apply(frame, sh) end
+    if kind == "circle" and not sh.circle then
+        sh.circle = frame:CreateMaskTexture()
+        sh.circle:SetTexture(Media.textures.MASK_CIRCLE, CLAMP, CLAMP)
+        sh.circle:SetAllPoints(frame)
+    end
+    if sh.radius or sh.circle then apply(frame, sh) end
 end
 function Skin:Clip(frame, tex, outer) clip(frame, tex, outer and true or false) end
 function Skin:ClipIcon(frame, icon) clip(frame, icon, "icon") end
+function Skin:ClipCircle(frame, tex) clip(frame, tex, "circle") end
 
 function Skin:Unclip(tex)
     local sh = tex and owner[tex]
@@ -178,7 +186,7 @@ end
 -- Whether tex wears a mask that suits it (the tests look at every picture of the game screen).
 function Skin:MaskKind(tex)
     local sh = owner[tex]
-    return sh and sh.worn[tex] and (sh.textures[tex] == "icon" and "whole" or "sliced") or nil
+    return sh and sh.worn[tex] and (type(sh.textures[tex]) == "string" and "whole" or "sliced") or nil
 end
 
 -- The corner radius a border spec draws with, in UI units.

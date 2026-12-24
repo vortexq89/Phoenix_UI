@@ -55,8 +55,9 @@ function M:SkinGroupFinder()
         local b = lfg and M.FramePath(lfg, spec[1])
         if b then M.SkinPopupButton(b, spec[2], isOn) end
     end
-    local pvp = _G.HonorFrame
-    if pvp then M.SkinPopupButton(pvp.QueueButton, "primary", isOn) end
+    for _, pvp in ipairs({ _G.HonorFrame or false, _G.TrainingGroundsFrame or false }) do
+        if pvp then M.SkinPopupButton(pvp.QueueButton, "primary", isOn) end
+    end
     local conq = _G.ConquestFrame
     if conq then M.SkinPopupButton(conq.JoinButton, "primary", isOn) end
     self:GroupMenu()
@@ -92,7 +93,7 @@ function paintCard(b)
     if not isOn then return end
     local _, top = (b.bg or b.Background):GetTexCoord()
     local open = top < OPEN_ART
-    Skin:Panel(c, open and "hover" or "raised", { border = (open or c.over) and "border.strong" or "border.subtle" })
+    Skin:Panel(c, open and "hover" or "raised", { border = (open or c.over) and "border.strong" or "border.subtle", sub = M.D.SUB.control })
     c.line:SetShown(open)
     W.Color(c.line, "accent.primary")
     W.Color(c.ring, open and "accent.primary" or "border.strong")
@@ -107,13 +108,19 @@ function M:GroupMenu()
     end
 end
 
--- WoW Forever's group finder: its three pages are windows of their own (M.WINDOWS); the tabs at the side and the x are the
--- frame's around them.
+-- WoW Forever's group finder: its three pages (list yourself, groups, who) are windows of their own (M.WINDOWS); the tabs at the
+-- side and the x are the frame's around them.
+local function entry(row, isOn) -- (the headings among the groups are plates: Controls.lua)
+    if row.CategoryLabel then return end
+    M.KeepHidden(row.ResultBG, isOn and M.OwnLook())
+    M.KitRow(row, isOn, { alpha = 0.6 })
+end
 function M:VanillaFinder(isOn)
-    local parent = _G.LFGParentFrame
+    local parent, art = _G.LFGParentFrame, isOn and M.OwnLook()
     if not parent then return end
-    if isOn and M.OwnLook() then M.Dress(parent) else M.Undress(parent) end
-    M.KitScrollBox(M.FramePath(_G.LFGBrowseFrame, { "ScrollBox" }), on, function(row, o) M.KitRow(row, o) end)
+    if art then M.Dress(parent) else M.Undress(parent) end
+    for _, page in ipairs({ _G.LFGBrowseFrame, _G.LFGWhoListFrame }) do M.KitScrollBox(page.ScrollBox, on, entry) end
+    M.KitCard(_G.LFGWhoListFrame.ScrollBox, art, "sunken") -- (the other two pages have an inset)
     M.SkinPopupButton(M.FramePath(_G.LFGBrowseFrame, { "GroupInviteButton" }), "primary", isOn)
     M.SkinPopupButton(M.FramePath(_G.LFGListingFrame, { "PostButton" }), "primary", isOn)
 end

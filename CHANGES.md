@@ -8,6 +8,7 @@
 - **An x on the word Close** (24 Dec) in the game's Settings window, and greyed-out buttons that shone in your accent.
 - **Switching a window's look off** (24 Dec) brings back every piece of the game's own at once. Some borders stayed away until a reload.
 - **Moving the PvP page** (24 Dec): Shift+drag on it moves the whole window instead of pulling the page out of it.
+- **Cash-on-delivery mail** (24 Dec): the red mark stands on the right letters when you turn the page of the inbox.
 - **Blank icons on action bars, buffs, cooldowns and the character window** (23 Dec): the last build cut the game's icons to round corners in a way the game answers with an empty or tiny picture. Every icon shows again, rounded.
 - **White boxes around buffs and lines twice as thick** (23 Dec): buffs have no white frame, and a line is exactly one pixel at every UI scale.
 - **Cooldown rows over the action bars** (23 Dec): if your Edit Mode layout has the cooldown rows where Phoenix's bars are, they stand above the bars instead of on top of them.
@@ -50,10 +51,10 @@
 - **Phoenix no longer damages the game's own interface** (6 Dec, owner): the world map and quest log are no longer covered by a backdrop; talent borders keep their colours; the calendar, premade group finder and currency tab are no longer overlapped by Phoenix additions; the objective tracker, Blizzard's fonts, the tooltip fonts, the micro menu and the minimap stay as the game draws them unless you turn Phoenix's restyle on; Blizzard nameplates no longer show through under Phoenix's; totems show in combat; the player cast bar can no longer disappear; turning a Phoenix unit frame or action bar off gives Blizzard's back; settings Phoenix changes (damage meter, boss timeline, cooldown text) are restored exactly.
 
 ### New
-- **The game's own windows, redrawn** (24 Dec): character, Dungeons & Raids, map and quest log, talents, professions, mail, friends, auction house, achievements and all the others wear Phoenix's frame, buttons, tabs, lists and font instead of metal, marble and gold. They stay the game's windows: same place, same size, same clicks. Skins > Appearance > Window style goes back to the game's metal.
-- **About 30 more windows** (24 Dec): trainers, macros, guild bank, sockets, item upgrades, the clock, flight map, dressing room, petitions, help and more. One switch, "Other windows", under Skins.
+- **The game's own windows, redrawn** (24 Dec): character, Dungeons & Raids, PvP, map and quest log, talents, professions, mail, friends, guild, auction house, collections, achievements, the Adventure Guide and all the others, on every page, wear Phoenix's frame, buttons, tabs, lists and font instead of metal, marble and gold. They stay the game's windows: same place, same size, same clicks. Skins > Appearance > Window style goes back to the game's metal.
+- **About 70 more windows and dialogs** (24 Dec): trainers, macros, guild bank, sockets, item upgrades, the clock, flight map, dressing room, petitions, help, chat settings, talent loadouts, archaeology, the stable and more. Most have one switch, "Other windows", under Skins; a dialog goes with its window.
 - **Dark quest pages** (24 Dec): quests, conversations and books in light writing on a dark page instead of parchment. A switch under Skins > Appearance; parchment comes back with it.
-- **WoW Forever's own windows** (24 Dec): its character, skills, talents, spellbook, collections, professions and group finder are redrawn too.
+- **WoW Forever's own windows** (24 Dec): its character, skills, talents, spellbook, collections, professions, group finder and legacy window are redrawn too.
 - **Skins page** (24 Dec): the switches for the game's windows and for Phoenix's own versions of them are on separate tabs.
 - **Home** (23 Dec) greets you with your own frame, live, and all six themes: point at one to see it, click to wear it. Under it: your week, the health of the addon and what is new.
 - **Phoenix's versions of the game's windows** (23 Dec): merchant, mail, character, friends, guild, collections, achievements, calendar and the others share one new head, quiet tabs and clean rows. Skins > pick the ones you want.

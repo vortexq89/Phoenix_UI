@@ -74,7 +74,8 @@ local function eff(f, depth)
 end
 G.EffectiveScale = eff
 
--- rect(f) -> left, bottom, width, height in screen units, or nil when it cannot be resolved
+-- rect(f) -> left, bottom, width, height in screen units, or nil when it cannot be resolved; and the side it hangs on where only one
+-- anchor says where it is (0 left or bottom, 0.5 middle, 1 right or top): a picture without a size is as large as its file
 -- Inside G.Measure(fn) nothing moves, so each frame is solved once: without it a chain of frames with two anchors
 -- each was solved 2^n times and the layout tests took minutes.
 local solved
@@ -95,7 +96,7 @@ function G.Rect(f, depth)
         r = { rect(f, depth) }
         solved[f] = r
     end
-    return r[1], r[2], r[3], r[4]
+    return r[1], r[2], r[3], r[4], r[5], r[6]
 end
 function G.Measure(fn)
     if solved then return fn() end
@@ -108,7 +109,7 @@ end
 function rect(f, depth)
     depth = depth or 0
     if f == nil or depth > 40 then return nil end
-    if f == G.root then return 0, 0, G.rootW, G.rootH end
+    if f == G.root then return 0, 0, G.rootW, G.rootH, nil, nil end
     local s = eff(f)
     local w, h = rawget(f, "__w"), rawget(f, "__h")
     local pts = G.points[f]
@@ -134,14 +135,17 @@ function rect(f, depth)
         end
         local lo, hi = first(0), first(1)
         if lo and hi then return lo.at, hi.at - lo.at end
-        -- one edge anchor and a centre one (TOPLEFT + RIGHT): the edge places the frame on that axis, as in game
-        local a = lo or hi or first(0.5)
+        -- one edge anchor and a centre one (TOPLEFT + RIGHT): the edge places the frame on that axis, as in game, and without a
+        -- size of its own it is twice as large as the way between them
+        local mid = first(0.5)
+        local a = lo or hi or mid
         size = (size or 0) * s
-        return a.at - size * a.frac, size
+        if size == 0 and mid and a ~= mid then size = 2 * math.abs(mid.at - a.at) end
+        return a.at - size * a.frac, size, a.frac
     end
-    local l, width = axis(xs, w)
-    local b, height = axis(ys, h)
-    return l, b, width, height
+    local l, width, x = axis(xs, w)
+    local b, height, y = axis(ys, h)
+    return l, b, width, height, x, y
 end
 
 function G.Overlap(a, b, slack)

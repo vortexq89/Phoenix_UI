@@ -4,103 +4,17 @@ local M = ns:GetModule("Skins")
 
 --[[ Blizzard's own windows in Phoenix's look (title style "Phoenix"). One walk over a window finds what every window of the
     game is made of and swaps the look of it: metal frames, marble, stone and gold filigree fade out, insets become cards, and
-    the controls (Controls.lua) wear Phoenix's own. The walk goes by the names of the game's shared art and templates, so a
-    window needs no list of its own, and a page Blizzard loads later is dressed when it shows. Blizzard's frames, sizes, places
-    and clicks stay as they are: art is faded with alpha (recorded), ours sits on child frames. tools/windows.py builds these
-    windows offline and draws them. Off again: M.Undress gives every piece back. ]]
-
--- Parts of the names of the game's ornate art (atlas or file, lower case; "$" at the end: the name ends there). Parchment that
--- carries dark writing (quests, letters, achievement rows) is not in the list: the two belong together.
-local OLD = {
-    -- windows and insets
-    "ui-background-marble", "ui-background-rock", "bluemenu", "ui-frame-", "framegeneral\\ui-frame$", "uiframe-",
-    "ui-dialogbox", "dialogframe\\dialogframe-",
-    "-nineslice-", "toptilestreaks", "common\\moneyframe", "common-input-border", "options_innerframe", "ui-emptyslot",
-    "minimap-trackingborder", "whoframe-columntabs", "cs_helptextures", "shadowoverlay-",
-    -- character, dungeons and raids, PvP
-    "char-paperdoll", "char-stat", "ui-character-info", "ui-character-charactertab", "character-panel-background",
-    "ui-character-reputationbar", "ui-character-skills-barborder", "common-framedivider", "common-insideframe",
-    "common-stat-bar-bg", "paperdollsidebartabs", "groupfinder-background", "groupfinder-scrollline",
-    "groupfinder-roles-background", "groupfinder-stat-stonebg", "pvpqueue-sidebar-background", "pvpqueue-conquestbar-frame",
-    "pvpqueue-background", "pvpqueue-button",
-    -- spells, professions
-    "spellbook-background", "spellbook-corner-flipbook", "spellbook-item-backplate", "spellbook-item-iconframe", "spellbook-divider",
-    "spellbook-list-backplate", "spellbookdivider", "spellbook-page-", "talents-background-bottombar", "talents-background-c60",
-    "talents-inner-frame", "talents-divider-left", "talents-divider-right", "talents-square-box", "profession-background-template",
-    "professions-background-summarylist", "professions-book-",
-    "professions-qualitypane-bg", "professions-skillbar-bg", "professions-skillbar-frame", "common-button-list-collapseexpand",
-    "options_listexpand",
-    -- trade, mail, merchant, auction house, trainer
-    "ui-tradeframe$", "ui-merchant-", "ui-questitemnameframe", "ui-pagebutton-background", "mailitemborder", "ui-mailframebg",
-    "ui-mailframe-invoiceline", "auctionhouse-background", "auctionhouse-itemheaderframe", "auctionhouse-selltab",
-    "auctionhouse-nav-button", "auctionhouse-rowstripe", "trainertextures", "ui-classtrainer-horizontalbar",
-    -- friends, communities, collections, calendar, achievements
-    "friends-frame-infobg", "friends-frame-toptexbg", "friends-frame-bottomtexbg", "communities-widebackground",
-    "communities-ring-gold", "battlenet-friends-main", "mountjournal-bg", "mountequipment-background", "mountequipment-insetshadow",
-    "petlist-button", "questbg-parchment-accessibility4", "calendarframe_", "calendar\\calendarbackground",
-    "ui-achievement-header", "ui-achievement-metalborder", "ui-achievement-woodborder",
-    "ui-achievement-achievementbackground", "ui-achievement-achievementwatermark", "ui-achievement-parchment$",
-    -- guild bank, sockets, item upgrades, tabards, trainers
-    "guildvaultbg", "ui-guildbankframe-", "guildbankframe\\corners", "ui-tabnameborder", "ui-itemsocketingframe",
-    "ui-itemsocketparchementframe", "ui-goldborder", "itemupgrade_toppanel", "itemupgrade_bottompanel", "itemupgrade_totalcostbar",
-    "itemupgrade_fx_framedecor", "tabardframecustomizationframe", "tabardframeouterframe", "charactercreate-labelframe",
-    "ui-moneyframe-border", "guildframe\\guildframe$",
-    -- the map and the quest log
-    "questlog-main-background", "questlog-frame", "questlog_line_scrollbar", "questlog-reward-", "questsharing-questlog-background",
-    "questdetailsbackgrounds-accessibility_dark", "campaign-questlog-lorebackground-accessibility4",
-    "campaign-questlog-lorebottomshadow", "mapcornershadow",
-    -- dressing room, housing
-    "dressingroom-sideframe", "housing-basic-panel-background", "housing-dashboard-divider", "catalog-main-divider",
-    "catalog-corbel" }
--- the same words in art that means something: it stays
-local KEEP = { "icon", "checkmark", "star", "arrow", "role", "highlight", "honor", "pullside", "racebg" }
--- of the list above, what dark writing stood on: the writing turns light with it
-local PAPER = { "ui-achievement-parchment", "ui-achievement-achievementbackground", "questbg-parchment-accessibility4",
-    "professions-book-" }
-M.OLD_ART, M.KEEP_ART = OLD, KEEP
+    the controls (Controls.lua) wear Phoenix's own; gold rings and icon frames turn grey. The walk goes by the names of the
+    game's shared art (Art.lua) and templates, so a window needs no list of its own, and a page Blizzard loads later is dressed
+    when it shows. Blizzard's frames, sizes, places and clicks stay as they are: art is faded with alpha (recorded), ours sits on
+    child frames. tools/windows.py builds these windows offline and draws them. Off again: M.Undress gives every piece back. ]]
 
 local windows = setmetatable({}, { __mode = "k" }) -- [window] = { on, list = { undo functions } }
 local walked = setmetatable({}, { __mode = "k" })  -- [their object] = the window it was dressed for
 local known = setmetatable({}, { __mode = "k" })   -- [their control] = the same, once it is clear what it is
 
--- small tools, shared with Controls.lua and the window files
-local D = {}
-M.D = D
-
-function D.artName(tex)
-    local a = tex.GetAtlas and tex:GetAtlas()
-    if type(a) == "string" and a ~= "" then return a:lower() end
-    local f = tex.GetTextureFilePath and tex:GetTextureFilePath()
-    return type(f) == "string" and f:lower() or nil
-end
-local artName = D.artName
-
--- the word of a list that is part of the name
-local function wordIn(name, list)
-    for _, w in ipairs(list) do
-        if w:sub(-1) == "$" then
-            if name:sub(1 - #w) == w:sub(1, -2) then return w end
-        elseif name:find(w, 1, true) then
-            return w
-        end
-    end
-end
-local judged = {} -- [art name] = true | false: a window has thousands of pictures and few names
-function M.IsOldArt(name)
-    if name == nil then return false end
-    local old = judged[name]
-    if old == nil then
-        local word = wordIn(name, OLD)
-        -- ("spellbook-item-iconframe" is old art although it says icon)
-        old = word ~= nil and not wordIn((name:match("([^\\/]+)$") or name):gsub(word:gsub("%p", "%%%0"), ""), KEEP)
-        judged[name] = old
-    end
-    return old
-end
-
-function D.piece(t, k) local v = t[k]; return type(v) == "table" and v.GetObjectType ~= nil and v or nil end
-function D.is(o, kind) return o ~= nil and o:GetObjectType() == kind end
-local piece, is = D.piece, D.is
+local D = M.D
+local artName, piece, is = D.artName, D.piece, D.is
 
 ---------------------------------------------------------------- out of sight
 -- (for as long as its window is dressed)
@@ -123,17 +37,32 @@ end
 -- its paper is gone (bare). A colour the game sets later (declined, offline, a friend) stays the game's.
 local HEADING = 15 -- (from this size on, words are a title)
 local function dark(r, g, b) return 0.3 * r + 0.59 * g + 0.11 * b < 0.35 end
-function M.Word(fs, bare)
+function M.Word(fs, bare, gold) -- gold: another colour than the theme's own for what the game writes in gold
     Skin:Face(fs)
     if bare == "ink" then return end
     local r, g, b = fs:GetTextColor()
     if not r or ns.Secret.IsSecret(r) then return end
     if Skin.IsGold(r, g, b) then
-        fs:SetTextColor(Theme:Color("text.primary"))
+        fs:SetTextColor(Theme:Color(gold or "text.primary"))
     elseif bare and dark(r, g, b) then
         local _, size = fs:GetFont()
         fs:SetTextColor(Theme:Color((size or 0) >= HEADING and "text.primary" or "text.secondary"))
     end
+end
+-- Words the game colours again with every page it turns: ours follow each time, while live() says their window is dressed.
+local inked = setmetatable({}, { __mode = "k" })
+function M.KeepInk(fs, live, gold)
+    if type(fs) ~= "table" or inked[fs] then return end
+    inked[fs] = true
+    local busy = false
+    local function again()
+        if busy or not live() then return end
+        busy = true
+        M.Word(fs, true, gold)
+        busy = false
+    end
+    hooksecurefunc(fs, "SetTextColor", again)
+    again()
 end
 -- A page of the game's rich text: every kind of line has a font of its own (and a colour, light where the paper is gone).
 local TAGS = { "P", "H1", "H2", "H3" }
@@ -205,26 +134,57 @@ local WORDS = { button = true, tab = true, head = true } -- controls that write 
 -- Frames in a window that are not walked (the map's own picture with its pins), and lists whose words mean something by their
 -- colour (a quest's difficulty): those take our face and keep the game's ink.
 M.LEAVE, M.INK = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" })
+-- (a tooltip inside a window keeps the game's own lines and colours; its look is the Tooltips page's)
 local function skipped(window, f, depth)
-    return depth > 14 or f.isPhoenix or (f.IsForbidden and f:IsForbidden()) or (M.LEAVE[f] and f ~= window)
+    return depth > 14 or f.isPhoenix or (f.IsForbidden and f:IsForbidden()) or (M.LEAVE[f] and f ~= window) or is(f, "GameTooltip")
 end
--- Fades the old art among a frame's pictures. Each time a page opens: the game gives many of them their art only then, and may
--- give one other art than before (parchment again, once dark pages are off), which must be seen. Returns bare, true from here
--- on if it was the paper of dark words.
-local function fade(window, d, regions, bare)
+-- What happens to a picture, by the kind of its art (M.ArtKind): each does it and returns the way back. (Controls.lua has more.)
+local WEAR = {}
+M.WEAR = WEAR
+function WEAR.old(r)
+    M.KeepHidden(r, true)
+    return function() M.KeepHidden(r, false) end
+end
+-- the same shape in one colour of the theme: gold around something and gold pictures on buttons turn grey, the light on a row
+-- (under the pointer, or on the chosen one) takes the accent
+local toned = setmetatable({}, { __mode = "k" }) -- [picture] = its colour's token
+local function paintTone(r)
+    local cr, cg, cb = Theme:Color(toned[r])
+    Skin:TintRegion(r, cr, cg, cb, select(4, r:GetVertexColor())) -- (some are half transparent)
+end
+local function tone(token)
+    return function(r)
+        local was = r:IsDesaturated()
+        toned[r] = token
+        r:SetDesaturated(true)
+        paintTone(r)
+        return function() toned[r] = nil; r:SetDesaturated(was); Skin:Restore(r) end
+    end
+end
+WEAR.gilt, WEAR.light = tone("text.secondary"), tone("accent.primary")
+function M:PaintTones() for r in pairs(toned) do paintTone(r) end end
+M.RESKINS[#M.RESKINS + 1] = "PaintTones"
+
+-- Looks at a frame's pictures. Each time a page opens: the game gives many of them their art only then, and may give one other
+-- art than before (parchment again, once dark pages are off), which must be seen. Returns bare, true from here on if one of them
+-- was the paper of dark words.
+local worn = setmetatable({}, { __mode = "k" }) -- [picture] = { kind, undo }
+local function wear(r, w, kind)
+    if w.undo then w.undo() end
+    w.kind, w.undo = kind, kind and WEAR[kind](r) or nil
+end
+local function fade(d, regions, bare)
     for _, r in ipairs(regions) do
-        if is(r, "Texture") then
-            local name, faded = artName(r), walked[r] == window
-            local old = M.IsOldArt(name)
-            if old and not faded then
-                walked[r] = window
-                D.hide(d, r)
-                bare = bare or wordIn(name, PAPER) ~= nil
-            elseif faded and not old then
-                walked[r] = nil
-                M.KeepHidden(r, false)
-            end
+        local name = is(r, "Texture") and artName(r)
+        local kind = name and M.ArtKind(name)
+        local w = worn[r]
+        if kind and not w then
+            w = {}
+            worn[r] = w
+            d[#d + 1] = function() wear(r, w); worn[r] = nil end
         end
+        if w and name and w.kind ~= kind then wear(r, w, kind) end -- (nothing on it is no news)
+        bare = bare or kind == "old" and M.IsPageArt(name)
     end
     return bare
 end
@@ -235,7 +195,7 @@ function walk(window, d, f, depth, bare)
     local control = f ~= window and known[f] ~= window and M.ControlOf(f) or nil -- (some get their art when they first show)
     if control == "keep" then return end
     local regions = { f:GetRegions() }
-    bare = fade(window, d, regions, bare)
+    bare = fade(d, regions, bare)
     if control then known[f] = window; M.CONTROLS[control](d, f) end
     if new then
         walked[f] = window
@@ -305,7 +265,7 @@ function M.Ring(box, face, on, bare)
     local ring = face and rings[face]
     if not (on and face) then if ring then ring:Hide() end return end
     if not ring then
-        ring = CreateFrame("Frame", nil, box)
+        ring = CreateFrame("Frame", nil, D.host(box))
         ring.isPhoenix = true
         ring:SetPoint("TOPLEFT", face, "TOPLEFT", -1, 3); ring:SetPoint("BOTTOMRIGHT", face, "BOTTOMRIGHT", 1, 1)
         ring:SetFrameLevel(math.max(0, box:GetFrameLevel() - 1))
@@ -327,7 +287,7 @@ local moved = setmetatable({}, { __mode = "k" }) -- [loose picture] = the portra
 local function moveFace(frame, face, on)
     local loose
     for _, r in ipairs({ frame:GetRegions() }) do
-        if is(r, "Texture") and (moved[r] or wordIn(artName(r) or "", LOOSE)) then loose = r break end
+        if is(r, "Texture") and (moved[r] or M.WordIn(artName(r) or "", LOOSE)) then loose = r break end
     end
     if not loose or not on and not moved[loose] then return end
     if moved[loose] == nil then
@@ -340,8 +300,10 @@ end
 
 -- The shell: one rounded panel with a title band, and the portrait in a ring of its own.
 -- M.UNDER: a window whose frame lies over what it holds (the map's), and the frame its page belongs on.
+-- M.OVER: a window that darkens the screen behind it with a wash on its own level (sublevel -1): its page goes over that.
 local shells = setmetatable({}, { __mode = "k" })
 M.UNDER = setmetatable({}, { __mode = "k" })
+M.OVER = { HeroTalentsSelectionDialog = 0 }
 function M.Shell(frame, on, band)
     local s = shells[frame]
     local box = piece(frame, "PortraitContainer")
@@ -387,7 +349,7 @@ function M.Shell(frame, on, band)
     end
     local round = Skin:CornerOf()
     Skin:BorderSpec(s, M.db.border, "border.strong")
-    Skin:Backdrop(s.page, M.db.backdrop, "bg.base")
+    Skin:Backdrop(s.page, M.db.backdrop, "bg.base", M.OVER[frame:GetName() or ""])
     Skin:Clip(s, s.band)
     Skin:SetCorners(s, { round = round }, 1)
     if s.page ~= s then Skin:SetCorners(s.page, { round = round }, 1) end

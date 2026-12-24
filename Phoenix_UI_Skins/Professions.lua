@@ -68,8 +68,13 @@ function M:SkinProfessions()
         elseif spec ~= nil then
             M.FramePath(pf, { "SpecPage", "TreeView" }) -- reported to the dev self-test
         end
-        local orders = pf.OrdersPage
-        if orders then M.KitScrollBox(M.FramePath(pf, { "OrdersPage", "BrowseFrame", "OrderList", "ScrollBox" }), on, M.KitRow) end
+        for _, key in ipairs({ "TreeView", "TreePreview" }) do
+            watermark(M.FramePath(pf, { "SpecPage", key, "Background" }), isOn and M.OwnLook())
+        end
+        if pf.OrdersPage then
+            M.KitScrollBox(M.FramePath(pf, { "OrdersPage", "BrowseFrame", "OrderList", "ScrollBox" }), on, M.KitRow)
+            M.KitCard(M.FramePath(pf, { "OrdersPage", "BrowseFrame", "OrdersRemainingDisplay" }), isOn and M.OwnLook(), "sunken", false)
+        end
     end
     M.ProfessionsBook(isOn and M.OwnLook())
     local co = _G.ProfessionsCustomerOrdersFrame

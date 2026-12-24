@@ -40,27 +40,49 @@ second line only where the row is tall enough) and `W.ItemCard`. A box that nobo
 
 ## The game's own windows
 
-About 75 windows of the game (character, group finder, map and quest log, mail, trainers, guild bank …) keep their places, sizes and
-clicks and get Phoenix's look. One switch per window (Skins), three styles: Phoenix, Minimal (no title band, no portrait) and
-Blizzard (the game's metal frame in the theme's colour).
+About 110 windows and dialogs of the game (character, group finder, map and quest log, mail, trainers, guild bank …) keep their
+places, sizes and clicks and get Phoenix's look, on every page. One switch per window (Skins), three styles: Phoenix, Minimal (no
+title band, no portrait) and Blizzard (the game's metal frame in the theme's colour).
 
 | File in `Phoenix_UI_Skins` | What it does |
 |---|---|
 | `Skins.lua` | the list of windows (`M.WINDOWS`), the shell around each, close button, tabs |
-| `Dress.lua` | one walk over a window: old art fades (`OLD`, `KEEP`), words take Phoenix's face, new rows are dressed as the game makes them; `M.Shell` draws frame, title band and the ring around the portrait |
-| `Controls.lua` | what a frame is (`M.ControlOf`) and how it is drawn (`CONTROLS`): fields, buttons, checkboxes, dropdowns, tabs, headings, scroll bars, insets … |
-| the others | what only one window has (`WorldMap.lua`, `Gossip.lua`, `Achievements.lua` …) |
+| `Art.lua` | the names: what a picture is (`M.ArtKind`), what kind of control a frame is (`M.ControlOf`), where a frame of ours may live (`M.D.host`) and in which order things lie (`M.D.SUB`) |
+| `Dress.lua` | one walk over a window: each picture by its kind (`M.WEAR`), words take Phoenix's face, new rows are dressed as the game makes them; `M.Shell` draws frame, title band and the ring around the portrait |
+| `Controls.lua` | how each kind of control is drawn (`CONTROLS`): fields, buttons, checkboxes, sliders, dropdowns, tabs, headings, category pictures, scroll bars, insets … |
+| `Kit.lua` | rows, cards and plates that a window's own file puts under lists and pages |
+| the others | what only one window has (`WorldMap.lua`, `Gossip.lua`, `Achievements.lua` …); `Others.lua` for the small ones |
+
+What happens to a picture (`M.ArtKind`; the lists are in `Art.lua`):
+
+| Kind | What it is | What it gets |
+|---|---|---|
+| `old` | metal, stone, wood, parchment, filigree and their shadows | faded out; `PAPER`: dark writing on it turns light |
+| `gilt` | gold around something, gold pictures on buttons | the same shape in grey |
+| `light` | the light on a row, under the mouse or on the chosen one | the accent |
+| `medal` | a role in its gold rim | the rim is cut off, a thin ring instead |
+| none | everything that means something: icons, paintings, item borders | nothing |
 
 Rules:
 
 1. **Art is faded, never moved or written over.** `Skin:KeepHidden` holds it against the game bringing it back, `Skin:Restore` undoes
    whatever was changed on a piece, once, whoever asks first.
-2. **By the name of the art, not by window.** A new window needs a line in `M.WINDOWS`; what still looks old after that is one more
-   word in `OLD` or one more kind in `Controls.lua`.
+2. **By the name of the art, not by window.** A new window needs a line in `M.WINDOWS`; what still looks old after that
+   (`tools/windows.py <game> --art --windows <name>` lists it) is one more word in a list of `Art.lua` or one more kind in
+   `Controls.lua`.
 3. **Words keep their size and meaning.** The game's yellow becomes the theme's text colour; item quality, quest difficulty, class
    colours and red warnings stay. Dark ink turns light only where its paper went.
 4. **Dark quest pages** use the game's own setting (`questTextContrast`), so quests, gossip and books are written light by the game.
 5. The Great Vault and the keystone window are pictures from edge to edge: only their x is ours.
+6. **Nothing of ours on the game's own tables.** No field on its frames, and no frame of ours inside one that sizes itself to its
+   children (`ResizeLayoutFrame`): the game's layout code reads marks such as `ignoreInLayout` from every child, and what an addon
+   wrote there taints it. `M.D.host(frame)` gives the place to use; the check below looks for both.
+7. **Order by sublevel, not by luck.** The parts of a window often share one frame level. In the background layer the window's page
+   lies at -8, a card at -6, a row at -5, a control at -4, the accent of the main button at -3 (`M.D.SUB`).
+8. **The main button is the window's choice.** Its file says which one has the accent (`M.SkinPopupButton(b, "primary", on)`); the
+   walk never changes a button that already has a face.
+9. **Left alone on purpose:** Edit Mode's windows (what an addon does to them would follow the game into its action bars), windows
+   that size themselves as a whole, the black market and the allied races' pages.
 
 ## How it is checked
 
@@ -69,11 +91,15 @@ PUI_SHOT_OUT=/tmp/p PUI_SHOT_PAGES=ALL lua5.1 tools/smoke/harness.lua . retail  
 PUI_SHOT_OUT=/tmp/w PUI_SHOT_WINDOWS=1 lua5.1 tools/smoke/harness.lua . retail       # Phoenix's versions of the game's windows
 python3 tools/screen.py retail --out /tmp/s                                          # the game screen in four situations
 python3 tools/windows.py retail --out /tmp/b --windows character,worldmap            # Blizzard's windows, built from the game's own XML
-python3 tools/windows.py retail --out /tmp/b --check                                 # all of them: old art, unreadable words, tabs, and the way back
+python3 tools/windows.py retail --out /tmp/b --windows character --plain             # the same without Phoenix, to compare
+python3 tools/windows.py retail --check                                              # all of them: old art, unreadable words, tabs, marks on the game's frames, another theme, and the way back
+python3 tools/windows.py retail --art --windows character                            # the names of the game's pictures still in sight
 python3 tools/smoke/shot_render.py /tmp/p/home.json home.png                         # a scene as a picture
 python3 tools/smoke/layout_lint.py /tmp/p --cuts; python3 tools/smoke/design_lint.py /tmp/p
 ```
 
 `tools/windows.py` needs the reference checkouts (AGENTS.md 2). The windows are filled by hand-written scenes
-(`tools/smoke/blizzard_scenes.lua`, `blizzard_map.lua`, `blizzard_camelot.lua` for WoW Forever's own); a window without a scene is drawn as
-its XML leaves it. What the pictures cannot show: art the game's code sets while it runs.
+(`tools/smoke/blizzard_scenes.lua`, `blizzard_pages.lua` for the other pages of the large windows, `blizzard_map.lua`,
+`blizzard_camelot.lua` for WoW Forever's own); a window without a scene is drawn as its XML leaves it, with every page and every state
+at once. `tools/smoke/dress_tests.lua` tests the same code on small stand-ins, without the checkouts. What neither can show: art the
+game's code sets while it runs.

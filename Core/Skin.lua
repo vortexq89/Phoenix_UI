@@ -393,15 +393,16 @@ local function shapePanel(frame, s, style, opts)
     end
 end
 
--- style: "base" | "raised" | "sunken" | "hover" | "overlay"; opts: { border, shadow, sheen, inset, art, alpha }
+-- style: "base" | "raised" | "sunken" | "hover" | "overlay"; opts: { border, shadow, sheen, inset, art, alpha, sub }
 --   Every box, dialog and group is a flat theme fill with a 1 px code border in its border token (t213 #4):
 --   the colour follows the theme live and the corners meet at any size. opts.art (the old picture frames)
 --   is accepted and ignored. alpha = a panel.alpha.* token name ("card", "rail" …) for the fill, fillA = a number.
+--   sub: the sublevel of the fill in the background layer (-8, the lowest), for a panel on the same frame level as what it lies on.
 function Sk:Panel(frame, style, opts)
     opts = opts or {}
     local s = st(frame)
     if not s.bg then
-        s.bg = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
+        s.bg = frame:CreateTexture(nil, "BACKGROUND", nil, opts.sub or -8)
         s.bg:SetTexture(WHITE)
     end
     local inset = opts.inset or 0
@@ -729,11 +730,13 @@ function Sk:BorderSpec(frame, spec, token)
     castShadow(self, frame, spec, style, size)
 end
 
--- spec: { alpha = 0..1, color = {r,g,b}|false, style = "solid"|"gradient"|"glass" }; drawn under everything on frame.
-function Sk:Backdrop(frame, spec, token)
+-- spec: { alpha = 0..1, color = {r,g,b}|false, style = "solid"|"gradient"|"glass" }; drawn under everything on frame, or on the
+-- sublevel `sub` of its background.
+function Sk:Backdrop(frame, spec, token, sub)
     local s = st(frame)
+    sub = sub or -8
     if not s.backdrop then
-        s.backdrop = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
+        s.backdrop = frame:CreateTexture(nil, "BACKGROUND", nil, sub)
         s.backdrop:SetTexture(WHITE)
         s.backdrop:SetAllPoints()
         self:Clip(frame, s.backdrop, true)
@@ -751,7 +754,7 @@ function Sk:Backdrop(frame, spec, token)
     s.backdrop:SetShown(alpha > 0)
     if style == "glass" and alpha > 0 then
         if not s.glass then
-            s.glass = frame:CreateTexture(nil, "BACKGROUND", nil, -7)
+            s.glass = frame:CreateTexture(nil, "BACKGROUND", nil, sub + 1)
             s.glass:SetTexture(Media.textures.FADE_V)
             self:Clip(frame, s.glass, true)
         end

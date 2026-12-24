@@ -25,7 +25,7 @@ return function(B, ctx, U)
         map:SetSize(702 + LOG, 534)
         title(border, "Map & Quest Log", "Interface\\QuestFrame\\UI-QuestLog-BookIcon")
         border.Bg:SetParent(map)
-        hide(map.BlackoutFrame, map.OverscrollBG, border.TopTileStreaks, border.Underlay, border.Tutorial, map.BorderFrame.FrameGlow)
+        hide(map.BlackoutFrame, map.OverscrollBG, map.ScrollContainer.Child.TiledBackground, border.TopTileStreaks, border.Underlay, border.Tutorial, map.BorderFrame.FrameGlow)
         border.PortraitContainer:Show()
         local bar = map.TitleCanvasSpacerFrame
         bar:SetPoint("BOTTOMRIGHT", map, "TOPRIGHT", -3 - LOG, -67)

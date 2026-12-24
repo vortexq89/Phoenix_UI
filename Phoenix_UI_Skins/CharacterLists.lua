@@ -25,7 +25,7 @@ local function decoFor(row)
     d.dim = d:CreateTexture(nil, "OVERLAY", nil, 7)
     d.dim:SetTexture(ns.Media.textures.WHITE)
     d.dim:SetAllPoints()
-    d.stripe = row:CreateTexture(nil, "BACKGROUND", nil, -7)
+    d.stripe = row:CreateTexture(nil, "BACKGROUND", nil, M.D.SUB.row)
     d.stripe:SetTexture(ns.Media.textures.WHITE)
     d.stripe:SetPoint("TOPLEFT", 2, -1); d.stripe:SetPoint("BOTTOMRIGHT", -2, 1)
     rowDeco[row] = d

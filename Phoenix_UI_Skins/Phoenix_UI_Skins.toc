@@ -26,6 +26,7 @@ WorldMap.lua
 Character.lua
 CharacterLists.lua
 Popups.lua
+Art.lua
 Dress.lua
 Controls.lua
 Kit.lua
@@ -67,3 +68,4 @@ Trade.lua
 PvPMatch.lua
 Settings.lua
 Housing.lua
+Others.lua

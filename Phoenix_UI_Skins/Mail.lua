@@ -65,15 +65,16 @@ function M:SkinMail()
     M.SkinPopupButton(_G.OpenMailReplyButton, "primary", isOn)
 end
 
-local mailHooked
+local hooked -- (the window its rows are followed for)
 function M:SetupMail()
     self:SkinMail()
     local root = _G.MailFrame
-    if mailHooked or not root then return end
-    mailHooked = true
+    if not root or hooked == root then return end
+    hooked = root
     root:HookScript("OnShow", function() M:SkinMail() end)
     -- page turns and buyback refill the same rows: repaint after Blizzard's own update
-    if _G.InboxFrame_Update then hooksecurefunc("InboxFrame_Update", function() M:SkinMail() end) end
+    local inbox = _G.InboxFrame
+    if inbox and inbox.Update then hooksecurefunc(inbox, "Update", function() M:SkinMail() end) end
 end
 M.SETUPS[#M.SETUPS + 1] = "SetupMail"
 M.RESKINS[#M.RESKINS + 1] = "SkinMail"

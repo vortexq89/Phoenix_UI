@@ -50,6 +50,22 @@ def game_art(p):
     return img and (img, False, False, img.width, img.height)
 
 
+def natural(it):
+    """A picture without a size in one direction or both (natx, naty: the side it hangs on) is as large as its file."""
+    got = game_art(it.get('tex'))
+    if not got:
+        return False
+    x, y, w, h = it['rect']
+    if 'natx' in it:
+        w = got[3] * it['nats']
+        x -= it['natx'] * w
+    if 'naty' in it:
+        h = got[4] * it['nats']
+        y -= (1 - it['naty']) * h
+    it['rect'] = [x, y, w, h]
+    return True
+
+
 def tiled(it, s, Wd, Ht):
     """Game art that repeats: drawn at its own size as often as it takes."""
     got = game_art(it.get('tex'))
@@ -395,6 +411,8 @@ def main():
     items = sorted(d['items'], key=lambda i: (i['lvl'], i['layer'], i['sub'], i['seq']))
     for it in items:
         if it['kind'] == 'tex':
+            if ('natx' in it or 'naty' in it) and not natural(it):
+                continue
             draw_tex(canvas, it, s)
         else:
             draw_text(canvas, it, s)

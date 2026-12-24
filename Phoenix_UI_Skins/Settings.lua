@@ -26,30 +26,11 @@ function M.EditOutline(system, isOn)
     o:Show()
 end
 
--- A page of the options in the rail: the game marks the open one with a yellow bar in its only picture.
-local pagesSeen = setmetatable({}, { __mode = "k" })
-function M.SettingsPage(row, isOn)
-    local bar = row.Texture
-    if not (type(bar) == "table" and bar.GetAtlas and row.Label) then M.KitRow(row, isOn, { alpha = 0, bare = true }) return end
-    local dressed = isOn and M.OwnLook()
-    local open = bar:IsShown() and (bar:GetAtlas() or ""):lower():find("active", 1, true) ~= nil
-    M.KeepHidden(bar, dressed)
-    M.KitRow(row, isOn, { alpha = 0, bare = true, selected = dressed and open })
-    if dressed then
-        M.Word(row.Label)
-        row.Label:SetTextColor(ns.Theme:Color(open and "text.primary" or "text.secondary"))
-    end
-    if not pagesSeen[row] and type(row.UpdateStateInternal) == "function" then
-        pagesSeen[row] = true
-        hooksecurefunc(row, "UpdateStateInternal", function(self) if on() then M.SettingsPage(self, true) end end)
-    end
-end
-
 function M:SkinSettings()
     local isOn = on()
     local sp = _G.SettingsPanel
     if sp then
-        M.KitScrollBox(M.FramePath(sp, { "CategoryList", "ScrollBox" }), on, M.SettingsPage)
+        M.KitScrollBox(M.FramePath(sp, { "CategoryList", "ScrollBox" }), on, function(row, o) M.KitPage(row, o, on) end)
         M.KitScrollBox(M.FramePath(sp, { "Container", "SettingsList", "ScrollBox" }), on,
             function(row, o) M.KitRow(row, o, { alpha = 0.25 }) end)
     end

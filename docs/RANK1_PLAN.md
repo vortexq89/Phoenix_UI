@@ -28,7 +28,8 @@ collects. It is the source of the build loop's backlog (`docs/BUILD_LOOP.md`).
 Click-to-edit previews with quick bars and wheel sizing on Unit Frames; Studio (S1, S2); one window for every module;
 Simple view; undo; live previews drawn by the real builders; per-element scope chips with Edit all; Opt.Shows
 pickers (no tag typing); Forever gating by feature; built-in error reports and in-game diagnostics; ten locales. Since 24 Dec the
-game's own windows, about 75 in each game, in the same look (one walk over shared art instead of a skin per window).
+game's own windows, about 110 windows and dialogs with all their pages, in the same look (one walk over shared art instead of a
+skin per window).
 
 ## The gap, by priority (each item is a backlog entry; *T1* = must have to compete, *T2* = to lead, *T3* = beyond)
 

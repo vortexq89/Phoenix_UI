@@ -32,6 +32,7 @@ function M:SkinWorldMap()
     if map.ScrollContainer then M.LEAVE[map.ScrollContainer] = true end
     if rows() then M.INK[rows()] = true end
     hook(map, border)
+    if rows() then M.KitCard(rows().StoryHeader, own, "raised", false) end -- (how far the zone's story is told)
     if own then
         M.TintFrame(border, false)
         M.SkinWindow(border)

@@ -7,6 +7,7 @@ ns.CHANGELOG = {
         "24 Dec · An x on the word Close: in the game's Settings window, and greyed-out buttons that shone in your accent",
         "24 Dec · Switching a window's look off: brings back every piece of the game's own at once",
         "24 Dec · Moving the PvP page: Shift+drag on it moves the whole window instead of pulling the page out of it",
+        "24 Dec · Cash-on-delivery mail: the red mark stands on the right letters when you turn the page of the inbox",
         "23 Dec · Blank icons on action bars, buffs, cooldowns and the character window: the last build cut the game's icons to…",
         "23 Dec · White boxes around buffs and lines twice as thick: buffs have no white frame, and a line is exactly one pixel…",
         "23 Dec · Cooldown rows over the action bars: if your Edit Mode layout has the cooldown rows where Phoenix's bars are…",
@@ -25,7 +26,6 @@ ns.CHANGELOG = {
         "23 Dec · Reminder labels: \"Weapon oil or stone\" and its neighbours ran into each other",
         "23 Dec · Raid status icons: ready checks, summons and phases sit under the player's name instead of covering it",
         "23 Dec · No more pixelated corners and icons: rounded corners, switches, slider knobs and small icons were squeezed…",
-        "23 Dec · Slider knobs: the track was painted over the knob",
     } },
     { version = "2.0.0-beta1", items = {
         "Spec icon styles: 15 looks for every spec icon Phoenix draws",

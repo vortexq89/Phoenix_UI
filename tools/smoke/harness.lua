@@ -22,7 +22,7 @@ local defaults = {
     GetStringWidth = 50, GetUnboundedStringWidth = 50, GetStringHeight = 12, GetLineHeight = 12, GetText = "", GetValue = 0, GetNumber = 0,
     IsShown = false, IsVisible = false, IsForbidden = false, IsProtected = false, IsMouseOver = false,
     HasFocus = false, GetChecked = false, IsEnabled = true, GetObjectType = "Frame", GetName = nil,
-    GetMinMaxValues = { 0, 1 }, GetTexCoord = { 0, 1, 0, 1 }, GetTextColor = { 1, 1, 1, 1 },
+    GetMinMaxValues = { 0, 1 }, GetTexCoord = { 0, 0, 0, 1, 1, 0, 1, 1 }, GetTextColor = { 1, 1, 1, 1 },
     GetVertexColor = { 1, 1, 1, 1 }, GetFont = { "font", 12, "" }, GetCursorPosition = 0, GetNumLetters = 0,
     GetVerticalScrollRange = 0, GetNumMaskTextures = 0, EnumerateActive = { function() end }, GetHorizontalScrollRange = 0, GetVerticalScroll = 0, GetNumRegions = 0,
     GetTexture = nil, GetAtlas = nil, GetFontObject = nil, GetParent = nil, GetRegions = {}, GetChildren = {},
@@ -434,7 +434,7 @@ local World = Shot and dofile(ROOT .. "/tools/smoke/world.lua")
 if World then World.regionMethods = regionMethods; World.Before(env, frameMethods, CreateFrame, newMagic) end
 -- tools/windows.py: Blizzard's shared window code is there before any addon, as in the game
 local Blizzard = Shot and os.getenv("PUI_SHOT_BLIZZARD") and dofile(ROOT .. "/tools/smoke/blizzard.lua")
-if Blizzard then Blizzard.Load({ env = env, Geo = Geo, regions = regions, regionMethods = regionMethods, frameMethods = frameMethods, scripts = scripts }) end
+if Blizzard then Blizzard.Load({ ns = ns, env = env, Geo = Geo, regions = regions, regionMethods = regionMethods, frameMethods = frameMethods, scripts = scripts }) end
 fire("ADDON_LOADED", NAME)
 fire("PLAYER_LOGIN")
 fire("PLAYER_ENTERING_WORLD", true, false)
@@ -4547,6 +4547,11 @@ try("character skin", function()
     assert(S.IsWindowOn(cf), "character window again live")
     env.CharacterHeadSlot, env.CharacterFrame = nil, nil
 end)
+-- the dressing of the game's own windows, on stand-ins that keep what is set on them
+if ns.modules.Skins then
+    dofile(ROOT .. "/tools/smoke/dress_tests.lua")({ env = env, ns = ns, try = try, Geo = Geo, CreateFrame = CreateFrame, newRegion = newRegion,
+        frames = frames, regions = regions, scripts = scripts, frameMethods = frameMethods, regionMethods = regionMethods })
+end
 -- popups and ready check (plan window 26): primary first button, secondary others, field, live off/on
 try("popup skin", function()
     local S = ns.modules.Skins

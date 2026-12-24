@@ -3,23 +3,27 @@ local Skin = ns.Skin
 local M = ns:GetModule("Skins")
 
 --[[ Achievements, skins plan window 15. In Phoenix's look the parchment, the coloured headers and the gold corners of a row make
-    room for a card: what is won has the accent at its left and light words, what is still open rests in grey. Categories are
-    plain rows, the points stand on a plate on top of the window. In the game's own frame (title style "Blizzard") the rows keep
-    their art and only carry Phoenix's stripe. Icons, shields, tracking and links stay the game's.
+    room for a card: what is won has the accent at its left and light words, what is still open rests in grey (in the list, on the
+    summary and beside another player's). Categories are plain rows, the points stand on a plate on top of the window. In the
+    game's own frame (title style "Blizzard") the rows keep their art and only carry Phoenix's stripe. Icons, shields, tracking
+    and links stay the game's.
     Live both ways with its Skins switch, repainted on theme change (kit rows / cards). ]]
 
 local function on() return M:IsEnabled() and M.db.achievements and true or false end
 local function dressed() return on() and M.OwnLook() end
 
-M.ACHIEVEMENT_LISTS = { "AchievementFrameAchievements", "AchievementFrameStats", "AchievementFrameComparison" }
+M.ACHIEVEMENT_LISTS = { { "AchievementFrameAchievements", "ScrollBox" }, { "AchievementFrameStats", "ScrollBox" },
+    { "AchievementFrameComparison", "AchievementContainer", "ScrollBox" },
+    { "AchievementFrameComparison", "StatContainer", "ScrollBox" } }
 local ROW_ART = { "Background", "BottomLeftTsunami", "BottomRightTsunami", "TopLeftTsunami", "TopRightTsunami", "BottomTsunami1",
     "TopTsunami1", "TitleBar", "Glow", "RewardBackground", "GuildCornerL", "GuildCornerR", "Highlight",
     "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner", "TopEdge", "BottomEdge", "LeftEdge", "RightEdge" }
 
--- An achievement: the row itself, the points in the accent.
+-- An achievement: the row itself, the points in the accent. live(): whether its window wears Phoenix's look (this one's switch, if
+-- it is not given).
 local seen, bared = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" }) -- hooked; its art is faded
-function M.AchievementRow(row, isOn)
-    local card = isOn and dressed()
+function M.AchievementRow(row, isOn, live)
+    local card = isOn and M.OwnLook()
     local shield, icon = rawget(row, "Shield"), rawget(row, "Icon")
     if type(shield) ~= "table" then M.KitRow(row, isOn, { alpha = 0.45 }) return end -- (a line of the statistics)
     if card or bared[row] then
@@ -38,8 +42,8 @@ function M.AchievementRow(row, isOn)
         if row.Description then row.Description:SetTextColor(ns.Theme:Color(row.completed and "text.secondary" or "text.muted")) end
     end
     if not seen[row] and type(row.Init) == "function" then
-        seen[row] = true
-        hooksecurefunc(row, "Init", function(self) if on() then M.AchievementRow(self, true) end end) -- (won, picked, scrolled in)
+        seen[row], live = true, live or on
+        hooksecurefunc(row, "Init", function(self) if live() then M.AchievementRow(self, true) end end) -- (won, picked, scrolled in)
     end
 end
 
@@ -63,31 +67,24 @@ local function category(row, isOn)
     if card and b.Label then M.Word(b.Label) end
 end
 
--- The points: on a plate that stands on the window's upper edge (their stone frame is gone).
-local plates = setmetatable({}, { __mode = "k" }) -- [their header] = our plate
-local function pointsPlate(isOn)
-    local head = _G.AchievementFrame.Header
-    local at = type(head) == "table" and head.PointBorder
-    if type(at) ~= "table" then return end
-    local plate = plates[head]
-    if not isOn then if plate then plate:Hide() end return end
-    if not plate then
-        plate = CreateFrame("Frame", nil, head)
-        plate.isPhoenix = true
-        plate:SetPoint("BOTTOM", at, "BOTTOM", 0, 6); plate:SetSize(196, 44)
-        plate:SetFrameLevel(math.max(0, head:GetFrameLevel() - 1))
-        plates[head] = plate
+-- A row of the lists: an achievement, a line of the statistics, or the same achievement won by you and by another player.
+local function row(f, isOn)
+    if type(f.Player) == "table" and type(f.Friend) == "table" then
+        M.AchievementRow(f.Player, isOn); M.AchievementRow(f.Friend, isOn)
+    else
+        M.AchievementRow(f, isOn)
     end
-    plate:Show()
-    Skin:Panel(plate, "base", { border = "border.strong" })
 end
 
 function M:SkinAchievements()
     if not _G.AchievementFrame then return end
     local isOn = on()
-    for _, name in ipairs(self.ACHIEVEMENT_LISTS) do
-        local f = _G[name]
-        if f then M.KitScrollBox(M.FramePath(f, { "ScrollBox" }), on, M.AchievementRow) end
+    for _, path in ipairs(self.ACHIEVEMENT_LISTS) do
+        if _G[path[1]] then M.KitScrollBox(M.FramePath(_G, path), on, row) end
+    end
+    for i = 1, 4 do -- (the last ones you won)
+        local last = _G["AchievementFrameSummaryAchievement" .. i]
+        if last then M.AchievementRow(last, isOn) end
     end
     if _G.AchievementFrameCategories then
         M.KitScrollBox(M.FramePath(_G.AchievementFrameCategories, { "ScrollBox" }), on, category)
@@ -98,7 +95,12 @@ function M:SkinAchievements()
             if isOn then Skin:StatusBar(bar, { border = "border.subtle" }) else Skin:Restore(bar) end
         end
     end
-    pointsPlate(dressed())
+    local head = _G.AchievementFrame.Header -- (the points, on the window's upper edge: their stone frame is gone)
+    if type(head) == "table" and head.PointBorder then
+        M.KitPlate(head, dressed(), "base", function(p) p:SetPoint("BOTTOM", head.PointBorder, "BOTTOM", 0, 6); p:SetSize(196, 44) end)
+    end
+    local other = _G.AchievementFrameComparisonHeader -- (the other player's points)
+    if other then M.KitCard(other, dressed(), "base", false) end
     local pane = _G.AchievementFrameAchievements -- (a black wash lay over the parchment behind the rows)
     if pane then M.HideWash(pane, dressed()) end
     M.KitCard(_G.AchievementFrameSummary, isOn, "sunken", false)
@@ -111,6 +113,9 @@ function M:SetupAchievements()
     if achievementsHooked or not root then return end
     achievementsHooked = true
     root:HookScript("OnShow", function() M:SkinAchievements() end)
+    if _G.AchievementFrameSummary_UpdateAchievements then
+        hooksecurefunc("AchievementFrameSummary_UpdateAchievements", function() M:SkinAchievements() end)
+    end
 end
 M.SETUPS[#M.SETUPS + 1] = "SetupAchievements"
 M.RESKINS[#M.RESKINS + 1] = "SkinAchievements"

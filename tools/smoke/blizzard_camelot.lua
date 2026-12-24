@@ -50,7 +50,7 @@ return function(B, ctx, T)
             end
             all[i] = r
         end
-        rawset(box, "ForEachFrame", function(_, fn) for _, r in ipairs(all) do fn(r) end end); rawset(box, "Update", function() end)
+        T.serve(box, all)
     end
     local function bar(b, words, part, r, gr, bl)
         b.Text:SetText(words)
@@ -94,7 +94,7 @@ return function(B, ctx, T)
             else r.Label:SetText(v[1] .. ":"); r.Value:SetText(v[2]); r.Background:SetShown(i % 2 == 0); r:SetSize(187, 18); top = top + 18 end
             all[i] = r
         end
-        rawset(box, "ForEachFrame", function(_, fn) for _, r in ipairs(all) do fn(r) end end); rawset(box, "Update", function() end)
+        T.serve(box, all)
         rawset(env, "GetInventoryItemQuality", function(_, id) return id and 4 or nil end)
         return function()
             click()
@@ -238,5 +238,187 @@ return function(B, ctx, T)
         hide(f.TabIndicators, f.BookPage)
         local click = beside(f, list, -60)
         return function() if after then after() end; click() end
+    end }
+
+    local made = {}
+    local function one(key, kind, parent, template)
+        made[key] = made[key] or B.Create(kind, nil, parent, template)
+        return made[key]
+    end
+    ---------------------------------------------------------------- the group finder: one window around three pages
+    B.margin.LFGParentFrame = 56
+    local CLASS = { "warrior", "priest", "mage", "rogue", "hunter", "druid" }
+    local INK = { warrior = { .78, .61, .43 }, priest = { 1, 1, 1 }, mage = { .25, .78, .92 }, rogue = { 1, .96, .41 }, hunter = { .67, .83, .45 }, druid = { 1, .49, .04 } }
+    local function finder(page)
+        local w, list = g("LFGParentFrame"), {}
+        for _, n in ipairs({ "LFGListingFrame", "LFGBrowseFrame", "LFGWhoListFrame" }) do
+            g(n):SetShown(n == page); g(n):ClearAllPoints(); g(n):SetAllPoints(w); title(g(n), "Looking For Group")
+        end
+        hide(w.Tab1, w.Tab2, w.Tab3)
+        local eye = g("LFGParentFramePortrait")
+        eye:Show(); hide(eye.EyeInitial, eye.EyeSearchingLoop, eye.EyeMouseOver, eye.EyePokeInitial, eye.EyePokeLoop, eye.EyePokeEnd)
+        for i, k in ipairs({ "ListingTab", "BrowsingTab", "WhoListingTab" }) do list[i] = w[k] end
+        local click = sides(list, page == "LFGListingFrame" and 1 or page == "LFGBrowseFrame" and 2 or 3)
+        for _, t in ipairs(list) do t.Icon:SetSize(30, 30) end
+        return g(page), click
+    end
+    B.scenes.lfgbrowse = { window = "LFGParentFrame", fill = function() -- (LFGBrowseSearchEntry_Update)
+        local f, click = finder("LFGBrowseFrame")
+        f.CategoryDropdown.Text:SetText("Dungeons"); f.ActivityDropdown.Text:SetText("All Activities")
+        f.CategoryDropdown:SetSize(150, 25); f.ActivityDropdown:SetSize(150, 25)
+        hide(f.NoResultsFound, f.SearchingSpinner)
+        local list, top = {}, 0
+        local function row(kind, height, fill)
+            local r = one(kind .. #list, "Button", f.ScrollBox, kind)
+            r:ClearAllPoints(); r:SetPoint("TOPLEFT", f.ScrollBox, "TOPLEFT", 0, -top); r:SetPoint("RIGHT", f.ScrollBox, "RIGHT", 0, 0); r:SetHeight(height)
+            top = top + height; list[#list + 1] = r
+            r:Show(); fill(r)
+        end
+        local function head(words) row("LFGBrowseSearchEntryGroupingTemplate", 36, function(r) r.CategoryLabel:SetText(words); hide(r.Highlight) end) end
+        local function group(i, name, what, solo, picked)
+            row("LFGBrowseSearchEntryTemplate", 52, function(r)
+                local class = CLASS[i]
+                r.Name:SetText(name); r.Name:SetTextColor(unpack(INK[class])); r.ActivityName:SetText(what); r.ActivityName:SetTextColor(.5, .5, .5)
+                hide(r.NewPlayerFriendlyIcon, r.DiscordIcon, r.Highlight); r.Selected:SetShown(picked or false); r.PartyIcon:SetShown(not solo)
+                r.Level:SetShown(solo or false); r.ClassIcon:SetShown(solo or false); r.Level:SetText("Lvl 5" .. i); r.Level:SetTextColor(.5, .5, .5)
+                r.Name:ClearAllPoints(); r.Name:SetPoint("TOPLEFT", r.PartyIcon, solo and "TOPLEFT" or "TOPRIGHT", solo and 5 or 0, 0)
+                r.Level:ClearAllPoints(); r.Level:SetPoint("BOTTOMLEFT", r.Name, "BOTTOMRIGHT", 4, 0); r.ClassIcon:SetAtlas("groupfinder-icon-class-" .. class)
+                local d = r.DataDisplay
+                hide(d.Comment, d.RoleCount, d.PlayerCount, d.DelistButton); d.Solo:SetShown(solo or false); d.Enumerate:SetShown(not solo)
+                for k, role in ipairs({ "tank", "heal", "dps" }) do
+                    d.Solo.Roles[k]:SetShown(k == 2 or k == i % 3 + 1); d.Solo.Roles[k]:SetAtlas("groupfinder-icon-role-micro-" .. role)
+                end
+                for k = 1, 5 do
+                    d.Enumerate.Icons[k]:SetAtlas(k > i and "groupfinder-icon-role-large-" .. (k == 5 and "tank" or k == 4 and "heal" or "dps") or "groupfinder-icon-emptyslot")
+                end
+            end)
+        end
+        head("Groups")
+        group(1, "Brann", "Blackrock Depths"); group(2, "Thalindra", "Stratholme", false, true); group(3, "Sezzara", "Scholomance")
+        head("Solo Players")
+        group(4, "Lampwick", "Dire Maul: East", true); group(5, "Korvas", "3 activities", true)
+        T.serve(f.ScrollBox, list)
+        return click
+    end }
+    local function listing(view)
+        local f, click = finder("LFGListingFrame")
+        for _, k in ipairs({ "CategoryView", "ActivityView", "LockedView" }) do f[k]:SetShown(k == view) end
+        for i, k in ipairs({ "Tank", "Healer", "DPS" }) do
+            local b = f.SoloRoleButtons[k]
+            b.CheckButton:SetChecked(i == 2); b.CheckButton:GetCheckedTexture():SetShown(i == 2); hide(b.cover, b.CheckButton:GetDisabledCheckedTexture())
+            b.Background:SetAtlas("UI-LFG-RoleIcon-" .. k .. "-Background", true)
+        end
+        hide(f.NewPlayerFriendlyButton.CheckButton:GetCheckedTexture(), f.NewPlayerFriendlyButton.CheckButton:GetDisabledCheckedTexture())
+        f.PostButton:SetText("List Self"); f.DividerFrame.Divider:SetRotation(math.pi / 2)
+        return f, click
+    end
+    B.scenes.lfglisting = { window = "LFGParentFrame", fill = function()
+        local f, click = listing("CategoryView")
+        local art = { "dungeons", "raids-warlords", "questing", "battlegrounds", "custom-pve" }
+        for i, n in ipairs({ "Dungeons", "Raids", "Quests & Zones", "Player vs. Player", "Custom" }) do
+            local b = f.CategoryView.CategoryButtons[1]
+            if i > 1 then
+                b = one("category" .. i, "Button", f.CategoryView, "LFGListingCategoryTemplate")
+                b:ClearAllPoints(); b:SetPoint("TOP", f.CategoryView.CategoryButtons[i - 1] or f.CategoryView.CategoryButtons[1], "BOTTOM", 0, -4)
+                f.CategoryView.CategoryButtons[i] = b
+            end
+            b:SetSize(418, 67); b:SetText(n); b.Label:SetText(n); b.Icon:SetAtlas("groupfinder-button-" .. art[i])
+        end
+        return click
+    end }
+    B.scenes.lfglisting_activities = { window = "LFGParentFrame", fill = function()
+        local f, click = listing("ActivityView")
+        local v = f.ActivityView
+        v.PlayStyleDropdown.Text:SetText("Fun (Relaxed)"); v.VoiceChatDropdown:SetSize(220, 25); v.VoiceChatDropdown.Text:SetText("None")
+        v.VoiceChatLabel:ClearAllPoints(); v.VoiceChatLabel:SetPoint("RIGHT", v.VoiceChatDropdown, "LEFT", -8, 0)
+        v.Comment:ClearAllPoints(); v.Comment:SetPoint("BOTTOM", 0, 55); v.Comment.EditBox.Instructions:SetText("Description of your group")
+        v.ScrollBox:ClearAllPoints(); v.ScrollBox:SetPoint("TOPLEFT", 0, -46); v.ScrollBox:SetPoint("BOTTOMRIGHT", -28, 124)
+        v.LevelRangesCheckbox.Checkbox:GetCheckedTexture():SetShown(true)
+        T.rows(v.ScrollBox, "LFGListingActivityRowTemplate", 8, 24, function(r, i)
+            local top = i == 1 or i == 6
+            r.ExpandOrCollapseButton:SetShown(top); r.ExpandOrCollapseButton:SetNormalTexture("Interface\\Buttons\\UI-" .. (i == 6 and "PlusButton-Up" or "MinusButton-Up"))
+            r.CheckButton:SetChecked(i == 1 or i == 3); r.CheckButton:GetCheckedTexture():SetShown(i == 1 or i == 3); hide(r.CheckButton:GetDisabledCheckedTexture())
+            if i == 1 then r.CheckButton:GetCheckedTexture():SetTexture("Interface\\Buttons\\UI-MultiCheck-Up") end
+            r.NameButton.Name:SetText(({ "Eastern Kingdoms", "Blackrock Depths", "Stratholme", "Scholomance", "Sunken Temple", "Kalimdor", "Dire Maul: East", "Maraudon" })[i])
+            r.NameButton.Name:SetFontObject(top and "LFGActivityHeader" or i == 5 and "LFGActivityEntryTrivial" or "LFGActivityEntry")
+            r.Level:SetShown(not top); r.Level:SetText(({ "", "(52-60)", "(58-60)", "(58-60)", "(50-56)", "", "(56-60)", "(46-55)" })[i])
+        end)
+        return click
+    end }
+    B.scenes.lfgwho = { window = "LFGParentFrame", fill = function() -- (LFGWhoListButtonMixin:InitButton)
+        local f, click = finder("LFGWhoListFrame")
+        f.WhoFrameTotals:SetText("4 people found (4 shown)")
+        T.rows(f.ScrollBox, "LFGWhoListButtonTemplate", 4, 74, function(r, i)
+            r:SetHeight(69); r.Selected:SetShown(i == 2)
+            r.Name:SetText(({ "Brann", "Thalindra", "Sezzara", "Lampwick" })[i]); r.Level:SetText("Level 6" .. (i - 1) % 2); r.Race:SetText(({ "Dwarf", "Night Elf", "Troll", "Gnome" })[i])
+            r.Class:SetText(CLASS[i]:gsub("^%l", string.upper)); r.Class:SetTextColor(unpack(INK[CLASS[i]])); r.Variable:SetText("Silvermoon City"); r.GuildName:SetText("<Keepers of the Last Ward>")
+        end)
+        return click
+    end }
+
+    ---------------------------------------------------------------- the legacy window: rewards, challenges, the tree
+    B.margin.LegacySystemFrame = 56
+    local function legacy(page, name)
+        local f, click = g("LegacySystemFrame"), nil
+        title(f, name, "atlas:groupfinder-eye-frame")
+        for i, k in ipairs({ "RewardTrackPage", "ChallengesPage", "TreePage" }) do
+            f[k]:SetShown(k == page)
+            if k == page then click = sides({ f.LegacyRewardTrackTab, f.LegacyChallengeTab, f.LegacyTreeTab }, i) end
+        end
+        hide(f.TabIndicators)
+        return f[page], click
+    end
+    B.scenes.legacysystemframe = nil
+    B.scenes.legacy_rewards = { window = "LegacySystemFrame", fill = function()
+        local p, click = legacy("RewardTrackPage", "Legacy Rewards")
+        local track, bar = p.LegacyRewardProgressFrame, p.LegacyRewardProgressBar
+        p.Points:SetText("1240"); bar:SetMinMaxValues(0, 100); bar:SetValue(63); track:Show(); hide(track.ClipFrame.ParagonLevelFrame)
+        for i, n in ipairs({ "Reins of the Old Road", "Title: the Patient", "Satchel of the First Ward", "Lantern of Lordaeron" }) do
+            local c = one("card" .. i, "Frame", track, "LegacyRewardCardTemplate")
+            local kind = i < 3 and "earned" or i == 3 and "lastEarned" or ""
+            local function art(key) return rawget(c, kind == "" and key:sub(1, 1):lower() .. key:sub(2) or kind .. key) or rawget(c, "earned" .. key) end
+            c:ClearAllPoints(); c:SetPoint("TOP", track, "TOPLEFT", 849 * ({ 0.12, 0.38, 0.63, 0.88 })[i], -14)
+            c.RewardCardBG:SetAtlas(art("BackgroundFrameAtlas"), true); c.IconBorder:SetAtlas(art("IconBorderAtlas")); c.LevelSquare:SetAtlas(art("LevelSquareFrameAtlas"), true)
+            c.Icon:SetTexture(icon(160 + i)); c.Icon:SetDesaturated(i == 4); c.Level:SetText(tostring(i * 400)); c.RewardName:SetText(n); c.EarnedCheckmark:SetShown(i < 4)
+            for _, k in ipairs({ "Level", "RewardName" }) do c[k]:SetTextColor(i < 4 and 1 or 0.5, i < 4 and 1 or 0.5, i < 4 and 1 or 0.5) end
+        end
+        return click
+    end }
+    B.scenes.legacy_challenges = { window = "LegacySystemFrame", fill = function()
+        local p, click = legacy("ChallengesPage", "Legacy Challenges")
+        local s = p.LegacyChallengePointSummary
+        s.PointsBar:SetMinMaxValues(0, 100); s.PointsBar:SetValue(41); s.PointsBar.Text:SetText("410 / 1000"); s.Shield.Points:SetText("41")
+        T.rows(p.CategoryList.ScrollBox, "LegacyChallengeCategoryTemplate", 6, 26, function(r, i)
+            r:SetWidth(296); r.ButtonText:SetText(({ "Dungeons", "Leveling", "Professions", "Player vs. Player", "Exploration", "Seasonal" })[i])
+            r.ButtonText:SetTextColor(0.5, 0.5, 0.5); hide(r.NotificationIcon); if i > 2 then hide(r.CollapseButton) end
+        end)
+        T.rows(p.DetailPane.ScrollBox, "LegacyChallengeTemplate", 4, 127, function(r, i)
+            local won = i < 3
+            r:SetHeight(122); r.completed = won
+            r.Label:SetText(({ "The Long Way Round", "No Rest for the Wary", "Five Lanterns", "Master of None" })[i])
+            r.Description:SetText("Reach level 60 without dying, by foot or by flight master alone."); r.Description:SetWidth(400)
+            r.Background:SetAtlas(won and "Legacy-Challenge-Cards" or "Legacy-Challenge-Cards-Disable")
+            r.TitleBar:SetAtlas(won and "Legacy-Challenge-Cards-Ribbon-Brown" or "Legacy-Challenge-Cards-Ribbon-Brown-Disable")
+            r.SelectedOverlay:SetShown(i == 1); r.Icon.texture:SetTexture(icon(170 + i)); r.Icon.texture:SetDesaturated(not won)
+            r.Shield.Points:SetText(tostring(i * 5)); r.Shield.Check:SetShown(won); r.Shield.CheckBackground:SetShown(won); r.Shield.DateCompleted:SetText("12/19/26"); r.Shield.DateCompleted:SetShown(won)
+            for _, k in ipairs({ "Label", "Description" }) do r[k]:SetTextColor(won and 1 or 0.5, won and 1 or 0.5, won and 1 or 0.5) end
+        end)
+        return click
+    end }
+    B.scenes.legacy_tree = { window = "LegacySystemFrame", fill = function()
+        local p, click = legacy("TreePage", "Legacy Tree")
+        local s, t = p.LegacyTreeSelectionPanel.TreeSelections, p.LegacyTreeTraitPanel
+        p.LegacyTreePointSummary.AvailablePointsLabel:SetText("12 points available"); p.LegacyTreePointSummary.Shield.Points:SetText("41")
+        for i = 1, 3 do
+            local b = one("tree" .. i, "CheckButton", s, "LegacyTreeButtonTemplate")
+            b:ClearAllPoints(); b:SetPoint("TOP", s, "TOP", 0, -(i - 1) * 100); b:SetSize(67, 67)
+            b.Ring:SetAtlas("Legacy-Tree-Frame-Card-Ring", true); b:GetNormalTexture():SetTexture(icon(176 + i)); b.SelectedGlow:SetShown(i == 1)
+            hide(b.DisabledOverlay, b.New, b.Flash, b:GetCheckedTexture())
+        end
+        t.SelectedTreeIcon.SelectedTreeLabel:SetText("The Wanderer"); t.SelectedTreeIcon:SetSize(120, 120)
+        t.SelectedTreeIcon.Ring:SetAtlas("Legacy-Tree-Frame-Ring-Big", true); t.SelectedTreeIcon:GetNormalTexture():SetTexture(icon(177))
+        hide(t.SelectedTreeIcon.DisabledOverlay, t.SelectedTreeIcon.New, t.SelectedTreeIcon.Flash, t.SelectedTreeIcon:GetCheckedTexture(), t.UndoButton)
+        t.SpentPointsFrame.Text:SetText("7")
+        return click
     end }
 end

@@ -49,6 +49,9 @@ exclude_files = {
   "uploader/**",       -- Go companion app; its testdata is a sample SavedVariables dump
 }
 
+-- The premade group helpers run on Retail only (feature lfgList): Blizzard's group finder does not load on WoW Forever.
+files["Phoenix_UI_GroupFinder"] = { read_globals = { "PVEFrame", "LFGListFrame", "LFGListApplicationDialog",
+  "LFGListSearchPanel_EvaluateTutorial" } }
 -- Locale files are prose; long string lines are expected there.
 files["Locales/*.lua"] = { max_line_length = false }
 -- Generated quest slices (tools/questdata/build_questdata.py): one packed string per map.

@@ -216,16 +216,16 @@ def main():
     game, out, names = sys.argv[1], sys.argv[2], sys.argv[3:]
     r = Reader(game)
     byname = {e.get("name"): e for e in r.tops if e.get("name")}
-    want, windows = list(names), []
+    want, windows = [byname[n] for n in names if n in byname], []
     seen = set()
     while want:  # a window and every top-level frame whose parent is part of it
-        w = want.pop(0)
-        if w in seen or w not in byname:
+        e = want.pop(0)
+        if id(e) in seen:
             continue
-        seen.add(w)
-        node = r.node(byname[w])
+        seen.add(id(e))
+        node = r.node(e)
         windows.append(node)
-        inside = {w}
+        inside = {e.get("name")} - {None}
 
         def collect(n, own):
             nm = n.get("n")
@@ -234,8 +234,8 @@ def main():
                 inside.add(own)
             for f in n.get("frames", []):
                 collect(f, own)
-        collect(node, w)
-        want += [e.get("name") for e in r.tops if e.get("parent") in inside and e.get("name")]
+        collect(node, e.get("name") or e.get("parent"))
+        want += [t for t in r.tops if t.get("parent") in inside]
     used, queue = {}, list(windows)
     queue += [{"inh": [n]} for n in names if n in r.known]  # templates the game's scripts make rows from
     while queue:

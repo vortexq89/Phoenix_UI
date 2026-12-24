@@ -50,15 +50,20 @@ def members(game):
 
 
 def write_atlases(game, path):
-    """The sizes for tools/smoke/blizzard.lua, by name and by lower-case name."""
+    """For tools/smoke/blizzard.lua, by name and by lower-case name: width, height, flags, the sheet's file and the part of it."""
+    with open(REF / "db2" / game / "UiTextureAtlas.csv", encoding="utf-8") as f:
+        sheets = {r["ID"]: (r["FileDataID"], int(r["AtlasWidth"]) or 1, int(r["AtlasHeight"]) or 1) for r in csv.DictReader(f)}
     with open(path, "w", encoding="utf-8") as f:
         f.write("return {\n")
         seen = set()
         for name, m in members(game).items():
+            file, w, h = sheets.get(m[0], ("", 1, 1))
             for n in (name, name.lower()):
                 if n not in seen:
                     seen.add(n)
-                    f.write("[%s]={%g,%g,%d},\n" % ('"' + n.replace("\\", "\\\\").replace('"', '\\"') + '"', m[1], m[2], m[7]))
+                    f.write('[%s]={%g,%g,%d,"%s",%g,%g,%g,%g},\n' % (
+                        '"' + n.replace("\\", "\\\\").replace('"', '\\"') + '"', m[1], m[2], m[7], file,
+                        m[3] / w, m[4] / w, m[5] / h, m[6] / h))
         f.write("}\n")
 
 

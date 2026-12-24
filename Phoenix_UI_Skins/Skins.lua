@@ -37,7 +37,7 @@ local M = ns:NewModule("Skins", {
 function M.OwnLook() return M.db.titleStyle ~= "blizzard" end
 
 -- Dedicated window skins register here: SETUPS run on enable and whenever a Blizzard addon loads (they must be
--- safe to call again), RESKINS run on every settings change (live on / off).
+-- safe to call again), RESKINS run on every settings change (live on / off) and with every theme.
 M.SETUPS, M.RESKINS = {}, {}
 function M:RunSetups() for _, fn in ipairs(self.SETUPS) do ns.SafeCall(self[fn], self) end end
 function M:RunReskins() for _, fn in ipairs(self.RESKINS) do ns.SafeCall(self[fn], self) end end
@@ -81,6 +81,22 @@ M.WINDOWS = {
     { key = "housing", frames = { "HousingDashboardFrame" } },
     { key = "pvpMatch", frames = { "PVPMatchScoreboard", "PVPMatchResults" }, dialog = true },
     { key = "dressUp", frames = { "DressUpFrame" } },
+    -- the small windows and dialogs that belong to the ones above
+    { key = "spellbook", frames = { "HeroTalentsSelectionDialog" }, addon = "Blizzard_PlayerSpells" },
+    { key = "spellbook", frames = { "ClassTalentLoadoutCreateDialog", "ClassTalentLoadoutEditDialog", "ClassTalentLoadoutImportDialog" },
+        addon = "Blizzard_PlayerSpells", dialog = true },
+    { key = "groupFinder", frames = { "LFGReadyCheckPopup", "PVPRoleCheckPopup", "PetBattleQueueReadyFrame",
+        "QuickJoinRoleSelectionFrame" }, dialog = true },
+    { key = "friends", frames = { "BattleNetInviteFrame", "FriendsFriendsFrame", "RecruitAFriendRecruitmentFrame" }, dialog = true },
+    { key = "friends", frames = { "CreateChannelPopup" }, addon = "Blizzard_Channels", dialog = true },
+    { key = "communities", frames = { "CommunitiesSettingsDialog" }, addon = "Blizzard_Communities", dialog = true },
+    { key = "communities", frames = { "GuildRenameFrame" }, addon = "Blizzard_GuildRename" },
+    { key = "collections", frames = { "WardrobeCustomSetEditFrame" }, dialog = true },
+    -- (not Edit Mode's: what an addon does to its windows would follow the game into its action bars)
+    { key = "settings", frames = { "ChatConfigFrame", "QuickKeybindFrame" }, dialog = true },
+    { key = "housing", frames = { "HousingCornerstoneFrame" }, addon = "Blizzard_HousingCornerstone" },
+    { key = "housing", frames = { "HouseFinderFrame" }, addon = "Blizzard_HousingHouseFinder" },
+    { key = "housing", frames = { "HousingModelPreviewFrame" }, addon = "Blizzard_HousingModelPreview" },
     -- the rest of the game's windows, under one switch
     { key = "others", frames = { "TabardFrame", "PetitionFrame", "GuildRegistrarFrame", "TaxiFrame" } },
     { key = "others", frames = { "MacroFrame" }, addon = "Blizzard_MacroUI" },
@@ -95,7 +111,18 @@ M.WINDOWS = {
     { key = "others", frames = { "CurrencyTransferMenu", "CurrencyTransferLog" }, addon = "Blizzard_TokenUI" },
     { key = "others", frames = { "LegacySystemFrame" }, addon = "Blizzard_LegacySystem" },
     { key = "others", frames = { "HelpFrame" }, addon = "Blizzard_HelpFrame" },
-    { key = "others", frames = { "ColorPickerFrame" }, dialog = true },
+    { key = "others", frames = { "StableFrame", "PetStableFrame" }, addon = "Blizzard_StableUI" },
+    { key = "others", frames = { "DelvesCompanionConfigurationFrame" }, addon = "Blizzard_DelvesCompanionConfiguration", dialog = true },
+    { key = "others", frames = { "DelvesCompanionAbilityListFrame" }, addon = "Blizzard_DelvesCompanionConfiguration" },
+    { key = "others", frames = { "DelvesDifficultyPickerFrame" }, addon = "Blizzard_DelvesDifficultyPicker", dialog = true },
+    { key = "others", frames = { "GenericTraitFrame" }, addon = "Blizzard_GenericTraitUI" },
+    { key = "others", frames = { "ArchaeologyFrame" }, addon = "Blizzard_ArchaeologyUI" },
+    { key = "others", frames = { "ScrappingMachineFrame" }, addon = "Blizzard_ScrappingMachineUI" },
+    { key = "others", frames = { "WowTokenRedemptionFrame" }, addon = "Blizzard_WowTokenUI" },
+    { key = "others", frames = { "CooldownViewerLayoutDialog", "CooldownViewerImportLayoutDialog", "CooldownViewerSettingsEditAlert",
+        "GroupBuffFilterEditVisualAlert" }, addon = "Blizzard_CooldownViewer", dialog = true },
+    { key = "others", frames = { "ModelPreviewFrame" } },
+    { key = "others", frames = { "ColorPickerFrame", "OpacityFrame", "ReportCheatingDialog", "ScriptErrorsFrame" }, dialog = true },
     -- other addons' windows (skinned only when that addon is loaded)
     { key = "pgf", frames = { "PremadeGroupsFilterDialog" }, addon = "PremadeGroupsFilter", dialog = true },
 }
@@ -105,16 +132,24 @@ local HEADER_ART = { "LeftBG", "RightBG", "CenterBG" }
 local INSET_ART = { "Bg", "NineSlice" }
 local CLOSE_ART = { "GetNormalTexture", "GetPushedTexture", "GetHighlightTexture", "GetDisabledTexture" }
 local TAB_ART = { "Left", "Middle", "Right", "LeftActive", "MiddleActive", "RightActive", "LeftHighlight", "MiddleHighlight",
-    "RightHighlight", "LeftDisabled", "MiddleDisabled", "RightDisabled", "SquareBackground", "SquareBackgroundActive",
-    "SquareBackgroundActiveGlow" }
+    "RightHighlight", "SquareBackground", "SquareBackgroundActive", "SquareBackgroundActiveGlow" }
 
 local winOn = setmetatable({}, { __mode = "k" }) -- [window] = it wears Phoenix's look
 local extras = setmetatable({}, { __mode = "k" }) -- [blizzard frame] = { strip, glyph … } (our regions)
 local skinnedTabs = setmetatable({}, { __mode = "k" })
 
+-- A window's title. Macros, the clock and the socketing window leave theirs empty and write it on a nameless text at the top.
+local ownTitle = setmetatable({}, { __mode = "k" }) -- [window] = that text, false where there is none
 local function titleOf(frame)
     local tc = frame.TitleContainer
-    return (tc and tc.TitleText) or frame.TitleText or (frame.Header and frame.Header.Text)
+    if tc and ownTitle[frame] == nil then
+        ownTitle[frame] = false
+        for _, r in ipairs({ frame:GetRegions() }) do
+            local point, to, _, _, y = r:GetPoint(1)
+            if r:GetObjectType() == "FontString" and point == "TOP" and to == frame and y > -10 then ownTitle[frame] = r end
+        end
+    end
+    return ownTitle[frame] or (tc and tc.TitleText) or frame.TitleText or (frame.Header and frame.Header.Text)
 end
 
 -- Phoenix close button: Blizzard's art faded out, our glyph on a child frame of ours.
@@ -410,7 +445,7 @@ local function window(frame, dialog)
         else
             Skin:Backdrop(self, now.backdrop, "bg.base")
             if keep then tintFrame(self, true) else Skin:BorderSpec(self, now.border, "border.strong") end
-            if inset then Skin:Panel(inset, "sunken", { border = "border.subtle" }) end
+            if inset then Skin:Panel(inset, "sunken", { border = "border.subtle", sub = M.D.SUB.card }) end
         end
         local title = titleOf(self)
         if title and not keep then Skin:Text(title, "heading", dialog and "accent.primary" or "text.primary", 14) end
@@ -561,4 +596,5 @@ function M:OnEnable()
     if self.SetupMoving then self:SetupMoving() end
     if self.RefreshMailAlts then self:RefreshMailAlts() end
     hookTabs()
+    ns.Events:Listen("PUI_THEME_CHANGED", M.RESKINS, function() M:RunReskins() end)
 end

@@ -3,8 +3,8 @@ local M = ns:GetModule("Skins")
 
 --[[ Auction House, skins plan window 10 (window chrome and tabs: shared skin): the category rail and every
     results list (browse, item and commodity results, your auctions and bids) as Phoenix rows with the
-    selected one outlined in the accent, the search bar on a sunken card, and the buy / post dialogs as
-    Phoenix dialogs with the buy button primary. Buying, bidding and posting stay Blizzard's clicks.
+    selected one outlined in the accent, the search bar on a sunken card, the buy dialog as a Phoenix dialog, and
+    what buys or posts as the primary button. Buying, bidding and posting stay Blizzard's clicks.
     Live with Skins > Auction House. ]]
 
 local function on() return M:IsEnabled() and M.db.auction and true or false end
@@ -17,6 +17,13 @@ M.AUCTION_LISTS = {
     { "ItemSellList", "ScrollBox" }, { "CommoditiesSellList", "ScrollBox" },
 }
 
+-- the buttons that buy or post
+M.AUCTION_ACTS = {
+    { "BuyDialog", "BuyNowButton" }, { "ItemBuyFrame", "BuyoutFrame", "BuyoutButton" },
+    { "CommoditiesBuyFrame", "BuyDisplay", "BuyButton" }, { "WoWTokenResults", "Buyout" }, { "ItemSellFrame", "PostButton" },
+    { "CommoditiesSellFrame", "PostButton" }, { "WoWTokenSellFrame", "PostButton" }, { "AuctionsFrame", "BuyoutFrame", "BuyoutButton" },
+}
+
 function M:SkinAuction()
     local ah = _G.AuctionHouseFrame
     if not ah then return end
@@ -26,11 +33,12 @@ function M:SkinAuction()
     end
     M.KitCard(ah.SearchBar, isOn, "sunken", false)
     self:AuctionHeaders(ah, isOn)
-    local dialogs = { ah.BuyDialog, ah.CommoditiesBuyFrame and ah.CommoditiesBuyFrame.BuyDisplay }
-    for _, d in ipairs(dialogs) do if d then M.KitCard(d, isOn, "raised", true) end end
-    if ah.BuyDialog then
-        M.SkinPopupButton(ah.BuyDialog.BuyNowButton, "primary", isOn)
-        M.SkinPopupButton(ah.BuyDialog.CancelButton, "secondary", isOn)
+    M.KitCard(ah.BuyDialog, isOn, "raised", true)
+    M.KitCard(ah.CommoditiesBuyFrame and ah.CommoditiesBuyFrame.BuyDisplay, isOn, "raised", false)
+    if ah.BuyDialog then M.SkinPopupButton(ah.BuyDialog.CancelButton, "secondary", isOn) end
+    for _, path in ipairs(self.AUCTION_ACTS) do
+        local b = M.FramePath(ah, path)
+        if b then M.SkinPopupButton(b, "primary", isOn) end
     end
 end
 

@@ -2,10 +2,10 @@ local _, ns = ...
 local Skin = ns.Skin
 local M = ns:GetModule("Skins")
 
---[[ Talents & spellbook, skins plan window 8 (window chrome and the main tabs: shared window skin): the talent
-    tree background darkened behind a Phoenix vignette, a 1 px ring around every talent node (accent when the
-    node has points, subtle when not; node icons untouched), and the spellbook's category tabs as Phoenix tabs.
-    Talent choices, loadouts and drag to bars stay Blizzard's. Live with Skins > Talents & spellbook. ]]
+--[[ Talents & spellbook, skins plan window 8 (window chrome and the main tabs: shared window skin): the bar under the talent
+    tree in the window's own colours, the spellbook's category tabs as Phoenix tabs, and the specializations on the window's page
+    with their paintings in thin frames. The tree, talent choices, loadouts and drag to bars stay Blizzard's.
+    Live with Skins > Talents & spellbook. ]]
 
 local rings = setmetatable({}, { __mode = "k" })
 
@@ -54,10 +54,42 @@ local function ringFor(button, isOn)
 end
 M.TalentRing = ringFor
 
+-- A specialization: its painting in a thin line, in the accent for the one you play and under the mouse.
+local thumbs = setmetatable({}, { __mode = "k" }) -- [their column] = our frame
+local LINES = { "SpecImageBorderOff", "SpecImageBorderOn", "HoverSpecImageBorder", "ActivatedSpecImageBorder" }
+local function specialization(c, art)
+    local h = thumbs[c]
+    if not (art or h) then return end
+    for _, k in ipairs(LINES) do M.KeepHidden(c[k], art) end
+    if not h then
+        h = CreateFrame("Frame", nil, c)
+        h.isPhoenix = true
+        h:SetPoint("TOPLEFT", c.SpecImage); h:SetPoint("BOTTOMRIGHT", c.SpecImage)
+        h:SetFrameLevel(c:GetFrameLevel() + 1)
+        thumbs[c] = h
+        h.paint = function()
+            local lit = c.SpecImageBorderOn:IsShown() or c.HoverSpecImageBorder:IsShown()
+            Skin:Border(h, lit and "accent.primary" or "border.strong")
+        end
+        for _, k in ipairs({ "SpecImageBorderOn", "HoverSpecImageBorder" }) do
+            for _, fn in ipairs({ "Show", "Hide", "SetShown" }) do
+                hooksecurefunc(c[k], fn, function() if h:IsShown() then h.paint() end end)
+            end
+        end
+    end
+    h:SetShown(art)
+    if art then h.paint() end
+end
+
 function M:SkinTalents()
     local psf = _G.PlayerSpellsFrame
     if not psf then return end
     local isOn = on()
+    local specs, art = psf.SpecFrame, isOn and M.OwnLook()
+    if specs then
+        M.KeepHidden(specs.BlackBG, art)
+        for _, c in ipairs({ specs:GetChildren() }) do if c.SpecImage and c.SpecImageBorderOn then specialization(c, art) end end
+    end
     local tf = psf.TalentsFrame
     if tf then
         -- (6 Dec: the dark wash over the tree art is gone; Blizzard's art shows as drawn)
@@ -72,9 +104,7 @@ function M:SkinTalents()
     end
     -- loadout bar: the loadout picker and its buttons on a raised Phoenix card along the bottom bar
     if tf then
-        local load = rawget(tf, "LoadSystem") or rawget(tf, "LoadoutDropDown") or rawget(tf, "LoadoutDropdown")
-        if load == nil then M.FramePath(tf, { "LoadSystem" }) end -- reported to the dev self-test
-        M.KitCard(load, isOn, "raised", false)
+        M.KitCard(M.FramePath(tf, { "LoadSystem" }), isOn, "raised", false)
         M.SkinPopupButton(rawget(tf, "ApplyButton"), "primary", isOn)
         self:TalentBar(tf, isOn and M.OwnLook())
     end
@@ -118,6 +148,7 @@ function M:SetupTalents()
     -- t156: Blizzard builds the node buttons in TalentFrameBaseMixin:LoadTalentTree, run from the talents
     -- frame's own OnShow (switching from the spellbook tab does not show PlayerSpellsFrame again) and on a spec
     -- or loadout change, from a button pool. Re-skin after both so every node has its ring.
+    if psf.SpecFrame then psf.SpecFrame:HookScript("OnShow", later) end -- (its columns are made the first time it opens)
     local tf = psf.TalentsFrame
     if tf then
         tf:HookScript("OnShow", later)

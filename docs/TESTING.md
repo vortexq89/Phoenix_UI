@@ -13,6 +13,8 @@ Before you start: `/console scriptErrors 1`, `/console taintLog 2`, a copy of `W
 - Layout mode: move, scale and undo one frame. Enter and leave Blizzard's Edit Mode.
 - Bags, merchant (buy, sell junk, repair), mail, map (small and full screen), quest log (list, one quest, search), achievements,
   character, talents and Dungeons & Raids: open and close each one, click through its tabs. One tab is lit, no text on another.
+- The small ones: macros, chat settings, guild bank, a trainer, a loadout or equipment set (new, rename), the clock. Nothing gold or
+  metal, every button clicks, every field takes text.
 - Accept a quest and turn one in, read a book: light writing on a dark page. Skins > Appearance > Window style "Blizzard" and back.
 - Whisper yourself: the tab, the timestamp and the link work.
 

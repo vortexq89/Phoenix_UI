@@ -72,11 +72,11 @@ function M.KitRow(row, on, opts)
     end
     opts = opts or {}
     if not d then
-        d = CreateFrame("Frame", nil, row)
+        d = CreateFrame("Frame", nil, M.D.host(row))
         d.isPhoenix = true
         d:SetAllPoints()
         d:SetFrameLevel(row:GetFrameLevel())
-        d.stripe = row:CreateTexture(nil, "BACKGROUND", nil, -7)
+        d.stripe = row:CreateTexture(nil, "BACKGROUND", nil, M.D.SUB.row)
         d.stripe:SetTexture(ns.Media.textures.WHITE)
         d.stripe:SetPoint("TOPLEFT", 1, -1); d.stripe:SetPoint("BOTTOMRIGHT", -1, 1)
         d.edge = d:CreateTexture(nil, "ARTWORK", nil, 3)
@@ -96,21 +96,60 @@ function M.KitRow(row, on, opts)
     paintRow(row)
 end
 
+-- A row that opens a page (the game's options, the Traveler's Log): the game marks the open one with a yellow bar in its only
+-- picture. live(): whether its window is dressed.
+local pages = setmetatable({}, { __mode = "k" })
+function M.KitPage(row, on, live)
+    local bar = row.Texture
+    if not (type(bar) == "table" and bar.GetAtlas and row.Label) then M.KitRow(row, on, { alpha = 0, bare = true }) return end
+    local own = on and M.OwnLook()
+    local open = bar:IsShown() and (bar:GetAtlas() or ""):lower():find("active", 1, true) ~= nil
+    M.KeepHidden(bar, own)
+    M.KitRow(row, on, { alpha = 0, bare = true, selected = own and open })
+    if own then
+        M.Word(row.Label)
+        row.Label:SetTextColor(ns.Theme:Color(open and "text.primary" or "text.secondary"))
+    end
+    if not pages[row] and type(row.UpdateStateInternal) == "function" then
+        pages[row] = true
+        hooksecurefunc(row, "UpdateStateInternal", function(self) if live() then M.KitPage(self, true, live) end end)
+    end
+end
+
 -- A Phoenix card behind `frame` (style "raised" | "sunken", accent = outline in the accent).
 function M.KitCard(frame, on, style, accent)
     if type(frame) ~= "table" or not frame.GetFrameLevel then return end
     local c = cards[frame]
     if not on then if c then c:Hide() end; return end
     if not c then
-        c = CreateFrame("Frame", nil, frame)
+        c = CreateFrame("Frame", nil, M.D.host(frame))
         c.isPhoenix = true
         c:SetAllPoints()
         c:SetFrameLevel(frame:GetFrameLevel())
         cards[frame] = c
     end
-    Skin:Panel(c, style or "sunken", { border = accent and "accent.primary" or "border.subtle" })
+    Skin:Panel(c, style or "sunken", { border = accent and "accent.primary" or "border.subtle", sub = M.D.SUB.card })
     c:Show()
     return c
+end
+
+-- A plate of ours under a frame of theirs, around a heading that stands on an edge (its own art is gone). place(plate): where it
+-- stands, asked once.
+local plates = setmetatable({}, { __mode = "k" })
+function M.KitPlate(owner, on, tone, place)
+    if type(owner) ~= "table" or not owner.GetFrameLevel then return end
+    local p = plates[owner]
+    if not on then if p then p:Hide() end return end
+    if not p then
+        p = CreateFrame("Frame", nil, M.D.host(owner))
+        p.isPhoenix = true
+        p:SetFrameLevel(math.max(0, owner:GetFrameLevel() - 1))
+        place(p)
+        plates[owner] = p
+    end
+    Skin:Panel(p, tone, { border = tone == "sunken" and "border.subtle" or "border.strong", sub = M.D.SUB.card })
+    p:Show()
+    return p
 end
 
 -- Dress every visible row of a ScrollBox now and after each of its updates. fn(row, on).

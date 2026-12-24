@@ -25,12 +25,20 @@ function S.Install(ctx)
     fm.CreateTexture = region("tex")
     fm.CreateFontString = region("text")
     fm.SetFrameLevel = function(self, l) rawset(self, "__lvl", l) end
+    fm.SetFrameStrata = function(self, s) rawset(self, "__strata", s) end
+    fm.GetFrameStrata = function(self)
+        while self and not rawget(self, "__strata") do self = Geo.parent[self] end
+        return self and rawget(self, "__strata") or "MEDIUM"
+    end
     fm.GetFrameLevel = function(self)
         local l = rawget(self, "__lvl")
         if l then return l end
         local p = Geo.parent[self]
-        return p and (p:GetFrameLevel() + 1) or 1
+        return p and (p:GetFrameLevel() + 1) or 0 -- (UIParent is on 0, a window on it on 1: the game's own frames say so)
     end
+    -- the light of a row stays on while the game holds it (the chosen one)
+    fm.LockHighlight = function(self) rawset(self, "__lit", true) end
+    fm.UnlockHighlight = function(self) rawset(self, "__lit", nil) end
     -- edit boxes draw their own text
     fm.SetText = function(self, t) rawset(self, "__text", t ~= nil and tostring(t) or "") end
     fm.GetText = function(self) return rawget(self, "__text") or "" end
@@ -85,10 +93,14 @@ function S.Install(ctx)
     rm.SetBlendMode = function(self, m) rawset(self, "__blend", m) end
     rm.SetAtlas = function(self, a) rawset(self, "__atlas", a) end
     rm.SetDesaturated = function(self, v) rawset(self, "__grey", v and true or nil) end
+    -- four numbers (left, right, top, bottom) or the eight of the corners, which is also what the game hands back
     rm.SetTexCoord = function(self, a, b, c, d, ...)
-        if select("#", ...) > 0 then rawset(self, "__tc", { a, (...), c, d }) else rawset(self, "__tc", { a, b, c, d }) end
+        if select("#", ...) > 0 then rawset(self, "__tc", { a, (...), b, d }) else rawset(self, "__tc", { a, b, c, d }) end
     end
-    rm.GetTexCoord = function(self) local t = rawget(self, "__tc") or { 0, 1, 0, 1 }; return t[1], t[2], t[3], t[4] end
+    rm.GetTexCoord = function(self)
+        local t = rawget(self, "__tc") or { 0, 1, 0, 1 }
+        return t[1], t[3], t[1], t[4], t[2], t[3], t[2], t[4]
+    end
     rm.SetDrawLayer = function(self, l, sub) rawset(self, "__layer", l); rawset(self, "__sub", tonumber(sub) or 0) end
     rm.GetDrawLayer = function(self) return rawget(self, "__layer") or "ARTWORK", rawget(self, "__sub") or 0 end
     rm.GetParent = function(self) return Geo.parent[self] end
@@ -263,15 +275,17 @@ function S.Run(ctx)
     -- frames sized by two anchors report their real size, as GetWidth does in game after a layout pass
     local function settle()
         for _ = 1, 3 do
-            for _, fr in ipairs(frames) do
-                local pts = Geo.points[fr]
-                if pts and #pts >= 2 then
-                    local _, _, w, h = Geo.Rect(fr)
-                    local s = Geo.EffectiveScale(fr)
-                    if w and w > 0 then rawset(fr, "__w", w / s) end
-                    if h and h > 0 then rawset(fr, "__h", h / s) end
+            Geo.Measure(function() -- (a frame gets the size it has: nothing moves)
+                for _, fr in ipairs(frames) do
+                    local pts = Geo.points[fr]
+                    if pts and #pts >= 2 then
+                        local _, _, w, h = Geo.Rect(fr)
+                        local s = Geo.EffectiveScale(fr)
+                        if w and w > 0 then rawset(fr, "__w", w / s) end
+                        if h and h > 0 then rawset(fr, "__h", h / s) end
+                    end
                 end
-            end
+            end)
             -- scroll children hang at the scroll frame's top-left
             for _, fr in ipairs(frames) do
                 local child = rawget(fr, "child")
@@ -312,7 +326,7 @@ function S.Run(ctx)
         local pts = Geo.points[r]
         if not pts or #pts == 0 then return nil end
         local s = Geo.EffectiveScale(r)
-        local xs, ys = {}, {}
+        local xs, ys, rank = {}, {}, {}
         for _, pt in ipairs(pts) do
             local rel = pt.rel
             if rel == nil or type(rel) == "string" then rel = Geo.parent[r] or Geo.root end
@@ -320,9 +334,16 @@ function S.Run(ctx)
             if not l then return nil end
             local ph, pv = Geo.split(pt.p)
             local rh2, rv2 = Geo.split(pt.rp)
-            xs[#xs + 1] = { ph, l + rw * rh2 + pt.x * s }
-            ys[#ys + 1] = { pv, H0 - (b + rh * rv2 + pt.y * s) }
+            local x, y = { ph, l + rw * rh2 + pt.x * s }, { pv, H0 - (b + rh * rv2 + pt.y * s) }
+            xs[#xs + 1], ys[#ys + 1], rank[x], rank[y] = x, y, 1 - pv, ph
         end
+        -- (as in geometry.lua: an edge places it before a centre does, and of two anchors for one edge the game takes the corner at
+        -- the top or on the left)
+        local function byRank(a, c)
+            if (a[1] == 0.5) ~= (c[1] == 0.5) then return c[1] == 0.5 end
+            return rank[a] < rank[c]
+        end
+        table.sort(xs, byRank); table.sort(ys, byRank)
         return xs, ys
     end
 
@@ -359,7 +380,11 @@ function S.Run(ctx)
                 print(("  error: %s: game art under a sliced mask: %s"):format(name, tostring(rawget(r, "__tex"))))
             end
         end
-        local function level(o) return o.GetFrameLevel and o:GetFrameLevel() or 1 end
+        local STRATA = { BACKGROUND = 0, LOW = 1, MEDIUM = 2, HIGH = 3, DIALOG = 4, FULLSCREEN = 5, FULLSCREEN_DIALOG = 6, TOOLTIP = 7 }
+        local function level(o) -- (strata first, then the level in it)
+            if not o.GetFrameLevel then return 1 end
+            return o:GetFrameLevel() + 10000 * (STRATA[o:GetFrameStrata()] or 2)
+        end
         local function alpha(o)
             local a = rawget(o, "__alpha") or 1
             for _, p in ipairs(ancestors(o)) do a = a * (rawget(p, "__alpha") or 1) end
@@ -385,23 +410,28 @@ function S.Run(ctx)
         end
         for r in pairs(regions) do
             local kind = rawget(r, "__kind")
-            if kind and kind ~= "mask" and kind ~= "fill" and rawget(r, "__layer") ~= "HIGHLIGHT" and shown(r) then -- (drawn under the pointer only)
-                local parent = Geo.parent[r]
+            local parent = Geo.parent[r]
+            local lit = rawget(r, "__layer") ~= "HIGHLIGHT" or rawget(parent, "__lit") -- (drawn under the pointer only)
+            if kind and kind ~= "mask" and kind ~= "fill" and lit and shown(r) then
                 local item = { kind = kind, lvl = level(parent), layer = LAYER[rawget(r, "__layer")] or 2,
                     sub = rawget(r, "__sub") or 0, seq = rawget(r, "__seq") or 0, alpha = alpha(r), clip = clipOf(r) }
                 if kind == "tex" then
-                    local l, b, w, h = Geo.Rect(r)
-                    if l and w and h and w > 0 and h > 0 then
+                    local l, b, w, h, x, y = Geo.Rect(r)
+                    -- (a picture of the game's without a size is as large as its file: shot_render.py knows the files)
+                    local own = l and rawget(r, "__real") and (w == 0 and x or h == 0 and y) and w >= 0 and h >= 0
+                    if own then item.natx, item.naty, item.nats = w == 0 and x or nil, h == 0 and y or nil, Geo.EffectiveScale(r) end
+                    if l and w and h and (own or w > 0 and h > 0) then
                         item.rect = { l, H0 - b - h, w, h }
                         item.th = rawget(r, "__th"); item.tv = rawget(r, "__tv"); item.grey = rawget(r, "__grey")
                         item.tex = rawget(r, "__tex"); item.tc = rawget(r, "__tc"); item.vc = tint(r); item.masks = masksOf(r); item.grad = rawget(r, "__grad"); item.blend = rawget(r, "__blend")
-                        if item.tex or item.vc or item.grad then items[#items + 1] = item end
+                        if item.tex or item.grad then items[#items + 1] = item end -- (a tint without a picture is nothing)
                     end
                 else
                     local t = rawget(r, "__text")
                     local xs, ys = textAnchor(r)
                     if t and t ~= "" and xs then
-                        item.text = t; item.xs = xs; item.ys = ys
+                        item.text = t:gsub("|n", "\n"); item.xs = xs; item.ys = ys
+                        item.sub = item.sub + 100 -- (words lie over every picture of their layer)
                         item.w = (not rawget(r, "__autow")) and rawget(r, "__w") or nil
                         item.h = (not rawget(r, "__autoh")) and rawget(r, "__h") or nil
                         item.font = rawget(r, "__font"); item.col = rawget(r, "__tcol"); item.jh = rawget(r, "__jh"); item.jv = rawget(r, "__jv")

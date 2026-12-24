@@ -2,17 +2,15 @@ local _, ns = ...
 local Skin = ns.Skin
 local M = ns:GetModule("Skins")
 
---[[ Transmog and dressing room, skins plan window 17: the transmog window in the Phoenix window look, the outfit
-    bar on an accent card, slot buttons on sunken cells, Apply primary; the dressing room's link button.
-    Appearance icons and the model are the game's own; applying stays Blizzard's click.
+--[[ Transmog and dressing room, skins plan window 17: the transmog window in the Phoenix window look, the list of
+    outfits on a card, the button that saves (and the one that applies the situations) in the accent; the dressing
+    room's link button and side pages. Appearance icons and the model are the game's own; applying stays Blizzard's click.
     Live both ways with its Skins switch, repainted on theme change (kit rows / cards). ]]
 
 local function on() return M:IsEnabled() and M.db.transmog and true or false end
 
--- 12.x transmog window and the dressing room: slot buttons on sunken cells, the outfit bar and cost footer
--- on Phoenix cards, Apply as the primary button.
-M.TRANSMOG_SLOTS = { "HEADSLOT", "SHOULDERSLOT", "BACKSLOT", "CHESTSLOT", "SHIRTSLOT", "TABARDSLOT", "WRISTSLOT",
-    "HANDSSLOT", "WAISTSLOT", "LEGSSLOT", "FEETSLOT", "MAINHANDSLOT", "SECONDARYHANDSLOT" }
+-- the main step of the window, and of its last tab
+local MAIN = { { "OutfitCollection", "SaveOutfitButton" }, { "WardrobeCollection", "TabContent", "SituationsFrame", "ApplyButton" } }
 
 -- What the dressing room opens beside itself (the pieces worn, a set's pieces): a page like the window's own.
 local pages = setmetatable({}, { __mode = "k" }) -- [side panel] = our page behind it
@@ -29,7 +27,7 @@ local function sidePanel(panel, isOn)
         pages[panel] = page
     end
     page:SetShown(isOn)
-    if isOn then Skin:Panel(page, "base", { border = "border.strong" }) end
+    if isOn then Skin:Panel(page, "base", { border = "border.strong", sub = M.D.SUB.card }) end
 end
 
 function M:SkinTransmog()
@@ -37,17 +35,14 @@ function M:SkinTransmog()
     local tf = _G.TransmogFrame
     if tf then
         if isOn then M.SkinWindow(tf, false) else M.UnskinWindow(tf) end
-        M.KitCard(M.FramePath(tf, { "OutfitCollection" }), isOn, "raised", true)
-        M.SkinPopupButton(rawget(tf, "ApplyButton"), "primary", isOn)
-        for _, slot in ipairs(self.TRANSMOG_SLOTS) do
-            local b = rawget(tf, slot) or _G["TransmogFrame" .. slot]
-            M.KitCard(b, isOn, "sunken", false)
-        end
+        M.KitCard(M.FramePath(tf, { "OutfitCollection" }), isOn, "sunken", false)
+        for _, path in ipairs(MAIN) do M.SkinPopupButton(M.FramePath(tf, path), "primary", isOn) end
     end
     local du = _G.DressUpFrame
     if du then
-        M.SkinPopupButton(rawget(du, "LinkButton"), "secondary", isOn)
-        local beside = M:IsEnabled() and M.db.dressUp and M.OwnLook() or false
+        local beside = M:IsEnabled() and M.db.dressUp and true or false
+        M.SkinPopupButton(rawget(du, "LinkButton"), "secondary", beside)
+        beside = beside and M.OwnLook()
         sidePanel(rawget(du, "CustomSetDetailsPanel"), beside); sidePanel(rawget(du, "SetSelectionPanel"), beside)
     end
 end

@@ -6,8 +6,9 @@ return function(B, ctx)
     local function icon(i) return ("Interface\\Icons\\stand_in_%d"):format(i) end
 
     ---------------------------------------------------------------- shared
+    local WRITTEN = { MacroFrame = true, ItemSocketingFrame = true, TimeManagerFrame = true } -- (their title is a text of their own)
     local function title(f, text, portrait)
-        if f.TitleContainer then f.TitleContainer.TitleText:SetText(text) end
+        if f.TitleContainer and not WRITTEN[f:GetName() or ""] then f.TitleContainer.TitleText:SetText(text) end
         local p = f.PortraitContainer and f.PortraitContainer.portrait
         if p and portrait then if portrait:find("^atlas:") then p:SetAtlas(portrait:sub(7)) else p:SetTexture(portrait) end end
     end
@@ -22,6 +23,14 @@ return function(B, ctx)
         env.PanelTemplates_UpdateTabs(f)
         return function() f.selectedTab = picked; env.PanelTemplates_UpdateTabs(f) end -- the player's click
     end
+    -- a scroll list gives out the rows made for it (those of an earlier picture of the same window go)
+    local filled = {}
+    local function serve(box, list)
+        for _, r in ipairs(filled[box] or {}) do r:Hide() end
+        filled[box] = list
+        rawset(box, "ForEachFrame", function(_, fn) for _, r in ipairs(list) do fn(r) end end)
+        rawset(box, "Update", function() end)
+    end
     -- rows of a scroll list, as its element template draws them
     local function rows(box, template, n, height, fill, kind)
         local list = {}
@@ -32,8 +41,7 @@ return function(B, ctx)
             fill(r, i)
             list[i] = r
         end
-        rawset(box, "ForEachFrame", function(_, fn) for _, r in ipairs(list) do fn(r) end end)
-        rawset(box, "Update", function() end)
+        serve(box, list)
         return list
     end
     B.rows, B.title, B.tabs = rows, title, tabs
@@ -211,7 +219,7 @@ return function(B, ctx)
             end
             all[i] = r
         end
-        rawset(box, "ForEachFrame", function(_, fn) for _, r in ipairs(all) do fn(r) end end); rawset(box, "Update", function() end)
+        serve(box, all)
         return click
     end }
     B.scenes.character_currency = { window = "CharacterFrame", fill = function()
@@ -232,7 +240,7 @@ return function(B, ctx)
             end
             all[i] = r
         end
-        rawset(box, "ForEachFrame", function(_, fn) for _, r in ipairs(all) do fn(r) end end); rawset(box, "Update", function() end)
+        serve(box, all)
         return click
     end }
 
@@ -262,8 +270,7 @@ return function(B, ctx)
             end
             list[i] = r
         end
-        rawset(box, "ForEachFrame", function(_, fn) for _, r in ipairs(list) do fn(r) end end)
-        rawset(box, "Update", function() end)
+        serve(box, list)
     end }
     B.scenes.gossip2 = { window = "QuestFrame", paper = function() return g("QuestFrameDetailPanel").Bg end, fill = function()
         local f = g("QuestFrame")
@@ -413,8 +420,11 @@ return function(B, ctx)
         g("FriendsListFrame"):Show()
         local head = g("FriendsTabHeader").TabSystem
         head:SetSize(320, 24)
+        local own = rawget(head, "__own") or {}
+        rawset(head, "__own", own)
         for i, n in ipairs({ "Friends", "Recent Allies", "Recruit A Friend" }) do
-            local t = B.Create("Button", nil, head, "FriendsTabTemplate")
+            own[i] = own[i] or B.Create("Button", nil, head, "FriendsTabTemplate")
+            local t = own[i]
             t:ClearAllPoints(); t:SetPoint("BOTTOMLEFT", head, "BOTTOMLEFT", (i - 1) * 101, 0); t:SetSize(100, 24)
             t.isTabOnTop = true
             hide(t.New, t.Icon, t.SquareBackground, t.SquareBackgroundActive, t.SquareBackgroundActiveGlow, t.LeftActive, t.MiddleActive, t.RightActive)
@@ -499,6 +509,7 @@ return function(B, ctx)
     ---------------------------------------------------------------- achievements
     B.scenes.achievements = { window = "AchievementFrame", fill = function()
         local f = g("AchievementFrame")
+        f:SetWidth(768)
         local list = { g("AchievementFrameTab1"), g("AchievementFrameTab2"), g("AchievementFrameTab3") }
         for i = 2, 3 do list[i]:ClearAllPoints(); list[i]:SetPoint("LEFT", list[i - 1], "RIGHT", -5, 0) end
         local click = tabs(f, list, 1)
@@ -621,6 +632,7 @@ return function(B, ctx)
         for i, t in ipairs(list) do if i > 1 then t:ClearAllPoints(); t:SetPoint("LEFT", list[i - 1], "RIGHT", 1, 0) end end
         local click = tabs(f, list, 4)
         local bar = f.navBar
+        for i = 2, #(rawget(bar, "navList") or {}) do bar.navList[i]:Hide() end -- (of an earlier picture)
         rawset(bar, "navList", { bar.home }); hide(bar.overflow)
         bar.home:SetText("Home"); bar.home:ClearAllPoints(); bar.home:SetPoint("LEFT", bar, "LEFT", 0, 0); bar.home:SetWidth(66)
         local names = { "Den of Nalorakk", "Temple of Sethraliss", "The Blinding Vale", "Ruby Life Pools", "Murder Row", "Magisters' Terrace", "Voidscar Arena", "Windrunner Spire" }
@@ -631,11 +643,11 @@ return function(B, ctx)
             b.name:SetText(n); b.bgImage:SetTexture(icon(180 + i))
             tiles[i] = b
         end
-        rawset(box, "ForEachFrame", function(_, fn) for _, b in ipairs(tiles) do fn(b) end end); rawset(box, "Update", function() end)
+        serve(box, tiles)
         return click
     end }
     B.scenes.journal_boss = { window = "EncounterJournal", fill = function()
-        B.scenes.journal.fill()
+        local click = B.scenes.journal.fill()
         local f = g("EncounterJournal")
         hide(f.instanceSelect)
         local e = f.encounter
@@ -648,6 +660,7 @@ return function(B, ctx)
         for _, b in ipairs(i.creatureButtons or {}) do b:Hide() end
         i.LootContainer:Show()
         i.encounterTitle:SetText("Loot"); i.instanceTitle:SetText("Den of Nalorakk")
+        i.instanceTitle:ClearAllPoints(); i.instanceTitle:SetPoint("TOPLEFT", i, "TOPLEFT", 65, -20)
         rows(i.BossesScrollBox, "EncounterBossButtonTemplate", 4, 62, function(r, n)
             r:Show(); r:SetHeight(55); r:SetText(({ "Nalorakk", "The Hoarfrost Twins", "Avatar of the Bear", "Warlord Sezz'jin" })[n]); hide(r.DefeatedOverlay)
         end)
@@ -657,6 +670,7 @@ return function(B, ctx)
                 r.name:SetTextColor(0.64, 0.21, 0.93); r.slot:SetText("Shoulder"); r.armorType:SetText("Leather"); hide(r.boss, r.bossTexture)
             end)
         end
+        return click
     end }
 
     B.scenes.calendar = { window = "CalendarFrame", fill = function()
@@ -734,7 +748,7 @@ return function(B, ctx)
             end
             lines[i] = r
         end
-        rawset(list.ScrollBox, "ForEachFrame", function(_, fn) for _, r in ipairs(lines) do fn(r) end end); rawset(list.ScrollBox, "Update", function() end)
+        serve(list.ScrollBox, lines)
         local s = p.SchematicForm
         s:SetSize(655, 553); s:Show()
         if s.Background then s.Background:SetAtlas("Professions-Recipe-Background-Blacksmithing"); s.Background:SetAllPoints(s); s.Background:Show() end
@@ -831,7 +845,7 @@ return function(B, ctx)
 
     ---------------------------------------------------------------- the map, and the windows WoW Forever has of its own
     B.margin = { WorldMapFrame = 56 } -- (the tabs at a window's side stand outside it: they belong in the picture)
-    local U = { g = g, icon = icon, title = title, tabs = tabs, rows = rows, hide = hide, item = item, money = money }
+    local U = { g = g, icon = icon, title = title, tabs = tabs, rows = rows, serve = serve, hide = hide, item = item, money = money }
     dofile((ctx.root or ".") .. "/tools/smoke/blizzard_map.lua")(B, ctx, U)
     if ns.flavor == "forever" then dofile((ctx.root or ".") .. "/tools/smoke/blizzard_camelot.lua")(B, ctx, U) end
 
@@ -839,7 +853,10 @@ return function(B, ctx)
     local LOOSE = { MacroFrame = true, PetitionFrame = true, TimeManagerFrame = true } -- (a picture of their own in the corner)
     local drawn = {}
     for _, s in pairs(B.scenes) do drawn[s.window] = true end
-    for _, e in ipairs(ns.modules.Skins.WINDOWS) do
+    for _, n in ipairs({ "LFGListingFrame", "LFGBrowseFrame", "LFGWhoListFrame" }) do drawn[n] = true end -- (pages of one window)
+    local list = { { frames = { "TransmogFrame" } } } -- (dressed by a file of its own)
+    for _, e in ipairs(ns.modules.Skins.WINDOWS) do list[#list + 1] = e end
+    for _, e in ipairs(list) do
         for _, n in ipairs(e.frames) do
             if not drawn[n] then
                 B.scenes[n:lower()] = { window = n, fill = function()
@@ -875,14 +892,15 @@ return function(B, ctx)
     ---------------------------------------------------------------- the pictures
     local want = os.getenv("PUI_SHOT_BLIZZARD")
     B.Build()
+    dofile((ctx.root or ".") .. "/tools/smoke/blizzard_pages.lua")(B, ctx, U)
     local M = ns.modules.Skins
     local order = {}
     for name in pairs(B.scenes) do order[#order + 1] = name end
     table.sort(order)
-    local plain, check = os.getenv("PUI_BLIZZARD_PLAIN"), os.getenv("PUI_BLIZZARD_CHECK")
-    local C = check and dofile((ctx.root or ".") .. "/tools/smoke/blizzard_check.lua")(B, ctx)
+    local plain, check, art = os.getenv("PUI_BLIZZARD_PLAIN"), os.getenv("PUI_BLIZZARD_CHECK"), os.getenv("PUI_BLIZZARD_ART")
+    local C = (check or art) and dofile((ctx.root or ".") .. "/tools/smoke/blizzard_check.lua")(B, ctx)
     -- Phoenix's look on or off, the way the switches on the Skins page do it: all of them off at first, then one window at a time
-    local default, switch = { worldMap = M.db.worldMap }, { WorldMapFrame = "worldMap" }
+    local default, switch = { worldMap = M.db.worldMap, transmog = M.db.transmog }, { WorldMapFrame = "worldMap", LFGParentFrame = "groupFinder", TransmogFrame = "transmog" }
     for _, e in ipairs(M.WINDOWS) do
         default[e.key] = M.db[e.key]
         for _, n in ipairs(e.frames) do switch[n] = e.key end
@@ -901,12 +919,18 @@ return function(B, ctx)
     for _, name in ipairs(order) do
         local s = B.scenes[name]
         local f = g(s.window)
-        if f and (want == "all" or ("," .. want .. ","):find("," .. name .. ",", 1, true)) then
+        if f and B.has[s.window] and (want == "all" or ("," .. want .. ","):find("," .. name .. ",", 1, true)) then
             f:ClearAllPoints(); f:SetPoint("CENTER", ctx.UI, "CENTER", 0, 20)
             local ok, after = pcall(s.fill)
             if not ok then print("  error: " .. name .. ": " .. tostring(after)); after = nil end
             f:Show()
-            local function open() local fn = ctx.scripts[f] and ctx.scripts[f].OnShow; if fn then fn(f) end end
+            -- the scripts Phoenix hooked on a window and on all that comes into sight, or goes, with it
+            local function run(o, script)
+                local fn = ctx.scripts[o] and ctx.scripts[o][script]
+                if fn then fn(o) end
+                for _, c in ipairs({ o:GetChildren() }) do if c:IsShown() then run(c, script) end end
+            end
+            local function open() run(f, "OnShow") end
             local was
             if check then
                 if after then after() end
@@ -920,17 +944,21 @@ return function(B, ctx)
                 local function say(line) print("  check: " .. name .. ": " .. line) end
                 if not M.SHOWPIECES[s.window] then C.Look(f, say) end
                 if s.paper then C.Paper(f, s.paper(), say) end
+                C.Theme(f, say)
                 dress(s.window, false)
                 C.Compare(f, was, say)
             else
-                ctx.shoot("blizzard_" .. name, f, B.margin[s.window])
+                if art then C.Art(f, function(...) print(("  art: %s\t%s\t%d\t%d\t%s"):format(name, ...)) end)
+                else ctx.shoot("blizzard_" .. name, f, s.margin or B.margin[s.window]) end
                 if not plain then dress(s.window, false) end
             end
-            f:Hide()
+            f:Hide(); run(f, "OnHide")
+            if s.done then s.done() end
             drawnNow = drawnNow + 1
         end
     end
     if check then print(("  windows seen: %d"):format(drawnNow)) end
+    for name in pairs(ns.Icons.missing) do print("  error: unknown icon: " .. name) end
     -- what Phoenix caught on the way (each error once)
     local told = {}
     for _, e in ipairs(ctx.errors) do

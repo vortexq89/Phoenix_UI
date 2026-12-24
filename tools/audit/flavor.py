@@ -10,7 +10,7 @@ import os
 REF = os.environ.get("PUI_REF", "/workspace/ref")
 FLAVOR = os.environ.get("PUI_FLAVOR", "retail")
 _CFG = {
-    "retail": dict(ui="wow-ui-source", bir="bir", tag="12.1.7", game="Mainline", ok=("mainline", "standard"),
+    "retail": dict(ui="wow-ui-source", bir="bir", tag="12.1.7", game="Standard", ok=("mainline", "standard"),
                    label="WoW Retail 12.1.7.71263 (TOC 120107)"),
     "forever": dict(ui="wow-ui-source-forever", bir="bir_forever", tag="forever_1.60.1", game="Camelot",
                     ok=("mainline", "camelot", "forever"), label="WoW Forever 1.60.1.71139 (TOC 16001)"),

@@ -13,6 +13,7 @@ Taint = our (insecure) code touching data Blizzard secure code reads. In 12.x ta
 - `SetScript` on a Blizzard frame. Use `HookScript`.
 - `SetPoint`/`ClearAllPoints`/`SetParent`/`SetSize`/`Show`/`Hide`/`SetAttribute` on protected or Edit-Mode-managed frames (action bars, unit frames, compact raid frames, nameplates' unit frames, `EditModeManagerFrame` systems). Hide Blizzard art by setting alpha on *non-protected child regions*, or with `RegisterStateDriver` on our own secure frames.
 - Call `:SetCooldown`/`:Clear` on protected cooldowns from tainted code (12.1.5 blocks it) — use `ActionButton_ApplyCooldown` patterns / Duration objects on our own cooldown frames.
+- Put a frame of ours into a Blizzard frame that sizes itself to its children (`ResizeLayoutFrame`), or set `ignoreInLayout` or `layoutIndex` on a child of any of its layout frames: Blizzard's layout code reads both from every child, and what we set there taints it. (The others skip a child without `layoutIndex`.) In the skins `M.D.host(frame)` (`Phoenix_UI_Skins/Art.lua`) gives a place beside such a frame.
 - Iterate all frames (`EnumerateFrames`), touch forbidden frames, or call `UpdateAddOnMemoryUsage`/`collectgarbage` at runtime.
 
 **Always**

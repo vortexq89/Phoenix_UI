@@ -81,7 +81,7 @@ local function dressText(fs, o)
     fs:SetShadowOffset(s and 1 or 0, s and -1 or 0)
     if s then fs:SetShadowColor(s[1], s[2], s[3], s[4]) end
 end
-function Font:Changed() for fs, o in pairs(wearers) do if o == self or o.up == self then dressText(fs, o) end end end
+function Font:Changed() for fs in pairs(self.worn or {}) do dressText(fs, self) end end
 function Font:GetName() return self.name end
 function Font:GetObjectType() return "Font" end
 function Font:GetFont() return self.file, self.size, self.flags end
@@ -114,12 +114,28 @@ local function fontObject(f)
 end
 local function wear(fs, o)
     o = fontObject(o)
+    local was = wearers[fs]
+    if was and was.worn then was.worn[fs] = nil end
     wearers[fs] = o
+    o.worn = o.worn or setmetatable({}, { __mode = "k" })
+    o.worn[fs] = true
     dressText(fs, o)
 end
 local function textLook(o, font) if font then wear(o, font) end end
 
 local function string(v) return type(v) == "string" and rawget(env, v) or v end
+
+-- a size as the game answers it: what was set, else what the anchors make of it (0 until they can be solved)
+local function sized(o)
+    for i, k in ipairs({ "Width", "Height" }) do
+        method(o, "Get" .. k, function(self)
+            local own = rawget(self, i == 1 and "__w" or "__h")
+            if own then return own end
+            local v = select(i + 2, Geo.Rect(self))
+            return v and v / Geo.EffectiveScale(self) or 0
+        end)
+    end
+end
 
 local region
 local function fillRegion(r, node, parent)
@@ -172,12 +188,13 @@ function region(node, parent)
     local ty = kind == "text" and "FontString" or kind == "mask" and "MaskTexture" or "Texture"
     method(r, "GetObjectType", function() return ty end)
     method(r, "IsObjectType", function(_, t) return t == ty or t == "Region" end)
-    if kind == "text" then set(r, "__wrap", true) end -- (what the game's texts do unless told otherwise)
+    if kind == "text" then set(r, "__wrap", true) else sized(r) end -- (texts wrap, unless told otherwise)
     fillRegion(r, node, parent)
     attach(r, node, parent)
-    -- a picture with neither size nor anchors fills its frame
-    if kind ~= "text" and not rawget(r, "__placed") then r:SetAllPoints(parent) end
-    if node.t == "ButtonText" and not rawget(r, "__placed") then r:SetPoint("CENTER", parent, "CENTER", 0, 0) end
+    -- without anchors a picture fills its frame, and words stand in the middle of it
+    if not rawget(r, "__placed") then
+        if kind == "text" then r:SetPoint("CENTER", parent, "CENTER", 0, 0) else r:SetAllPoints(parent) end
+    end
     local list = rawget(parent, "__regions")
     list[#list + 1] = r
     return r
@@ -192,6 +209,7 @@ local function fill(f, node)
     node.t = node.t or rawget(f, "__type")
     for _, i in ipairs(node.inh or {}) do
         if i == "MagicButtonTemplate" then magic[#magic + 1] = f end
+        if i == "ResizeLayoutFrame" then method(f, "IgnoreLayoutIndex", function() return true end) end
         if data.templates[i] then fill(f, data.templates[i]) end
     end
     for _, k in ipairs(node.kv or {}) do
@@ -204,6 +222,7 @@ local function fill(f, node)
     if node.alpha then f:SetAlpha(node.alpha) end
     if node.scale then f:SetScale(node.scale) end
     if node.hidden ~= nil then f:SetShown(not node.hidden) end
+    if node.strata and node.strata ~= "PARENT" then f:SetFrameStrata(node.strata) end
     if node.lvl then f:SetFrameLevel(node.lvl) end
     if node.ulp then f:SetFrameLevel(Geo.parent[f] and Geo.parent[f]:GetFrameLevel() or 1) end
     if node.id then set(f, "__id", node.id) end
@@ -227,7 +246,10 @@ local function fill(f, node)
             local which = STATE[s.state]
             s.layer = which == "Highlight" and "HIGHLIGHT" or "ARTWORK"
             local old = rawget(f, "__st" .. which)
-            if old then fillRegion(old, s, f) else
+            if old then
+                if s.anchors then old:ClearAllPoints() end -- (it filled the button)
+                fillRegion(old, s, f)
+            else
                 local t = region(s, f)
                 set(f, "__st" .. which, t)
                 method(f, "Get" .. s.state, function() return t end)
@@ -311,6 +333,12 @@ function frame(node, parent)
             method(f, "Set" .. k, function(self, _, ...) local w = words(self); w["Set" .. k](w, ...); w:SetJustifyH("LEFT") end)
             method(f, "Get" .. k, function(self) local w = words(self); return w["Get" .. k](w) end)
         end
+    end
+    for _, which in ipairs({ "Normal", "Pushed", "Highlight", "Disabled" }) do
+        method(f, "Set" .. which .. "Atlas", function(self, atlas)
+            local t = rawget(self, "__st" .. which)
+            if t then t:SetAtlas(atlas) end
+        end)
     end
     set(f, "__on", true)
     method(f, "IsEnabled", function(self) return rawget(self, "__on") end)
@@ -396,7 +424,7 @@ function B.Finish()
         if not dressed[f] and rawget(f, "__kids") then
             dressed[f] = true
             local up = Geo.parent[f]
-            if up and rawget(up, "NineSlice") == f then
+            if up and (rawget(up, "NineSlice") == f or rawget(f, "layoutType") and rawget(f, "__mixin") == "NineSlicePanelMixin") then
                 local layout = rawget(f, "layoutType") or rawget(up, "layoutType")
                 if layout and rawget(env, "NineSliceUtil") then
                     if not Geo.points[f] then f:SetAllPoints(up) end
@@ -412,6 +440,17 @@ function B.Finish()
             end
             if rawget(f, "LeftActive") and rawget(f, "Text") then env.PanelTemplates_TabResize(f, 0) end
             if rawget(f, "__mixin") == "UIPanelCloseButtonDefaultAnchorsMixin" then env.UIPanelCloseButtonDefaultAnchorsMixin.OnLoad(f) end
+            local pane, icon, nine = rawget(f, "backgroundAtlas"), rawget(f, "iconAtlas"), rawget(f, "NineSlice")
+            if pane and back and nine then -- (AuctionHouseBackgroundMixin)
+                local x, y = rawget(f, "backgroundXOffset") or 0, rawget(f, "backgroundYOffset") or 0
+                back:SetAtlas(pane, true); back:SetPoint("TOPLEFT", f, "TOPLEFT", x + 3, y - 3)
+                nine:ClearAllPoints(); nine:SetPoint("TOPLEFT", f, "TOPLEFT", x, y); nine:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
+            end
+            if icon and rawget(f, "Icon") then -- (IconButtonMixin)
+                f.Icon:SetAtlas(icon, rawget(f, "useAtlasSize"))
+                local size = rawget(f, "iconSize")
+                if size then f.Icon:SetSize(size, size) end
+            end
             local three = rawget(f, "atlasName") -- (ThreeSliceButtonMixin)
             if three and rawget(f, "Center") then
                 f.Left:SetAtlas(three .. "-Left", true); f.Right:SetAtlas(three .. "-Right", true); f.Center:SetAtlas("_" .. three .. "-Center")
@@ -430,6 +469,14 @@ end
 --[[ ctx: env, Geo, regions, regionMethods, frameMethods. From tools/windows.py: PUI_BLIZZARD_DATA (blizzard_xml.py), _ATLASES
     ({ name = { w, h, flags } }), _STRINGS (GlobalStrings), _WIDGETS (every widget method), _SOURCE (the UI source's root). ]]
 function B.Load(ctx)
+    -- the check changes the theme twice for every window: a module that has no part in these windows would repaint itself each time
+    if os.getenv("PUI_BLIZZARD_CHECK") then
+        local PART, off = { Skins = true, ItemLevel = true, GroupFinder = true, Quests = true }, {}
+        for _, list in ipairs({ ctx.ns.Plugins.list, ctx.ns.moduleList }) do
+            for _, m in ipairs(list) do if not PART[m.key] then off[m.key] = { enabled = false } end end
+        end
+        rawset(ctx.env, "PhoenixUIDB", { schema = ctx.ns.C.SCHEMA, profiles = { Default = { modules = off } } })
+    end
     local files = {}
     for _, k in ipairs({ "data", "atlases", "strings", "widgets", "source" }) do files[k] = os.getenv("PUI_BLIZZARD_" .. k:upper()) end
     env, Geo, regions, CreateFrame = ctx.env, ctx.Geo, ctx.regions, ctx.env.CreateFrame
@@ -458,6 +505,11 @@ function B.Load(ctx)
     rm.GetFontObject = function(self) return wearers[self] end
     local justify = rm.SetJustifyH
     rm.SetJustifyH = function(self, j) set(self, "__ownJ", true); justify(self, j) end
+    local function visible(o) -- (shown, and all that is around it)
+        while o and o ~= ctx.UI do if rawget(o, "__shown") == false then return false end; o = Geo.parent[o] end
+        return true
+    end
+    rm.IsVisible, ctx.frameMethods.IsVisible = visible, visible
     rm.GetNumPoints = function(self) return Geo.points[self] and #Geo.points[self] or 0 end
     rm.GetPoint = function(self, i)
         local q = Geo.points[self] and Geo.points[self][i or 1]
@@ -481,7 +533,8 @@ function B.Load(ctx)
     end
     rawset(env, "C_Texture", { GetAtlasInfo = function(name)
         local a = atlases[name] or atlases[tostring(name):lower()]
-        return a and { width = a[1], height = a[2], tilesHorizontally = a[3] % 8 >= 4, tilesVertically = a[3] % 4 >= 2 } or nil
+        return a and { width = a[1], height = a[2], tilesHorizontally = a[3] % 8 >= 4, tilesVertically = a[3] % 4 >= 2, file = a[4],
+            leftTexCoord = a[5], rightTexCoord = a[6], topTexCoord = a[7], bottomTexCoord = a[8] } or nil
     end })
     rawset(env, "GetFinalNameFromTextureKit", function(fmt, kit) return kit and fmt:format(kit) or fmt end)
     rawset(env, "GetAppropriateTooltip", function() return { IsOwned = function() return false end } end)
@@ -520,9 +573,11 @@ function B.Load(ctx)
 end
 
 function B.Build()
+    B.has = {} -- [name] = this game has the window (the harness's own stand-ins do not count)
     for _, w in ipairs(data.windows) do
         local parent = w.parent and (rawget(env, w.parent) or _G[w.parent]) or env.UIParent
         frame(w, parent)
+        if w.n then B.has[w.n] = true end
     end
     place()
     B.Finish()

@@ -1,8 +1,8 @@
 The game's own windows are redrawn: character, Dungeons & Raids, map and quest log, talents, mail, friends, auction house and all the others
 No more metal, marble and gold: one clean frame, clear tabs, round corners and the Phoenix font
-About 30 more windows join in: trainers, macros, guild bank, sockets, item upgrades, the clock, flight map and more
+About 70 more windows and dialogs join in: trainers, macros, guild bank, sockets, the clock, flight map, chat settings and more
 Dark quest pages: quests, conversations and books in light writing on a dark page. Prefer parchment? One switch
-WoW Forever's own character, skills, talents, spellbook and group finder windows are redrawn too
+WoW Forever's own character, skills, talents, group finder and legacy windows are redrawn too
 Fixed: two tabs lit at once, and the leader's score printed over the dungeon's name
 Want the old look back? Skins, Appearance, Window style: Blizzard
 Close the game fully and start it again to load the new files
