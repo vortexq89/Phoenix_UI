@@ -138,6 +138,15 @@ function Sk:Disc(tex, size)
     return tex
 end
 
+-- A line exactly as thick as a border: one screen pixel. (One UI unit covers one pixel or two, by where the line falls.)
+local hairs = setmetatable({}, { __mode = "k" }) -- line -> the method that sets its thickness
+local function fitHair(tex) tex[hairs[tex]](tex, px(tex:GetParent() or UIParent)) end
+function Sk:Hairline(tex, upright)
+    hairs[tex] = upright and "SetWidth" or "SetHeight"
+    fitHair(tex)
+    return tex
+end
+
 -- The radius that makes both ends of a frame half circles, whatever its height.
 Sk.PILL = math.huge
 
@@ -354,6 +363,7 @@ refit = function()
         end
     end
     for tex in pairs(discs) do fitDisc(tex) end
+    for tex in pairs(hairs) do fitHair(tex) end
     if Sk.RefitCorners then Sk.RefitCorners() end
 end
 

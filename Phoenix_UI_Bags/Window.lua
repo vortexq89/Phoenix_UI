@@ -1,210 +1,26 @@
 local _, ns = ...
-local L, W, Skin = ns.L, ns.Widgets, ns.Skin
+local L, W, Skin, Marks = ns.L, ns.Widgets, ns.Skin, ns.Marks
 
---[[ The Phoenix bag window (Bags "view" = combined or categories): one window for the backpack, the bags and the
-    reagent bag, with columns, slot size and spacing, category sections (new, equipment, consumables,
-    reagents, quest, junk, other; reorder or merge them on the settings page), search, sort, gold and
-    currencies. Opened and closed by Blizzard's own bag calls: we post-hook them and follow whether
-    Blizzard's bag frames are open, so keybinds, the bag bar, vendors, mail and the bank all keep working.
+--[[ The Phoenix bag window (Bags "view" = combined or categories): one window for the backpack, the bags and the reagent bag, with
+    search, clean-up, sections by category (Sections.lua, Grid.lua), gold and currencies. While something is dragged its foot
+    offers two places to drop it: a new category, and "keep" (Core/Marks.lua). Opened and closed by Blizzard's own bag calls: we
+    post-hook them and follow whether Blizzard's bag frames are open, so keybinds, the bag bar, vendors, mail and the bank keep working.
 
-    Safety: item buttons are ours, built from Blizzard's ContainerFrameItemButtonTemplate on frames that carry
-    the bag ID, so clicks, drags, tooltips and item use run Blizzard's own item-button code. Blizzard's bag
-    frames (each ContainerFrame, the combined backpack and their holder) are tucked away by parenting them to
-    a hidden frame of ours; they are never moved, hidden or written to, and the switch back to Blizzard's view is a reload.
-    Sorting is C_Container.SortBags; categories only change where buttons are drawn, never where items sit.
-    S17: an optional bag bar beside the title shows the equipped bags (icon, the game's item tooltip); hovering
-    one dims every slot of the other bags. It only reads the bag slots, it never equips or moves a bag. ]]
+    Safety: Blizzard's bag frames (each ContainerFrame, the combined backpack and their holder) are tucked away by parenting them
+    to a hidden frame of ours; they are never moved, hidden or written to. Sorting is C_Container.SortBags; categories only change
+    where buttons are drawn, never where items sit. S17: an optional bag bar beside the title shows the equipped bags (icon, the
+    game's item tooltip); hovering one dims every slot of the other bags. ]]
 local M = ns:GetModule("Bags")
 
-local CATEGORIES = { "new", "equipment", "consumables", "reagents", "quest", "junk", "other" }
-M.CATEGORIES = CATEGORIES
-local CAT_LABEL = { new = L.BAGS_CAT_NEW, equipment = L.BAGS_CAT_EQUIPMENT, consumables = L.BAGS_CAT_CONSUMABLES,
-    reagents = L.BAGS_CAT_REAGENTS, quest = L.BAGS_CAT_QUEST, junk = L.BAGS_CAT_JUNK, other = L.BAGS_CAT_OTHER,
-    free = L.BAGS_CAT_FREE, bags = L.BAGS_SECTION_BAGS, reagentBag = L.BAGS_SECTION_REAGENTS }
-M.CAT_LABEL = CAT_LABEL
-local KNOWN = {}
-for _, key in ipairs(CATEGORIES) do KNOWN[key] = true end
+local win, grid
+local PAD, TOP, FOOT = W.WINDOW.pad, W.WINDOW.top, 34
 
--- The saved category order with unknown names dropped and missing ones appended (like DataTexts:Order).
-function M:CategoryOrder(list)
-    local out, seen = {}, {}
-    for key in tostring(list or self.db.categories or ""):gmatch("[^,%s]+") do
-        if KNOWN[key] and not seen[key] then out[#out + 1] = key; seen[key] = true end
-    end
-    for _, key in ipairs(CATEGORIES) do if not seen[key] then out[#out + 1] = key end end
-    return out
-end
+function M.AtMerchant() return MerchantFrame and MerchantFrame:IsShown() or false end
 
-function M:CategoryHidden(key)
-    if key == "other" then return false end
-    for k in tostring(self.db.hiddenCats or ""):gmatch("[^,%s]+") do if k == key then return true end end
-    return false
-end
-
-local EQUIP_CLASSES = { [Enum.ItemClass.Weapon] = true, [Enum.ItemClass.Armor] = true }
-local REAGENT_CLASSES = { [Enum.ItemClass.Tradegoods] = true, [Enum.ItemClass.Reagent] = true }
-
--- Category of one slot from plain item data: info = C_Container.GetContainerItemInfo, quest = its quest info,
--- s = M.SlotInfo. Hidden categories fall through to the next match and finally to "other".
-function M:Categorize(bag, info, quest, s)
-    if not info then return "free" end
-    local function on(key) return not self:CategoryHidden(key) end
-    if s.new and on("new") then return "new" end
-    if s.junk and on("junk") then return "junk" end
-    if quest and (quest.isQuestItem or quest.questID) and on("quest") then return "quest" end
-    local _, _, _, equipLoc, _, classID = C_Item.GetItemInfoInstant(info.itemID)
-    if EQUIP_CLASSES[classID] and equipLoc and equipLoc ~= "" and on("equipment") then return "equipment" end
-    if classID == Enum.ItemClass.Consumable and on("consumables") then return "consumables" end
-    if (REAGENT_CLASSES[classID] or bag > NUM_BAG_SLOTS) and on("reagents") then return "reagents" end
-    return "other"
-end
-
--- Display order inside a section; the items themselves stay where they are.
-local SORTS = {
-    bag = function(a, b) return a.order < b.order end,
-    quality = function(a, b)
-        if a.quality ~= b.quality then return a.quality > b.quality end
-        if a.level ~= b.level then return a.level > b.level end
-        return a.order < b.order
-    end,
-    ilvl = function(a, b)
-        if a.level ~= b.level then return a.level > b.level end
-        return a.order < b.order
-    end,
-    name = function(a, b)
-        if a.name ~= b.name then return a.name < b.name end
-        return a.order < b.order
-    end,
-}
-M.SORTS = SORTS
-
-local function bagList()
-    local out = {}
-    for bag = BACKPACK_CONTAINER, NUM_TOTAL_EQUIPPED_BAG_SLOTS do out[#out + 1] = bag end
-    return out
-end
-
--- Every slot as a plain record: { bag, slot, order, info, quest, s, cat, quality, level, name }.
-function M:ReadSlots()
-    local slots, order = {}, 0
-    for _, bag in ipairs(bagList()) do
-        for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
-            order = order + 1
-            local info = C_Container.GetContainerItemInfo(bag, slot)
-            local loc = ItemLocation:CreateFromBagAndSlot(bag, slot)
-            local s = info and M.SlotInfo(loc) or {}
-            local quest = info and C_Container.GetContainerItemQuestInfo(bag, slot)
-            local level = info and C_Item.DoesItemExist(loc) and C_Item.GetCurrentItemLevel(loc) or 0
-            slots[#slots + 1] = { bag = bag, slot = slot, order = order, info = info, quest = quest, s = s,
-                cat = self:Categorize(bag, info, quest, s), quality = info and info.quality or -1,
-                level = level or 0, name = info and info.itemName or "" }
-        end
-    end
-    return slots
-end
-
--- Sections for the current view: { { key, label, slots = {...} } } in display order.
-function M:Sections(slots)
-    local db, out = self.db, {}
-    if db.view == "categories" then
-        local by, free = {}, {}
-        for _, rec in ipairs(slots) do
-            if rec.cat == "free" then free[#free + 1] = rec
-            else by[rec.cat] = by[rec.cat] or {}; table.insert(by[rec.cat], rec) end
-        end
-        for _, key in ipairs(self:CategoryOrder()) do
-            local list = by[key]
-            if list then
-                table.sort(list, SORTS[db.catSort] or SORTS.bag)
-                out[#out + 1] = { key = key, label = CAT_LABEL[key], slots = list }
-            end
-        end
-        if #free > 0 then
-            local count = #free
-            -- one slot stands for all of them and carries their number
-            if not db.emptySlots then free = { free[1] }; free[1].stands = count end
-            out[#out + 1] = { key = "free", label = CAT_LABEL.free, slots = free, count = count }
-        end
-    else
-        local main, reagent = {}, {}
-        for _, rec in ipairs(slots) do
-            if db.reagents and rec.bag > NUM_BAG_SLOTS then reagent[#reagent + 1] = rec else main[#main + 1] = rec end
-        end
-        out[1] = { key = "bags", slots = main }
-        if #reagent > 0 then out[2] = { key = "reagentBag", label = CAT_LABEL.reagentBag, slots = reagent } end
-    end
-    return out
-end
-
----------------------------------------------------------------- frames
-local win, holders, buttons, headers = nil, {}, {}, {}
-local PAD, HEAD, FOOT, SECTION = 10, 30, 24, 18
-
-local function holderFor(bag)
-    local h = holders[bag]
-    if h then return h end
-    h = CreateFrame("Frame", nil, win.content)
-    h:SetAllPoints()
-    h:SetID(bag)
-    -- ContainerFrameItemButtonMixin:Initialize asks its parent this; ours is never Blizzard's combined frame
-    function h.IsCombinedBagContainer() return false end
-    holders[bag] = h
-    return h
-end
-
-local function buttonFor(bag, slot)
-    buttons[bag] = buttons[bag] or {}
-    local b = buttons[bag][slot]
-    if b then return b end
-    b = CreateFrame("ItemButton", nil, holderFor(bag), "ContainerFrameItemButtonTemplate")
-    -- 12.1.7 and Forever 1.60.1: Initialize(containerFrame, bag, slot) (the old (bag, slot) set the slot to nil)
-    b:Initialize(holderFor(bag), bag, slot)
-    buttons[bag][slot] = b
-    return b
-end
-
-local function header(i)
-    local fs = headers[i]
-    if not fs then
-        fs = win.content:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        headers[i] = fs
-    end
-    return fs
-end
-
--- Blizzard's item-button refresh for one of our buttons (the body of ContainerFrameMixin:UpdateItems).
-local function updateButton(b, rec)
-    local info = rec.info
-    local texture = info and info.iconFileID
-    b:SetHasItem(texture)
-    b:SetItemButtonTexture(texture)
-    b:SetItemButtonQuality(info and info.quality, info and info.hyperlink, false, info and info.isBound)
-    if b.Count then
-        local n = rec.stands or info and info.stackCount or 0
-        b.Count:SetText(n > 1 and n or "")
-        b.Count:SetShown(n > 1)
-    end
-    if b.icon then b.icon:SetDesaturated(info and info.isLocked or false) end
-    b:UpdateExtended()
-    local q = rec.quest or {}
-    b:UpdateQuestItem(q.isQuestItem, q.questID, q.isActive)
-    b:UpdateNewItem(info and info.quality)
-    b:UpdateJunkItem(info and info.quality, info and info.hasNoValue)
-    b:UpdateItemContextMatching()
-    b:UpdateCooldown(texture)
-    b:SetReadable(info and info.IsReadable)
-    b:SetMatchesSearch(not (info and info.isFiltered))
-    M.StyleButton(b, ItemLocation:CreateFromBagAndSlot(rec.bag, rec.slot), true)
-    local il = ns:Loaded("ItemLevel")
-    if il and il.PaintButton then il.PaintButton(b, ItemLocation:CreateFromBagAndSlot(rec.bag, rec.slot)) end
-end
-
-M.UpdateItemButton = updateButton
-
-
+---------------------------------------------------------------- the foot: free slots, currencies, gold; places to drop
 local function freeCount()
     local free = 0
-    for _, bag in ipairs(bagList()) do free = free + (C_Container.GetContainerNumFreeSlots(bag) or 0) end
+    for _, bag in ipairs(M.BagList()) do free = free + (C_Container.GetContainerNumFreeSlots(bag) or 0) end
     return free
 end
 
@@ -225,104 +41,132 @@ function M:UpdateFooter()
     win.free:SetText(db.freeCount and L.BAGS_FREE:format(freeCount()) or "")
 end
 
+-- A box in the foot that takes what the pointer carries. onDrop(itemID)
+local function dropBox(icon, text, onDrop)
+    local b = CreateFrame("Button", nil, win)
+    b:SetHeight(24)
+    b:SetFrameLevel(win:GetFrameLevel() + 4)
+    b.icon = W.Icon(b, icon, 13, "accent.primary")
+    b.icon:SetPoint("LEFT", 8, 0)
+    b.text = W.Text(b, "small", "text.primary")
+    b.text:SetPoint("LEFT", b.icon, "RIGHT", 6, 0); b.text:SetPoint("RIGHT", -6, 0)
+    b.text:SetText(text)
+    local function take()
+        local id = M.Carried()
+        ClearCursor()
+        if id then onDrop(id) end
+    end
+    b:SetScript("OnReceiveDrag", take)
+    b:SetScript("OnClick", take)
+    b:Hide()
+    Skin:Register(b, function(self)
+        Skin:Panel(self, "raised", { border = "accent.primary", round = W.EUI.radius.control })
+        Skin:Text(self.text, "small", "text.primary", 11)
+    end)
+    return b
+end
+
+-- Asks for a name; the item, when there is one, moves in.
+function M:AskCategory(itemID)
+    return W.Ask({ title = L.BAGS_NEW_CATEGORY, text = L.BAGS_NEW_CATEGORY_ASK, ok = L.BAGS_NEW_CATEGORY_OK, icon = "add", input = "",
+        onOk = function(name)
+            local key = M:AddCategory(name)
+            if key and itemID then M:Place(itemID, key) end
+        end })
+end
+
+local function keepItem(itemID)
+    Marks:Set(itemID, "keep")
+    ns:Print(L.MARK_KEPT, select(2, C_Item.GetItemInfo(itemID)) or "")
+end
+
+-- What the pointer carries changed: the foot offers its places, the headings light up.
+local function onCursor()
+    if not (win and win:IsShown()) then return end
+    local carried = M.Carried() ~= nil
+    win.addBox:SetShown(carried and M.db.view == "categories")
+    win.keepBox:SetShown(carried)
+    for _, r in ipairs({ win.free, win.currencies, win.money }) do r:SetShown(not carried) end
+    grid:PaintHeads()
+end
+
+---------------------------------------------------------------- layout
 -- Slots the pool was last laid out for, so a closed window is warmed again only when the bags changed size.
 local warmed
 local function slotTotal()
     local n = 0
-    for _, bag in ipairs(bagList()) do n = n + (C_Container.GetContainerNumSlots(bag) or 0) end
+    for _, bag in ipairs(M.BagList()) do n = n + (C_Container.GetContainerNumSlots(bag) or 0) end
     return n
 end
 
--- In combat (looting in a dungeon, a bag opened mid-pull) the item buttons cannot be created, sized, moved, shown
--- or hidden: they are protected. Each existing button only repaints what its own slot holds; the real layout
--- runs when combat ends.
-local function repaintInCombat(self)
-    for _, sec in ipairs(self:Sections(self:ReadSlots())) do
-        for _, rec in ipairs(sec.slots) do
-            local b = buttons[rec.bag] and buttons[rec.bag][rec.slot]
-            if b then updateButton(b, rec) end
-        end
-    end
-    self:UpdateFooter()
+-- the tallest a window of ours may get: most of the screen, in its own units
+function M.MostHeight(frame)
+    return UIParent:GetHeight() * 0.86 / math.max(0.05, frame:GetScale() or 1) - TOP - FOOT - 2 * PAD
 end
 
--- Lays every button out for the current view; cheap enough for BAG_UPDATE_DELAYED (one pass, no new frames
--- once every slot has been seen). force = lay out while the window is closed (the pool is built out of combat:
--- at login and when the bags change size, so a bag opened in combat already has its buttons).
+-- the search field takes what the title and the buttons leave
+local function arrangeHead()
+    local left = win.bagBar and win.bagBar:IsShown() and win.bagBar or win.title
+    local from = win.process:IsShown() and win.process or win.sort:IsShown() and win.sort or win.cog
+    win.search:ClearAllPoints()
+    win.search:SetPoint("RIGHT", from, "LEFT", -8, 0)
+    win.search:SetWidth(math.max(80, math.min(210, win:GetWidth() - PAD * 2 - left:GetWidth() - 130
+        - (left == win.title and 0 or win.title:GetWidth()))))
+end
+
+-- Lays every button out for the current view; cheap enough for BAG_UPDATE_DELAYED (one pass, no new frames once every slot has been
+-- seen). force = lay out while the window is closed (the pool is built out of combat: at login and when the bags change size, so a
+-- bag opened in combat already has its buttons). In combat only what each button shows is painted (Grid.lua).
 function M:Layout(force)
     if not win then return end
     if InCombatLockdown() then
-        if win:IsShown() then repaintInCombat(self) end
+        if win:IsShown() then grid:Repaint(self:ReadSlots()); self:UpdateFooter() end
         ns.Combat:Run("Bags.Layout", function() M:Layout(true) end)
         return
     end
     if not (force or win:IsShown()) then return end
     warmed = slotTotal()
-    local db = self.db
-    local size, gap, cols = db.slotSize, db.spacing, db.columns
-    local used = {}
-    local y, hi = 0, 0
-    for i, sec in ipairs(self:Sections(self:ReadSlots())) do
-        hi = i
-        local fs = header(i)
-        if sec.label then
-            Skin:Text(fs, "small", "text.muted", 11)
-            fs:SetText(("%s  %d"):format(sec.label, sec.count or #sec.slots))
-            fs:ClearAllPoints()
-            fs:SetPoint("TOPLEFT", 0, -y)
-            fs:Show()
-            y = y + SECTION
-        else
-            fs:Hide()
-        end
-        for n, rec in ipairs(sec.slots) do
-            local b = buttonFor(rec.bag, rec.slot)
-            used[b] = true
-            b:SetSize(size, size)
-            b:ClearAllPoints()
-            local col, rowN = (n - 1) % cols, math.floor((n - 1) / cols)
-            b:SetPoint("TOPLEFT", win.content, "TOPLEFT", col * (size + gap), -y - rowN * (size + gap))
-            b:Show()
-            updateButton(b, rec)
-        end
-        y = y + math.ceil(#sec.slots / cols) * (size + gap) + 4
-    end
-    for i = hi + 1, #headers do headers[i]:Hide() end
-    for _, list in pairs(buttons) do
-        for _, b in pairs(list) do if not used[b] then b:Hide() end end
-    end
-    local width = cols * (size + gap) - gap
-    win.content:SetSize(width, math.max(size, y))
-    win:SetSize(width + 2 * PAD, y + HEAD + FOOT + 2 * PAD)
+    local slots = self:ReadSlots()
+    local hold = win:IsShown() and self.db.hold and self.db.view == "categories" and GetTime() > (win.settled or 0)
+    local width, height = grid:Draw(slots, self:Sections(slots), self.db.columns, M.MostHeight(win), hold)
+    win:SetSize(width + 2 * PAD, TOP + height + 4 + FOOT)
     self:UpdateFooter()
     self:UpdateBagBar()
+    arrangeHead()
 end
 
 function M:StyleWindow()
     if not win then return end
     local db = self.db
     win:SetScale(ns.Util.SafeScale(db.scale))
-    Skin:Backdrop(win, db.backdrop, "bg.base")
-    Skin:BorderSpec(win, db.border, "border.strong")
-    Skin:TextSpec(win.title, db.title, "heading", "accent.primary")
+    W.PaintWindow(win, db)
+    W.Color(win.footRule, "border.subtle")
     win.search:SetShown(db.search)
     win.sort:SetShown(db.sortButton)
-    for _, fs in ipairs({ win.money, win.currencies, win.free }) do Skin:Text(fs, "small", "text.secondary", 11) end
+    Skin:Text(win.free, "small", "text.muted", 12)
+    Skin:Text(win.currencies, "small", "text.secondary", 12)
+    Skin:Text(win.money, "small", "text.primary", 12)
+    M.PaintAnew()
     self:UpdateBagBar()
 end
 
-local function iconButton(parent, icon, tip, onClick)
-    local b = CreateFrame("Button", nil, parent)
-    b:SetSize(20, 20)
-    b.icon = W.Icon(b, icon, 14, "text.secondary")
-    b.icon:SetPoint("CENTER")
-    b:SetScript("OnEnter", function(self) ns.Icons:Tint(self.icon, "accent.primary"); W.ShowTooltip(self, tip) end)
-    b:SetScript("OnLeave", function(self) ns.Icons:Tint(self.icon, "text.secondary"); W.HideTooltip() end)
-    b:SetScript("OnClick", onClick)
-    return b
+---------------------------------------------------------------- the window
+-- The search of the game's own bags: it filters every bag and bank window, so ours say the same in all their fields.
+local fields = {}
+local function search(text, from)
+    for _, e in ipairs(fields) do if e ~= from and e:GetText() ~= text then e:SetValue(text) end end
+    C_Container.SetItemSearch(text)
 end
-
-M.IconButton = iconButton
+function M.SearchField(parent, width)
+    local e
+    e = W:SearchField(parent, width, SEARCH, function(text) search(text, e) end)
+    e:SetHeight(22)
+    fields[#fields + 1] = e
+    return e
+end
+function M.EndSearch()
+    for _, e in ipairs(fields) do if e:GetText() ~= "" then search("") return end end
+end
 
 local function build()
     win = CreateFrame("Frame", "PhoenixUI_Bags", UIParent)
@@ -332,33 +176,85 @@ local function build()
     win:EnableMouse(true)
     win:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -84, 160) -- clear of the damage meter and of bars 4 and 5
     win:Hide()
-    win.title = win:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    win.title:SetPoint("TOPLEFT", PAD, -PAD - 2)
-    win.title:SetText(L.BAGS)
-    win.close = iconButton(win, "close", CLOSE, function() CloseAllBags() end)
-    win.close:SetPoint("TOPRIGHT", -PAD + 4, -PAD + 2)
-    win.sort = iconButton(win, "layout", L.BAGS_SORT, function()
-        if not InCombatLockdown() then C_Container.SortBags() end
-    end)
-    win.sort:SetPoint("RIGHT", win.close, "LEFT", -4, 0)
+    W:WindowHead(win, L.BAGS)
+    win.close.onClick = function() CloseAllBags() end
+    win.cog = W:IconButton(win, "cog", 22, L.BAGS_SETTINGS)
+    win.cog:SetPoint("RIGHT", win.close, "LEFT", -2, 0)
+    win.cog.onClick = function() ns.Config:Show("Bags") end
+    win.sort = W:IconButton(win, "sort", 22, L.BAGS_SORT)
+    win.sort:SetPoint("RIGHT", win.cog, "LEFT", -2, 0)
+    win.sort.onClick = function()
+        if InCombatLockdown() then return end
+        win.settled = GetTime() + 3 -- (the game moves the items over a few seconds)
+        C_Container.SortBags()
+    end
     -- Process items (Process.lua): shown only when you know a processing spell
-    win.process = iconButton(win, "automation", L.BAGS_PROCESS, function() M:ToggleProcess() end)
-    win.process:SetPoint("RIGHT", win.sort, "LEFT", -4, 0)
-    win.search = CreateFrame("EditBox", nil, win, "BagSearchBoxTemplate")
-    win.search:SetSize(140, 18)
-    win.search:SetPoint("RIGHT", win.process, "LEFT", -8, 0)
+    win.process = W:IconButton(win, "process", 22, L.BAGS_PROCESS)
+    win.process:SetPoint("RIGHT", win.sort, "LEFT", -2, 0)
+    win.process.onClick = function() M:ToggleProcess() end
+    win.search = M.SearchField(win, 160)
     win.content = CreateFrame("Frame", nil, win)
-    win.content:SetPoint("TOPLEFT", PAD, -PAD - HEAD)
-    win.money = win:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    win.money:SetPoint("BOTTOMRIGHT", -PAD, PAD)
-    win.currencies = win:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    win.currencies:SetPoint("RIGHT", win.money, "LEFT", -12, 0)
-    win.free = win:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    win.free:SetPoint("BOTTOMLEFT", PAD, PAD)
-    win:SetScript("OnShow", function() win.process:SetShown(M.CanProcess and M:CanProcess() or false); M:Layout() end)
+    win.content:SetPoint("TOPLEFT", PAD, -TOP)
+    grid = M.NewGrid({ content = win.content, again = function() M:Layout() end })
+    win.grid = grid
+    win.footRule = W.Texture(win, "BORDER", 2)
+    Skin:Hairline(win.footRule)
+    win.footRule:SetPoint("BOTTOMLEFT", PAD, FOOT); win.footRule:SetPoint("BOTTOMRIGHT", -PAD, FOOT)
+    win.free = W.Text(win, "small", "text.muted")
+    win.free:SetPoint("LEFT", win, "BOTTOMLEFT", PAD + 2, FOOT / 2)
+    win.money = W.Text(win, "small", "text.primary", "RIGHT")
+    win.money:SetPoint("RIGHT", win, "BOTTOMRIGHT", -PAD - 2, FOOT / 2)
+    win.currencies = W.Text(win, "small", "text.secondary", "RIGHT")
+    win.currencies:SetPoint("RIGHT", win.money, "LEFT", -14, 0)
+    win.gold = CreateFrame("Frame", nil, win)
+    win.gold:SetAllPoints(win.money)
+    win.gold:EnableMouse(true)
+    -- the gold of all your characters, as the data bar tells it
+    win.gold:SetScript("OnEnter", function(self)
+        local texts = ns:Loaded("DataTexts")
+        if texts then W.ShowTooltip(self, texts:TooltipFor("gold")) end
+    end)
+    win.gold:SetScript("OnLeave", W.HideTooltip)
+    win.addBox = dropBox("add", L.BAGS_NEW_CATEGORY, function(id) M:AskCategory(id) end)
+    win.addBox:SetPoint("BOTTOMLEFT", PAD, 5); win.addBox:SetPoint("BOTTOMRIGHT", win, "BOTTOM", -3, 5)
+    win.keepBox = dropBox("lock", L.BAGS_KEEP, keepItem)
+    win.keepBox:SetPoint("BOTTOMRIGHT", -PAD, 5); win.keepBox:SetPoint("BOTTOMLEFT", win, "BOTTOM", 3, 5)
+    win:SetScript("OnShow", function()
+        win.process:SetShown(M.CanProcess and M:CanProcess() or false)
+        grid:Forget()
+        M:Layout()
+        onCursor()
+    end)
+    win:SetScript("OnHide", function() M.EndSearch(); grid:Forget() end)
     Skin:Register(win, function() M:StyleWindow() end)
     local movers = ns:GetModule("Movers")
     if movers then movers:Register("bags", win, L.BAGS) end
+end
+
+-- Right-click on a heading. key: its category
+function M.HeadingMenu(owner, key)
+    if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
+    local function order() local o = M:CategoryOrder(); return o[1], o[#o] end
+    MenuUtil.CreateContextMenu(owner, function(_, root)
+        local first, last = order()
+        root:CreateTitle(M:CategoryLabel(key))
+        root:CreateButton(M:IsFolded(key) and L.BAGS_UNFOLD or L.BAGS_FOLD, function() M:Fold(key, not M:IsFolded(key)); M:Refresh() end)
+        if key ~= first then root:CreateButton(L.BAGS_MOVE_UP, function() M:MoveCategory(key, -1); M:Refresh() end) end
+        if key ~= last then root:CreateButton(L.BAGS_MOVE_DOWN, function() M:MoveCategory(key, 1); M:Refresh() end) end
+        local mine = M:OwnCategory(key)
+        if mine then
+            root:CreateButton(L.BAGS_RENAME, function()
+                W.Ask({ title = L.BAGS_RENAME, text = L.BAGS_NEW_CATEGORY_ASK, ok = SAVE, icon = "rename", input = mine.name,
+                    onOk = function(name) M:RenameCategory(key, name) end })
+            end)
+            root:CreateButton(L.BAGS_DELETE_CATEGORY, function() M:DeleteCategory(key); M:Refresh() end)
+        elseif key ~= "other" then
+            root:CreateButton(L.BAGS_MERGE, function() M:HideCategory(key, true); M:Refresh() end)
+        end
+        root:CreateDivider()
+        root:CreateButton(L.BAGS_NEW_CATEGORY, function() M:AskCategory() end)
+        root:CreateButton(L.BAGS_SETTINGS, function() ns.Config:Show("Bags") end)
+    end)
 end
 
 ---------------------------------------------------------------- bag bar (S17)
@@ -383,7 +279,7 @@ end
 
 local function focusBag(bag)
     M.focusBag = bag
-    for b, list in pairs(buttons) do
+    for b, list in pairs(grid.buttons) do
         for _, btn in pairs(list) do btn:SetAlpha(M.FocusAlpha(b, bag)) end
     end
 end
@@ -394,8 +290,8 @@ local function buildBagBar()
     bar.buttons = {}
     for i, bag in ipairs(M.BarBags()) do
         local b = CreateFrame("Button", nil, bar)
-        b:SetSize(16, 16)
-        b:SetPoint("LEFT", (i - 1) * 19, 0)
+        b:SetSize(18, 18)
+        b:SetPoint("LEFT", (i - 1) * 21, 0)
         b.bag = bag
         b.icon = b:CreateTexture(nil, "ARTWORK")
         b.icon:SetAllPoints()
@@ -410,7 +306,7 @@ local function buildBagBar()
         b:SetScript("OnLeave", function() focusBag(nil); GameTooltip:Hide() end)
         bar.buttons[i] = b
     end
-    bar:SetSize(#bar.buttons * 19, 16)
+    bar:SetSize(#bar.buttons * 21, 18)
     win.bagBar = bar
 end
 
@@ -428,7 +324,7 @@ function M:UpdateBagBar()
         if ns.Icons:Owns(b.icon) then ns.Icons:Release(b.icon) end
         b.icon:SetTexture(tex or "Interface\\PaperDoll\\UI-PaperDoll-Slot-Bag")
         b.icon:SetAlpha(tex and 1 or 0.6)
-        Skin:BorderSpec(b, self.db.slotBorder, "border.strong")
+        Skin:IconFrame(b, b.icon, self.db.slotBorder, 0.08, "border.strong")
     end
     win.bagBar:Show()
 end
@@ -520,10 +416,11 @@ function M:EnableWindow()
         end
     end
     for _, event in ipairs({ "BAG_UPDATE_DELAYED", "BAG_CONTAINER_UPDATE", "BAG_NEW_ITEMS_UPDATED", "QUEST_ACCEPTED",
-        "UNIT_QUEST_LOG_CHANGED", "MERCHANT_SHOW", "MERCHANT_CLOSED", "INVENTORY_SEARCH_UPDATE", "ITEM_LOCK_CHANGED",
-        "BAG_UPDATE_COOLDOWN" }) do
+        "UNIT_QUEST_LOG_CHANGED", "MERCHANT_SHOW", "MERCHANT_CLOSED", "INVENTORY_SEARCH_UPDATE", "ITEM_LOCK_CHANGED" }) do
         ns.Events:On(event, win, soonLayout)
     end
+    ns.Events:On("BAG_UPDATE_COOLDOWN", win, function() if win:IsShown() then grid:Cooldowns() end end)
+    ns.Events:On("CURSOR_CHANGED", win, onCursor)
     ns.Events:On("PLAYER_MONEY", win, function() M:UpdateFooter() end)
     ns.Events:On("CURRENCY_DISPLAY_UPDATE", win, function() M:UpdateFooter() end)
     sync()
@@ -545,6 +442,7 @@ function M:RefreshWindow()
     if not self:UsesWindow() or not self:IsEnabled() then self:DisableWindow(); return end
     if not win or (ContainerFrameContainer and ContainerFrameContainer:GetParent() ~= tuckParent) then self:EnableWindow() end
     if not win then return end
+    grid:Forget()
     self:StyleWindow()
     self:Layout()
 end

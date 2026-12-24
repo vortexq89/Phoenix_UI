@@ -124,7 +124,7 @@ local function styleWindow(window)
         header.line = header:CreateTexture(nil, "ARTWORK")
         header.line:SetTexture(Media.textures.WHITE)
         header.line:SetPoint("BOTTOMLEFT"); header.line:SetPoint("BOTTOMRIGHT")
-        header.line:SetHeight(1)
+        Skin:Hairline(header.line)
         windows[window] = header
     end
     header:Show()

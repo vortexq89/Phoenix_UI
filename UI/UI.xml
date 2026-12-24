@@ -15,6 +15,7 @@
     <Script file="Widgets\Scroll.lua"/>
     <Script file="Widgets\Section.lua"/>
     <Script file="Widgets\ItemCard.lua"/>
+    <Script file="Widgets\Window.lua"/>
     <Script file="SpecIcon.lua"/>
     <Script file="Widgets\Controls.lua"/>
     <Script file="Widgets\Chips.lua"/>

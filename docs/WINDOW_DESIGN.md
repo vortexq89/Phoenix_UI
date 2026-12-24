@@ -33,14 +33,25 @@ Every page opens on something that can be seen: a preview, or for Home the playe
 
 ## Phoenix's versions of the game's windows
 
-Merchant, mail, character, friends and the others share one shell (`Phoenix_UI_Skins/Replace.lua`): `M.WindowHead` (title band,
-Blizzard's own window one click away, close), `M.PaintWindow`, `W:TabButton`, `M.ReplaceList` (one line in the middle of a row, a
-second line only where the row is tall enough) and `W.ItemCard`. A box that nobody shaped takes its corners from
-`Skin:Panel`: a window the theme's, a card inside it at most 4.
+Bags, bank, merchant, mail, character, friends and the others share one shell (`UI/Widgets/Window.lua`): `W:WindowHead` (title
+band, hairline, close; `M.WindowHead` in `Phoenix_UI_Skins/Replace.lua` adds the way to Blizzard's own window), `W.PaintWindow`,
+`W:SearchField`, `W:TabButton`, `W.Ask` (a question or a name), `M.ReplaceList` (one line in the middle of a row, a second line only
+where the row is tall enough) and `W.ItemCard`. A box that nobody shaped takes its corners from `Skin:Panel`: a window the
+theme's, a card inside it at most 4. A line is `Skin:Hairline`: one pixel of the screen, wherever it falls.
+
+### Bags and bank
+
+- Sections by category, in the player's order; small ones stand side by side where that saves height. A heading is quiet: name, number,
+  a hairline. It folds with a click and takes what is dropped on it.
+- Nothing moves while the window is open: an item that is used leaves its cell empty, a new one takes an empty cell.
+- What is on a slot, by corner: junk coin, quest mark or upgrade arrow at the top left, item level at the top, count at the bottom
+  right, the lock of a kept item (on a dark disc) or "BoE" at the bottom left. The border is the item's quality, yellow for a quest.
+- While something is dragged, the foot turns into two places to drop it (a new category, keep), and the headings light up.
+- The bank has the same head and sections: all of it at once, or one tab slot by slot.
 
 ## The game's own windows
 
-About 110 windows and dialogs of the game (character, group finder, map and quest log, mail, trainers, guild bank …) keep their
+About 120 windows and dialogs of the game (character, group finder, map and quest log, mail, bags, bank, trainers …) keep their
 places, sizes and clicks and get Phoenix's look, on every page. One switch per window (Skins), three styles: Phoenix, Minimal (no
 title band, no portrait) and Blizzard (the game's metal frame in the theme's colour).
 
@@ -103,6 +114,7 @@ python3 tools/smoke/layout_lint.py /tmp/p --cuts; python3 tools/smoke/design_lin
 
 `tools/windows.py` needs the reference checkouts (AGENTS.md 2). The windows are filled by hand-written scenes
 (`tools/smoke/blizzard_scenes.lua`, `blizzard_pages.lua` for the other pages of the large windows, `blizzard_map.lua`,
-`blizzard_camelot.lua` for WoW Forever's own); a window without a scene is drawn as its XML leaves it, with every page and every state
+`blizzard_bags.lua` for bags and bank, the game's and Phoenix's (`--windows bags,bags_drag,bank`), `blizzard_camelot.lua` for WoW
+Forever's own); a window without a scene is drawn as its XML leaves it, with every page and every state
 at once. `tools/smoke/dress_tests.lua` tests the same code on small stand-ins, without the checkouts. What neither can show: art the
 game's code sets while it runs.

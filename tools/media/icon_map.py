@@ -54,4 +54,6 @@ ICONS = [
     ("power", "power"),
     # a window's grow and shrink buttons (Skins)
     ("grow", "arrows-out-simple"), ("shrink", "arrows-in-simple"),
+    # bags and bank: clean up, process
+    ("sort", "sort-ascending"), ("process", "hammer"),
 ]

@@ -20,11 +20,14 @@ return function(B, ctx)
         while o do a = a * (rawget(o, "__alpha") or 1); o = Geo.parent[o] end
         return a
     end
+    -- (the slots of the bags and the bank are Bags')
+    local function isSlot(f) return rawget(f, "GetContainerSlotID") or rawget(f, "UpdateJunkItem") end
     -- every frame and region of a window that is Blizzard's, once
     local function each(f, fn, depth, seen)
         seen = seen or {}
         local kind = f:GetObjectType() -- (one stand-in text in a SimpleHTML; a tooltip is the Tooltips page's)
         if seen[f] or rawget(f, "isPhoenix") or (depth or 0) > 16 or kind == "SimpleHTML" or kind == "GameTooltip" then return end
+        if isSlot(f) then return end
         seen[f] = true
         fn(f)
         for _, r in ipairs({ f:GetRegions() }) do if not seen[r] then seen[r] = true; fn(r) end end
@@ -119,7 +122,10 @@ return function(B, ctx)
         if bg:GetAlpha() ~= 0 then say("the dark page came back") end
     end
     -- another theme while the window is open, and back: nothing of it may keep the accent of the one before
-    local function inside(o, f) while o do if o == f then return true end; o = Geo.parent[o] end return false end
+    local function inside(o, f)
+        while o and not isSlot(o) do if o == f then return true end; o = Geo.parent[o] end
+        return false
+    end
     function C.Theme(f, say)
         for _, theme in ipairs({ "moonlight", "ember" }) do
             local r, g, b = ns.Theme:Color("accent.primary")

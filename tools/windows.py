@@ -42,6 +42,10 @@ TEMPLATES = {
     "CommunitiesFrame": ["CommunitiesListEntryTemplate", "CommunitiesMemberListEntryTemplate"],
     "SettingsPanel": ["SettingsCategoryListButtonTemplate", "SettingsListElementTemplate", "SettingsCheckboxTemplate", "WowStyle2DropdownTemplate"],
     "LootFrame": ["LootFrameItemElementTemplate"], "ChatConfigFrame": ["ChatConfigWideCheckboxWithSwatchTemplate"],
+    "ContainerFrameCombinedBags": ["ContainerFrameItemButtonTemplate", "BagItemSearchBox", "BagItemAutoSortButton", "BackpackTokenFrame",
+                                   "BackpackTokenTemplate"],
+    "BankFrame": ["BankItemButtonTemplate", "BankPanelTabTemplate", "TabSystemButtonTemplate", "CamelotBankItemButtonTemplate",
+                  "BankItemButtonBagTemplate", "BankPageTabTemplate"],
     "HeroTalentsSelectionDialog": ["HeroTalentSpecContentTemplate"], "FriendsFrame": ["FriendsListButtonTemplate", "FriendsTabTemplate"],
     "HousingDashboardFrame": ["HousingDashboard_InitiativeTaskTemplate", "HousingDashboard_InitiativeTaskActivityEntryTemplate"],
 }

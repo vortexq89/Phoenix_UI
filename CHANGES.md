@@ -3,6 +3,8 @@
 ## 2.0.0-beta2 (in progress, 30–31 Oct 2026)
 
 ### Fixed
+- **Item level numbers** (24 Dec): blue and purple ones are brighter, so you can read them on a busy icon.
+- **Thin lines** (24 Dec) in Phoenix's windows are one pixel everywhere. Some were two, by where they fell on the screen.
 - **Two tabs lit at once** (24 Dec): in Dungeons & Raids, friends, mail and other windows of the game, the tab you left stayed lit beside the new one. One tab is lit now, and all of a window's tabs have one text size.
 - **The leader's score over the dungeon's name** (24 Dec) in the group finder: it has its own place on the last line.
 - **An x on the word Close** (24 Dec) in the game's Settings window, and greyed-out buttons that shone in your accent.
@@ -51,6 +53,12 @@
 - **Phoenix no longer damages the game's own interface** (6 Dec, owner): the world map and quest log are no longer covered by a backdrop; talent borders keep their colours; the calendar, premade group finder and currency tab are no longer overlapped by Phoenix additions; the objective tracker, Blizzard's fonts, the tooltip fonts, the micro menu and the minimap stay as the game draws them unless you turn Phoenix's restyle on; Blizzard nameplates no longer show through under Phoenix's; totems show in combat; the player cast bar can no longer disappear; turning a Phoenix unit frame or action bar off gives Blizzard's back; settings Phoenix changes (damage meter, boss timeline, cooldown text) are restored exactly.
 
 ### New
+- **Bags, drawn again** (24 Dec): small sections stand side by side, so the window is much lower, and nothing moves under your pointer while it is open. Click a heading to fold its section away, right-click it to move it.
+- **Categories of your own** (24 Dec): drag an item onto "New category" at the foot of the bags, or onto any heading, and it lives there from now on, for all your characters. Also under Bags > Categories.
+- **Keep an item** (24 Dec): Alt-click it in your bags, or drag it to "Keep this item". Phoenix never sells, deletes or disenchants it, and a click at a merchant doesn't sell it. An item dropped on the Junk heading is sold with the grey ones (gear can't be).
+- **Phoenix's bank** (24 Dec): your character's bank and the Warband's in the same look, everything at once by category or one tab at a time, with deposit, gold and each tab's settings. In WoW Forever too, with its bank bags: drop a bag on the row of tabs to use it.
+- **The game's own bags and bank** (24 Dec) wear Phoenix's look as well, if you prefer them: Bags > Bag window. Skins > "Bags and bank" switches it.
+- **Quest items** (24 Dec) have a yellow border, and an exclamation mark when they start a quest.
 - **The game's own windows, redrawn** (24 Dec): character, Dungeons & Raids, PvP, map and quest log, talents, professions, mail, friends, guild, auction house, collections, achievements, the Adventure Guide and all the others, on every page, wear Phoenix's frame, buttons, tabs, lists and font instead of metal, marble and gold. They stay the game's windows: same place, same size, same clicks. Skins > Appearance > Window style goes back to the game's metal.
 - **About 70 more windows and dialogs** (24 Dec): trainers, macros, guild bank, sockets, item upgrades, the clock, flight map, dressing room, petitions, help, chat settings, talent loadouts, archaeology, the stable and more. Most have one switch, "Other windows", under Skins; a dialog goes with its window.
 - **Dark quest pages** (24 Dec): quests, conversations and books in light writing on a dark page instead of parchment. A switch under Skins > Appearance; parchment comes back with it.

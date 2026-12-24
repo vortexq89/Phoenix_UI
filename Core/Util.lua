@@ -116,6 +116,16 @@ function U.SetPath(tbl, path, value)
     tbl[keys[#keys]] = value
 end
 
+-- The first n letters of a text (an accent or a Chinese sign is one letter), and whether that cut something off.
+function U.FirstLetters(text, n)
+    local out = {}
+    for ch in text:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
+        if #out == n then return table.concat(out), true end
+        out[#out + 1] = ch
+    end
+    return text, false
+end
+
 -- Frame:SetScale rejects 0, negatives, NaN and infinity with a Lua error. A saved or computed scale that is
 -- not a usable positive number becomes 1; tiny values are floored at 0.05 so the frame stays reachable.
 function U.SafeScale(v)
@@ -168,6 +178,16 @@ function U.BarColor(r, g, b)
     r, g, b = r + (light - r) * CALM, g + (light - g) * CALM, b + (light - b) * CALM
     local k = light > BRIGHTEST and BRIGHTEST / light or 1
     return r * k, g * k, b * k
+end
+
+-- The other way round: a colour as small text over a picture or a dark panel, brought up to a brightness it can be read at
+-- (the game's blue and purple of rare and epic items are made for large names).
+local DARKEST = 0.55
+function U.TextColor(r, g, b)
+    if ns.Secret.IsSecret(r) or type(r) ~= "number" then return r, g, b end
+    local light = 0.299 * r + 0.587 * g + 0.114 * b
+    local k = math.max(0, (DARKEST - light) / (1 - light))
+    return r + (1 - r) * k, g + (1 - g) * k, b + (1 - b) * k
 end
 
 -- A power type's colour (token like "MANA"): General's override when one is set, else the game's; nil when unknown.

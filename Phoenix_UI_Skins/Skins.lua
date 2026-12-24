@@ -8,8 +8,7 @@ local Skin, Style, W = ns.Skin, ns.Style, ns.Widgets
 
     Safety: art is hidden with alpha only (Skin:HideRegion records the original), our textures and frames are added beside
     it, and state (an open tab, a picked row) follows post-hooks. Nothing is re-parented, resized or written onto a Blizzard
-    frame, so secure buttons inside these windows stay untainted. The bank window belongs to Bags (one place for bank slots
-    and its frame). ]]
+    frame, so secure buttons inside these windows stay untainted. The item slots of the bags and the bank belong to Bags. ]]
 local M = ns:NewModule("Skins", {
     label = "SKINS", desc = "SKINS_DESC", category = "interface", order = 5, reloadOnToggle = true,
     -- The game's own windows first: Phoenix's replacement windows (own*) are all off until switched on. What is on dresses
@@ -19,7 +18,8 @@ local M = ns:NewModule("Skins", {
         character = true, inspect = true, spellbook = true, groupFinder = true, collections = true, professions = true,
         auction = true, mail = true, merchant = true, gossip = true, loot = true, achievements = true, journal = true,
         calendar = true, communities = true, friends = true, settings = true, vault = true, keystone = true,
-        trade = true, dressUp = true, transmog = true, housing = true, pvpMatch = true, others = true, pgf = true, alerts = false,
+        trade = true, dressUp = true, transmog = true, bags = true, housing = true, pvpMatch = true, others = true, pgf = true,
+        alerts = false,
         ownMail = false, ownMerchant = false, merchantWide = false, ownFriends = false, ownAchievements = false,
         ownCalendar = false, ownVault = false, ownCollections = false, ownJournal = false,
         ownCharacter = false, ownGuild = false, ownProfessions = false, ownQuestLog = false,
@@ -43,7 +43,7 @@ function M:RunSetups() for _, fn in ipairs(self.SETUPS) do ns.SafeCall(self[fn],
 function M:RunReskins() for _, fn in ipairs(self.RESKINS) do ns.SafeCall(self[fn], self) end end
 
 -- key -> frames (global names), the Blizzard addon that creates them (nil = always loaded), dialog = small
--- panel look (no title strip), feature = client gate (ns:Supports).
+-- panel look (no title strip), still = never moved (the game stacks its bags by itself), feature = client gate (ns:Supports).
 M.WINDOWS = {
     { key = "gameMenu", frames = { "GameMenuFrame" }, dialog = true },
     { key = "popups", frames = { "StaticPopup1", "StaticPopup2", "StaticPopup3", "StaticPopup4" }, dialog = true },
@@ -78,6 +78,10 @@ M.WINDOWS = {
     { key = "vault", frames = { "WeeklyRewardsFrame" }, addon = "Blizzard_WeeklyRewards", feature = "vault" },
     { key = "keystone", frames = { "ChallengesKeystoneFrame" }, addon = "Blizzard_ChallengesUI", feature = "mythicplus" },
     { key = "trade", frames = { "TradeFrame" } },
+    { key = "bags", frames = { "ContainerFrameCombinedBags", "ContainerFrame1", "ContainerFrame2", "ContainerFrame3", "ContainerFrame4",
+        "ContainerFrame5", "ContainerFrame6", "ContainerFrame7" }, still = true },
+    { key = "bags", frames = { "BankFrame" } },
+    { key = "bags", frames = { "BankCleanUpConfirmationPopup" }, dialog = true },
     { key = "housing", frames = { "HousingDashboardFrame" } },
     { key = "pvpMatch", frames = { "PVPMatchScoreboard", "PVPMatchResults" }, dialog = true },
     { key = "dressUp", frames = { "DressUpFrame" } },
@@ -512,7 +516,7 @@ function M.IsWindowOn(frame) return winOn[frame] and true or false end
 M.LIVE = { gameMenu = true, character = true, popups = true, readyCheck = true, groupFinder = true, spellbook = true,
     loot = true, auction = true, professions = true, friends = true, communities = true, journal = true,
     achievements = true, collections = true, mail = true, merchant = true, vault = true, calendar = true, dressUp = true,
-    settings = true, gossip = true, trade = true, inspect = true, housing = true, pvpMatch = true,
+    settings = true, gossip = true, trade = true, bags = true, inspect = true, housing = true, pvpMatch = true,
     keystone = true, others = true }
 function M:ApplyLive()
     for _, entry in ipairs(self.WINDOWS) do

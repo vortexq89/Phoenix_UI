@@ -42,10 +42,7 @@ end
 
 local function onMerchant(self)
     local db = self.db
-    if db.sellJunk and C_MerchantFrame.GetNumJunkItems() > 0 then
-        C_MerchantFrame.SellAllJunkItems()
-        ns:Print(L.AUTO_SOLD_JUNK)
-    end
+    if db.sellJunk and ns.Marks:SellJunk() > 0 then ns:Print(L.AUTO_SOLD_JUNK) end
     if db.repair ~= "off" and CanMerchantRepair() then
         local cost, canRepair = GetRepairAllCost()
         if canRepair and cost > 0 then

@@ -182,8 +182,7 @@ local function layout()
     r.repair:SetShown(canRepair and cost > 0)
     r.repair:SetText(L.MERCHW_REPAIR:format(money(cost)))
     r.guild:SetShown(canRepair and cost > 0 and CanGuildBankRepair and CanGuildBankRepair() or false)
-    local junk = C_MerchantFrame and C_MerchantFrame.GetNumJunkItems and tonumber(C_MerchantFrame.GetNumJunkItems()) or 0
-    r.junk:SetShown(junk > 0)
+    r.junk:SetShown(#ns.Marks:Junk() > 0)
     r.money:SetText(money(GetMoney()))
 end
 
@@ -200,7 +199,7 @@ local function build(rr)
     r.junk = W:Button(r.body, L.MERCHW_JUNK, "secondary", "bin", 110)
     r.junk:SetHeight(24)
     r.junk:SetPoint("TOPRIGHT", 0, 0)
-    r.junk.onClick = function() if C_MerchantFrame.SellAllJunkItems then C_MerchantFrame.SellAllJunkItems() end end
+    r.junk.onClick = function() ns.Marks:SellJunk() end
     local foot = -40 - ROWS * (CARD_H + GAP) - 6
     r.prev = W:IconButton(r.body, "chevron-left", 22, PREV or "<")
     r.prev:SetPoint("TOPLEFT", 0, foot)

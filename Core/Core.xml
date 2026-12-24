@@ -22,6 +22,7 @@
     <Script file="Modules.lua"/>
     <Script file="EditMode.lua"/>
     <Script file="Journal.lua"/>
+    <Script file="Marks.lua"/>
     <Script file="Profiles.lua"/>
     <Script file="Share.lua"/>
     <Script file="ShareLink.lua"/>

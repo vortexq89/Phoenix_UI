@@ -13,14 +13,15 @@ local function coin(v) return tostring(C_CurrencyInfo.GetCoinTextureString(v) or
 local ROWS, ROW_H = 10, 26
 local win, armed, armedAt
 
--- Grey items in your bags: { bag, slot, link, icon, count, value }, dearest first, and the total value.
+-- Junk in your bags (grey items, and what you marked: Core/Marks.lua): { bag, slot, link, icon, count, value }, dearest first, and the
+-- total value.
 function M.JunkItems(getInfo, getPrice, bags)
     local out, total = {}, 0
     for bag = 0, bags or 4 do
         local n = C_Container.GetContainerNumSlots(bag) or 0
         for slot = 1, n do
             local info = getInfo(bag, slot)
-            if type(info) == "table" and info.quality == 0 and not info.hasNoValue and info.hyperlink then
+            if type(info) == "table" and info.hyperlink and ns.Marks:IsJunk(info) then
                 local price = (tonumber(getPrice(info.hyperlink)) or 0) * (tonumber(info.stackCount) or 1)
                 out[#out + 1] = { bag = bag, slot = slot, link = info.hyperlink, icon = info.iconFileID,
                                   count = tonumber(info.stackCount) or 1, value = price }
@@ -85,7 +86,7 @@ local function build()
     win.sell = W:Button(win, L.JUNK_SELL_ALL, "primary")
     win.sell:SetPoint("BOTTOMRIGHT", -16, 10)
     win.sell.onClick = function()
-        if not InCombatLockdown() and atVendor() then C_MerchantFrame.SellAllJunkItems() end
+        ns.Marks:SellJunk()
     end
     win:HookScript("OnHide", function() armed = nil end)
 end

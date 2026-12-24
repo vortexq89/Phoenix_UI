@@ -138,8 +138,9 @@ local OLD = {
     "ui-achievement-statscomparisonbackground", "ui-achievement-stat-buttons", "ui-achievement-statwatermark",
     "ui-achievement-borders", "ui-achievement-category-", "ui-achievement-iconframe", "ui-achievement-reward-background",
     "ui-achievement-tsunami", "ui-guildachievement-parchment", "accountlevel-achievementheader",
-    -- guild bank, sockets, item upgrades, tabards, trainers
-    "guildvaultbg", "ui-guildbankframe-", "guildbankframe\\corners", "guildbankframe\\horiztile",
+    -- bank, guild bank, sockets, item upgrades, tabards, trainers
+    "bank-frame-background", "bank-frame-shadow-", "bank-frame-vert-shadow", "bank-frame-horiz-shadow", "bank-divider",
+    "bank-frame-bag-slot-bg", "guildvaultbg", "ui-guildbankframe-", "guildbankframe\\corners", "guildbankframe\\horiztile",
     "guildbankframe\\verttile", "ui-tabnameborder", "ui-itemsocketingframe", "ui-itemsockets",
     "ui-itemsocketparchementframe", "ui-goldborder", "itemupgrade_toppanel", "itemupgrade_bottompanel",
     "itemupgrade_totalcostbar", "itemupgrade_fx_framedecor", "tabardframecustomizationframe", "tabardframeouterframe",
@@ -197,7 +198,8 @@ local GILT = {
     "transmog-wardrobe-border-collected", "auctionhouse-ui-filter-redx", "optionsicon-brown", "minimal_sliderbar_button_",
     "delves-companion-portrait-frame", "gold-divide", "housing-dashboard-activity-listitem-",
     "housing-dashboard-tasks-listitem-flag", "housing-dashboard-timertag-clock-icon", "housing-dashboard-icon-xp",
-    "ui-journeys-delve-rewardicon-square-frame" }
+    "ui-journeys-delve-rewardicon-square-frame", "garr_building-addfollowerplus",
+    "bankslot-icon-lock" }
 
 -- the light on a row, under the pointer or on the chosen one: it takes the accent
 local LIGHT = { "ui-listbox-highlight", "ui-questtitlehighlight", "ui-questlogtitlehighlight", "calendar\\highlights",
@@ -240,7 +242,8 @@ function M.IsPageArt(name) return wordIn(name, PAPER) ~= nil end
 
 ---------------------------------------------------------------- controls
 -- a control by the picture of its resting state
-local BY_ART = { { "ui-checkbox", "check" }, { "checkbox-minimal", "check" }, { "radiobutton", "radio" },
+local BY_ART = { { "bags-button-autosort", "sort" }, { "ui-checkbox", "check" }, { "checkbox-minimal", "check" },
+    { "radiobutton", "radio" }, { "bank-frame-bag-slotframe", "item" },
     { "squarebutton", "square" }, { "common-button-tertiary-square", "square" }, { "redbutton-exit", "close" },
     { "redbutton-expand", "grow" }, { "redbutton-condense", "shrink" }, { "redbutton-minicondense", "tuck" }, { "ui-quickslot2", "item" },
     { "nextpage", "nextpage" }, { "prevpage", "prevpage" }, { "ui-dialogbox-button", "button" },
@@ -272,10 +275,11 @@ local function nameOf(f, k)
     return is(t, "Texture") and artName(t) or nil
 end
 
--- a box, by the frame around it: a dialog, the one an icon is picked from, a window in another window, an inset (with a floor of its
--- own, or for text), or the frame around the quest log's lists
+-- a box, by the frame around it: a dialog, the one an icon is picked from, a question on a black floor, a window in another
+-- window, an inset (with a floor of its own, or for text), or the frame around the quest log's lists
 local function boxOf(f)
     if piece(f, "BorderBox") and piece(f, "IconSelector") then return "chooser" end
+    if piece(f, "TopLeftInner") and piece(f, "Background") then return "prompt" end
     if (nameOf(f, "TopLeftCorner") or ""):find("diamondmetal", 1, true) then
         return f:GetAlpha() > 0 and "dialog" or nil -- (a window's own frame is out of sight already)
     end
@@ -300,7 +304,8 @@ local function buttonKind(f)
     kind = byName(nameOf(f, "Icon"), BY_ICON)
     if kind then return kind end
     local rest = f.GetNormalTexture and f:GetNormalTexture()
-    kind = byName(rest and artName(rest), BY_ART) or (is(f, "CheckButton") and wears(f, "skilllinetab") and "side") or nil
+    kind = byName(rest and artName(rest), BY_ART)
+        or ((is(f, "CheckButton") or piece(f, "SelectedTexture")) and wears(f, "skilllinetab") and "side") or nil
     return SIZERS[kind] and M.db.closeStyle ~= "phoenix" and "keep" or kind
 end
 

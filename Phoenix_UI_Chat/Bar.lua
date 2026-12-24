@@ -18,7 +18,7 @@ local SIZE, GAP = 20, 2
 -- First character of a localized channel name (UTF-8 safe), the button's label.
 function M.Initial(name)
     if type(name) ~= "string" or name == "" then return "?" end
-    return name:match("^[%z\1-\127\194-\244][\128-\191]*"):upper()
+    return ns.Util.FirstLetters(name, 1):upper()
 end
 
 local function channelColor(chatType)

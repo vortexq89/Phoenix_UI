@@ -55,7 +55,7 @@ local function toggleRow(parent, y, text, getV, setV)
     r.toggle:SetPoint("RIGHT", 0, 0)
     r.toggle.onChange = function(_, v) setV(v) end
     r.line = W.Texture(r, "BACKGROUND")
-    r.line:SetPoint("BOTTOMLEFT"); r.line:SetPoint("BOTTOMRIGHT"); r.line:SetHeight(1)
+    r.line:SetPoint("BOTTOMLEFT"); r.line:SetPoint("BOTTOMRIGHT"); Skin:Hairline(r.line)
     Skin:Register(r, function(self) W.Color(self.line, "border.subtle") end)
     function r:Sync() self.toggle:SetValue(getV() and true or false) end
     return r

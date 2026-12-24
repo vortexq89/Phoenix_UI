@@ -183,6 +183,15 @@ local function addSim(tt, data)
     end
 end
 
+-- an item you keep, or that you count as junk (Core/Marks.lua), says so
+function M:AddMark(tt, data)
+    local id = data and data.id
+    local mark = plain(id) and type(id) == "number" and ns.Marks:Get(id)
+    if not mark then return end
+    local r, g, b = ns.Theme:Color(mark == "keep" and "accent.primary" or "state.warning")
+    tt:AddLine(mark == "keep" and L.MARK_TIP_KEPT or L.MARK_TIP_JUNK, r, g, b)
+end
+
 local function onItem(tt, data)
     if not M:IsEnabled() or not usable(tt) then return end
     if M.db.qualityBorder then
@@ -194,6 +203,7 @@ local function onItem(tt, data)
             if color then border(tt, color.r, color.g, color.b) end
         end
     end
+    M:AddMark(tt, data)
     if M.db.simLine then addSim(tt, data) end
     if M.db.bisList ~= "" then M:AddBiS(tt, data) end
     if M.db.itemCount then M:AddItemCount(tt, data) end

@@ -21,13 +21,7 @@ local serving, active = {}, 0
 -- What may stand in a chat text: no brackets, pipes or line breaks, at most 40 letters (pure).
 function SL.CleanTitle(title)
     title = strtrim((tostring(title or ""):gsub("[%[%]|%c]", " "):gsub("%s+", " ")))
-    local out, n = {}, 0
-    for ch in title:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
-        n = n + 1
-        if n > 40 then break end
-        out[n] = ch
-    end
-    return strtrim(table.concat(out))
+    return strtrim((ns.Util.FirstLetters(title, 40)))
 end
 
 function SL.ChatText(title, code) return ("%s%s %s]"):format(MARK, title, code) end

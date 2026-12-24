@@ -40,6 +40,7 @@ ns:RegisterOptions("Skins", {
     { type = "toggle", key = "settings", label = "SKINS_SETTINGS", keywords = "options addon list" },
     { type = "toggle", key = "vault", label = "SKINS_VAULT", keywords = "great vault weekly", feature = "vault" },
     { type = "toggle", key = "keystone", label = "SKINS_KEYSTONE", keywords = "mythic plus key", feature = "mythicplus" },
+    { type = "toggle", key = "bags", label = "SKINS_BAGS", desc = "SKINS_BAGS_DESC", keywords = "backpack inventory bank warband" },
     { type = "toggle", key = "trade", label = "SKINS_TRADE", keywords = "trade window" },
     { type = "toggle", key = "dressUp", label = "SKINS_DRESSUP", keywords = "dressing room preview" },
     { type = "toggle", key = "transmog", label = "SKINS_TRANSMOG", desc = "SKINS_TRANSMOG_DESC",

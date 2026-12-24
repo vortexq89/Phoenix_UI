@@ -482,7 +482,7 @@ function S.Run(ctx)
         end
         local l, b, w, h = Geo.Rect(f)
         local fh = assert(io.open(out .. "/" .. name .. ".json", "w"))
-        fh:write(json({ px = px, window = { l, H0 - b - h, w + (S.beside or 0), h }, screen = { W0, H0 }, items = items }))
+        fh:write(json({ px = px, window = { l, H0 - b - h - (S.above or 0), w + (S.beside or 0), h + (S.above or 0) }, screen = { W0, H0 }, items = items }))
         fh:close()
         print(("  shot %s: %d items, window %dx%d"):format(name, #items, w, h))
     end
@@ -591,8 +591,8 @@ function S.Run(ctx)
         C:Toggle()
         dofile(os.getenv("PUI_SCENES") or (ctx.root or ".") .. "/tools/smoke/blizzard_scenes.lua")(ctx.Blizzard, { ns = ns, env = env, Geo = Geo, UI = UI, frames = frames, scripts = scripts,
             regions = regions, regionMethods = ctx.regionMethods, frameMethods = ctx.frameMethods, fire = ctx.fire, errors = ctx.errors,
-            shoot = function(name, frame, beside)
-                f, S.beside = frame, beside -- (beside: how much stands to the right of the window and belongs to it)
+            shoot = function(name, frame, beside, above) -- (how much stands to the right of the window, or on it, and belongs to it)
+                f, S.beside, S.above = frame, beside, above
                 for _ = 1, 2 do
                     sizeTexts(); settle()
                     for _, fr in ipairs(frames) do

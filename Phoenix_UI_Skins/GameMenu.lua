@@ -143,7 +143,7 @@ local function skinHeader(menu)
     ns.EmblemFX:Attach(header.emblem, 22)
     header.emblem:SetPoint("LEFT", 10, 0)
     header.line = W.Texture(header, "ARTWORK", 1)
-    header.line:SetPoint("BOTTOMLEFT", 8, 0); header.line:SetPoint("BOTTOMRIGHT", -8, 0); header.line:SetHeight(1)
+    header.line:SetPoint("BOTTOMLEFT", 8, 0); header.line:SetPoint("BOTTOMRIGHT", -8, 0); Skin:Hairline(header.line)
     Skin:Register(header, function(self)
         Skin:Gradient(self.line, "HORIZONTAL", "accent.primary", "accent.secondary", 1, 0.2)
     end)
@@ -190,7 +190,7 @@ local function placeDividers(buttons)
         local d = dividers[n]
         if not d then
             d = W.Texture(header, "ARTWORK", 1)
-            d:SetHeight(1)
+            Skin:Hairline(d)
             dividers[n] = d
         end
         local gap = spans[i].bottom - spans[i + 1].top

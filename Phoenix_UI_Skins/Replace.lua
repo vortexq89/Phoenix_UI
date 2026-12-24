@@ -14,34 +14,13 @@ local M = ns:GetModule("Skins")
     Movers store, when the window keeps its own place), combat (optional: true = also stands in during
     combat; only for windows with no protected child, see Skin:Tuck). ]]
 
-local PAD, HEAD = 10, 34
+local PAD, TOP = W.WINDOW.pad, W.WINDOW.top
 
--- The head every Phoenix window of the game wears: a lighter band across the top with the title in it, a hairline
--- under it, and the window's own rounded corners.
+-- The head of the shared window (UI/Widgets/Window.lua) with the way to the game's own window for this visit.
 function M.WindowHead(win, title)
-    win.band = W.Texture(win, "BACKGROUND", 2)
-    win.band:SetPoint("TOPLEFT"); win.band:SetPoint("TOPRIGHT")
-    win.band:SetHeight(PAD + HEAD - 8)
-    win.rule = W.Texture(win, "BORDER", 2)
-    win.rule:SetPoint("TOPLEFT", win.band, "BOTTOMLEFT"); win.rule:SetPoint("TOPRIGHT", win.band, "BOTTOMRIGHT")
-    win.rule:SetHeight(1)
-    win.title = W.Text(win, "title", "text.primary")
-    win.title:SetPoint("LEFT", win.band, "LEFT", PAD + 4, 0)
-    win.title:SetText(title)
-    win.close = W:IconButton(win, "close", 22, CLOSE)
-    win.close:SetPoint("RIGHT", win.band, "RIGHT", -PAD + 2, 0)
-    win.blizz = W:IconButton(win, "link", 22, ns.L.SKINS_OWN_BLIZZARD)
+    W:WindowHead(win, title)
+    win.blizz = W:IconButton(win, "interface", 22, ns.L.SKINS_OWN_BLIZZARD)
     win.blizz:SetPoint("RIGHT", win.close, "LEFT", -4, 0)
-end
-
-function M.PaintWindow(win)
-    local round = Skin:CornerOf()
-    Skin:Panel(win, "base", { border = "border.strong", round = round })
-    Skin:Clip(win, win.band)
-    Skin:SetCorners(win, { round = round }, 1)
-    W.Color(win.band, "bg.raised", 0.75)
-    W.Color(win.rule, "border.subtle")
-    Skin:Text(win.title, "title", "text.primary", 15)
 end
 
 function M.Replacement(opts)
@@ -71,13 +50,13 @@ function M.Replacement(opts)
         end
         win.blizz.onClick = function() r.visit = true; r:Sync() end
         win.body = CreateFrame("Frame", nil, win)
-        win.body:SetPoint("TOPLEFT", PAD, -PAD - HEAD)
+        win.body:SetPoint("TOPLEFT", PAD, -TOP)
         win.body:SetPoint("BOTTOMRIGHT", -PAD, PAD)
         r.win, r.body = win, win.body
         opts.build(r)
         win:SetScript("OnShow", function() r:Layout() end)
         Skin:Register(win, function(self)
-            M.PaintWindow(self)
+            W.PaintWindow(self)
             r:Layout()
         end)
         local movers = ns:GetModule("Movers")

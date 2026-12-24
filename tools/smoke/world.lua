@@ -118,6 +118,11 @@ function World.Before(env, fm, CreateFrame, magic)
     -- bags: 96 slots, two thirds full
     local ITEMS = { "INV_Sword_39", "INV_Chest_Plate16", "INV_Helmet_74", "INV_Potion_54", "INV_Misc_Herb_19", "INV_Ore_Gold_01", "INV_Jewelry_Ring_38",
         "INV_Misc_Gem_01", "INV_Fabric_Silk_02", "INV_Scroll_03", "INV_Misc_Food_15", "INV_Weapon_Bow_08", "INV_Shoulder_25", "INV_Misc_Bag_08" }
+    local C = env.Enum.ItemClass
+    local CLASS = { C.Weapon, C.Armor, C.Armor, C.Consumable, C.Tradegoods, C.Tradegoods, C.Armor, C.Gem, C.Tradegoods, C.Consumable, C.Consumable, C.Weapon,
+        C.Armor, C.Container }
+    local function classOf(id) return CLASS[(tonumber(id) or 0) % #ITEMS + 1] end
+    rawset(env, "SEARCH", "Search")
     rawset(env, "NUM_TOTAL_EQUIPPED_BAG_SLOTS", 5)
     rawset(env, "C_Container", {
         GetContainerNumSlots = function(bag) return bag <= 4 and 20 or (bag == 5 and 16 or 0) end,
@@ -127,7 +132,11 @@ function World.Before(env, fm, CreateFrame, magic)
             return { itemID = k, quality = ({ 1, 3, 2, 4, 1, 0, 3, 2 })[k % 8 + 1], stackCount = k % 4 == 0 and k % 19 + 2 or 1,
                 iconFileID = ICON .. ITEMS[k % #ITEMS + 1], itemName = "Item " .. k, hyperlink = "x" }
         end,
-        GetContainerItemQuestInfo = function() return {} end, GetContainerNumFreeSlots = function() return 7 end,
+        GetContainerItemQuestInfo = function() return {} end, GetContainerNumFreeSlots = function(bag)
+            local n = 0
+            for slot = 1, env.C_Container.GetContainerNumSlots(bag) do if not env.C_Container.GetContainerItemInfo(bag, slot) then n = n + 1 end end
+            return n
+        end,
         SortBags = function() end, GetSortBagsRightToLeft = function() return false end, SetSortBagsRightToLeft = function() end,
     })
     rawset(env, "C_CurrencyInfo", { GetBackpackCurrencyInfo = function() return nil end,
@@ -139,8 +148,12 @@ function World.Before(env, fm, CreateFrame, magic)
         CreateFromEquipmentSlot = function() return {} end })
     rawset(env, "C_Item", setmetatable({ DoesItemExist = function(loc) return info(loc) ~= nil end,
         GetItemQuality = function(loc) local i = info(loc); return i and i.quality end, IsBound = function() return true end,
-        GetCurrentItemLevel = function() return 700 end, GetItemLink = function() return "x" end, GetItemID = function() return 1 end, GetItemInfo = function() return nil end,
-        GetItemInfoInstant = function() return 1, "", "", "", 1, 0, 0 end }, { __index = rawget(env, "C_Item") }))
+        GetCurrentItemLevel = function() return 700 end, GetItemLink = function() return "x" end, GetItemInfo = function() return nil end,
+        GetItemID = function(loc) local i = info(loc); return i and i.itemID end,
+        GetItemInfoInstant = function(id)
+            local class = classOf(id)
+            return id, "", "", (class == C.Weapon or class == C.Armor) and "INVTYPE_HEAD" or "", 1, class, 0
+        end }, { __index = rawget(env, "C_Item") }))
     env.Enum.ItemQuality = { Poor = 0, Common = 1, Uncommon = 2, Rare = 3, Epic = 4, Legendary = 5 }
     local quality = {}
     for q, t in pairs({ [0] = { .62, .62, .62 }, { 1, 1, 1 }, { .12, 1, 0 }, { 0, .44, .87 }, { .64, .21, .93 }, { 1, .5, 0 } }) do quality[q] = color(t) end

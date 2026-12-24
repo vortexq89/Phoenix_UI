@@ -607,5 +607,6 @@ function B.Build()
     B.Finish()
 end
 
+B.File = blizzard
 B.Region = function(f, kind, layer) return region({ t = kind, layer = layer or "ARTWORK" }, f) end
 return B

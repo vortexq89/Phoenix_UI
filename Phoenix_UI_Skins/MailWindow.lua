@@ -359,7 +359,7 @@ local function build()
 
     win:SetScript("OnShow", function() M:LayoutMail() end)
     Skin:Register(win, function(self)
-        M.PaintWindow(self)
+        W.PaintWindow(self)
         Skin:Panel(read, "sunken", { border = "border.subtle" })
         M:LayoutMail()
     end)

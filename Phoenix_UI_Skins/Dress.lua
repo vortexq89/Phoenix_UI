@@ -134,9 +134,12 @@ local WORDS = { button = true, tab = true, head = true } -- controls that write 
 -- Frames in a window that are not walked (the map's own picture with its pins), and lists whose words mean something by their
 -- colour (a quest's difficulty): those take our face and keep the game's ink.
 M.LEAVE, M.INK = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" })
+-- (a slot of the bags or the bank is Bags' to dress)
+local function isSlot(f) return f.GetContainerSlotID ~= nil or f.UpdateJunkItem ~= nil end
 -- (a tooltip inside a window keeps the game's own lines and colours; its look is the Tooltips page's)
 local function skipped(window, f, depth)
     return depth > 14 or f.isPhoenix or (f.IsForbidden and f:IsForbidden()) or (M.LEAVE[f] and f ~= window) or is(f, "GameTooltip")
+        or isSlot(f)
 end
 -- What happens to a picture, by the kind of its art (M.ArtKind): each does it and returns the way back. (Controls.lua has more.)
 local WEAR = {}

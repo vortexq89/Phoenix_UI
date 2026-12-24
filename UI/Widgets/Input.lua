@@ -40,6 +40,26 @@ function W:Input(parent, width, placeholder)
     return e
 end
 
+-- A field to search with: the magnifier in front, an x that empties it (so does Escape). onText(text) while the player types.
+function W:SearchField(parent, width, placeholder, onText)
+    local e = W:Input(parent, width, placeholder)
+    e:SetTextInsets(30, 24, 0, 0)
+    e.placeholder:ClearAllPoints()
+    e.placeholder:SetPoint("LEFT", 30, 0); e.placeholder:SetPoint("RIGHT", -8, 0)
+    e.placeholder:SetJustifyH("LEFT"); e.placeholder:SetWordWrap(false)
+    e.mark = W.Icon(e, "search", 14, "text.muted")
+    e.mark:SetPoint("LEFT", 10, 0)
+    e.empty = W:IconButton(e, "close", 18)
+    e.empty:SetPoint("RIGHT", -4, 0)
+    e.empty:Hide()
+    e:HookScript("OnTextChanged", function(self) self.empty:SetShown(self:GetText() ~= "") end)
+    e.onTextChanged = function(_, text) onText(text) end
+    local function clear() e:SetValue(""); onText("") end
+    e.empty.onClick = function() clear(); e:ClearFocus() end
+    e:HookScript("OnEscapePressed", clear)
+    return e
+end
+
 -- Read-only value with a leading icon; the copy button selects the text for Ctrl+C (links, install id).
 function W:CopyField(parent, value, icon, tipTitle)
     local holder = CreateFrame("Frame", nil, parent)

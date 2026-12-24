@@ -23,6 +23,7 @@ local function openLayout()
 end
 
 local function phoenixOff(m) return not m:UsesWindow() end
+local function windowsOff(m) return not (m:UsesWindow() or m.db.bankWindow) end
 local function categoriesOff(m) return m.db.view ~= "categories" end
 local function skinOff(m) return not m.db.skin end
 
@@ -43,22 +44,50 @@ local NEW_GLOW = {
 local function categoryRow(row, m)
     local h = W:OrderChips(row, {
         order = function() return m:CategoryOrder() end,
-        label = function(key) return m.CAT_LABEL[key] end,
+        label = function(key) return m:CategoryLabel(key) end,
         dimmed = function(key) return m:CategoryHidden(key) end,
-        tip = function() return L.BAGS_CATEGORIES_TIP end,
+        tip = function(key) return m:OwnCategory(key) and L.BAGS_CATEGORIES_OWN_TIP or L.BAGS_CATEGORIES_TIP end,
+        add = { label = L.BAGS_NEW_CATEGORY, onClick = function() m:AskCategory() end },
         onReorder = function(list) ns.DB:Set(m, "categories", table.concat(list, ",")) end,
-        onRightClick = function(key)
-            if key == "other" then return end
-            local out, found = {}, false
-            for k in tostring(m.db.hiddenCats or ""):gmatch("[^,%s]+") do
-                if k == key then found = true else out[#out + 1] = k end
-            end
-            if not found then out[#out + 1] = key end
-            ns.DB:Set(m, "hiddenCats", table.concat(out, ","))
+        onRightClick = function(key, chip)
+            if m:OwnCategory(key) then m.HeadingMenu(chip, key)
+            elseif key ~= "other" then m:HideCategory(key, not m:CategoryHidden(key)) end
         end,
     })
     ns.Events:Listen("PUI_SETTING_CHANGED", h, function(_, _, key) if key == "Bags" then h:Layout() end end)
     return h
+end
+
+-- Everything in the bags, each item once, for the picker of the two lists below.
+local function inBags()
+    local out, seen = {}, {}
+    for bag = BACKPACK_CONTAINER, NUM_TOTAL_EQUIPPED_BAG_SLOTS do
+        for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
+            local info = C_Container.GetContainerItemInfo(bag, slot)
+            if info and not seen[info.itemID] then
+                seen[info.itemID] = true
+                out[#out + 1] = { id = info.itemID, name = info.itemName or tostring(info.itemID), icon = info.iconFileID }
+            end
+        end
+    end
+    return out
+end
+
+-- The items that wear a mark (Core/Marks.lua), as a list of tiles.
+local function marked(mark, row)
+    row.items, row.rows, row.source, row.default = true, 1, inBags, ""
+    row.get = function()
+        local ids = {}
+        for _, e in ipairs(ns.Marks:List()) do if e.mark == mark then ids[#ids + 1] = e.id end end
+        return table.concat(ids, ", ")
+    end
+    row.set = function(_, text)
+        local want = {}
+        for id in tostring(text or ""):gmatch("%d+") do want[tonumber(id)] = true end
+        for _, e in ipairs(ns.Marks:List()) do if e.mark == mark and not want[e.id] then ns.Marks:Set(e.id, nil) end end
+        for id in pairs(want) do ns.Marks:Set(id, mark) end
+    end
+    return Opt.SpellList(row)
 end
 
 ns:RegisterOptions("Bags", {
@@ -76,12 +105,15 @@ ns:RegisterOptions("Bags", {
       resettable = true, keywords = "sections groups order drag", build = categoryRow, disabled = categoriesOff },
     { type = "select", key = "catSort", label = "BAGS_CAT_SORT", desc = "BAGS_CAT_SORT_DESC", values = CAT_SORT,
       disabled = categoriesOff },
+    { type = "toggle", key = "flow", label = "BAGS_FLOW", desc = "BAGS_FLOW_DESC", disabled = categoriesOff,
+      keywords = "compact smaller sections one line" },
+    { type = "toggle", key = "hold", label = "BAGS_HOLD", desc = "BAGS_HOLD_DESC", disabled = categoriesOff,
+      keywords = "keep layout while selling jump shift" },
     { type = "toggle", key = "emptySlots", label = "BAGS_EMPTY", desc = "BAGS_EMPTY_DESC", disabled = categoriesOff },
     { type = "header", label = "BAGS_WINDOW", icon = "layout" },
-    { type = "toggle", key = "skin", label = "BAGS_SKIN", desc = "BAGS_SKIN_DESC", keywords = "inventory backpack theme" },
-    Opt.With(Opt.Background("backdrop", "BAGS_BACKGROUND", "bg.base"), { disabled = skinOff }),
-    Opt.With(Opt.Border("border", "BAGS_BORDER", "border.strong"), { disabled = skinOff }),
-    Opt.With(Opt.Text("title", "BAGS_TITLE_FONT", { token = "accent.primary" }), { disabled = skinOff }),
+    Opt.With(Opt.Background("backdrop", "BAGS_BACKGROUND", "bg.base"), { disabled = windowsOff }),
+    Opt.With(Opt.Border("border", "BAGS_BORDER", "border.strong"), { disabled = windowsOff }),
+    Opt.With(Opt.Text("title", "BAGS_TITLE_FONT", { token = "text.primary" }), { disabled = windowsOff }),
     { type = "toggle", key = "search", label = "BAGS_SEARCH", desc = "BAGS_SEARCH_DESC", icon = "search", disabled = phoenixOff },
     { type = "toggle", key = "sortButton", label = "BAGS_SORT_BUTTON", desc = "BAGS_SORT_BUTTON_DESC", disabled = phoenixOff },
     { type = "toggle", label = "BAGS_SORT_REVERSE", desc = "BAGS_SORT_REVERSE_DESC", default = false, keywords = "clean up direction",
@@ -96,6 +128,7 @@ ns:RegisterOptions("Bags", {
       combat = true, func = openLayout, disabled = phoenixOff, keywords = "move drag unlock position" },
     { type = "tab", label = "TAB_APPEARANCE" },
     { type = "header", label = "BAGS_SLOTS", icon = "border" },
+    { type = "toggle", key = "skin", label = "BAGS_SKIN", desc = "BAGS_SKIN_DESC", keywords = "inventory backpack theme" },
     { type = "toggle", key = "quality", label = "BAGS_QUALITY", desc = "BAGS_QUALITY_DESC", keywords = "rarity border color",
       disabled = skinOff },
     Opt.With(Opt.Border("slotBorder", "BAGS_SLOT_BORDER", "border.black"), { disabled = skinOff }),
@@ -113,13 +146,14 @@ ns:RegisterOptions("Bags", {
     mirror("ItemLevel", "bags", { label = "BAGS_ILVL", desc = "BAGS_ILVL_DESC", keywords = "item level ilvl" }),
     { type = "tab", label = "TAB_BEHAVIOUR" },
     { type = "header", label = "BAGS_BEHAVIOUR", icon = "automation" },
-    { type = "toggle", key = "bankWindow", label = "BAGS_BANK_WINDOW", desc = "BAGS_BANK_WINDOW_DESC", feature = "bankWindow",
+    { type = "toggle", key = "bankWindow", label = "BAGS_BANK_WINDOW", desc = "BAGS_BANK_WINDOW_DESC",
       keywords = "bank warband own window" },
-    { type = "toggle", key = "bankSkin", label = "BAGS_BANK", desc = "BAGS_BANK_DESC",
-      keywords = "bank warband account reagent tabs", descWithout = { feature = "warband", desc = "BAGS_BANK_DESC_PLAIN" } },
     { type = "toggle", key = "openAuction", label = "BAGS_OPEN_AUCTION", desc = "BAGS_OPEN_AUCTION_DESC" },
     { type = "toggle", key = "openTrade", label = "BAGS_OPEN_TRADE", desc = "BAGS_OPEN_TRADE_DESC" },
     { type = "toggle", key = "process", label = "BAGS_PROCESS_OPT", desc = "BAGS_PROCESS_OPT_DESC", feature = "bagProcess",
       keywords = "disenchant mill milling prospect prospecting lockpick process quick actions" },
     mirror("Automation", "sellJunk", { label = "BAGS_SELL_JUNK", desc = "BAGS_SELL_JUNK_DESC", keywords = "vendor grey auto sell" }),
+    { type = "header", label = "BAGS_MARKS", icon = "lock" },
+    marked("keep", { label = "BAGS_KEPT", desc = "BAGS_KEPT_DESC", keywords = "protect protected lock never sell delete safe" }),
+    marked("junk", { label = "BAGS_MARKED_JUNK", desc = "BAGS_MARKED_JUNK_DESC", keywords = "sell trash mark junk list" }),
 })

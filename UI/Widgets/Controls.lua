@@ -101,15 +101,8 @@ function W:Tabs(parent, items)
     t:SetHeight(TAB_H + 4)
     t.tabs = {}
     t.items = items
-    t.bg = W.Texture(t, "BACKGROUND")
-    t.bg:SetPoint("TOPLEFT"); t.bg:SetPoint("BOTTOMLEFT")
-    t.line = W.Texture(t, "BORDER")
-    t.line:SetPoint("BOTTOMLEFT"); t.line:SetPoint("BOTTOMRIGHT")
-    t.line:SetHeight(1)
 
     local function paint(self)
-        self.line:SetVertexColor(1, 1, 1, 0)
-        self.bg:SetVertexColor(0, 0, 0, 0)
         local N = W.EUI.nav
         local ar, ag, ab = ns.Theme:Color("accent.primary")
         local all = { unpack(self.tabs) }
@@ -225,9 +218,8 @@ function W:Tabs(parent, items)
         for _, b in ipairs(self.tabs) do b:Hide() end
         local x = 2
         for _, b in ipairs(shown) do x = place(b, x, pad) end
-        if self.overflow then x = place(self.more, x, pad) else self.more:Hide() end
+        if self.overflow then place(self.more, x, pad) else self.more:Hide() end
         self.pad = pad
-        self.bg:SetWidth(x)
         paint(self)
     end
 

@@ -807,9 +807,9 @@ local function buildGrid()
             self.lines[n] = t
             t:ClearAllPoints()
             if vertical then
-                t:SetPoint("TOP", self, "TOP", offset, 0); t:SetPoint("BOTTOM", self, "BOTTOM", offset, 0); t:SetWidth(1)
+                t:SetPoint("TOP", self, "TOP", offset, 0); t:SetPoint("BOTTOM", self, "BOTTOM", offset, 0); Skin:Hairline(t, true)
             else
-                t:SetPoint("LEFT", self, "LEFT", 0, offset); t:SetPoint("RIGHT", self, "RIGHT", 0, offset); t:SetHeight(1)
+                t:SetPoint("LEFT", self, "LEFT", 0, offset); t:SetPoint("RIGHT", self, "RIGHT", 0, offset); Skin:Hairline(t)
             end
             W.Color(t, center and "accent.primary" or "border.strong", center and 0.7 or 0.35)
             t:Show()

@@ -849,6 +849,7 @@ return function(B, ctx)
     local U = { g = g, icon = icon, title = title, tabs = tabs, rows = rows, serve = serve, hide = hide, item = item, money = money }
     dofile((ctx.root or ".") .. "/tools/smoke/blizzard_map.lua")(B, ctx, U)
     if ns.flavor == "forever" then dofile((ctx.root or ".") .. "/tools/smoke/blizzard_camelot.lua")(B, ctx, U) end
+    dofile((ctx.root or ".") .. "/tools/smoke/blizzard_bags.lua")(B, ctx, U)
 
     ---------------------------------------------------------------- every other window, as its XML leaves it (no rows)
     local LOOSE = { MacroFrame = true, PetitionFrame = true, TimeManagerFrame = true } -- (a picture of their own in the corner)
@@ -950,7 +951,7 @@ return function(B, ctx)
                 C.Compare(f, was, say)
             else
                 if art then C.Art(f, function(...) print(("  art: %s\t%s\t%d\t%d\t%s"):format(name, ...)) end)
-                else ctx.shoot("blizzard_" .. name, f, s.margin or B.margin[s.window]) end
+                else ctx.shoot("blizzard_" .. name, f, s.margin or B.margin[s.window], s.above) end
                 if not plain then dress(s.window, false) end
             end
             f:Hide(); run(f, "OnHide")
@@ -959,6 +960,9 @@ return function(B, ctx)
         end
     end
     if check then print(("  windows seen: %d"):format(drawnNow)) end
+    if not (plain or check or art) then
+        B.RunOwn(function(name) return want == "all" or ("," .. want .. ","):find("," .. name .. ",", 1, true) end)
+    end
     for name in pairs(ns.Icons.missing) do print("  error: unknown icon: " .. name) end
     -- what Phoenix caught on the way (each error once)
     local told = {}

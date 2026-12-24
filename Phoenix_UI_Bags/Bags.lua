@@ -1,37 +1,37 @@
 local _, ns = ...
-local L, Theme, Skin, Style = ns.L, ns.Theme, ns.Skin, ns.Style
+local L, W, Theme, Skin, Style, Marks = ns.L, ns.Widgets, ns.Theme, ns.Skin, ns.Style, ns.Marks
 
---[[ Bags: Phoenix look for Blizzard's bag windows (separate and combined) and their item buttons, plus an
-    upgrade arrow on gear that beats what you wear. Item level numbers come from the ItemLevel module.
-    When the Sim module has a recent result for an item, the sim decides: the arrow shows (in the accent
-    colour) only when the sim found a DPS gain, and hides when it found a loss, whatever the item level says.
+--[[ Bags: the item slots of the bags and the bank, in Phoenix's own windows (Window.lua, Bank.lua) and in the game's (whose
+    frames are dressed by Skins), and an upgrade arrow on gear that beats what you wear. Item level numbers come from the
+    ItemLevel module. When the Sim module has a recent result for an item, the sim decides: the arrow shows (in the accent colour)
+    only when the sim found a DPS gain, and hides when it found a loss, whatever the item level says. Selling junk and repairing
+    belong to Automation; the settings page only mirrors them. Alt-click keeps an item (Core/Marks.lua).
 
-    Safety: bag windows and item buttons are dressed after Blizzard's own UpdateItems runs (post-hook only).
-    Art is hidden with alpha, and every new region or frame is ours, kept in weak side tables keyed by the
-    Blizzard button; no field is written on a Blizzard frame and nothing is re-anchored or resized, so
-    using items from the bags stays untainted. Item levels are plain numbers (no secret values).
-    The same dressing (slot border, count font, junk coin, new-item glow, bind label, cooldowns) is used by the
-    Phoenix bag window (Bags/Window.lua) and on the bank's item buttons. Selling junk and repairing belong to
-    Automation; the settings page only mirrors them. ]]
+    Safety: the game's item buttons are dressed after its own UpdateItems runs (post-hook only). Art is hidden with alpha, and
+    every new region or frame is ours, kept in weak side tables keyed by the Blizzard button; no field is written on a Blizzard
+    frame and nothing is re-anchored or resized, so using items from the bags stays untainted. Item levels are plain numbers (no
+    secret values). ]]
 local M = ns:NewModule("Bags", {
     label = "BAGS", desc = "BAGS_DESC", icon = "items", category = "interface", order = 72, reloadOnToggle = true,
     defaults = {
         enabled = true, skin = true, quality = true, upgrade = true, simArrow = true,
         -- window: "categories" or "combined" (the Phoenix window, default) or "blizzard" (Blizzard's windows, restyled)
         view = "categories", columns = 12, slotSize = 36, spacing = 3, scale = 1, reagents = true,
-        categories = "new,equipment,consumables,reagents,quest,junk,other", hiddenCats = "", catSort = "quality",
-        emptySlots = false, search = true, sortButton = true, footer = true, currencies = true, freeCount = true,
+        categories = "new,equipment,consumables,reagents,quest,junk,other", hiddenCats = "", folded = "", catSort = "quality",
+        flow = true, hold = true, emptySlots = false, search = true, sortButton = true, footer = true, currencies = true, freeCount = true,
         bagBar = false,                                    -- S17: the equipped bags beside the title
-        backdrop = Style.Background({ alpha = 0.92 }), border = Style.Border(), title = Style.Text(13),
+        backdrop = Style.Background({ alpha = 0.92 }), border = Style.Border(), title = Style.Text(15),
         slotBorder = Style.Border({ shadow = "none" }),
         count = Style.Text(12, { outline = "OUTLINE", anchor = "BOTTOMRIGHT", x = -2, y = 2 }),
         junk = true, junkDim = false, newGlow = "phoenix", bind = true, cooldowns = true,
-        bankSkin = true, bankWindow = true, openAuction = false, openTrade = false, process = true,
+        bankWindow = true, openAuction = false, openTrade = false, process = true,
     },
+    -- the player's own categories and the items put into one, for every character (Sections.lua)
+    globalDefaults = { own = {}, ownCount = 0, place = {} },
 })
 
 local deco = setmetatable({}, { __mode = "k" }) -- [button] = { frame, arrow, bg }
-local skinned = setmetatable({}, { __mode = "k" })
+M._Deco = deco -- (for the tests)
 
 ---------------------------------------------------------------- upgrade check
 -- Inventory type -> equipment slots it can go in. Weapons only compare against the main hand when
@@ -77,6 +77,7 @@ end
 
 ---------------------------------------------------------------- dressing
 local QUALITY_MIN = Enum.ItemQuality.Uncommon
+local QUEST_YELLOW = NORMAL_FONT_COLOR -- (the game's own yellow, as on its quests)
 
 local function decoFor(button)
     local d = deco[button]
@@ -96,12 +97,59 @@ local function decoFor(button)
     d.coin:Hide()
     d.bind = d.over:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     d.bind:SetPoint("BOTTOMLEFT", 2, 2)
+    d.plate = W.Texture(d.over, "ARTWORK", 1) -- (a thin lock is lost on a busy icon)
+    d.plate:SetPoint("BOTTOMLEFT", 1, 1)
+    d.lock = ns.Icons:Create(d.over, "lock", 11, "accent.primary", "OVERLAY")
+    d.lock:SetPoint("CENTER", Skin:Disc(d.plate, 17), "CENTER", 0, 0)
+    d.quest = d.over:CreateTexture(nil, "OVERLAY") -- the game's "!": this item starts a quest
+    d.quest:SetAtlas("QuestNormal")
+    d.quest:SetSize(14, 14)
+    d.quest:SetPoint("TOPLEFT", 1, -1)
+    d.quest:Hide()
     d.glow = CreateFrame("Frame", nil, button)
     d.glow:SetAllPoints()
     d.glow:SetFrameLevel(button:GetFrameLevel() + 2)
     d.glow:Hide()
+    button:HookScript("OnClick", function(self, mouse) if mouse == "LeftButton" and IsAltKeyDown() then M.ToggleKeep(self) end end)
     deco[button] = d
     return d
+end
+
+-- The bag and slot of an item button: ours, Blizzard's in a bag, or Blizzard's in the bank.
+local function slotOf(button)
+    if button.GetBankTabID and button.GetContainerSlotID then return button:GetBankTabID(), button:GetContainerSlotID() end
+    return button:GetBagID(), button:GetID()
+end
+
+function M.ToggleKeep(button)
+    local info = C_Container.GetContainerItemInfo(slotOf(button))
+    if not info then return end
+    local kept = Marks:Get(info.itemID) == "keep"
+    Marks:Set(info.itemID, not kept and "keep" or nil)
+    ns:Print(kept and L.MARK_RELEASED or L.MARK_KEPT, info.hyperlink)
+end
+
+-- At a merchant a click would sell: a kept item has a pane of ours over it that only shows its tooltip.
+local function shield(button, d, kept)
+    local on = kept and M.AtMerchant()
+    if on and not d.shield then
+        d.shield = CreateFrame("Button", nil, d.over)
+        d.shield:SetAllPoints()
+        d.shield:SetFrameLevel(d.over:GetFrameLevel() + 6)
+        d.shield:RegisterForClicks("AnyUp")
+        d.shield:SetScript("OnClick", function()
+            if IsAltKeyDown() then return M.ToggleKeep(button) end
+            local info = C_Container.GetContainerItemInfo(slotOf(button))
+            if info then ns:Print(L.MARK_NOT_SOLD, info.hyperlink) end
+        end)
+        d.shield:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetBagItem(slotOf(button))
+            GameTooltip:Show()
+        end)
+        d.shield:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end
+    if d.shield then d.shield:SetShown(on) end
 end
 
 -- What a slot holds, read once per update: quality, junk, new, bind label (all plain values).
@@ -114,8 +162,12 @@ local function slotInfo(location)
     if location.GetBagAndSlot then bag, slot = location:GetBagAndSlot() end
     if not slot then bag = nil end
     local info = bag and C_Container.GetContainerItemInfo(bag, slot)
-    out.junk = out.quality == Enum.ItemQuality.Poor and not (info and info.hasNoValue)
+    out.keep = Marks:Get(C_Item.GetItemID(location)) == "keep"
+    if info then out.junk = Marks:IsJunk(info) else out.junk = out.quality == Enum.ItemQuality.Poor and not out.keep end
     out.new = bag and C_NewItems.IsNewItem(bag, slot) or false
+    local quest = bag and C_Container.GetContainerItemQuestInfo(bag, slot)
+    out.quest = quest and (quest.isQuestItem or quest.questID ~= nil) or false
+    out.starts = quest and quest.questID ~= nil and not quest.isActive or false
     if not C_Item.IsBound(location) then
         if C_Item.IsBoundToAccountUntilEquip(location) then
             out.bind = L.BAGS_WUE
@@ -133,6 +185,12 @@ M.SlotInfo = slotInfo
 local function marks(button, d, s, own)
     local db = M.db
     d.coin:SetShown(db.junk and s.junk or false)
+    d.lock:SetShown(s.keep or false)
+    d.plate:SetShown(s.keep or false)
+    W.Color(d.plate, "bg.sunken", 0.85)
+    d.quest:SetShown(db.skin and s.starts or false)
+    if db.skin then Skin:HideRegion(button.IconQuestTexture) else Skin:Restore(button.IconQuestTexture) end
+    shield(button, d, s.keep)
     if button.icon and db.junkDim and s.junk then button.icon:SetDesaturated(true) end
     -- new items: Blizzard's pulsing glow, the Phoenix accent glow, or nothing
     local phoenixNew = s.new and db.newGlow == "phoenix"
@@ -140,10 +198,11 @@ local function marks(button, d, s, own)
         Skin:HideRegion(button.NewItemTexture)
         Skin:HideRegion(button.flash)
     end
-    if phoenixNew then Skin:BorderSpec(d.glow, { style = "ember", size = 1 }) end
+    if phoenixNew then Skin:BorderSpec(d.glow, { style = "ember", size = 1, round = db.slotBorder.round }) end
     d.glow:SetShown(phoenixNew or false)
     Skin:Text(d.bind, "small", "text.secondary", 9, "OUTLINE")
     d.bind:SetText(db.bind and s.bind or "")
+    d.bind:SetPoint("BOTTOMLEFT", s.keep and 19 or 2, 2)
     if own and button.Cooldown and not db.cooldowns then button.Cooldown:Hide() end
 end
 
@@ -170,11 +229,13 @@ local function styleButton(button, location, own)
     if db.skin then
         Skin:HideRegion(button:GetNormalTexture())
         Skin:HideRegion(button.IconBorder)
+        Skin:HideRegion(button.Background) -- (the wing art of an empty slot in the bank)
         d.bg:SetVertexColor(Theme:Color("bg.sunken"))
         d.bg:Show()
         local spec = {}
         for k, v in pairs(db.slotBorder) do spec[k] = v end
         local color = db.quality and type(quality) == "number" and quality >= QUALITY_MIN and ITEM_QUALITY_COLORS[quality]
+        if s.quest then color = QUEST_YELLOW end
         if color then
             spec.color = { r = color.r, g = color.g, b = color.b }
             spec.size = math.max(2, spec.size or 1) -- (one line of colour is lost beside a busy icon)
@@ -194,6 +255,7 @@ local function styleButton(button, location, own)
         d.bg:Hide()
         Skin:Restore(button:GetNormalTexture())
         Skin:Restore(button.IconBorder)
+        Skin:Restore(button.Background)
         if button.icon then Skin:HideIconFrame(button.icon); button.icon:SetAlpha(1) end
         if button.Count then Skin:Restore(button.Count) end
     end
@@ -205,41 +267,14 @@ local function styleButton(button, location, own)
 end
 M.StyleButton = styleButton
 
-local ART = { "Bg", "NineSlice", "TopTileStreaks" }
-local function unskinWindow(frame)
-    if not skinned[frame] then return end
-    skinned[frame] = nil
-    for _, key in ipairs(ART) do Skin:Restore(frame[key]) end
-    local title = frame.TitleContainer and frame.TitleContainer.TitleText
-    if title then Skin:Restore(title) end
-    Skin:Restore(frame)
-end
-M.UnskinWindow = unskinWindow
-function M.IsWindowSkinned(frame) return skinned[frame] and true or false end
-
-local function skinWindow(frame, on)
-    if on == nil then on = M.db.skin end
-    if not on then unskinWindow(frame); return end
-    if skinned[frame] then return end
-    skinned[frame] = true
-    for _, key in ipairs(ART) do Skin:HideRegion(frame[key]) end
-    Skin:Register(frame, function(self)
-        Skin:Backdrop(self, M.db.backdrop, "bg.base")
-        Skin:BorderSpec(self, M.db.border, "border.strong")
-        local title = self.TitleContainer and self.TitleContainer.TitleText
-        if title then Skin:TextSpec(title, M.db.title, "heading", "accent.primary") end
-    end)
-end
-M.SkinWindow = skinWindow
-
 local function onUpdateItems(frame)
     if not M:IsEnabled() then return end
-    skinWindow(frame)
     for _, button in frame:EnumerateValidItems() do
         styleButton(button, ItemLocation:CreateFromBagAndSlot(button:GetBagID(), button:GetID()))
-        if M.DimSlot then M.DimSlot(button, button:GetBagID(), button:GetID()) end -- Chrome.lua chips
+        if M.DimSlot then M.DimSlot(button, button:GetBagID(), button:GetID()) end -- Chips.lua
     end
 end
+M.OnBagItems = onUpdateItems
 
 local function eachBag(fn)
     for i = 1, NUM_CONTAINER_FRAMES do
@@ -250,37 +285,26 @@ local function eachBag(fn)
 end
 
 ---------------------------------------------------------------- bank (Blizzard's window, same slot look)
-local function bankLocation(button)
-    return ItemLocation:CreateFromBagAndSlot(button:GetBankTabID(), button:GetContainerSlotID())
-end
 local function onBankItems(panel)
     if not M:IsEnabled() then return end
-    if not (M.db.bankSkin and M.db.skin) then
-        -- switched off live: the bank window and its slots back to Blizzard's look
-        if BankFrame then unskinWindow(BankFrame) end
-        local saved = M.db.skin
-        M.db.skin = false
-        for button in panel:EnumerateValidItems() do styleButton(button, bankLocation(button)) end
-        M.db.skin = saved
-        return
-    end
-    if BankFrame then skinWindow(BankFrame) end
     local il = ns:Loaded("ItemLevel")
     for button in panel:EnumerateValidItems() do
-        local location = bankLocation(button)
+        local location = ItemLocation:CreateFromBagAndSlot(button:GetBankTabID(), button:GetContainerSlotID())
         styleButton(button, location)
         if il and il.PaintButton then il.PaintButton(button, location) end
     end
 end
 M.OnBankItems = onBankItems
 
+local function paintBags() eachBag(function(frame) if frame:IsVisible() then onUpdateItems(frame) end end) end
+
 function M:Refresh()
-    eachBag(function(frame) if frame:IsShown() then onUpdateItems(frame) end end)
+    M.PaintAnew()
+    paintBags()
     if BankPanel and BankPanel:IsShown() then onBankItems(BankPanel) end
     if self.RefreshWindow then self:RefreshWindow() end
-    if self.DressAllChrome then self:DressAllChrome() end
-    if self.PaintBankTabs and BankPanel then self.PaintBankTabs(BankPanel) end
-    if self.SyncBank then self:StyleBank(); self:SyncBank() end
+    if self.RefreshChips then self:RefreshChips() end -- Chips.lua
+    if self.RefreshBank then self:RefreshBank() end
 end
 
 local hooked
@@ -290,10 +314,15 @@ function M:OnEnable()
     ns.Events:On("PLAYER_LEVEL_UP", self, function() M:Refresh() end)
     ns.Events:Listen("PUI_SIM_RESULTS", self, self.Refresh)
     ns.Events:Listen("PUI_THEME_CHANGED", self, self.Refresh)
+    ns.Events:Listen("PUI_MARKS_CHANGED", self, self.Refresh)
+    -- (a kept item is not sold by a click: its slot looks at whether the merchant is there once his window is)
+    for _, event in ipairs({ "MERCHANT_SHOW", "MERCHANT_CLOSED" }) do
+        ns.Events:On(event, self, function() C_Timer.After(0, paintBags) end)
+    end
     ns.Events:On("AUCTION_HOUSE_SHOW", self, function() if M.db.openAuction then OpenAllBags() end end)
     ns.Events:On("TRADE_SHOW", self, function() if M.db.openTrade then OpenAllBags() end end)
     if self.EnableWindow then self:EnableWindow() end
-    if self.SetupChrome then self:SetupChrome() end -- Chrome.lua
+    if self.RefreshChips then self:RefreshChips() end -- Chips.lua
     if self.SetupProcess then self:SetupProcess() end -- Process.lua
     if self.SetupBank then self:SetupBank() end -- Bank.lua
     if hooked then self:Refresh(); return end
@@ -306,5 +335,9 @@ function M:OnEnable()
 end
 
 function M:OnDisable()
-    for _, d in pairs(deco) do d.arrow:Hide(); d.bg:Hide(); d.coin:Hide(); d.glow:Hide(); d.bind:SetText("") end
+    for _, d in pairs(deco) do
+        for _, r in ipairs({ d.arrow, d.bg, d.coin, d.lock, d.plate, d.quest, d.glow }) do r:Hide() end
+        if d.shield then d.shield:Hide() end
+        d.bind:SetText("")
+    end
 end

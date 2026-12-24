@@ -59,7 +59,7 @@ function M:ProcessableItems()
     for bag = BACKPACK_CONTAINER, NUM_TOTAL_EQUIPPED_BAG_SLOTS do
         for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
             local info = C_Container.GetContainerItemInfo(bag, slot)
-            if info and info.itemID and not info.isLocked then
+            if info and info.itemID and not info.isLocked and ns.Marks:Get(info.itemID) ~= "keep" then
                 local _, _, _, equipLoc, _, classID = C_Item.GetItemInfoInstant(info.itemID)
                 local spell = M.ProcessSpellFor(tooltipLines(bag, slot), classID, info.quality, equipLoc, have)
                 if spell then

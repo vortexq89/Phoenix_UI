@@ -38,6 +38,39 @@ function W:Popup(title, width, height, icon)
     return f
 end
 
+-- A question of Phoenix's own (no StaticPopup, so nothing of Blizzard's is tainted). o = { title, text, ok (label), icon,
+-- input (a text to edit, or nil for none), onOk(value), onCancel() }.
+local question
+function W.Ask(o)
+    local q = question
+    if not q then
+        q = W:Popup(o.title, 420, 150, o.icon or "question")
+        q.text = W.Text(q, "desc", "text.secondary")
+        q.text:SetPoint("TOPLEFT", 16, -42); q.text:SetPoint("TOPRIGHT", -16, -42)
+        q.text:SetWordWrap(true); q.text:SetJustifyH("LEFT")
+        q.input = W:Input(q, 388, "")
+        q.input:SetPoint("BOTTOMLEFT", 16, 50)
+        q.ok = W:Button(q, "", "primary", nil, 120)
+        q.ok:SetPoint("BOTTOMRIGHT", -16, 12)
+        q.no = W:Button(q, CANCEL, "secondary", nil, 120)
+        q.no:SetPoint("RIGHT", q.ok, "LEFT", -8, 0)
+        q.input.onChange = function() if q.input:IsShown() then q.ok.onClick() end end
+        question = q
+    end
+    q.title:SetText(o.title)
+    ns.Icons:Apply(q.icon, o.icon or "question", 14)
+    q.text:SetText(o.text)
+    q.ok:SetText(o.ok)
+    q.input:SetShown(o.input ~= nil)
+    if o.input then q.input:SetValue(o.input) end
+    q.ok.onClick = function() q:Hide(); o.onOk(o.input and q.input:GetValue() or nil) end
+    q.no.onClick = function() q:Hide(); if o.onCancel then o.onCancel() end end
+    q.close.onClick = q.no.onClick
+    q:Show(); q:Raise()
+    if o.input then q.input:SetFocus(); q.input:HighlightText() end
+    return q
+end
+
 --[[ The game takes ReloadUI only straight from a click, and changing its Edit Mode layout uses that click up (blocked
     in the report of 23 Dec, Retail). Whoever changes the layout asks here for a click of its own. ]]
 local ask

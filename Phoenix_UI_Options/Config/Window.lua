@@ -208,11 +208,11 @@ local function buildTopBar(f)
     h.close:SetFrameLevel(f:GetFrameLevel() + 60)
     h.close.onClick = function() f:Hide() end
 
-    h.search = W:Input(h, RAIL_W - 28, L.SEARCH_PLACEHOLDER)
+    h.search = W:SearchField(h, RAIL_W - 28, L.SEARCH_PLACEHOLDER, function(text) Config:Search(text) end)
     h.search:SetHeight(34)
     h.search:SetPoint("TOPLEFT", 14, -74)
     h.rule = W.Texture(h, "BORDER")
-    h.rule:SetHeight(1)
+    Skin:Hairline(h.rule)
     h.rule:SetPoint("TOPLEFT", 0, -64); h.rule:SetPoint("TOPRIGHT", -1, -64)
     -- an ember trim on the rule under the brand
     h.trim = W.Texture(h, "ARTWORK", 2, Media.window.HEADER_GLOW)
@@ -220,17 +220,10 @@ local function buildTopBar(f)
     h.trim:SetTexCoord(1, 0, 0, 1)
     h.trim:SetPoint("LEFT", h.rule, "LEFT", 0, -8); h.trim:SetPoint("RIGHT", h.rule, "RIGHT", 0, -8)
     h.trim:SetHeight(32)
-    h.search:SetTextInsets(32, 12, 0, 0)
-    h.search.placeholder:ClearAllPoints()
-    h.search.placeholder:SetPoint("LEFT", 32, 0)
-    h.searchIcon = W.Icon(h.search, "search", 14)
-    h.searchIcon:SetPoint("LEFT", 11, 0)
-    h.search.onTextChanged = function(_, text) Config:Search(text) end
     h.search.onChange = function() Config:SearchEnter() end
     h.search:HookScript("OnKeyDown", function(_, key)
         if key == "DOWN" then Config:SearchMove(1) elseif key == "UP" then Config:SearchMove(-1) end
     end)
-    h.search:HookScript("OnEscapePressed", function(self) self:SetValue(""); Config:Search("") end)
 
     function h:Arrange()
         self.search:SetWidth(RAIL_W - 28)
@@ -245,7 +238,6 @@ local function buildTopBar(f)
     Skin:Register(h, function(self)
         Skin:Text(self.brand, "brand", "text.primary", 20) -- 22 pushed the version badge over the sidebar edge
         Skin:Text(self.brandUI, "brand", "accent.primary", 20)
-        W.Color(self.searchIcon, "text.muted")
         W.Color(self.rule, "border.subtle")
         local r, g, b = ns.Theme:Color("accent.primary")
         self.trim:SetVertexColor(r, g, b, 0.55)
@@ -356,15 +348,11 @@ local function navRow(parent, key)
     return r
 end
 
--- Section heading inside the open group: small caps label with a hairline running to the edge.
+-- Section heading inside the open group.
 local function heading(parent)
     local fs = W.Text(parent, "small", "text.muted")
-    fs.line = W.Texture(parent, "ARTWORK")
-    fs.line:SetHeight(1)
-    fs.line:SetPoint("LEFT", fs, "RIGHT", 8, 0)
-    fs.line:SetPoint("RIGHT", parent, "RIGHT", -14, 0)
     -- design v4: group names in the accent colour, as EllesmereUI's sidebar reads
-    Skin:Register(fs, function(t) Skin:Text(t, "heading", "accent.primary", 15); W.Color(t.line, "border.subtle", 0) end)
+    Skin:Register(fs, function(t) Skin:Text(t, "heading", "accent.primary", 15) end)
     return fs
 end
 
@@ -376,7 +364,7 @@ local function buildList(f)
     f.sidebar = sb
     sb.edge = W.Texture(sb, "BORDER")
     sb.edge:SetPoint("TOPRIGHT"); sb.edge:SetPoint("BOTTOMRIGHT")
-    sb.edge:SetWidth(1)
+    Skin:Hairline(sb.edge, true)
     Skin:Register(sb, function(self)
         Skin:Clip(f, Skin:Panel(self, "base", { border = false }))
         Skin:SetPanelColor(self, "bg.sunken", "rail")
@@ -404,7 +392,7 @@ function Config:LayoutSidebar()
     local sb = self.frame.sidebar
     local c = sb.scroll.child
     for _, row in pairs(self.navRows) do row:Hide() end
-    for _, fs in ipairs(sb.headings) do fs:Hide(); fs.line:Hide() end
+    for _, fs in ipairs(sb.headings) do fs:Hide() end
     local y, n = 4, 0
     local function place(frame, h, x)
         frame:ClearAllPoints()
@@ -420,7 +408,7 @@ function Config:LayoutSidebar()
         fs:ClearAllPoints()
         fs:SetPoint("TOPLEFT", c, "TOPLEFT", 20, -(y + 12))
         fs:SetText(L[textKey] or textKey)
-        fs:Show(); fs.line:Hide()
+        fs:Show()
         y = y + NAV_HEAD
     end
     for _, g in ipairs(self:Groups()) do
@@ -516,7 +504,7 @@ local function buildFooter(f)
     local ft = CreateFrame("Frame", nil, f)
     ft:SetPoint("BOTTOMLEFT"); ft:SetPoint("BOTTOMRIGHT"); ft:SetHeight(FOOTER_H)
     ft.line = W.Texture(ft, "BORDER")
-    ft.line:SetPoint("TOPLEFT"); ft.line:SetPoint("TOPRIGHT"); ft.line:SetHeight(1)
+    ft.line:SetPoint("TOPLEFT"); ft.line:SetPoint("TOPRIGHT"); Skin:Hairline(ft.line)
     ft:EnableMouse(true)
     ft:RegisterForDrag("LeftButton")
     ft:SetScript("OnDragStart", function() f:StartMoving() end)

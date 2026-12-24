@@ -1,6 +1,6 @@
 -- © 2026 VortexQ8 / ABDULRAHMAN ALYOUSEF. Phoenix UI. All rights reserved.
 local _, ns = ...
-local L = ns.L
+local L, W = ns.L, ns.Widgets
 local Errors = ns.Errors
 local M = ns:GetModule("Bugs")
 
@@ -13,35 +13,6 @@ local E = C_EncodingUtil
 local MAX_REPORTS, MAX_FIELD = 50, 16000
 local FS, RS = "\31", "\30" -- field / report separators
 local outgoing = {}
-
--- A Phoenix question box (no StaticPopup, so nothing of Blizzard's is tainted): text, an optional name field, OK
--- and Cancel. onOk(value) / onCancel().
-local ask
-function M.Ask(title, text, okLabel, onOk, onCancel, input)
-    local W = ns.Widgets
-    if not ask then
-        ask = W:Popup(title, 420, 150, "bugs")
-        ask.text = W.Text(ask, "desc", "text.secondary")
-        ask.text:SetPoint("TOPLEFT", 16, -42); ask.text:SetPoint("TOPRIGHT", -16, -42)
-        ask.text:SetWordWrap(true); ask.text:SetJustifyH("LEFT")
-        ask.input = W:Input(ask, 388, "")
-        ask.input:SetPoint("BOTTOMLEFT", 16, 50)
-        ask.ok = W:Button(ask, "", "primary", nil, 120)
-        ask.ok:SetPoint("BOTTOMRIGHT", -16, 12)
-        ask.no = W:Button(ask, CANCEL, "secondary", nil, 120)
-        ask.no:SetPoint("RIGHT", ask.ok, "LEFT", -8, 0)
-    end
-    ask.title:SetText(title:upper())
-    ask.text:SetText(text)
-    ask.ok:SetText(okLabel)
-    ask.input:SetShown(input ~= nil)
-    if input then ask.input:SetValue(input) end
-    ask.ok.onClick = function() ask:Hide(); onOk(input and ask.input:GetValue() or nil) end
-    ask.no.onClick = function() ask:Hide(); if onCancel then onCancel() end end
-    ask.close.onClick = ask.no.onClick
-    ask:Show(); ask:Raise()
-    return ask
-end
 
 local function clip(s) s = tostring(s or ""); return s:sub(1, MAX_FIELD):gsub("[\30\31]", " ") end
 
@@ -94,8 +65,8 @@ local function stream(id, o)
 end
 
 local function receive(sender, id, n)
-    M.Ask(L.BUGS, L.BUGS_SEND_ASK:format(sender, n), ACCEPT,
-        function()
+    W.Ask({ title = L.BUGS, text = L.BUGS_SEND_ASK:format(sender, n), ok = ACCEPT, icon = "bugs",
+        onOk = function()
             ns.Share:Expect(TOPIC, sender, id, { done = function(text, why)
                 if not text then return ns:Print(L[why], sender) end
                 local ok, reports = pcall(function() return E.DecompressString(E.DecodeBase64(text)) end)
@@ -103,7 +74,7 @@ local function receive(sender, id, n)
             end })
             ns.Share:Message(TOPIC, sender, "A " .. id)
         end,
-        function() ns.Share:Message(TOPIC, sender, "D " .. id) end)
+        onCancel = function() ns.Share:Message(TOPIC, sender, "D " .. id) end })
 end
 
 -- One whole transfer arrived: the reports join this session's sack, marked with who sent them.

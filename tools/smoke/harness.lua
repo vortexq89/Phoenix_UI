@@ -24,7 +24,7 @@ local defaults = {
     HasFocus = false, GetChecked = false, IsEnabled = true, GetObjectType = "Frame", GetName = nil,
     GetMinMaxValues = { 0, 1 }, GetTexCoord = { 0, 0, 0, 1, 1, 0, 1, 1 }, GetTextColor = { 1, 1, 1, 1 },
     GetVertexColor = { 1, 1, 1, 1 }, GetFont = { "font", 12, "" }, GetCursorPosition = 0, GetNumLetters = 0,
-    GetVerticalScrollRange = 0, GetNumMaskTextures = 0, EnumerateActive = { function() end }, GetHorizontalScrollRange = 0, GetVerticalScroll = 0, GetNumRegions = 0,
+    GetVerticalScrollRange = 0, GetNumMaskTextures = 0, EnumerateActive = { function() end }, EnumerateValidItems = { function() end }, GetHorizontalScrollRange = 0, GetVerticalScroll = 0, GetNumRegions = 0,
     GetTexture = nil, GetAtlas = nil, GetFontObject = nil, GetParent = nil, GetRegions = {}, GetChildren = {},
 }
 local scripts = setmetatable({}, { __mode = "k" })
@@ -68,6 +68,9 @@ local function newRegion()
     regions[r] = true
     return r
 end
+-- what is written in an edit box is read from it again
+frameMethods.SetText = function(self, t) rawset(self, "__text", t ~= nil and tostring(t) or "") end
+frameMethods.GetText = function(self) return self and rawget(self, "__text") or "" end -- (C_GossipInfo.GetText has no self)
 frameMethods.CreateTexture = function() return newRegion() end
 frameMethods.CreateMaskTexture = function() return newRegion() end
 frameMethods.CreateFontString = function() return newRegion() end
@@ -268,6 +271,7 @@ local api = {
         return { r = r, g = g, b = b, a = a, GetRGB = function() return r, g, b end,
                  GetRGBA = function() return r, g, b, a end }
     end,
+    NORMAL_FONT_COLOR = { r = 1, g = .82, b = 0, GetRGB = function() return 1, .82, 0 end },
     CopyTable = function(t) local o = {} for k, v in pairs(t) do o[k] = v end return o end,
     RegisterNewSlashCommand = function(fn, cmd) slashes[cmd] = fn end,
     -- (as the game does it: the whole number of pixels nearest to n UI UNITS, so 0 on a very small frame. Not for lines.)
@@ -307,12 +311,21 @@ local api = {
     C_MerchantFrame = { GetNumJunkItems = function() return 0 end, SellAllJunkItems = function() end },
     CanMerchantRepair = function() return false end, GetRepairAllCost = function() return 0, false end,
     C_Container = { GetContainerNumSlots = function() return 0 end, GetContainerItemInfo = function() return nil end,
-        GetContainerNumFreeSlots = function() return 0 end },
+        GetContainerNumFreeSlots = function() return 0 end, GetBackpackSellJunkDisabled = function() return false end,
+        GetBagSlotFlag = function() return false end },
     STANDARD_TEXT_FONT = "font", UNIT_NAME_FONT = "font", DAMAGE_TEXT_FONT = "font",
     UISpecialFrames = {}, SlashCmdList = {},
     Settings = { RegisterCanvasLayoutCategory = function() return { GetID = function() return 1 end } end,
                  RegisterAddOnCategory = function() end, OpenToCategory = function() end },
-    Enum = setmetatable({}, { __index = function() return setmetatable({}, { __index = function() return 0 end }) end }),
+    -- (an enum that is not here answers 0 to every name)
+    Enum = setmetatable({
+        ItemClass = { Consumable = 0, Container = 1, Weapon = 2, Gem = 3, Armor = 4, Reagent = 5, Tradegoods = 7, ItemEnhancement = 8, Recipe = 9,
+            Questitem = 12, Key = 13, Miscellaneous = 15, Glyph = 16, Battlepet = 17, WoWToken = 18, Profession = 19 },
+        BagIndex = { Accountbanktab = -3, Characterbanktab = -2, Keyring = -1, Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4, ReagentBag = 5,
+            CharacterBankTab_1 = 6, AccountBankTab_1 = 15 },
+        BagSlotFlags = { DisableAutoSort = 1, ClassEquipment = 2, ClassConsumables = 4, ClassProfessionGoods = 8, ClassJunk = 16, ClassQuestItems = 32,
+            ExcludeJunkSell = 64, ClassReagents = 128, ExpansionCurrent = 256, ExpansionLegacy = 512 },
+    }, { __index = function() return setmetatable({}, { __index = function() return 0 end }) end }),
     Constants = { EditModeConsts = { EditModeMaxLayoutsPerType = 5 } },
 }
 for k, v in pairs(api) do rawset(env, k, v) end
@@ -3246,16 +3259,16 @@ try("share window", function()
 end)
 try("bugs sent to a player", function()
     twoPlayers(function(net)
-        local B, asked = ns.modules.Bugs, nil
-        local ask, take, got = B.Ask, B.TakeReceived, nil
-        B.Ask = function(_, _, _, ok) asked = ok end
+        local B, W, asked = ns.modules.Bugs, ns.Widgets, nil
+        local ask, take, got = W.Ask, B.TakeReceived, nil
+        W.Ask = function(o) asked = o.onOk end
         B.TakeReceived = function(_, who, data) got = { who, B.DecodeReports(data) } end
         local list = {}
         for i = 1, 20 do list[i] = { kind = "error", message = "x" .. i .. "\n" .. ("s"):rep(400), stack = "a\nb", source = "Foo", count = i } end
         assert(B:SendBugs("Friend-Home", list), "not offered")
         net.tick(1); assert(asked, "the other player was not asked"); assert(got == nil, "sent before it was accepted")
         asked(); net.tick(60)
-        B.Ask, B.TakeReceived = ask, take
+        W.Ask, B.TakeReceived = ask, take
         assert(got and got[1] == "Me" and #got[2] == 20 and got[2][20].count == 20, "reports lost on the way")
     end)
 end)
@@ -3304,8 +3317,6 @@ try("schema and import", function()
         assert(sv3.profiles.Old.modules.Automation.repair == "player" and sv3.profiles.Old.modules.Automation.sellJunk == false
             and sv3.profiles.Bare.modules.Automation.sellJunk == true, "existing profiles lost their automation choices")
     end
-    -- C10: the Phoenix bank window is retail's tabbed bank only
-    assert(ns:Supports("bankWindow") == (ns.flavor == "retail"), "bank window gating")
     assert(ns.DB.sv.schema == ns.C.SCHEMA, "saved schema " .. tostring(ns.DB.sv.schema) .. " after migrations")
     local payload, err = ns.Profiles:Decode(ns.Profiles:Export())
     assert(payload, "a fresh export does not decode: " .. tostring(err))
@@ -4449,35 +4460,9 @@ try("side tabs follow the game's selection", function()
     for i = #undo, 1, -1 do undo[i]() end
     assert(not plate:IsShown() and tab.SelectedTexture:GetAlpha() == 1, "the tab did not come back")
 end)
--- bag chrome (plan window 4): title tick, close glyph, search field, bank tab rail with warband accent
-try("bag chrome skin", function()
+-- the chips over the game's combined bag: dimming rule and the row on / off
+try("bag chips", function()
     local B = ns.modules.Bags
-    local hadBankType = rawget(env.Enum, "BankType")
-    rawset(env.Enum, "BankType", { Character = 0, Account = 2 })
-    assert(B.BankAccent(2) == "accent.secondary" and B.BankAccent(0) == "accent.primary",
-        "warband accent")
-    local f = CreateFrame("Frame", nil, UIParent)
-    f.MoneyFrame = CreateFrame("Frame", nil, f)
-    f.CloseButton = CreateFrame("Button", nil, f)
-    local c = B.DressChrome(f)
-    assert(c and c.tick and c.divider and B.DressChrome(f) == c, "chrome once per window")
-    local box = CreateFrame("EditBox", nil, UIParent)
-    B.SkinSearch(box); B.SkinSearch(box)
-    local tab = CreateFrame("Button", nil, UIParent)
-    tab.IsSelected = function() return true end
-    local panel = { bankTabPool = { EnumerateActive = function() local d; return function() if not d then d = true; return tab end end end },
-        GetActiveBankType = function() return 2 end }
-    B.PaintBankTabs(panel); B.PaintBankTabs(panel)
-    B:DressAllChrome()
-    ns.Events:Fire("PUI_THEME_CHANGED")
-    -- the switches revert live and come back (window art, chrome, bank rail, slots)
-    B.SkinWindow(f); B.db.skin = false; B.SkinWindow(f); B.UndressChrome(f); B.UnskinSearch(box); B.PaintBankTabs(panel)
-    assert(not B.IsWindowSkinned(f), "window art back")
-    B:Refresh()
-    B.db.skin = true; B.SkinWindow(f); B.DressChrome(f); B.SkinSearch(box); B.PaintBankTabs(panel)
-    assert(B.IsWindowSkinned(f), "window skinned again")
-    B:Refresh()
-    -- category chips: dimming rule and the row on / off
     assert(B.ChipDims("all", "junk") == false and B.ChipDims("junk", "junk") == false and B.ChipDims("junk", "other") == true,
         "chip dims")
     env.ContainerFrameCombinedBags = CreateFrame("Frame", nil, UIParent)
@@ -4485,8 +4470,10 @@ try("bag chrome skin", function()
     assert(B.activeChip == "all", "chip resets when the skin goes off")
     B.db.skin = true; B:RefreshChips()
     env.ContainerFrameCombinedBags = nil
-    rawset(env.Enum, "BankType", hadBankType)
 end)
+if ns.modules.Bags then
+    dofile(ROOT .. "/tools/smoke/bag_tests.lua")({ env = env, ns = ns, try = try, CreateFrame = CreateFrame, frames = frames, fire = fire })
+end
 -- chat skin (plan window 3): pill states, channel colour, pills on/off live
 try("chat pill tabs", function()
     local C = ns.modules.Chat
@@ -4921,42 +4908,6 @@ try("bags view switches live", function()
     B.db.view = old; B:Refresh()
     env.ContainerFrameContainer = had
     env.ContainerFrameCombinedBags = hadCombined
-end)
-try("phoenix bank window", function()
-    local B = ns.modules.Bags
-    local saved = { env.C_Container, env.C_Bank, env.BankFrame, env.C_CurrencyInfo, rawget(env.Enum, "BankType") }
-    rawset(env.Enum, "BankType", { Character = 0, Account = 2 })
-    local shown = true
-    local bf = setmetatable({ IsShown = function() return shown end }, { __index = CreateFrame("Frame", nil, env.UIParent) })
-    env.BankFrame = bf
-    env.C_Bank = { FetchPurchasedBankTabData = function(kind) return { { ID = 6 + kind, name = "T", icon = 1 } } end,
-        FetchDepositedMoney = function() return 5 end, CloseBankFrame = function() shown = false end,
-        AutoDepositItemsIntoBank = function() end }
-    env.C_Container = { GetContainerNumSlots = function(bag) return (bag == 6 or bag == 8) and 3 or 0 end,
-        GetContainerItemInfo = function(_, slot) return slot == 1 and { itemID = 1, quality = 2, iconFileID = 1, stackCount = 1 } or nil end,
-        GetContainerItemQuestInfo = function() return {} end, SortBankBags = function() end, SortAccountBankBags = function() end }
-    env.C_CurrencyInfo = { GetCoinTextureString = function() return "1g" end }
-    assert(#B.BankTabs(0) == 1 and B.BankTabs(0)[1].ID == 6, "bank tabs read")
-    B.db.bankWindow = true; B:SyncBank()
-    local win = B:GetBankWindow()
-    if not ns:Supports("bankWindow") then -- Forever keeps Blizzard's classic bank (audit C10)
-        assert(not (win and win:IsShown()) and not ns.Skin:IsTucked(bf), "the Phoenix bank window opened on Forever")
-        env.C_Container, env.C_Bank, env.BankFrame, env.C_CurrencyInfo = saved[1], saved[2], saved[3], saved[4]
-        rawset(env.Enum, "BankType", saved[5])
-        return
-    end
-    assert(win and win:IsShown(), "bank window not shown while the bank is open")
-    assert(ns.Skin:IsTucked(bf), "Blizzard's bank not tucked")
-    B:LayoutBank()
-    win.rail[2]:GetScript("OnClick")(win.rail[2])
-    B.db.bankWindow = false; B:Refresh()
-    assert(not win:IsShown() and not ns.Skin:IsTucked(bf), "switch off did not bring Blizzard's bank back live")
-    B.db.bankWindow = true; B:Refresh()
-    assert(win:IsShown(), "switch on again")
-    shown = false; B:SyncBank()
-    assert(not win:IsShown() and not ns.Skin:IsTucked(bf), "closing the bank")
-    env.C_Container, env.C_Bank, env.BankFrame, env.C_CurrencyInfo = saved[1], saved[2], saved[3], saved[4]
-    rawset(env.Enum, "BankType", saved[5])
 end)
 try("phoenix mail window", function()
     local S = ns.modules.Skins
@@ -9500,7 +9451,7 @@ try("bags window (S13b)", function()
     -- a stub backpack: three items, one free slot; the window lays them out and dresses them
     local saved = { env.C_Container, rawget(env, "NUM_TOTAL_EQUIPPED_BAG_SLOTS"), env.C_CurrencyInfo }
     rawset(env, "NUM_TOTAL_EQUIPPED_BAG_SLOTS", 5)
-    rawset(env, "C_Container", {
+    rawset(env, "C_Container", setmetatable({
         GetContainerNumSlots = function(bag) return bag == 0 and 4 or (bag == 5 and 2 or 0) end,
         GetContainerItemInfo = function(bag, slot)
             if slot > 3 then return nil end
@@ -9508,7 +9459,7 @@ try("bags window (S13b)", function()
         end,
         GetContainerItemQuestInfo = function() return {} end, GetContainerNumFreeSlots = function() return 1 end,
         SortBags = function() end, GetSortBagsRightToLeft = function() return false end, SetSortBagsRightToLeft = function() end,
-    })
+    }, { __index = env.C_Container }))
     rawset(env, "C_CurrencyInfo", { GetBackpackCurrencyInfo = function(i) return i == 1 and { iconFileID = 2, quantity = 50 } or nil end,
         GetCoinTextureString = function() return "1g" end })
     for _, view in ipairs({ "combined", "categories" }) do
@@ -9526,14 +9477,14 @@ try("bags window (S13b)", function()
     do
         local made, realCreate, realCombat = 0, env.CreateFrame, env.InCombatLockdown
         env.CreateFrame = function(kind, ...) if kind == "ItemButton" then made = made + 1 end return realCreate(kind, ...) end
-        local slots = 4
+        local slots = 30 -- (more than any test before had: a slot seen once has its button)
         env.C_Container.GetContainerNumSlots = function(bag) return bag == 0 and slots or (bag == 5 and 2 or 0) end
         env.C_Container.GetContainerItemInfo = function(_, slot) -- every slot holds an item (free slots collapse to one)
             return { itemID = slot, quality = 1, stackCount = 1, iconFileID = 1, itemName = "I" .. slot, hyperlink = "x" }
         end
         local win = B:GetWindow()
         win:Show(); B:Layout()
-        made, slots = 0, 6
+        made, slots = 0, 32
         env.InCombatLockdown = function() return true end
         B:Layout()
         assert(made == 0, "item buttons were created in combat: " .. made)
@@ -9541,7 +9492,7 @@ try("bags window (S13b)", function()
         fire("PLAYER_REGEN_ENABLED")
         assert(made == 2, "the layout did not run after combat: " .. made)
         win:Hide()
-        made, slots = 0, 8
+        made, slots = 0, 34
         B:Layout()
         assert(made == 0, "a closed window lays out only when asked")
         B:Layout(true)

@@ -202,7 +202,8 @@ end
 
 --[[ W:OrderChips(parent, spec): drag-to-reorder chips (Data Texts segments, bag categories). Drag a chip and drop
     it where the accent marker shows. spec = { order = fn() -> keys, label = fn(key), icon = fn(key)|nil,
-    dimmed = fn(key), tip = fn(key), onReorder = fn(keys), onRightClick = fn(key)|nil }.
+    dimmed = fn(key), tip = fn(key), onReorder = fn(keys), onRightClick = fn(key, chip)|nil,
+    add = { label, onClick }|nil (a last chip that makes another one) }.
     :Layout() redraws from spec.order(); :SetValue() does the same (settings rows call it on reset). ]]
 local CHIP_H, CHIP_GAP = 26, 6
 function W:OrderChips(parent, spec)
@@ -226,8 +227,6 @@ function W:OrderChips(parent, spec)
         end
         c.text = W.Text(c, "small", "text.primary", "LEFT")
         c.text:SetPoint("LEFT", c.icon or c, c.icon and "RIGHT" or "LEFT", c.icon and 6 or 10, 0)
-        c.text:SetText(spec.label(key))
-        c:SetWidth(c.text:GetUnboundedStringWidth() + (c.icon and 38 or 20))
         c:RegisterForDrag("LeftButton")
         c:RegisterForClicks("RightButtonUp")
         c.key = key
@@ -236,9 +235,35 @@ function W:OrderChips(parent, spec)
         c:SetScript("OnLeave", W.HideTooltip)
         c:SetScript("OnDragStart", function(self) holder:BeginDrag(self) end)
         c:SetScript("OnDragStop", function() holder:EndDrag() end)
-        c:SetScript("OnClick", function() if spec.onRightClick then spec.onRightClick(key); holder:Layout() end end)
+        c:SetScript("OnClick", function() if spec.onRightClick then spec.onRightClick(key, c); holder:Layout() end end)
         holder.chips[key] = c
         return c
+    end
+    local function put(c, label, x, y, width)
+        c.text:SetText(label) -- (a name may have changed)
+        c:SetWidth(c.text:GetUnboundedStringWidth() + (c.icon and 38 or 20))
+        if x > 0 and x + c:GetWidth() > width then x, y = 0, y - (CHIP_H + CHIP_GAP) end
+        c:ClearAllPoints()
+        c:SetPoint("TOPLEFT", x, y)
+        c:Show()
+        return x, y
+    end
+    if spec.add then
+        local b = CreateFrame("Button", nil, holder)
+        b:SetHeight(CHIP_H)
+        b.icon = W.Icon(b, "add", 12, "accent.primary")
+        b.icon:SetPoint("LEFT", 8, 0)
+        b.text = W.Text(b, "small", "text.secondary", "LEFT")
+        b.text:SetPoint("LEFT", b.icon, "RIGHT", 6, 0)
+        b:SetScript("OnClick", spec.add.onClick)
+        local function paint(self)
+            Skin:Panel(self, "raised", { border = self.over and "accent.primary" or "border.subtle", round = R })
+            Skin:Text(self.text, "small", self.over and "text.primary" or "text.secondary")
+        end
+        Skin:Register(b, paint)
+        b:SetScript("OnEnter", function(self) self.over = true; paint(self) end)
+        b:SetScript("OnLeave", function(self) self.over = false; paint(self) end)
+        holder.add = b
     end
 
     -- Lays the chips out left to right, wrapping; keeps the slot rectangles for the drop test.
@@ -250,11 +275,8 @@ function W:OrderChips(parent, spec)
         local order = spec.order()
         for i, key in ipairs(order) do
             local c = chip(key)
-            if x > 0 and x + c:GetWidth() > width then x, y = 0, y - (CHIP_H + CHIP_GAP) end
-            c:ClearAllPoints()
-            c:SetPoint("TOPLEFT", x, y)
+            x, y = put(c, spec.label(key), x, y, width)
             c:SetAlpha(spec.dimmed and spec.dimmed(key) and 0.45 or 1)
-            c:Show()
             self.slots[i] = { key = key, x = x, y = y, w = c:GetWidth() }
             x = x + c:GetWidth() + CHIP_GAP
         end
@@ -263,6 +285,7 @@ function W:OrderChips(parent, spec)
             for _, k in ipairs(order) do if k == key then listed = true end end
             if not listed then c:Hide() end
         end
+        if self.add then _, y = put(self.add, spec.add.label, x, y, width) end
         self:SetHeight(-y + CHIP_H)
     end
 

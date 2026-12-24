@@ -204,11 +204,8 @@ local function header(f)
     h.source:SetPoint("RIGHT", h.session, "LEFT", -8, 0)
     h.source:SetValue(view.source)
     h.source.onChange = function(_, v) view.source = v; view.index = 1; view.offset = 0; f:Refresh() end
-    h.search = W:Input(h, 170, L.BUGS_SEARCH)
+    h.search = W:SearchField(h, 170, L.BUGS_SEARCH, function(text) view.query = text; view.index = 1; view.offset = 0; f:Refresh() end)
     h.search:SetPoint("RIGHT", h.source, "LEFT", -8, 0)
-    h.search.onTextChanged = function(_, text) view.query = text; view.index = 1; view.offset = 0; f:Refresh() end
-    h.searchIcon = W.Icon(h.search, "search", 12, "text.muted")
-    h.searchIcon:SetPoint("RIGHT", -9, 0)
     Skin:Register(h, function(self)
         Skin:Text(self.title, "title", "text.primary")
         f.accent:SetVertexColor(1, 1, 1, 1)
@@ -349,10 +346,11 @@ local function footer(f)
     b.send.onClick = function()
         local list = view.list
         local who = UnitIsPlayer("target") and GetUnitName("target", true) or ""
-        M.Ask(L.BUGS_SEND, L.BUGS_SEND_WHO:format(#list), L.BUGS_SEND, function(name)
-            local ok, why = M:SendBugs(name, list)
-            if not ok and why then ns:Print(L[why]) end
-        end, nil, who)
+        W.Ask({ title = L.BUGS_SEND, text = L.BUGS_SEND_WHO:format(#list), ok = L.BUGS_SEND, icon = "bugs", input = who,
+            onOk = function(name)
+                local ok, why = M:SendBugs(name, list)
+                if not ok and why then ns:Print(L[why]) end
+            end })
     end
     b.copy = W:Button(b, L.BUGS_COPY, "primary", "copy", 120)
     b.copy:SetPoint("RIGHT", b.clear, "LEFT", -8, 0)
@@ -370,11 +368,11 @@ local function footer(f)
     b.upload.onClick = function()
         if not Errors:GetShare() then
             -- one click: ask once, then sharing is on and the reports are queued for the uploader
-            M.Ask(L.BUGS_UPLOAD, L.BUGS_UPLOAD_ASK, YES, function()
+            W.Ask({ title = L.BUGS_UPLOAD, text = L.BUGS_UPLOAD_ASK, ok = YES, icon = "bugs", onOk = function()
                 M:SetShare(true)
                 local t = L.BUGS_UPLOAD_QUEUED:format(#Errors:GetReports())
                 b.status:SetText(t); ns:Print(t)
-            end)
+            end })
             return
         end
         local text = L.BUGS_UPLOAD_QUEUED:format(#Errors:GetReports())

@@ -18,7 +18,9 @@
 
 Bridge.lua
 Bags.lua
+Sections.lua
+Grid.lua
 Window.lua
 Bank.lua
-Chrome.lua
+Chips.lua
 Process.lua

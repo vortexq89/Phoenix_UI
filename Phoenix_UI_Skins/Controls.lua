@@ -40,6 +40,12 @@ local function hover(b, h)
     b:HookScript("OnLeave", function() h.over = false; if h:IsShown() then h.paint(h) end end)
 end
 
+-- a picture of theirs that comes and goes with a state: ours is painted again with it
+local function follow(mark, h)
+    local function again() if h:IsShown() then h.paint(h) end end
+    for _, fn in ipairs({ "Show", "Hide", "SetShown" }) do hooksecurefunc(mark, fn, again) end
+end
+
 -- (painted again with every theme, for as long as the window is dressed)
 local function put(d, h, paint)
     h.paint = paint
@@ -105,6 +111,22 @@ function CONTROLS.cog(d, b)
     local marks = {}
     for _, r in ipairs({ b:GetRegions() }) do if is(r, "Texture") then marks[#marks + 1] = r; untint(d, r) end end
     put(d, pieces[b] or holder(b), function() for _, r in ipairs(marks) do tint(r, "text.primary") end end)
+end
+
+-- the broom over the bags and the bank: a key with a sign of ours
+function CONTROLS.sort(d, b)
+    hideStates(d, b)
+    local h = pieces[b]
+    if not h then
+        h = holder(b, 1, -1, -1, 1)
+        h.sign = W.Icon(h, "sort", 14, "text.secondary")
+        h.sign:SetPoint("CENTER")
+    end
+    hover(b, h)
+    put(d, h, function(self)
+        key(self)
+        ns.Icons:Tint(self.sign, self.over and "text.primary" or "text.secondary")
+    end)
 end
 
 -- a dark disc with a thin ring, around the middle of something
@@ -398,14 +420,24 @@ function CONTROLS.side(d, b)
         if is(r, "Texture") and (artName(r) or ""):find("skilllinetab", 1, true) then hide(d, r) end
     end
     local icon = piece(b, "Icon") or (b.GetNormalTexture and b:GetNormalTexture())
+    local mark = piece(b, "SelectedTexture") -- (the open tab of the bank)
+    hide(d, mark)
     local h = pieces[b]
     if not h then
         h = holder(b)
         h:ClearAllPoints()
         h:SetPoint("TOPLEFT", icon or b, "TOPLEFT", -4, 4); h:SetPoint("BOTTOMRIGHT", icon or b, "BOTTOMRIGHT", 4, -4)
+        h.line = W.Texture(h, "ARTWORK", 2)
+        h.line:SetPoint("TOPRIGHT", -1, -5); h.line:SetPoint("BOTTOMRIGHT", -1, 5); h.line:SetWidth(2)
+        if mark then follow(mark, h) end
     end
     hover(b, h)
-    put(d, h, function(self) face(self, "base", self.over and "accent.primary" or "border.strong") end)
+    put(d, h, function(self)
+        local open = mark and mark:IsShown() or false
+        face(self, open and "raised" or "base", self.over and "accent.primary" or "border.strong")
+        self.line:SetShown(open)
+        W.Color(self.line, "accent.primary")
+    end)
 end
 
 -- a large tab on the window's side (the quest log, the bank, most of WoW Forever's windows): its picture on a plate that comes out
@@ -419,8 +451,7 @@ function CONTROLS.sidetab(d, b)
         h:SetPoint("TOPLEFT", b, "LEFT", -4, 24); h:SetPoint("BOTTOMRIGHT", b.Icon, "RIGHT", 5, -24)
         h.line = W.Texture(h, "ARTWORK", 2)
         h.line:SetPoint("TOPRIGHT", -1, -6); h.line:SetPoint("BOTTOMRIGHT", -1, 6); h.line:SetWidth(2)
-        local function again() if h:IsShown() then h.paint(h) end end
-        for _, fn in ipairs({ "Show", "Hide", "SetShown" }) do hooksecurefunc(b.SelectedTexture, fn, again) end
+        follow(b.SelectedTexture, h)
     end
     hover(b, h)
     put(d, h, function(self)
@@ -472,7 +503,7 @@ function CONTROLS.scroll(d, bar)
         h:ClearAllPoints(); h:SetPoint("TOP"); h:SetPoint("BOTTOM"); h:SetWidth(5)
         h.fill = W.Texture(h, "ARTWORK", 1); h.fill:SetAllPoints()
         h.rail = W.Texture(track, "BACKGROUND", 1)
-        h.rail:SetPoint("TOP"); h.rail:SetPoint("BOTTOM"); h.rail:SetWidth(1)
+        h.rail:SetPoint("TOP"); h.rail:SetPoint("BOTTOM"); Skin:Hairline(h.rail, true)
         pieces[bar] = h
     end
     hover(track.Thumb, h)
@@ -589,6 +620,14 @@ function CONTROLS.treecard(d, b)
 end
 
 -- an inset: a card, one tone darker than the window
+-- a black floor with a question on it (the bank's next tab): a card
+function CONTROLS.prompt(d, f)
+    local black = piece(f, "Background")
+    hide(d, black)
+    local h = pieces[f] or holder(f)
+    h:SetAllPoints(black)
+    put(d, h, function(self) Skin:Panel(self, "sunken", { border = "border.subtle", sub = D.SUB.card }) end)
+end
 function CONTROLS.inset(d, f)
     local frame = piece(f, "NineSlice") or piece(f, "BackgroundNineSlice")
     hide(d, piece(f, "Bg")); hide(d, frame)

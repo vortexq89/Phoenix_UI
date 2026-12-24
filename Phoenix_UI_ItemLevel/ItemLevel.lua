@@ -59,7 +59,7 @@ end
 
 function M.ColorFor(quality)
     local color = M.db.qualityColor and quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
-    if color then return color.r, color.g, color.b end
+    if color then return ns.Util.TextColor(color.r, color.g, color.b) end
     if type(M.db.text.color) == "table" then return Skin:SpecColor(M.db.text.color) end
     return Theme:Color("text.primary")
 end
@@ -161,11 +161,11 @@ local function gearLink(link)
     local _, _, _, equipLoc = C_Item.GetItemInfoInstant(link)
     return (equipLoc and not EQUIPPABLE_SKIP[equipLoc]) and link or nil
 end
--- One bag-style button (Blizzard's bags and bank, the Phoenix bag window): gear only.
+-- One bag-style button (Blizzard's bags and bank, the Phoenix bag window): gear only. No location: no number.
 local function paintBagButton(button, location)
     if not M:IsEnabled() then return end
     local wanted = false
-    if M.db.bags and C_Item.DoesItemExist(location) then
+    if M.db.bags and location and C_Item.DoesItemExist(location) then
         local _, _, _, equipLoc = C_Item.GetItemInfoInstant(C_Item.GetItemID(location))
         wanted = equipLoc ~= nil and not EQUIPPABLE_SKIP[equipLoc]
     end

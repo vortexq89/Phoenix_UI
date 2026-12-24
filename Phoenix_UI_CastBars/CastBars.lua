@@ -229,15 +229,8 @@ end
 -- A spell name cut to n characters (0 = whole). Only plain names are cut; a secret name passes through.
 function M.CutName(name, n)
     if not n or n <= 0 or not plain(name) or type(name) ~= "string" then return name end
-    local len = strlenutf8 and strlenutf8(name)
-    if type(len) == "number" and len <= n then return name end
-    local out, count = {}, 0
-    for ch in name:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
-        count = count + 1
-        if count > n then out[#out + 1] = "…"; break end
-        out[#out + 1] = ch
-    end
-    return table.concat(out)
+    local first, cut = ns.Util.FirstLetters(name, n)
+    return cut and first .. "…" or name
 end
 
 --[[ Where a bar's parts go inside its box (w x h, x right, y down): { bar = {x, y, w, h}, icon = {x, y, size}|nil }.
