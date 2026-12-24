@@ -29,8 +29,12 @@ local ROLE = { { value = "auto", label = "NP_ROLE_AUTO" }, { value = "tank", lab
     { value = "dps", label = "NP_ROLE_DPS" } }
 local EFFECT = { { value = "glow", label = "BORDER_GLOW" }, { value = "border", label = "BORDER_SOLID" },
     { value = "arrows", label = "NP_EFFECT_ARROWS" }, { value = "none", label = "OFF" } }
-local DEBUFFS = { { value = "mine", label = "UF_FILTER_MINE" }, { value = "important", label = "NP_FILTER_IMPORTANT" },
-    { value = "all", label = "UF_FILTER_ALL" }, { value = "off", label = "OFF" } }
+local DEBUFFS = { { value = "mine", label = "UF_FILTER_MINE" }, { value = "spells", label = "GF_BUFFS_SPELLS" },
+    { value = "important", label = "NP_FILTER_IMPORTANT" }, { value = "all", label = "UF_FILTER_ALL" }, { value = "off", label = "OFF" } }
+local ORDER = { { value = "name", label = "NP_ORDER_NAME" }, { value = "game", label = "NP_ORDER_GAME" },
+    { value = "time", label = "NP_ORDER_TIME" } }
+local ALIGN = { { value = "LEFT", label = "ANCHOR_LEFT" }, { value = "CENTER", label = "ANCHOR_CENTER" },
+    { value = "RIGHT", label = "ANCHOR_RIGHT" } }
 local BUFFS = { { value = "purgeable", label = "NP_FILTER_PURGEABLE" }, { value = "important", label = "NP_FILTER_IMPORTANT" },
     { value = "all", label = "UF_FILTER_ALL" }, { value = "off", label = "OFF" } }
 local MARKER = { { value = "LEFT", label = "ANCHOR_LEFT" }, { value = "TOP", label = "ANCHOR_TOP" },
@@ -40,6 +44,26 @@ local TIME = { { value = "remaining", label = "CB_TIME_REMAINING" }, { value = "
     { value = "both", label = "CB_TIME_BOTH" }, { value = "none", label = "CB_TIME_NONE" } }
 local FRIENDLY = { { value = "show", label = "NP_CTX_SHOW" }, { value = "name", label = "NP_CTX_NAME" },
     { value = "hide", label = "NP_CTX_HIDE" } }
+
+local function noDebuffs(m, u) return style(m, u).auras.debuffs == "off" end
+local function bySpell(m, u) return style(m, u).auras.debuffs == "spells" end
+local function notBySpell(m, u) return not bySpell(m, u) end
+
+-- The indicators (Config/Indicators.lua). An icon starts beside the bar, a square on its left end, a line along the lower edge.
+local IND_KIND = { { value = "off", label = "OFF" }, { value = "spells", label = "GF_IND_SPELLS" },
+    { value = "cc", label = "GF_FILTER_CC" }, { value = "purge", label = "NP_FILTER_PURGEABLE" } }
+local function place(look, m, u)
+    if look == "bar" then return { point = "BOTTOM", x = 0, y = 0, size = 3, grow = "UP", length = style(m, u).width - 4 } end
+    if look == "square" then return { point = "LEFT", x = 0, y = 0, size = 8, grow = "RIGHT" } end
+    return { point = "LEFT", x = -24, y = 0, size = 20, grow = "LEFT" }
+end
+local function debuffsToPick()
+    local mine = ns.modules.UnitFrames.DebuffSpells()
+    return Opt.SpellsToPick(mine, mine.more)
+end
+local INDICATORS = Opt.IndicatorRows({ path = "styles.@.indicators.", slots = 4, kinds = IND_KIND, place = place, source = debuffsToPick,
+    of = function(m, u) return style(m, u).indicators end,
+    desc = "NP_INDICATORS_DESC", list = { desc = "NP_IND_LIST_DESC" }, missing = { desc = "NP_SPELL_MISSING_DESC" } })
 
 local function toggleTest(m)
     if not m:IsEnabled() then return end
@@ -166,7 +190,7 @@ local schema = {
     px({ type = "range", key = "execute.threshold", label = "NP_EXECUTE_AT", min = 5, max = 50, step = 1, disabled = noExecute }),
     px({ type = "toggle", key = "execute.marker", label = "NP_EXECUTE_MARK", desc = "NP_EXECUTE_MARK_DESC", disabled = noExecute }),
     ------------------------------------------------------------ target, focus, mouseover
-    { type = "tab", label = "NP_TAB_TARGET" },
+    { type = "tab", label = "NP_TAB_TARGET", close = "target" },
     { type = "header", label = "NP_HIGHLIGHT", icon = "preview" },
     px({ type = "select", key = "target.effect", label = "NP_TARGET_EFFECT", desc = "NP_TARGET_EFFECT_DESC", values = EFFECT,
       keywords = "target glow border arrows",
@@ -192,7 +216,7 @@ local schema = {
     cvar("nameplateOccludedAlphaMult", "number", { label = "NP_CV_OCCLUDED", desc = "NP_CV_OCCLUDED_DESC",
       min = 0, max = 1, step = 0.05, percent = true }),
     ------------------------------------------------------------ cast bar (CastBars' engine)
-    { type = "tab", label = "NP_CASTBAR" },
+    { type = "tab", label = "NP_CASTBAR", close = "cast" },
     { type = "header", label = "NP_CASTBAR", icon = "castbars" },
     px({ type = "toggle", gate = true, key = "styles.@.cast.enabled", label = "CB_ENABLE", desc = "NP_CAST_ENABLE_DESC" }),
     cx({ type = "range", key = "styles.@.cast.height", label = "UF_CAST_HEIGHT", min = 4, max = 30, step = 1 }),
@@ -232,8 +256,8 @@ local schema = {
     bz({ type = "color", key = "castbar.color", label = "NP_CASTBAR_COLOR", desc = "NP_CASTBAR_COLOR_DESC", token = "accent.primary",
       reset = true, disabled = noCast }),
     bz(Opt.Text("castbar.text", "NP_CASTBAR_FONT", { max = 18, row = { disabled = noCast } })),
-    ------------------------------------------------------------ text
-    { type = "tab", label = "TAB_TEXT" },
+    ------------------------------------------------------------ text and icons
+    { type = "tab", label = "TAB_TEXT_ICONS", close = "texts" },
     { type = "header", label = "UF_TAGS", icon = "fonts", hidden = blizzard },
     (function() local a, b = Opt.Shows("styles.@.nameTag", "UF_TAG_NAME", "name", "NamePlates") return px(a), px(b) end)(),
     px(Opt.Text("styles.@.name", "UF_NAME_FONT", { place = true, max = 24 })),
@@ -246,6 +270,15 @@ local schema = {
     px(Opt.Text("styles.@.level", "NP_LEVEL_FONT", { place = true, show = true, max = 24 })),
     (function() local a, b = Opt.Shows("styles.@.infoTag", "UF_TAG_INFO", "info", "NamePlates") return px(a), px(b) end)(),
     px(Opt.Text("styles.@.info", "UF_INFO_FONT", { place = true, show = true, max = 24 })),
+    { type = "header", label = "UF_ICONS", icon = "boss" },
+    px({ type = "toggle", key = "styles.@.icons.marker", label = "UF_ICON_MARKER", desc = "NP_MARKER_DESC",
+      keywords = "raid marker skull cross",
+      cog = { { type = "range", key = "styles.@.icons.markerSize", label = "ICON_SIZE", min = 8, max = 40, step = 1 },
+              { type = "select", key = "styles.@.icons.markerPos", label = "TEXT_POSITION", values = MARKER } } }),
+    px({ type = "toggle", key = "styles.@.icons.quest", label = "NP_QUEST_ICON", desc = "NP_QUEST_ICON_DESC" }),
+    px({ type = "toggle", key = "styles.@.icons.elite", label = "UF_ICON_ELITE", desc = "UF_ICON_ELITE_DESC",
+      keywords = "elite rare boss star" }),
+    px({ type = "range", key = "styles.@.icons.size", label = "UF_ICON_SIZE", min = 8, max = 32, step = 1 }),
     { type = "header", label = "NP_FORCES", icon = "forces", feature = "mythicplus" },
     { type = "toggle", key = "forces", label = "NP_FORCES", desc = "NP_FORCES_DESC", feature = "mythicplus",
       keywords = "mythic plus enemy forces count percent trash" },
@@ -259,27 +292,27 @@ local schema = {
     bz(Opt.Text("name", "NP_NAME_FONT", { max = 20, row = { disabled = nameUnstyled } })),
     bz(Opt.Text("auras.count", "NP_AURA_COUNT_FONT", { max = 18, row = { disabled = noAuras } })),
     bz(Opt.Text("auras.timer", "NP_AURA_TIMER_FONT", { max = 18, row = { disabled = noAuras } })),
-    ------------------------------------------------------------ indicators
-    { type = "tab", label = "UF_TAB_INDICATORS" },
-    { type = "header", label = "UF_ICONS", icon = "boss" },
-    px({ type = "toggle", key = "styles.@.icons.marker", label = "UF_ICON_MARKER", desc = "NP_MARKER_DESC",
-      keywords = "raid marker skull cross",
-      cog = { { type = "range", key = "styles.@.icons.markerSize", label = "ICON_SIZE", min = 8, max = 40, step = 1 },
-              { type = "select", key = "styles.@.icons.markerPos", label = "TEXT_POSITION", values = MARKER } } }),
-    px({ type = "toggle", key = "styles.@.icons.quest", label = "NP_QUEST_ICON", desc = "NP_QUEST_ICON_DESC" }),
-    px({ type = "toggle", key = "styles.@.icons.elite", label = "UF_ICON_ELITE", desc = "UF_ICON_ELITE_DESC",
-      keywords = "elite rare boss star" }),
-    px({ type = "range", key = "styles.@.icons.size", label = "UF_ICON_SIZE", min = 8, max = 32, step = 1 }),
     ------------------------------------------------------------ auras
-    { type = "header", label = "UF_DEBUFFS", icon = "auras" },
+    { type = "tab", label = "UF_AURAS", close = "auras" },
+    { type = "header", label = "UF_DEBUFFS", icon = "auras", hidden = blizzard },
     px({ type = "select", key = "styles.@.auras.debuffs", label = "UF_DEBUFF_FILTER", desc = "NP_DEBUFFS_DESC", values = DEBUFFS,
-      keywords = "debuff dots mine important filter" }),
+      keywords = "debuff dots mine important filter spell place" }),
+    px({ type = "select", key = "styles.@.auras.order", label = "NP_ORDER", desc = "NP_ORDER_DESC", values = ORDER, hidden = bySpell,
+      disabled = noDebuffs, keywords = "sort order" }),
+    px({ type = "toggle", key = "styles.@.auras.glow", label = "GF_SPELL_GLOW", desc = "GF_SPELL_GLOW_DESC", disabled = noDebuffs,
+      keywords = "pandemic refresh dot" }),
+    px({ type = "toggle", key = "styles.@.auras.missing", label = "GF_SPELL_MISSING", desc = "NP_SPELL_MISSING_DESC",
+      hidden = notBySpell, keywords = "missing dot grey" }),
     px({ type = "toggle", key = "styles.@.auras.cc", label = "NP_CC", desc = "NP_CC_DESC", keywords = "crowd control stun cc" }),
     px({ type = "range", key = "styles.@.auras.size", label = "ICON_SIZE", min = 10, max = 48, step = 1 }),
     px({ type = "range", key = "styles.@.auras.spacing", label = "ICON_SPACING", min = 0, max = 10, step = 1 }),
-    px({ type = "range", key = "styles.@.auras.max", label = "UF_AURA_MAX", min = 1, max = 12, step = 1 }),
+    px({ type = "range", key = "styles.@.auras.max", label = "UF_AURA_MAX", min = 1, max = 12, step = 1, disabled = noDebuffs }),
     px({ type = "range", key = "styles.@.auras.perRow", label = "UF_AURA_PER_ROW", min = 1, max = 12, step = 1 }),
+    px({ type = "select", key = "styles.@.auras.align", label = "NP_ALIGN", desc = "NP_ALIGN_DESC", values = ALIGN }),
     px({ type = "range", key = "styles.@.auras.gap", label = "UF_AURA_GAP", min = 0, max = 30, step = 1 }),
+    px(Opt.SpellList({ key = "styles.@.auras.hide", label = "NP_HIDE", desc = "NP_HIDE_DESC", rows = 1, source = debuffsToPick,
+      hidden = blizzard, disabled = noDebuffs, keywords = "blacklist hide filter spell" })),
+    { indicators = true }, -- (spliced in below)
     { type = "header", label = "UF_BUFFS", icon = "auras", hidden = enemyOnly },
     px({ type = "select", key = "styles.@.auras.buffs", label = "UF_BUFF_FILTER", desc = "NP_BUFFS_DESC", values = BUFFS,
       hidden = enemyOnly, keywords = "enemy buffs purge dispel steal" }),
@@ -293,7 +326,6 @@ local schema = {
     px(Opt.Border("styles.@.auras.border", "UF_AURA_BORDER")),
     px(Opt.Text("styles.@.auras.count", "UF_AURA_COUNT_FONT", { place = true, max = 18 })),
     px(Opt.Text("styles.@.auras.duration", "UF_AURA_DURATION_FONT", { place = true, show = true, max = 18 })),
-    { type = "description", text = "NP_AURA_NOTE", hidden = blizzard },
     -- the 2.0 Blizzard restyle's aura dressing (its bar skin sits on Plates, its cast bar on Cast bar)
     bz({ type = "header", label = "NP_AURAS", icon = "auras" }),
     bz({ type = "toggle", gate = true, key = "auras.style", label = "NP_AURAS_STYLE", desc = "NP_AURAS_STYLE_DESC",
@@ -306,6 +338,13 @@ local schema = {
       descWithout = { feature = "arena", desc = "NP_CONTEXTS_ENABLE_DESC_PLAIN" },
       keywords = "instance dungeon raid pvp arena battleground world zone" }),
 }
+for i, row in ipairs(schema) do
+    if row.indicators then
+        table.remove(schema, i)
+        for n, x in ipairs(INDICATORS) do table.insert(schema, i + n - 1, x.type == "description" and x or px(x)) end
+        break
+    end
+end
 for _, key in ipairs({ "world", "instance", "pvp" }) do
     for _, row in ipairs(context(key)) do schema[#schema + 1] = row end
 end

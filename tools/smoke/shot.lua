@@ -24,17 +24,19 @@ function S.Install(ctx)
     end
     fm.CreateTexture = region("tex")
     fm.CreateFontString = region("text")
-    fm.SetFrameLevel = function(self, l) rawset(self, "__lvl", l) end
+    -- (a level is kept as the step from the parent's: the game moves the children of a frame along with it)
+    fm.SetFrameLevel = function(self, l)
+        local p = Geo.parent[self]
+        rawset(self, "__up", l - (p and p:GetFrameLevel() or -1))
+    end
     fm.SetFrameStrata = function(self, s) rawset(self, "__strata", s) end
     fm.GetFrameStrata = function(self)
         while self and not rawget(self, "__strata") do self = Geo.parent[self] end
         return self and rawget(self, "__strata") or "MEDIUM"
     end
-    fm.GetFrameLevel = function(self)
-        local l = rawget(self, "__lvl")
-        if l then return l end
+    fm.GetFrameLevel = function(self) -- (UIParent is on 0, a window on it on 1: the game's own frames say so)
         local p = Geo.parent[self]
-        return p and (p:GetFrameLevel() + 1) or 0 -- (UIParent is on 0, a window on it on 1: the game's own frames say so)
+        return (p and p:GetFrameLevel() or -1) + (rawget(self, "__up") or 1)
     end
     -- the light of a row stays on while the game holds it (the chosen one)
     fm.LockHighlight = function(self) rawset(self, "__lit", true) end
@@ -559,6 +561,7 @@ function S.Run(ctx)
         local _, low = Geo.Rect(card)
         local _, b, _, h = Geo.Rect(stage)
         if not (low and b) then return end
+        b = b + (stage.contentRise or 0) * Geo.EffectiveScale(stage) -- (the stage is moved so that the sample sits in the middle)
         local over, under = 0, 0
         for r in pairs(regions) do
             local kind = rawget(r, "__kind")
@@ -647,7 +650,7 @@ function S.Run(ctx)
         end
         f:Hide(); f = window
     end
-    -- the small windows over the game: an open list, the reload question and Layout mode's toolbar (with ALL, or "over")
+    -- the small windows over the game: an open list, the reload question, what is new and Layout mode's toolbar (with ALL, or "over")
     local function over()
         local window = f
         local function scene(name, frame)
@@ -666,6 +669,8 @@ function S.Run(ctx)
         for _, fr in ipairs(frames) do if rawget(fr, "owner") == dd and fr ~= dd then scene("list", fr) end end
         scene("box", box); box:Hide()
         local ask = ns.Widgets:AskReload(); scene("reload", ask); ask:Hide()
+        local news = ns.ShowWhatsNew(); scene("news", news); news:Hide()
+        local log = ns.ShowChangelog(); scene("changelog", log); log:Hide()
         local bar = ns.modules.Movers and ns.modules.Movers:BuildToolbar()
         if bar then bar:Show(); if bar.Update then bar:Update() end; scene("layout", bar); bar:Hide() end
         f = window

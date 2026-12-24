@@ -775,33 +775,10 @@ local FILTERS = {
 }
 
 local dispelCurve
-local function dispelColors()
-    if dispelCurve ~= nil then return dispelCurve or nil end
-    dispelCurve = false
-    if not (C_CurveUtil and C_CurveUtil.CreateColorCurve and Enum.LuaCurveType) then return nil end
-    local ok, c = pcall(function()
-        local curve = C_CurveUtil.CreateColorCurve()
-        curve:SetType(Enum.LuaCurveType.Step)
-        -- x is the dispel type ID (SpellDispelType): 1 Magic, 2 Curse, 3 Disease, 4 Poison, 9 Enrage, 11 Bleed;
-        -- anything else draws no dispel border
-        local function add(i, col)
-            if col then curve:AddPoint(i, CreateColor(col.r, col.g, col.b, 1)) else curve:AddPoint(i, CreateColor(0, 0, 0, 0)) end
-        end
-        -- General's dispel colour overrides, else the game's colours
-        local function col(kind)
-            local r, g, b = ns.Util.DispelColor(kind)
-            return r and { r = r, g = g, b = b } or nil
-        end
-        add(0); add(1, col("Magic")); add(2, col("Curse")); add(3, col("Disease"))
-        add(4, col("Poison")); add(5); add(9, col("Bleed")); add(10); add(11, col("Bleed"))
-        add(12)
-        return curve
-    end)
-    if ok and c then dispelCurve = c end
+function M.DispelCurve()
+    if dispelCurve == nil then dispelCurve = ns.Util.DispelCurve() or false end
     return dispelCurve or nil
 end
-
-M.DispelCurve = dispelColors
 -- rebuilt on the next use after a dispel colour changes (theme change)
 function M.ResetDispelCurve() dispelCurve = nil end
 
@@ -821,7 +798,7 @@ local function showAura(b, unit, aura, kind, a)
         b.Cooldown:Clear()
     end
     if kind == "debuffs" and a.dispel then
-        local curve = dispelColors()
+        local curve = M.DispelCurve()
         local ok, color = false, nil
         if curve then ok, color = pcall(C_UnitAuras.GetAuraDispelTypeColor, unit, id, curve) end
         if ok and color then

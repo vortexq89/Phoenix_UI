@@ -1913,6 +1913,22 @@ try("an open cog closes up around its rows", function()
     m.ResetSpots()
     ns.Widgets.HidePopover()
 end)
+-- the sample plate shows every change, not only when another kind of plate is picked
+try("nameplate preview follows the settings", function()
+    local M, made = ns.modules.NamePlates, nil
+    local build = M.BuildPlate
+    M.BuildPlate = function(...) made = build(...); return made end
+    local stage = ns.Previews:Create("nameplate", env.CreateFrame("Frame"), M, { scope = { unit = "enemy" } })
+    stage:Redraw()
+    M.BuildPlate = build
+    local was = M:Style("enemy").width
+    assert(made.Health:GetWidth() == was, "the sample is not as wide as a plate")
+    ns.DB:Set(M, "styles.enemy.width", was + 37)
+    stage:Redraw()
+    local now = made.Health:GetWidth()
+    ns.DB:Set(M, "styles.enemy.width", was)
+    assert(now == was + 37, "a wider plate, and the sample stays as it was")
+end)
 -- search reaches cog sub-options and a result focuses the right tab
 try("search", function()
     -- (two words: every word must match, and the module name is part of each row's haystack)
@@ -1928,7 +1944,7 @@ try("search", function()
     page:Focus(hit.item)
     local textTab, n = nil, 0
     for _, item in ipairs(ns.options.NamePlates) do
-        if item.type == "tab" then n = n + 1; if item.label == "TAB_TEXT" then textTab = n end end
+        if item.type == "tab" then n = n + 1; if item.label == "TAB_TEXT_ICONS" then textTab = n end end
     end
     assert(page.tab == textTab, "focusing a Text-tab option did not switch tabs")
     ns.Config:Search("")
@@ -4254,13 +4270,12 @@ try("preview click to setting", function()
 end)
 -- "What's new": not on a first install, once per new version, /pui whatsnew reopens it
 try("whats new popup", function()
-    local WN = ns.WhatsNew
     local g = {}
-    assert(WN.WhatsNewDue(g) == false and g.seenVersion == ns.version, "first install showed What's new")
-    assert(WN.WhatsNewDue(g) == false, "same version showed again")
+    assert(ns.WhatsNewDue(g) == false and g.seenVersion == ns.version, "first install showed What's new")
+    assert(ns.WhatsNewDue(g) == false, "same version showed again")
     g.seenVersion = "0.0.1"
-    assert(WN.WhatsNewDue(g) == true, "an update did not show What's new")
-    local p = WN.ShowWhatsNew()
+    assert(ns.WhatsNewDue(g) == true, "an update did not show What's new")
+    local p = ns.ShowWhatsNew()
     assert(p and p:IsShown() and ns.DB.sv.global.seenVersion == ns.version, "popup did not open or mark the version")
     p.ok.onClick(); assert(not p:IsShown(), "Got it did not close")
     ns.TestSlash("whatsnew"); assert(p:IsShown(), "/pui whatsnew did not reopen"); p:Hide()
@@ -4667,8 +4682,9 @@ end)
 do -- auras by spell, against the game's own aura container (needs the reference checkouts)
     local ref = os.getenv("PUI_REF")
     if ref and ref ~= "" then
-        dofile(ROOT .. "/tools/smoke/spot_tests.lua")({ env = env, ns = ns, try = try, fire = fire, ROOT = ROOT, Geo = Geo,
-            ADDONS = ref .. (RETAIL and "/wow-ui-source" or "/wow-ui-source-forever") .. "/Interface/AddOns" })
+        local T = { env = env, ns = ns, try = try, fire = fire, ROOT = ROOT, Geo = Geo, scripts = scripts,
+            ADDONS = ref .. (RETAIL and "/wow-ui-source" or "/wow-ui-source-forever") .. "/Interface/AddOns" }
+        for _, file in ipairs({ "aura_world", "spot_tests", "row_tests" }) do dofile(ROOT .. "/tools/smoke/" .. file .. ".lua")(T) end
     elseif not ONLY then
         print("  auras by spell: not tested, PUI_REF is not set")
     end
@@ -6561,6 +6577,10 @@ try("preview drag: an icon hangs on the nearest point", function()
     local C, D, m = ns.Config, ns.PreviewDrag, ns.modules.GroupFrames
     local function at(left, bottom) return ("%s %g %g"):format(D.Nearest(120, 46, 14, 14, left, bottom)) end
     assert(at(0, 32) == "TOPLEFT 0 0" and at(106, 0) == "BOTTOMRIGHT 0 0" and at(53, 16) == "CENTER 0 0" and at(100, 20) == "RIGHT -6 4", at(100, 20))
+    local ways = {}
+    for i, w in ipairs({ { "LEFT", "LEFT", -24, 0 }, { "RIGHT", "LEFT", -24, 0 }, { "LEFT", "LEFT", 3, 0 }, { "LEFT", "RIGHT", 24, 0 },
+        { "LEFT", "TOP", 0, 4 }, { "DOWN", "TOPLEFT", 0, 5 }, { "UP", "TOPLEFT", 0, 0 } }) do ways[i] = D.Way(unpack(w)) end
+    assert(table.concat(ways, " ") == "LEFT LEFT RIGHT RIGHT LEFT UP DOWN", "a line grows over the bar, or over the edge: " .. table.concat(ways, " "))
     -- the indicator's settings are in a cog; its sample is drawn at twice its size
     local page, ind = C:Show("GroupFrames"), m:Profile("party").indicators[1]
     local was, timer = ns.Util.DeepCopy(ind), rawget(env, "C_Timer")
@@ -6581,6 +6601,8 @@ try("preview drag: an icon hangs on the nearest point", function()
         assert(is() == "TOPLEFT 0 0 RIGHT", "it should hang on the other corner and grow into the bar: " .. is())
         drag.Move(-104, -31)
         assert(is() == "CENTER 0 0 RIGHT", is())
+        drag.Move(-250, -31)
+        assert(is() == "LEFT -21 0 LEFT", "beside the bar it should grow away from it: " .. is())
         D:Stop()
         drag = assert(D:Begin(page, m, box(0, 0, 14, 14, 1), "size", "profiles.@.indicators.1.", hot))
         drag.Move(8, -8)
@@ -6592,6 +6614,28 @@ try("preview drag: an icon hangs on the nearest point", function()
     rawset(env, "C_Timer", timer)
     m:Profile("party").indicators[1] = was
     m.ResetSpots()
+    assert(ok, err)
+end)
+try("a look brings its usual place along", function()
+    local C, m = ns.Config, ns.modules.NamePlates
+    local page, ind = C:Show("NamePlates"), m:Style("enemy").indicators[1]
+    local was = ns.Util.DeepCopy(ind)
+    ind.kind = "spells"
+    local ok, err = pcall(function()
+        local look = assert(C.ItemFor(page, m, "styles.@.indicators.1.style"), "the look is not in the cog")
+        local function is() return ("%s %s %d %d %d %s"):format(ind.style, ind.point, ind.x, ind.y, ind.size, ind.grow) end
+        local start = is()
+        C.SetRowValue(page, m, look, "bar")
+        assert(is() == "bar BOTTOM 0 0 3 UP" and ind.length == m:Style("enemy").width - 4, "a line along the lower edge: " .. is())
+        assert(C:Undo() and is() == start, "one step back takes all of it back: " .. is())
+        C.SetRowValue(page, m, look, "square")
+        assert(is() == "square LEFT 0 0 8 RIGHT", is())
+        ind.x = 40 -- moved by hand
+        C.SetRowValue(page, m, look, "icon")
+        assert(is() == "icon LEFT 40 0 8 RIGHT", "it left the place it was dragged to: " .. is())
+    end)
+    for k, v in pairs(was) do ind[k] = v end
+    m:Refresh()
     assert(ok, err)
 end)
 try("preview drag", function()
@@ -8009,9 +8053,9 @@ try("nameplate helpers", function()
     db.threat.enabled = was
     assert(M:IsTank({ tank = true }) and not M:IsTank({}), "sample tank role")
     for _, kind in ipairs(M.KINDS) do
-        local g = M.Geometry(M:Style(kind), false)
-        assert(g.cast and g.auras and g.marker, "geometry " .. kind)
-        assert(M.Geometry(M:Style(kind), true).auras, "name-only geometry " .. kind)
+        local s = M:Style(kind)
+        local g = M.Geometry(s)
+        assert(g.cast < 0 and g.auras >= s.height / 2 + s.name.y, "the row lies on the name " .. kind)
         assert(M:BarTexture(kind), "bar texture " .. kind)
     end
     assert(M.DEBUFF_FILTERS.mine:find("PLAYER") and M.BUFF_FILTERS.purgeable and M.CC_FILTER:find("CROWD_CONTROL"), "aura filters")
@@ -8058,8 +8102,8 @@ try("nameplates phoenix", function()
     fire("NAME_PLATE_UNIT_ADDED", "nameplate3")
     local p = M.byBase[base]
     assert(p and M.active.nameplate3 == p and p.unit == "nameplate3", "no Phoenix plate on the base")
-    assert(p.layoutDone and p.Health and p.Cast and p.Debuffs, "the plate was not built")
-    for _, ev in ipairs({ "UNIT_HEALTH", "UNIT_AURA", "UNIT_THREAT_SITUATION_UPDATE", "UNIT_NAME_UPDATE", "UNIT_LEVEL",
+    assert(p.layoutDone and p.Health and p.Cast and p.auras.enemy, "the plate was not built")
+    for _, ev in ipairs({ "UNIT_HEALTH", "UNIT_FLAGS", "UNIT_THREAT_SITUATION_UPDATE", "UNIT_NAME_UPDATE", "UNIT_LEVEL",
         "UNIT_CLASSIFICATION_CHANGED", "UNIT_FACTION", "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_STOP" }) do
         fire(ev, "nameplate3")
     end
@@ -8225,12 +8269,12 @@ try("aggro glow", function()
 end)
 -- t169: placeable aura indicators (3x3 grid, growth, icon / square / dispel-colour square), filters only
 try("group frames aura indicators", function()
-    local M = ns.modules.GroupFrames
+    local M, UF = ns.modules.GroupFrames, ns.modules.UnitFrames
     local p = M.db.profiles.party
     assert(#p.indicators == M.INDICATOR_SLOTS and p.indicators[1].kind == "off", "six slots, all off by default")
-    local pt, x, y = M.IndicatorOffset({ point = "TOPRIGHT", grow = "LEFT", size = 10, spacing = 1, x = 0, y = 0 }, 3)
+    local pt, x, y = UF.IndicatorOffset({ point = "TOPRIGHT", grow = "LEFT", size = 10, spacing = 1, x = 0, y = 0 }, 3)
     assert(pt == "TOPRIGHT" and x == -1 - 22 and y == -1, "grow left from the top right corner")
-    pt, x, y = M.IndicatorOffset({ point = "BOTTOM", grow = "UP", size = 8, spacing = 2, x = 3, y = 0 }, 2)
+    pt, x, y = UF.IndicatorOffset({ point = "BOTTOM", grow = "UP", size = 8, spacing = 2, x = 3, y = 0 }, 2)
     assert(pt == "BOTTOM" and x == 3 and y == 1 + 10, "grow up from the bottom middle")
     p.indicators[1].kind, p.indicators[1].style = "hots", "square"
     p.indicators[2].kind, p.indicators[2].style, p.indicators[2].point = "dispellable", "dispel", "CENTER"
@@ -8245,7 +8289,7 @@ try("group frames aura indicators", function()
     local found = 0
     for _, r in ipairs(opts or {}) do if type(r.label) == "string" and r.label:find("^GF_IND_SLOT_") then found = found + 1 end end
     assert(opts == nil or found == 6, "six indicator rows on the page, got " .. found)
-    for i = 1, 3 do p.indicators[i] = M.NewIndicator() end
+    for i = 1, 3 do p.indicators[i] = UF.NewIndicator() end
 end)
 -- t169: resource bars: row orders, power ticks (plain max only), colour modes
 try("resource bars order ticks colours", function()
@@ -8452,11 +8496,20 @@ try("upgrade calculator: crests and average gain", function()
 end)
 
 try("what's new: full changelog and auto toggle", function()
-    assert(type(ns.CHANGELOG) == "table" and #ns.CHANGELOG > 0 and #ns.CHANGELOG[1].items > 0, "changelog data")
-    assert(ns.ChangelogText():find(ns.CHANGELOG[1].version, 1, true), "text has versions")
-    assert(ns.ShowChangelog(), "popup opens")
+    local log = ns.CHANGELOG
+    assert(#log > 0 and #log[1].new > 0 and #log[1].fixed > 0, "the newest version has nothing new, or nothing fixed")
+    for _, v in ipairs(log) do
+        for _, list in ipairs({ v.new, v.fixed or {} }) do
+            for _, e in ipairs(list) do
+                assert(#e == 3 and #e[2] > 0 and not e[3]:find("…$") and not (e[2] .. e[3]):find("[`*]"), "a cut or raw line: " .. e[2])
+            end
+        end
+    end
+    local p = ns.ShowChangelog()
+    assert(p:IsShown() and p.scroll.child:GetHeight() > p.scroll:GetHeight(), "the changelog is empty")
+    p:Hide()
     local g = { seenVersion = "0", whatsNewOff = true }
-    assert(ns.WhatsNew.WhatsNewDue(g) == false and g.seenVersion == ns.version, "off skips popup")
+    assert(ns.WhatsNewDue(g) == false and g.seenVersion == ns.version, "off skips popup")
 end)
 
 try("loot council: drops, wants, window", function()

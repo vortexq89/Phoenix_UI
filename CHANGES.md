@@ -3,6 +3,8 @@
 ## 2.0.0-beta2 (in progress, 30–31 Oct 2026)
 
 ### Fixed
+- **The sample nameplate in the settings** (24 Dec) shows every change at once. It kept its old size and colours until you switched between enemy and friendly plates.
+- **Icons on a nameplate** (24 Dec): debuffs no longer lie on the name. The raid marker, the elite and quest signs, the arrows of your target and an enemy's buffs stand side by side, not on top of each other.
 - **Four signs you never saw** (24 Dec): the red glow around whoever has aggro, the glow around your target's nameplate, the one on important casts and the marks of a ready check were switched on and stayed invisible. You see them now. On your target frame the red glow shows when it turns to you, or when it leaves you if you are the tank. While you are alone it stays dark.
 - **Shadows and glows with round corners** (24 Dec): they go around a rounded frame without a gap at its corners. The Vivid theme and the "Glow" border show what they were meant to look like.
 - **Clicks on icons of the raid frames** (24 Dec): a click or a mouseover heal on a buff or debuff icon reaches the player under it.
@@ -63,6 +65,12 @@
 - **Phoenix no longer damages the game's own interface** (6 Dec, owner): the world map and quest log are no longer covered by a backdrop; talent borders keep their colours; the calendar, premade group finder and currency tab are no longer overlapped by Phoenix additions; the objective tracker, Blizzard's fonts, the tooltip fonts, the micro menu and the minimap stay as the game draws them unless you turn Phoenix's restyle on; Blizzard nameplates no longer show through under Phoenix's; totems show in combat; the player cast bar can no longer disappear; turning a Phoenix unit frame or action bar off gives Blizzard's back; settings Phoenix changes (damage meter, boss timeline, cooldown text) are restored exactly.
 
 ### New
+- **Your debuffs on nameplates keep their order** (24 Dec): the same one always comes first, in fights too, from the middle of the plate. Each glows from the moment you can cast it again without losing time.
+- **Each spell in its own place on nameplates** (24 Dec): Nameplates > Auras > "Which debuffs" gives every spell you fight with a fixed spot, if you like in grey on an enemy that doesn't have it. The game's Cooldown Manager says which spells those are, so there is nothing to type in.
+- **Signs of your own on nameplates** (24 Dec): four indicators for any spell, crowd control or a buff you can remove. An icon, a coloured square, a bar that runs out, an outline, or the colour of the whole health bar.
+- **Debuffs you never want to see** (24 Dec): pick them from a list and they stay off the nameplates.
+- **Nameplates up close** (24 Dec): the tabs Target, Cast bar, Text and icons, and Auras show one large plate. Click a part to change it, turn the wheel to size it, drag it to where you want it.
+- **Missing spells on raid frames** (24 Dec): an indicator can show its spell in grey on everybody who does not have it.
 - **Your heals on the raid frames** (24 Dec): each heal and shield of yours has its own place on the party and raid buttons, in fights too, and its time runs. Hide one in the game's Cooldown Manager, among the group buffs, and it is gone here as well.
 - **Spells you pick** (24 Dec): six indicators show any spell as an icon, a coloured square, a bar that runs out, the colour of the health bar or an outline. They can glow when a new cast loses no time and flash when the spell lands.
 - **Raid frames up close** (24 Dec): the Text, Auras and Status icons tabs show three players, large. Click a part to change it, turn the wheel to size it, drag an indicator to where you want it.

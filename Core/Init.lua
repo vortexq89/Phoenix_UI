@@ -77,7 +77,7 @@ local function slash(msg)
     elseif cmd == "install" or cmd == "setup" then
         ns.Config:RunSetupWizard()
     elseif cmd == "whatsnew" then
-        Init.ShowWhatsNew()
+        ns.ShowWhatsNew()
     elseif cmd == "diag" then
         ns.Diag:Run(false)
     elseif cmd == "dev" then
@@ -100,64 +100,6 @@ local function slash(msg)
     end
 end
 
---[[ "What's new" after an update: once per version, a few lines on what changed (L.WHATS_NEW_BODY), shown a
-    few seconds after login, never in combat and never on a first install.
-    About > What's new opens it again; Full changelog lists every version. ]]
-local whatsNew
-function Init.ShowWhatsNew() return ns.ShowWhatsNew() end
-function ns.ShowWhatsNew()
-    local W = ns.Widgets
-    if not whatsNew then
-        whatsNew = W:Popup(L.WHATS_NEW_TITLE:format(ns.version), 460, 250, "bell")
-        local body = W.Text(whatsNew, "body", "text.primary")
-        body:SetPoint("TOPLEFT", 18, -46); body:SetPoint("TOPRIGHT", -18, -46)
-        body:SetJustifyH("LEFT"); body:SetSpacing(4)
-        body:SetText(L.WHATS_NEW_BODY)
-        whatsNew.body = body
-        whatsNew.ok = W:Button(whatsNew, L.WHATS_NEW_OK, "primary", "check", 120)
-        whatsNew.ok:SetPoint("BOTTOMRIGHT", -16, 14)
-        whatsNew.ok.onClick = function() whatsNew:Hide() end
-        whatsNew.all = W:Button(whatsNew, L.WHATS_NEW_ALL, "ghost", "bell", 150)
-        whatsNew.all:SetPoint("RIGHT", whatsNew.ok, "LEFT", -8, 0)
-        whatsNew.all.onClick = function() whatsNew:Hide(); ns.ShowChangelog() end
-    end
-    ns.DB.sv.global.seenVersion = ns.version
-    whatsNew:Show()
-    return whatsNew
-end
--- Every version in CHANGES.md (Core/Changelog.lua), newest first, in a scrolling popup.
-function ns.ChangelogText(log)
-    local lines = {}
-    for _, v in ipairs(log or ns.CHANGELOG or {}) do
-        lines[#lines + 1] = "|cffffd15a" .. v.version .. "|r"
-        for _, item in ipairs(v.items) do lines[#lines + 1] = "  - " .. item end
-        lines[#lines + 1] = " "
-    end
-    return table.concat(lines, "\n")
-end
-local changelog
-function ns.ShowChangelog()
-    local W = ns.Widgets
-    if not changelog then
-        changelog = W:Popup(L.WHATS_NEW_ALL, 560, 460, "bell")
-        local s = W:Scroll(changelog)
-        s:SetPoint("TOPLEFT", 18, -46); s:SetPoint("BOTTOMRIGHT", -24, 16)
-        local body = W.Text(s.child, "body", "text.primary")
-        body:SetPoint("TOPLEFT"); body:SetWidth(510); body:SetJustifyH("LEFT"); body:SetSpacing(3)
-        body:SetText(ns.ChangelogText())
-        s.child:SetSize(510, (body:GetStringHeight() or 400) + 8)
-        if s.UpdateBar then s:UpdateBar() end
-        changelog.scroll, changelog.body = s, body
-    end
-    changelog:Show()
-    return changelog
-end
-Init.WhatsNewDue = function(g)
-    if g.whatsNewOff then g.seenVersion = ns.version; return false end -- the user turned the popup off
-    if not g.seenVersion then g.seenVersion = ns.version; return false end -- first install: nothing is "new"
-    return g.seenVersion ~= ns.version
-end
-
 ns.TestSlash = slash -- the smoke harness drives sub-commands through this
 
 ns.Events:On("ADDON_LOADED", Init, function(_, _, name)
@@ -177,8 +119,7 @@ ns.Events:On("PLAYER_LOGIN", Init, function()
         ns:Print(L.MIGRATION_DONE, report.imported)
         ns.Migrations.legacyReport = nil
     end
-    if Init.WhatsNewDue(ns.DB.sv.global) then
-        C_Timer.After(4, function() ns.Combat:Run("whatsnew", Init.ShowWhatsNew) end)
+    if ns.WhatsNewDue(ns.DB.sv.global) then
+        C_Timer.After(4, function() ns.Combat:Run("whatsnew", ns.ShowWhatsNew) end)
     end
 end)
-ns.WhatsNew = Init

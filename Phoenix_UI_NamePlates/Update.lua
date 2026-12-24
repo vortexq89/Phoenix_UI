@@ -206,6 +206,7 @@ function M:UpdateIndicators(p, src)
     else
         p.Forces:SetText("")
     end
+    self:PlaceBeside(p) -- Auras.lua
 end
 
 function M:UpdateHighlight(p)
@@ -214,9 +215,12 @@ function M:UpdateHighlight(p)
     local t = self.db.target
     local glow = target and t.effect ~= "none" and t.effect ~= "arrows" and not p.nameOnly
     p.Glow:SetShown(glow and true or false)
-    local arrows = target and (t.effect == "arrows" or t.arrows) and not p.nameOnly
-    p.ArrowL:SetShown(arrows and true or false)
-    p.ArrowR:SetShown(arrows and true or false)
+    local arrows = target and (t.effect == "arrows" or t.arrows) and not p.nameOnly or false
+    if arrows ~= p.ArrowL:IsShown() then
+        p.ArrowL:SetShown(arrows)
+        p.ArrowR:SetShown(arrows)
+        self:PlaceBeside(p)
+    end
     p.FocusMark:SetShown(focus and self.db.focus.marker and not p.nameOnly or false)
     p.Hover:SetShown(hover and self.db.hover.highlight and not target and not p.nameOnly or false)
     p.isTarget = target
@@ -227,63 +231,6 @@ function M:UpdateClassPower(p, target)
     local want = self.db.target.classPower and target and p.kind == "enemy" and not p.nameOnly
     if not want then p.ClassPower:Hide(); p.classPowerActive = false; return end
     ns.SafeCall(UF.UpdateClassPower, UF, p)
-end
-
----------------------------------------------------------------- auras (filter strings; data only reaches sinks)
-local function auraList(unit, filter, max)
-    if not (filter and C_UnitAuras and C_UnitAuras.GetUnitAuras) then return {} end
-    local ok, list = pcall(C_UnitAuras.GetUnitAuras, unit, filter, max)
-    return ok and type(list) == "table" and list or {}
-end
-
--- Shows list entries from button `from + 1` on, skipping auras already shown (plain IDs); returns the last index used.
-local function fill(container, list, from, max, kind, spec, unit, seen)
-    local shown = from
-    for _, aura in ipairs(list) do
-        if shown >= max then break end
-        local id = aura.auraInstanceID
-        local key = plain(id) and id or nil
-        if not (key and seen[key]) then
-            if key then seen[key] = true end
-            shown = shown + 1
-            ns.SafeCall(UF.ShowAura, UF.AuraButton(container, shown), unit, aura, kind, spec)
-        end
-    end
-    return shown
-end
-
-local function sampleRow(container, list, max, kind, spec)
-    local shown = 0
-    for i, s in ipairs(list or {}) do
-        if i > max then break end
-        UF.ShowSampleAura(UF.AuraButton(container, i), s, kind, spec, i)
-        shown = i
-    end
-    return shown
-end
-
--- Debuffs: crowd control first (when on), then the chosen filter; enemy buffs: the chosen filter.
-function M:UpdateAuras(p)
-    local a = self:Style(p.kind).auras
-    local dshown, bshown = 0, 0
-    local buffs = p.kind == "enemy" and a.buffs ~= "off"
-    if p.debuffSpec and not p.nameOnly then
-        if p.sample then
-            if a.debuffs ~= "off" then dshown = sampleRow(p.Debuffs, p.sample.debuffs, a.max, "debuffs", p.debuffSpec) end
-            if buffs then bshown = sampleRow(p.Buffs, p.sample.buffs, a.buffMax, "buffs", p.buffSpec) end
-        else
-            local seen, unit = {}, p.unit
-            if a.cc then dshown = fill(p.Debuffs, auraList(unit, M.CC_FILTER, a.max), 0, a.max, "debuffs", p.debuffSpec, unit, seen) end
-            local filter = M.DEBUFF_FILTERS[a.debuffs]
-            if filter and dshown < a.max then
-                dshown = fill(p.Debuffs, auraList(unit, filter, a.max), dshown, a.max, "debuffs", p.debuffSpec, unit, seen)
-            end
-            local bfilter = buffs and M.BUFF_FILTERS[a.buffs] or nil
-            if bfilter then bshown = fill(p.Buffs, auraList(unit, bfilter, a.buffMax), 0, a.buffMax, "buffs", p.buffSpec, unit, {}) end
-        end
-    end
-    for i = dshown + 1, #(p.Debuffs.buttons or {}) do p.Debuffs.buttons[i]:Hide() end
-    for i = bshown + 1, #(p.Buffs.buttons or {}) do p.Buffs.buttons[i]:Hide() end
 end
 
 ---------------------------------------------------------------- the cast bar (CastBars engine)
@@ -376,6 +323,7 @@ local function release(unit)
     p.Cast.active, p.Cast.unit = nil, nil
     p.Cast:Hide()
     if hovered == p then hovered = nil end
+    M:ReleaseAuras(p)
     p.unit = nil
     p:Hide()
     local uf = blizzardFrame(p.base)
@@ -386,7 +334,7 @@ local UNIT_EVENTS = {
     UNIT_HEALTH = function(p) M:UpdateHealth(p) end,
     UNIT_MAXHEALTH = function(p) M:UpdateHealth(p) end,
     UNIT_ABSORB_AMOUNT_CHANGED = function(p) M:UpdateHealth(p) end,
-    UNIT_AURA = function(p) M:UpdateAuras(p) end,
+    UNIT_FLAGS = function(p) M:UpdateMissing(p) end,
     UNIT_THREAT_SITUATION_UPDATE = function(p) paintHealth(p, UF.Live) end,
     UNIT_THREAT_LIST_UPDATE = function(p) paintHealth(p, UF.Live) end,
     UNIT_NAME_UPDATE = function(p) M:UpdateTexts(p) end,
@@ -498,8 +446,9 @@ function M:EnablePhoenix()
     E:On("UPDATE_MOUSEOVER_UNIT", self, onMouseover)
     E:On("RAID_TARGET_UPDATE", self, function() eachPlate(function(p) M:UpdateIndicators(p) end) end)
     E:On("QUEST_LOG_UPDATE", self, function() eachPlate(function(p) M:UpdateIndicators(p); paintHealth(p, UF.Live) end) end)
-    E:On("PLAYER_REGEN_DISABLED", self, function() eachPlate(function(p) M:UpdateVisibility(p) end) end)
-    E:On("PLAYER_REGEN_ENABLED", self, function() eachPlate(function(p) M:UpdateVisibility(p) end) end)
+    local function fight() eachPlate(function(p) M:UpdateVisibility(p); M:UpdateMissing(p) end) end
+    E:On("PLAYER_REGEN_DISABLED", self, fight)
+    E:On("PLAYER_REGEN_ENABLED", self, fight)
     E:On("PLAYER_SPECIALIZATION_CHANGED", self, function() eachPlate(function(p) paintHealth(p, UF.Live) end) end)
     local function zone()
         M:UpdateContext()
@@ -539,7 +488,19 @@ end
 ---------------------------------------------------------------- samples (preview, Test plates)
 --[[ Sample plates: Unit Frames' Sample source fields (name, level, classification, class, reaction, hp, hpMax,
     absorb, marker) plus target, focus, hover, threat, tank, quest, forces, cast (a CastBars sample cast),
-    debuffs / buffs ({ icon, count, duration, elapsed, dispel }) and classPowerKind / classPower / classPowerMax. ]]
+    debuffs / others (somebody else's) / cc / buffs ({ icon, count, duration, elapsed, glow, dispel }) and classPowerKind /
+    classPower / classPowerMax. ]]
+local function debuffs(icons) -- your own spells where the game lists them
+    local list = {
+        { icon = icons.pain, duration = 18, elapsed = 6, dispel = "Magic" }, { icon = icons.flame, count = 3, duration = 12, elapsed = 4 },
+        { icon = icons.bomb, duration = 8, elapsed = 6, glow = true },
+    }
+    for i, s in ipairs(UF.DebuffSpells()) do
+        if list[i] then list[i].icon = s.icon end
+    end
+    return list
+end
+
 function M.Samples()
     local icons = UF.SAMPLE_ICONS or {}
     local me = UnitName("player") or "Phoenix"
@@ -550,14 +511,13 @@ function M.Samples()
           forces = "+4", quest = false,
           cast = { kind = "cast", name = L.PREVIEW_SPELL_CAST, icon = icons.bolt, total = 2.5, elapsed = 1.4, kick = 0.6,
                    important = true, target = me },
-          debuffs = { { icon = icons.pain, duration = 18, elapsed = 6 }, { icon = icons.flame, count = 3, duration = 12, elapsed = 4 },
-                      { icon = icons.bomb, duration = 8, elapsed = 2 } },
+          debuffs = debuffs(icons), others = { { icon = icons.shout, duration = 20, elapsed = 8 } },
           buffs = { { icon = icons.shield, duration = 10, elapsed = 3 } },
           classPowerKind = "ComboPoints", classPower = 3, classPowerMax = 5 },
         { kind = "enemy", name = L.PREVIEW_MOB_NEUTRAL, level = 90, classification = "rare", reaction = 4,
           hp = 260000, hpMax = 1500000, threat = 1, quest = true, focus = true, marker = 2,
           cast = { kind = "channel", name = L.PREVIEW_SPELL_CHANNEL, icon = icons.storm, total = 3, elapsed = 1, locked = true },
-          debuffs = { { icon = icons.pain, duration = 18, elapsed = 12 } } },
+          debuffs = { debuffs(icons)[1] }, cc = { { icon = icons.sheep, duration = 8, elapsed = 2 } } },
         { kind = "friendly", name = me, level = 90, class = class, reaction = 5, hp = 400000, hpMax = 520000, hover = true,
           guild = "Phoenix" },
         { kind = "friendly", name = L.PREVIEW_MOB_FRIENDLY, level = 90, reaction = 5, hp = 300000, hpMax = 300000,
@@ -568,7 +528,7 @@ end
 function M:DrawSample(p, sample)
     p.sample = sample
     p.unit = nil
-    if p.kind ~= sample.kind or not p.layoutDone then self:LayoutPlate(p, sample.kind) end
+    self:LayoutPlate(p, sample.kind) -- (every time: nothing else tells a sample that a setting has changed)
     self:UpdatePlate(p)
 end
 
@@ -592,7 +552,7 @@ function M:ShowPhoenixTest(show)
         local n = #M.Samples()
         for i = 1, n do
             local p = self:BuildPlate(holder, { sample = true })
-            p:SetPoint("CENTER", holder, "CENTER", (i - (n + 1) / 2) * 200, 0)
+            p:SetPoint("CENTER", holder, "CENTER", (i - (n + 1) / 2) * 240, 0)
             self.testPlates[i] = p
         end
     end

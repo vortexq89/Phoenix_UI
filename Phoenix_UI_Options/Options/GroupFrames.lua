@@ -87,70 +87,17 @@ local IND_KIND = { { value = "off", label = "OFF" }, { value = "spells", label =
     { value = "defensives", label = "GF_IND_DEFENSIVES" }, { value = "dispellable", label = "GF_FILTER_DISPELLABLE" },
     { value = "mydispels", label = "GF_FILTER_MY_DISPELS" }, { value = "cc", label = "GF_FILTER_CC" },
     { value = "debuffs", label = "GF_DEBUFFS" } }
-local IND_POINT = {}
-for _, pt in ipairs({ "TOPLEFT", "TOP", "TOPRIGHT", "LEFT", "CENTER", "RIGHT", "BOTTOMLEFT", "BOTTOM", "BOTTOMRIGHT" }) do
-    IND_POINT[#IND_POINT + 1] = { value = pt, label = "ANCHOR_" .. pt }
-end
 local IND_STYLE = { { value = "icon", label = "GF_IND_ICON" }, { value = "square", label = "GF_IND_SQUARE" },
     { value = "dispel", label = "GF_IND_DISPEL" } }
-local SPELL_STYLE = { { value = "icon", label = "GF_IND_ICON" }, { value = "square", label = "GF_IND_SQUARE" },
-    { value = "bar", label = "GF_IND_BAR" }, { value = "fill", label = "GF_IND_FILL" }, { value = "edge", label = "GF_IND_EDGE" } }
-local IND_GROW = { { value = "LEFT", label = "GROW_LEFT" }, { value = "RIGHT", label = "GROW_RIGHT" },
-    { value = "UP", label = "GROW_UP" }, { value = "DOWN", label = "GROW_DOWN" } }
-local SLOTS = { { label = "GF_IND_SLOT_1" }, { label = "GF_IND_SLOT_2" }, { label = "GF_IND_SLOT_3" }, { label = "GF_IND_SLOT_4" },
-    { label = "GF_IND_SLOT_5" }, { label = "GF_IND_SLOT_6" } }
-
--- Your spells that stay on other players, then the rest of your spellbook.
-local function spellsToPick()
-    local out, seen = {}, {}
-    for _, list in ipairs({ ns.modules.UnitFrames.GroupSpells(), Opt.SpellbookSpells() }) do
-        for _, s in ipairs(list) do
-            if not seen[s.name] then seen[s.name] = true; out[#out + 1] = s end
-        end
-    end
-    return out
+-- The indicators (Config/Indicators.lua). An icon starts in the top right corner, a bar along the lower edge.
+local function place(style, m, unit)
+    if style == "bar" then return { point = "BOTTOM", x = 0, y = 0, size = 3, grow = "UP", length = prof(m, unit).width - 4 } end
+    return { point = "TOPRIGHT", x = 0, y = 0, size = style == "square" and 8 or 10, grow = "LEFT" }
 end
-
--- An indicator: what it shows, the spells it looks for, and in the cog where it sits and how it looks.
-local function indicatorRows(px, P)
-    local rows = { { type = "header", label = "GF_INDICATORS", icon = "auras" },
-        { type = "description", text = "GF_INDICATORS_DESC" } }
-    for i, slot in ipairs(SLOTS) do
-        local k = P .. "indicators." .. i .. "."
-        local function ind(m, u) return prof(m, u).indicators[i] end
-        local function off(m, u) return ind(m, u).kind == "off" end
-        local function spells(m, u) return ind(m, u).kind == "spells" end
-        local function notSpells(m, u) return not spells(m, u) end
-        local function placeless(m, u) return spells(m, u) and (ind(m, u).style == "fill" or ind(m, u).style == "edge") end
-        rows[#rows + 1] = px({ type = "select", key = k .. "kind", label = slot.label, values = IND_KIND,
-            keywords = "indicator corner square hot dispel tracker grid spell",
-            cog = { { type = "select", key = k .. "style", label = "GF_IND_STYLE", values = SPELL_STYLE, hidden = notSpells },
-                    { type = "select", key = k .. "style", label = "GF_IND_STYLE", values = IND_STYLE, hidden = spells, disabled = off },
-                    { type = "color", key = k .. "color", label = "CD_COLOR", hasAlpha = true, disabled = off,
-                      hidden = function(m, u) return ind(m, u).style == "icon" or ind(m, u).style == "dispel" end },
-                    { type = "select", key = k .. "point", label = "GF_IND_POINT", values = IND_POINT, hidden = placeless, disabled = off },
-                    { type = "range", key = k .. "x", label = "OFFSET_X", min = -100, max = 100, step = 1,
-                      hidden = placeless, disabled = off },
-                    { type = "range", key = k .. "y", label = "OFFSET_Y", min = -100, max = 100, step = 1,
-                      hidden = placeless, disabled = off },
-                    { type = "range", key = k .. "size", label = "ICON_SIZE", min = 4, max = 40, step = 1,
-                      hidden = placeless, disabled = off },
-                    { type = "range", key = k .. "length", label = "GF_IND_LENGTH", min = 8, max = 200, step = 1,
-                      hidden = function(m, u) return not (spells(m, u) and ind(m, u).style == "bar") end },
-                    { type = "range", key = k .. "max", label = "UF_AURA_MAX", min = 1, max = 8, step = 1,
-                      hidden = spells, disabled = off },
-                    { type = "toggle", key = k .. "together", label = "GF_IND_TOGETHER", desc = "GF_IND_TOGETHER_DESC",
-                      hidden = function(m, u) return notSpells(m, u) or placeless(m, u) end },
-                    { type = "select", key = k .. "grow", label = "GF_IND_GROW", values = IND_GROW, disabled = off,
-                      hidden = function(m, u) return placeless(m, u) or spells(m, u) and ind(m, u).together end },
-                    { type = "toggle", key = k .. "mine", label = "GF_IND_MINE", desc = "GF_IND_MINE_DESC", hidden = notSpells },
-                    { type = "toggle", key = k .. "glow", label = "GF_SPELL_GLOW", desc = "GF_SPELL_GLOW_DESC", hidden = notSpells },
-                    { type = "toggle", key = k .. "flash", label = "GF_SPELL_FLASH", desc = "GF_SPELL_FLASH_DESC", hidden = notSpells } } })
-        rows[#rows + 1] = px(Opt.SpellList({ key = k .. "spells", label = "GF_IND_LIST", desc = "GF_IND_LIST_DESC", rows = 1,
-            source = spellsToPick, hidden = notSpells }))
-    end
-    return rows
-end
+local INDICATORS = Opt.IndicatorRows({ path = "profiles.@.indicators.", slots = 6, kinds = IND_KIND, old = IND_STYLE, place = place,
+    of = function(m, u) return prof(m, u).indicators end,
+    source = function() return Opt.SpellsToPick(ns.modules.UnitFrames.GroupSpells()) end,
+    desc = "GF_INDICATORS_DESC", list = { desc = "GF_IND_LIST_DESC" }, missing = { desc = "GF_SPELL_MISSING_DESC" } })
 
 local function ccOff(m) return not m.db.clickCast.enabled end
 local function mkOff(m) return not m.db.markers.show end
@@ -188,7 +135,7 @@ local function splice(rows)
     local out = {}
     for _, r in ipairs(rows) do
         if r.indicators then
-            for _, x in ipairs(indicatorRows(px, P)) do out[#out + 1] = x end
+            for _, x in ipairs(INDICATORS) do out[#out + 1] = x.type == "description" and x or px(x) end
         else
             out[#out + 1] = r
         end

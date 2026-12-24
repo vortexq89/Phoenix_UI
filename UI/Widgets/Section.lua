@@ -99,3 +99,30 @@ end
 function W:Dot(parent, size)
     return Skin:Disc(W.Texture(parent, "OVERLAY", 1), size or 6)
 end
+
+-- The lines of a text ("- one\n- two") as points with a dot in the accent colour.
+-- points:Place(x, y, width) puts them under one another from there down, and returns the height they take.
+function W:Points(parent, text)
+    local points = {}
+    for line in text:gmatch("[^\n]+") do
+        local fs = W.Text(parent, "body", "text.secondary")
+        fs:SetWordWrap(true)
+        fs:SetText((line:gsub("^%- ", "")))
+        fs.dot = W:Dot(parent, 5)
+        Skin:Register(fs, function(t) Skin:Text(t, "body", "text.secondary"); W.Color(t.dot, "accent.primary") end)
+        points[#points + 1] = fs
+    end
+    function points:Place(x, y, width)
+        local top = y
+        for _, fs in ipairs(self) do
+            fs:ClearAllPoints()
+            fs:SetPoint("TOPLEFT", parent, "TOPLEFT", x + 18, -y)
+            fs:SetWidth(width - 18)
+            fs.dot:ClearAllPoints()
+            fs.dot:SetPoint("CENTER", parent, "TOPLEFT", x + 5, -(y + 8))
+            y = y + math.max(16, fs:GetStringHeight()) + 8
+        end
+        return y - 8 - top
+    end
+    return points
+end

@@ -31,7 +31,9 @@ Before you start: `/console scriptErrors 1`, `/console taintLog 2`, a copy of `W
 - Party frames: health, range fade, dispel colour, aggro glow, ready check, summon and resurrection icons.
 - As a healer: each of your heals has its own place on the party frames, in the fight too, and its time runs. A click on such an icon
   heals the player under it. Pick a spell for an indicator (Group Frames > Auras) and try the looks bar, health colour and outline.
-- Nameplates: threat colours, casts, debuffs, target line; no drop in frame rate on a big pull.
+- Nameplates: threat colours, casts, target line; no drop in frame rate on a big pull. Your debuffs keep one order, and each
+  glows from the moment a new cast loses nothing. In Nameplates > Auras try "Each spell in its own place" with "Missing
+  spells in grey", and an indicator that colours the bar.
 - Boss frames, boss timers and warnings (Retail), pull timer.
 - Mythic+ (Retail): the timer, forces and boss splits.
 - Forever: swing timer, threat window, stance and pet bars, the smaller raid layout.

@@ -11,11 +11,11 @@ local M = ns.modules.NamePlates
     p.Hover      mouseover wash; p.Glow target border/glow frame; p.ArrowL / p.ArrowR target arrows
     p.FocusMark  focus stripe on the bar's left edge
     p.Name / p.HealthText / p.Level / p.Info   tag texts (Unit Frames tags)
-    p.Marker / p.Quest / p.Elite               raid marker, quest and classification badges
+    p.Marker / p.Elite / p.Quest               raid marker; right of the bar, side by side: classification and quest badge
     p.Cast       a CastBars engine bar (key "plate.<kind>")
-    p.Debuffs / p.Buffs                        aura rows of Unit Frames aura buttons
+    p.auras[kind]                              its debuffs and indicators, and an enemy's buffs (Auras.lua)
     p.ClassPower the player's resource on the target plate (Unit Frames' class power drawing)
-    p.Forces     Mythic+ forces ]]
+    p.Forces     Mythic+ forces, after the badges ]]
 
 local WHITE = Media.textures.WHITE
 local UF = ns.modules.UnitFrames
@@ -25,14 +25,6 @@ local function tex(parent, layer, sub)
     local t = parent:CreateTexture(nil, layer or "ARTWORK", nil, sub or 0)
     t:SetTexture(WHITE)
     return t
-end
-
-local function container(parent, kind)
-    local c = CreateFrame("Frame", nil, parent)
-    c:SetSize(1, 1)
-    c.kind = kind
-    c:EnableMouse(false)
-    return c
 end
 
 function M:BuildPlate(parent, opts)
@@ -52,6 +44,7 @@ function M:BuildPlate(parent, opts)
     p.Execute = tex(h, "ARTWORK", 3)
     p.Execute:SetAlpha(0)
     p.Absorb = CreateFrame("StatusBar", nil, h)
+    p.Absorb:SetFrameLevel(h:GetFrameLevel() + 2) -- (the level under it is for the colour of a spell, Auras.lua)
     p.Absorb:SetMinMaxValues(0, 1)
     p.Absorb:SetValue(0)
     p.ExecuteMark = tex(h, "OVERLAY", 3)
@@ -72,7 +65,7 @@ function M:BuildPlate(parent, opts)
     -- texts on their own level so borders never cover them
     local texts = CreateFrame("Frame", nil, p)
     texts:SetAllPoints(h)
-    texts:SetFrameLevel(h:GetFrameLevel() + 4)
+    texts:SetFrameLevel(p:GetFrameLevel() + 7)
     p.Texts = texts
     p.Name = texts:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     p.Name:SetWordWrap(false)
@@ -92,8 +85,7 @@ function M:BuildPlate(parent, opts)
     p.Cast:EnableMouse(false)
     p.Cast:SetScript("OnUpdate", CB.OnBarUpdate)
     p.Cast:Hide()
-    p.Debuffs = container(p, "debuffs")
-    p.Buffs = container(p, "buffs")
+    p.auras = {}
     local cp = CreateFrame("Frame", nil, p)
     cp.pips = {}
     cp.bar = CreateFrame("StatusBar", nil, cp)
@@ -114,52 +106,10 @@ local function placeText(fs, parent, spec)
     fs:SetShown(spec.show ~= false)
 end
 
-local function layoutAuras(p, s, g)
-    local a = s.auras
-    for _, c in ipairs({ p.Debuffs, p.Buffs }) do c.key = p.unitKey end
-    local d = { size = a.size, spacing = a.spacing, max = a.max, perRow = a.perRow, zoom = a.zoom, border = a.border,
-                count = a.count, duration = a.duration, swipe = a.swipe, tooltips = false, dispel = a.dispel, desat = a.desat }
-    p.debuffSpec = d
-    local rows = math.max(1, math.ceil(a.max / math.max(1, a.perRow)))
-    local width = math.min(a.max, a.perRow) * (a.size + a.spacing) - a.spacing
-    p.Debuffs:ClearAllPoints()
-    p.Debuffs:SetSize(math.max(1, width), rows * (a.size + a.spacing) - a.spacing)
-    p.Debuffs:SetPoint("BOTTOM", p, "CENTER", 0, g.auras)
-    local slots = UF.AuraSlots(a.max, a.size, a.perRow, a.spacing, "RIGHT", true)
-    for i = 1, a.max do
-        local b = UF.AuraButton(p.Debuffs, i)
-        b:SetSize(a.size, a.size)
-        b:ClearAllPoints()
-        b:SetPoint("BOTTOMLEFT", p.Debuffs, "BOTTOMLEFT", slots[i][1], slots[i][2])
-        UF.StyleAuraButton(b, d, a.size)
-    end
-    for i = a.max + 1, #(p.Debuffs.buttons or {}) do p.Debuffs.buttons[i]:Hide() end
-    -- buffs: a short row left of the bar, growing left
-    local bspec = { size = a.buffSize, spacing = a.spacing, max = a.buffMax, perRow = a.buffMax, zoom = a.zoom,
-                    border = a.border, count = a.count, duration = a.duration, swipe = a.swipe, tooltips = false }
-    p.buffSpec = bspec
-    p.Buffs:ClearAllPoints()
-    p.Buffs:SetSize(math.max(1, a.buffMax * (a.buffSize + a.spacing) - a.spacing), a.buffSize)
-    p.Buffs:SetPoint("RIGHT", p.Health, "LEFT", -(a.spacing + 2 + (s.icons.markerPos == "LEFT" and s.icons.markerSize + 4 or 0)), 0)
-    local bslots = UF.AuraSlots(a.buffMax, a.buffSize, a.buffMax, a.spacing, "LEFT", false)
-    for i = 1, a.buffMax do
-        local b = UF.AuraButton(p.Buffs, i)
-        b:SetSize(a.buffSize, a.buffSize)
-        b:ClearAllPoints()
-        b:SetPoint("TOPRIGHT", p.Buffs, "TOPRIGHT", bslots[i][1], bslots[i][2])
-        UF.StyleAuraButton(b, bspec, a.buffSize)
-    end
-    for i = a.buffMax + 1, #(p.Buffs.buttons or {}) do p.Buffs.buttons[i]:Hide() end
-end
-
 local function layoutTarget(p, s)
     local size = math.max(8, s.height + 4)
     ns.Icons:Apply(p.ArrowL, "arrow-right", size)
     ns.Icons:Apply(p.ArrowR, "arrow-left", size)
-    p.ArrowL:ClearAllPoints()
-    p.ArrowL:SetPoint("RIGHT", p.Health, "LEFT", -2, 0)
-    p.ArrowR:ClearAllPoints()
-    p.ArrowR:SetPoint("LEFT", p.Health, "RIGHT", 2, 0)
     local r, g, b = M:Color("target")
     p.ArrowL:SetVertexColor(r, g, b); p.ArrowR:SetVertexColor(r, g, b)
     local effect = M.db.target.effect
@@ -225,8 +175,7 @@ function M:LayoutPlate(p, kind)
     p.nameOnly = nameOnly
     local c = self:Context()
     p:SetScale(c and c.scale > 0 and c.scale or 1)
-    local g = M.Geometry(s, nameOnly)
-    p.geometry = g
+    local g = M.Geometry(s)
     layoutBar(p, s, kind)
     p.Health:SetShown(not nameOnly)
     -- the target's mark: a line lies on the bar, light comes from under it
@@ -263,18 +212,10 @@ function M:LayoutPlate(p, kind)
                    level = UF.CompileTags(s.levelTag, 0), info = UF.CompileTags(s.infoTag, 0) }
     -- indicators
     local ic = s.icons
-    p.Marker:ClearAllPoints()
     p.Marker:SetSize(ic.markerSize, ic.markerSize)
-    p.Marker:SetPoint(g.marker[1], p, "CENTER", g.marker[2], g.marker[3])
-    p.Elite:ClearAllPoints()
-    p.Elite:SetPoint("LEFT", p.Health, "RIGHT", 2, 0)
-    p.Quest:ClearAllPoints()
     p.Quest:SetSize(ic.size + 2, ic.size + 2)
-    p.Quest:SetPoint("RIGHT", p.Name, "LEFT", 0, 0)
     p.Quest:SetAtlas("QuestNormal")
     self:StyleForces(p.Forces)
-    p.Forces:ClearAllPoints()
-    p.Forces:SetPoint("LEFT", p.Health, "RIGHT", ic.elite and (ic.size + 4) or 4, 0)
     layoutTarget(p, s)
     -- cast bar (CastBars' engine, settings from this kind)
     local cast = p.Cast
@@ -288,6 +229,6 @@ function M:LayoutPlate(p, kind)
     cp:ClearAllPoints()
     cp:SetSize(s.width, 4)
     cp:SetPoint("TOP", p.Health, "BOTTOM", 0, g.cast - (s.cast.enabled and s.cast.height + 2 or 0))
-    layoutAuras(p, s, g)
+    self:LayoutAuras(p) -- Auras.lua
     p.layoutDone = true
 end

@@ -298,6 +298,11 @@ local function auditState()
     for _, k in ipairs(localeOrder) do issue(3, "locale-missing", k, localeMiss[k] .. " lookups") end
 end
 
+local function listSpells() -- (what the raid frames and nameplates find your spells by)
+    local UF = ns:Loaded("UnitFrames")
+    report.spells = UF and UF.SpellReport()
+end
+
 local function auditPerf()
     local upd, mem = api("UpdateAddOnMemoryUsage"), api("GetAddOnMemoryUsage")
     if upd and mem then upd(); report.perf.memoryKB = num(mem(ADDON)) end
@@ -391,6 +396,11 @@ local function finish()
             lines[#lines + 1] = ("  %s: %s"):format(tostring(e.source), tostring(e.message):sub(1, 160))
         end
     end
+    if report.spells then
+        lines[#lines + 1] = ""
+        lines[#lines + 1] = "Spells the game lists for you:"
+        for _, s in ipairs(report.spells) do lines[#lines + 1] = "  " .. s end
+    end
     local st = db().selftest
     if st and st.pages and next(st.pages) then
         report.selftest = { loops = st.loops, started = st.started, stopReason = st.stopReason, pages = st.pages }
@@ -425,7 +435,7 @@ function D:Audit(reason)
     report = { time = time(), reason = reason or "audit", version = ns.version, issues = {}, frames = {}, modules = {},
         errors = {}, otherErrors = {}, perf = {}, inCombat = InCombatLockdown() and true or false }
     textSeen = 0
-    local steps = { auditErrors, auditState, auditPerf }
+    local steps = { auditErrors, auditState, auditPerf, listSpells }
     if not report.inCombat then
         steps[#steps + 1] = function() auditOverlaps(auditFrames()) end
         steps[#steps + 1] = auditBars

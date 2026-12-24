@@ -26,4 +26,5 @@ Arena.lua
 Resources.lua
 SpellIDs.lua
 Spots.lua
+Picks.lua
 Imbues.lua

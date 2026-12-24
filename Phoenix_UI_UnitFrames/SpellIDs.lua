@@ -2,17 +2,21 @@ local _, ns = ...
 local Secret = ns.Secret
 local M = ns.modules.UnitFrames
 
---[[ Which auras a spell has. An aura on a player is found by its spell ID (Spots.lua), and that is not always the ID of the
-    spell in the book: some spells leave an aura of their own, and on WoW Forever every rank has one.
+--[[ Which auras a spell has. An aura is found by its spell ID (Spots.lua), and that is not always the ID of the spell in the
+    book: some spells leave an aura of their own, and on WoW Forever every rank has one. The game's Cooldown Manager knows most
+    of it, for the class and specialization you play.
 
-    M.GroupSpells()   the spells of yours that stay on other players, as the game lists them for your class and
-                      specialization (Cooldown Manager > Group Buffs), without those hidden there:
-                      { { id, shown = the rank you use, name, icon, known }, … }
-    M.AuraIDs(id)     { [spellID] = true, … }: the spell, its ranks, and what it was seen to leave
-    M.WatchAuras(ids) the spells somebody looks for: what they leave is learned when you cast them outside a fight
+    M.GroupSpells()   the spells of yours that stay on other players (Cooldown Manager > Group Buffs), without those hidden
+                      there: { { id, shown = the rank you use, name, icon, known }, … }
+    M.DebuffSpells()  what you fight with and that stays on an enemy, without crowd control, in the order of the Cooldown
+                      Manager: { { id, name, icon }, … }; .more = the rest of what stays on an enemy, for a list to pick from
+    M.SpellInfo(id)   { id, name, icon }
+    M.AuraIDs(id)     { [spellID] = true, … }: the spell, its ranks, what the game says it leaves, and what it was seen to leave
+    M.WatchAuras(ids) the spells somebody looks for on players: what they leave is learned when you cast them outside a fight
 
     PUI_AURA_IDS fires when any of these answers changed. ]]
 local groupSpells, signature
+local book            -- what the Cooldown Manager says: { links = { [spellID] = { auraID, … } }, debuffs = { … }, signature = "" }
 local synced = false -- the game has told which group buffs you hide (until then: those it hides by itself)
 local ranks = {}     -- name -> { spellID, … }
 local textless = {}  -- spells whose rank the client is still loading
@@ -50,6 +54,66 @@ function M.GroupSpells()
     return groupSpells
 end
 
+-- Its other lists, those with what you fight with first.
+local LISTS, FIGHT = { "Essential", "TrackedBar", "SpecAgnosticEssential", "Utility", "TrackedBuff", "SpecAgnosticTracked" }, 3
+
+local function entries()
+    local out = {}
+    for n, list in ipairs(LISTS) do
+        for _, id in ipairs(C_CooldownViewer.GetCooldownViewerCategorySet(Enum.CooldownViewerCategory[list], true) or {}) do
+            local e = C_CooldownViewer.GetCooldownViewerCooldownInfo(id)
+            if e and e.spellID then
+                out[#out + 1] = { id = e.spellID, shown = e.overrideSpellID or e.spellID, known = e.isKnown, fight = n <= FIGHT,
+                    links = e.linkedSpellIDs, stays = e.hasAura and not e.selfAura }
+            end
+        end
+    end
+    return out
+end
+
+local function readBook()
+    local all, links, stays, seen = entries(), {}, {}, {}
+    for _, e in ipairs(all) do -- (one list may know about a spell what another does not)
+        stays[e.id] = stays[e.id] or e.stays
+        links[e.id] = links[e.id] or {}
+        links[e.shown] = links[e.shown] or links[e.id]
+        for _, aura in ipairs(e.links) do table.insert(links[e.id], aura) end
+    end
+    book = { links = links, debuffs = { more = {} }, signature = "" }
+    for _, e in ipairs(all) do
+        local name = stays[e.id] and C_Spell.IsSpellHarmful(e.shown) and nameOf(e.shown)
+        if name and not seen[name] then
+            seen[name] = true
+            local fight = e.fight and e.known and not C_Spell.IsSpellCrowdControl(e.shown)
+            table.insert(fight and book.debuffs or book.debuffs.more, { id = e.id, name = name, icon = C_Spell.GetSpellTexture(e.shown) })
+            book.signature = book.signature .. e.shown .. (fight and "+" or "-")
+        end
+    end
+end
+
+function M.DebuffSpells()
+    if not book then readBook() end
+    return book.debuffs
+end
+
+-- For the in-game report: what the Cooldown Manager says about the spells you know, a line for each.
+function M.SpellReport()
+    local out = {}
+    for _, e in ipairs(entries()) do
+        if e.known then
+            local harm = C_Spell.IsSpellHarmful(e.shown)
+            out[#out + 1] = ("%d %s:%s%s%s > %s"):format(e.id, tostring(nameOf(e.shown)), e.fight and " fight" or "",
+                e.stays and " stays" or "", harm and " harmful" or "", table.concat(e.links, " "))
+        end
+    end
+    return out
+end
+
+function M.SpellInfo(id)
+    for _, s in ipairs(M.GroupSpells()) do if s.id == id then return s end end
+    return { id = id, name = C_Spell.GetSpellName(id), icon = C_Spell.GetSpellTexture(id) }
+end
+
 ---------------------------------------------------------------- ranks, and auras of their own
 -- "Rejuvenation(Rank 3)" is the spell of that rank in the client's words: its subtext with another number.
 local function ranksOf(name, id)
@@ -76,6 +140,8 @@ function M.AuraIDs(id)
     for _, spell in ipairs(M.GroupSpells()) do
         if spell.id == id then out[spell.shown] = true end
     end
+    if not book then readBook() end
+    for _, aura in ipairs(book.links[id] or {}) do out[aura] = true end
     local name = nameOf(id)
     if not name then return out end
     if ns:Supports("spellRanks") then for _, rank in ipairs(ranksOf(name, id)) do out[rank] = true end end
@@ -115,22 +181,24 @@ ns.Events:OnUnit("UNIT_SPELLCAST_SUCCEEDED", watched, function(_, _, _, _, spell
     if name and watched[name] then C_Timer.After(0.3, function() learn(name, spellID) end) end
 end, "player")
 
--- The list as it is now: talents, a new rank, another specialization, or a buff hidden in the Cooldown Manager.
+-- The lists as they are now: talents, a new rank, another specialization, or a buff hidden in the Cooldown Manager.
 local asked = false
 local function lookAgain()
     asked = false
-    local before = signature
-    groupSpells = nil
+    local before, knew = signature, book and book.signature
+    groupSpells, book = nil, nil
     wipe(ranks)
     M.GroupSpells()
-    if signature ~= before then ns.Events:Fire("PUI_AURA_IDS") end
+    if knew then readBook() end
+    if signature ~= before or knew and book.signature ~= knew then ns.Events:Fire("PUI_AURA_IDS") end
 end
 local function changed()
-    if asked or not groupSpells then return end -- (nobody asked for the list yet)
+    if asked or not (groupSpells or book) then return end -- (nobody asked for a list yet)
     asked = true
     C_Timer.After(0.5, lookAgain)
 end
-for _, ev in ipairs({ "SPELLS_CHANGED", "PLAYER_SPECIALIZATION_CHANGED" }) do ns.Events:On(ev, watched, changed) end
+for _, ev in ipairs({ "SPELLS_CHANGED", "PLAYER_SPECIALIZATION_CHANGED", "COOLDOWN_VIEWER_DATA_LOADED",
+    "COOLDOWN_VIEWER_TABLE_HOTFIXED" }) do ns.Events:On(ev, watched, changed) end
 ns.Events:On("HIDDEN_GROUP_BUFFS_CHANGED", watched, function() synced = true; changed() end)
 ns.Events:On("SPELL_TEXT_UPDATE", watched, function(_, _, spellID)
     if not textless[spellID] then return end

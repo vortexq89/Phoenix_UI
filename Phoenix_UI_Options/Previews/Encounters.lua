@@ -71,7 +71,7 @@ P:Register("encounters", {
             "timeline.emphasize", "timeline.emphasizeAt" })
         big:SetPoint("TOPRIGHT", -12, -64)
         local timers = section(stage, m, L.ENC_TIMER_STACK, TIMER_BARS, "timeline.timerBars.width",
-            { "timeline.timerBars.move", "pull.seconds", "breaks.minutes", "countdown.bars" })
+            { "timeline.timerBars.move", "pull.seconds", "breaks.minutes", "countdown.pull" })
         timers:SetPoint("TOPRIGHT", -12, -128)
         return function()
             local db = m.db.timeline

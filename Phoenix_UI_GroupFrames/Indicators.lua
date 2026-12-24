@@ -20,20 +20,6 @@ M.INDICATOR_KINDS = {
     cc = { filter = "HARMFUL|CROWD_CONTROL", kind = "debuffs", sample = "debuffs" },
     debuffs = { filter = "HARMFUL", kind = "debuffs", sample = "debuffs" },
 }
-local STEP = { RIGHT = { 1, 0 }, LEFT = { -1, 0 }, UP = { 0, 1 }, DOWN = { 0, -1 } }
-
--- inner edge offset so a corner indicator sits 1 px inside the bar
-local function inset(point)
-    return (point:find("LEFT") and 1 or point:find("RIGHT") and -1 or 0), (point:find("TOP") and -1 or point:find("BOTTOM") and 1 or 0)
-end
-
--- pure: where button i of an indicator goes (point, x, y) relative to its container
-function M.IndicatorOffset(ind, i)
-    local dx, dy = inset(ind.point)
-    local s = STEP[ind.grow] or STEP.LEFT
-    local d = (i - 1) * (ind.size + (ind.spacing or 1))
-    return ind.point, dx + (ind.x or 0) + s[1] * d, dy + (ind.y or 0) + s[2] * d
-end
 
 local function list(p)
     p.indicators = p.indicators or M.DefaultIndicators()
@@ -60,7 +46,7 @@ function M:LayoutIndicators(b, p)
             local btn = UF.AuraButton(c, k)
             btn:SetSize(ind.size, ind.size)
             btn:ClearAllPoints()
-            local pt, x, y = M.IndicatorOffset(ind, k)
+            local pt, x, y = UF.IndicatorOffset(ind, k)
             btn:SetPoint(pt, c, pt, x, y)
             M.StyleIcon(btn, a, ind.size)
         end

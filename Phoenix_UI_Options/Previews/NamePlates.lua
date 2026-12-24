@@ -1,9 +1,9 @@
 local _, ns = ...
 local L, P = ns.L, ns.Previews
 
---[[ Phoenix mode: three plates built by NamePlates itself (M:BuildPlate / LayoutPlate / DrawSample, the code that
-    draws the real plates) fed plain sample units - an elite enemy casting an important spell, a rare quest mob
-    and a friendly player - so the cast bar, auras, badges and highlights all show. Nothing reads a unit.
+--[[ Phoenix mode: a plate built by NamePlates itself (M:BuildPlate / LayoutPlate / DrawSample, the code that draws the real
+    plates) fed a plain sample unit - an elite enemy casting an important spell, or a friendly player - so the cast bar, auras,
+    badges and highlights all show. Nothing reads a unit; every part leads to its settings.
     States (eye toggles): low health (execute), target, raid markers, quest mobs, absorbs.
     Blizzard mode: the 2.0 restyle drawn on plain bars. ]]
 
@@ -102,6 +102,65 @@ local function legacy(stage, m)
     end
 end
 
+---------------------------------------------------------------- the parts that can be clicked, dragged and sized
+local A = "styles.@.auras."
+local function keys(prefix, ...)
+    local out = {}
+    for i, leaf in ipairs({ ... }) do out[i] = prefix .. leaf end
+    return out
+end
+local DEBUFFS = keys(A, "debuffs", "order", "size", "max", "align", "gap", "glow", "missing")
+local BUFFS = keys(A, "buffs", "buffSize", "buffMax")
+-- { part, setting, name, the settings of its quick bar }
+local PARTS = {
+    { "Health", "styles.@.width", L.UF_WIDTH },
+    { "Cast", "styles.@.cast.height", L.NP_CASTBAR },
+    -- texts: their picker first, then their own font size and place (not the plate's sliders)
+    { "Name", "styles.@.nameTag", L.UF_TAG_NAME,
+        keys("styles.@.", "nameTag", "name.size", "name.anchor", "name.x", "name.y", "name.outline") },
+    { "HealthText", "styles.@.healthTag", L.UF_TAG_HEALTH,
+        keys("styles.@.", "healthTag", "health.show", "health.size", "health.anchor", "health.x", "health.y", "health.outline") },
+    { "Marker", "styles.@.icons.marker", L.PREVIEW_STATE_MARKER, keys("styles.@.icons.", "marker", "markerSize", "markerPos") },
+    { "Elite", "styles.@.icons.elite", L.UF_ICON_ELITE, keys("styles.@.icons.", "elite", "size") },
+    { "Quest", "styles.@.icons.quest", L.NP_QUEST_ICON, keys("styles.@.icons.", "quest", "size") },
+    { "ClassPower", "target.classPower", L.UF_TAB_RESOURCES },
+}
+local function hotPlate(stage, plate)
+    for _, d in ipairs(PARTS) do P.Hot(stage, plate[d[1]], d[2], d[3], d[4]) end
+    local sets = plate.auras[plate.kind]
+    if not sets or plate.nameOnly then return end
+    local function debuff(b) P.Hot(stage, b, A .. "size", L.UF_DEBUFFS, DEBUFFS) end
+    P.HotSpots(stage, sets.main, "styles.@.indicators.", debuff)
+    for _, b in ipairs(sets.main.tiles) do if b:IsShown() then debuff(b) end end
+    for _, b in ipairs(sets.buffs.tiles) do if b:IsShown() then P.Hot(stage, b, A .. "buffSize", L.UF_BUFFS, BUFFS) end end
+end
+
+---------------------------------------------------------------- the sample
+-- One plate of the kind picked in the scope bar with every part on it, as it stands in the world; larger on the tabs about its
+-- texts, icons and auras (`close` on a tab).
+local CLOSE_SCALE = 2.2
+local function sampleOf(m, kind, st, close)
+    local samples = m.Samples()
+    local s = kind == "friendly" and samples[3] or samples[1]
+    -- an enemy plate wears your real target (or focus) when there is one
+    local real = kind ~= "friendly" and (P.RealUnit("target") or P.RealUnit("focus"))
+    if real then
+        s.name = real.name or s.name
+        if real.level then s.level = real.level end
+    end
+    -- the cast is one of your own spells, named as the game names it ("bolt" is the first real icon)
+    if P.real and s.cast then s.cast.name = P.real[1].name end
+    s.frozen = ns.Anim:ReduceMotion() and true or false
+    s.target = st.target and true or false
+    s.hover = false
+    if close == "auras" then s.cc = samples[2].cc end
+    if not (st.marker or close == "texts") then s.marker = nil end
+    s.quest = (st.quest or close == "texts") and true or false
+    s.absorb = st.absorb and math.floor((s.hpMax or 1) * 0.15) or 0
+    if st.low then s.hp = math.floor((s.hpMax or 1) * 0.14) end
+    return s
+end
+
 P:Register("nameplate", {
     module = "NamePlates",
     width = 600,
@@ -117,53 +176,25 @@ P:Register("nameplate", {
         local holder = CreateFrame("Frame", nil, stage)
         holder:SetAllPoints()
         local drawOld = legacy(holder, m)
-        local plate
-        -- One plate, the kind picked in the scope bar, centred at its real size with every part on it (cast bar
-        -- filling, auras with stacks and timers, marker, class resource): what that plate looks like in the world.
-        -- Each part is a hot spot that jumps to its settings.
+        local root, plate
         return function(view, kind)
             local phoenix = m.db.mode == "phoenix" and m.BuildPlate ~= nil
             holder:SetShown(not phoenix)
             if plate then plate:SetShown(phoenix) end
             if not phoenix then drawOld(view); return end
             if not plate then
-                plate = m:BuildPlate(stage, { preview = true, sample = true })
+                root = CreateFrame("Frame", nil, stage)
+                root:SetSize(1, 1)
+                root:SetPoint("CENTER")
+                plate = m:BuildPlate(root, { preview = true, sample = true })
+                root.puiSpread, plate.puiSpread, plate.Texts.puiSpread = true, true, true
+                plate:SetPoint("CENTER")
                 plate:EnableMouse(false)
             end
-            local st = view.states
-            local samples = m.Samples()
-            local s = kind == "friendly" and samples[3] or samples[1]
-            -- an enemy plate wears your real target (or focus) when there is one
-            local real = kind ~= "friendly" and (P.RealUnit("target") or P.RealUnit("focus"))
-            if real then
-                s.name = real.name or s.name
-                if real.level then s.level = real.level end
-            end
-            -- the cast is one of your own spells, named as the game names it ("bolt" is the first real icon)
-            if P.real and s.cast then s.cast.name = P.real[1].name end
-            s.frozen = ns.Anim:ReduceMotion() and true or false
-            s.target = st.target and true or false
-            s.hover = false
-            if not st.marker then s.marker = nil end
-            s.quest = st.quest and true or false
-            s.absorb = st.absorb and math.floor((s.hpMax or 1) * 0.15) or 0
-            if st.low then s.hp = math.floor((s.hpMax or 1) * 0.14) end
-            plate:ClearAllPoints()
-            plate:SetPoint("CENTER", stage, "CENTER", 0, 0)
+            root:SetScale(view.close and CLOSE_SCALE or 1)
             plate:Show()
-            m:DrawSample(plate, s)
-            P.Hot(stage, plate.Health, "styles.@.width", L.UF_WIDTH)
-            P.Hot(stage, plate.Cast, "styles.@.cast.height", L.NP_CASTBAR)
-            -- texts: their picker first, then their own font size and place (not the plate's sliders)
-            P.Hot(stage, plate.Name, "styles.@.nameTag", L.UF_TAG_NAME, { "styles.@.nameTag", "styles.@.name.size",
-                "styles.@.name.anchor", "styles.@.name.x", "styles.@.name.y", "styles.@.name.outline" })
-            P.Hot(stage, plate.HealthText, "styles.@.healthTag", L.UF_TAG_HEALTH, { "styles.@.healthTag",
-                "styles.@.health.show", "styles.@.health.size", "styles.@.health.anchor", "styles.@.health.x",
-                "styles.@.health.y", "styles.@.health.outline" })
-            P.Hot(stage, plate.Marker, "styles.@.icons.marker", L.PREVIEW_STATE_MARKER)
-            P.Hot(stage, plate.ClassPower, "target.classPower", L.UF_TAB_RESOURCES)
-            local first = plate.Debuffs.buttons and plate.Debuffs.buttons[1]
-            if first then P.Hot(stage, first, "styles.@.auras.size", L.NP_AURAS) end
+            m:DrawSample(plate, sampleOf(m, kind, view.states, view.close))
+            hotPlate(stage, plate)
         end
     end,
 })

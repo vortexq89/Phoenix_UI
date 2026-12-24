@@ -211,6 +211,23 @@ function U.DispelColor(kind)
     return nil
 end
 
+-- All of them on one curve, off which the game reads the colour of an aura whose type it keeps to itself
+-- (C_UnitAuras.GetAuraDispelTypeColor, the aura container). none: "None" also gives auras without a type their colour;
+-- otherwise they get none. nil when the client has no such curves.
+local DISPEL_ID = { [1] = "Magic", [2] = "Curse", [3] = "Disease", [4] = "Poison", [9] = "Bleed", [11] = "Bleed" } -- (SpellDispelType)
+function U.DispelCurve(none)
+    local ok, curve = pcall(function()
+        local c = C_CurveUtil.CreateColorCurve()
+        c:SetType(Enum.LuaCurveType.Step)
+        for id = 0, 12 do
+            local r, g, b = U.DispelColor(DISPEL_ID[id] or none)
+            c:AddPoint(id, CreateColor(r or 0, g or 0, b or 0, r and 1 or 0))
+        end
+        return c
+    end)
+    return ok and curve or nil
+end
+
 -- text in a class colour (|cffRRGGBB…|r)
 function U.WrapClass(classFile, text)
     return "|cff" .. U.Hex(U.ClassColor(classFile)) .. tostring(text) .. "|r"

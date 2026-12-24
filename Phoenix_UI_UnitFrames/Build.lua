@@ -32,7 +32,8 @@ end
 ---------------------------------------------------------------- aura icons
 -- The parts of an aura icon on a frame: ours, or one the game's aura container made (Spots.lua).
 function M.DressAura(b)
-    b.Icon = b:CreateTexture(nil, "ARTWORK")
+    b.dressed, b.Dispel, b.DispelShape = true, false, false
+    b.Icon = b.bare or b:CreateTexture(nil, "ARTWORK")
     b.Icon:SetAllPoints()
     b.Cooldown = CreateFrame("Cooldown", nil, b, "CooldownFrameTemplate")
     b.Cooldown:SetAllPoints(b.Icon)
@@ -45,18 +46,24 @@ function M.DressAura(b)
     Skin:ClipIcon(b, b.Icon)
 end
 
-local function auraButton(container, index)
-    local b = CreateFrame("Button", nil, container)
-    b:SetSize(20, 20)
-    M.DressAura(b)
+-- The edge around it in the colour of the aura's type, with the icon's corners.
+function M.TypeEdge(b)
+    if b.Dispel then return end
     b.Dispel = b:CreateTexture(nil, "BACKGROUND")
     b.Dispel:SetTexture(WHITE)
     b.Dispel:SetPoint("TOPLEFT", -1, 1)
     b.Dispel:SetPoint("BOTTOMRIGHT", 1, -1)
     b.Dispel:Hide()
-    b.DispelShape = CreateFrame("Frame", nil, b) -- the coloured edge around the icon has the icon's corners too
+    b.DispelShape = CreateFrame("Frame", nil, b)
     b.DispelShape:SetAllPoints(b.Dispel)
     Skin:Clip(b.DispelShape, b.Dispel, true)
+end
+
+local function auraButton(container, index)
+    local b = CreateFrame("Button", nil, container)
+    b:SetSize(20, 20)
+    M.DressAura(b)
+    M.TypeEdge(b)
     b.index = index
     b:SetScript("OnEnter", function(self)
         if not (self.unit and self.auraInstanceID) or not M:Unit(container.key).auras.tooltips then return end
@@ -347,12 +354,17 @@ local function borderFor(spec, side)
     return trimmed[spec][most]
 end
 
-local function styleAuraButton(b, a, side)
+-- The picture of an aura on a frame with that side: crop and border.
+function M.FrameIcon(b, a, side)
     local border = borderFor(a.border, side)
     Skin:IconZoom(b.Icon, a.zoom)
     Skin:BorderSpec(b, border, "border.black")
     if b.DispelShape then Skin:SetCorners(b.DispelShape, border) end
-    Skin:Swipe(b.Cooldown, border)
+    return border
+end
+
+local function styleAuraButton(b, a, side)
+    Skin:Swipe(b.Cooldown, M.FrameIcon(b, a, side))
     Skin:TextSpec(b.Count, a.count, "number", "text.primary")
     Skin:Place(b.Count, b.Over, a.count)
     b.Cooldown:SetDrawSwipe(a.swipe)

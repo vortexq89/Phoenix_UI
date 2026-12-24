@@ -10,6 +10,7 @@
     W.Tick(seconds)            time goes on, and what the game does on the next frame
     W.secret = true            a fight: whoever touches an aura button gets an error
     W.now, W.errors            the clock; errors in our callbacks (the game passes them to its error handler)
+    W.G                        the globals the container's code sees
     W.state(widget)            what became of a widget: shown, alpha, texture, text, color, level, points, duration, plays … ]]
 return function(ADDONS)
     local W = { auras = {}, secret = false, now = 1000, errors = {} }
@@ -137,7 +138,7 @@ return function(ADDONS)
         return e
     end })
     local G = {}
-    G._G = G
+    W.G, G._G = G, G
     for _, k in ipairs({ "type", "assert", "error", "pairs", "ipairs", "next", "select", "tostring", "tonumber", "unpack", "rawget",
         "rawset", "setmetatable", "getmetatable", "math", "pcall", "print" }) do G[k] = _G[k] end
     G.string = setmetatable({ join = function(sep, ...) return table.concat({ ... }, sep) end,
@@ -171,7 +172,7 @@ return function(ADDONS)
     end
     G.CreateFromMixins = function(...) return G.Mixin({}, ...) end
     G.mapvalues = function(fn, ...) for i = 1, select("#", ...) do fn((select(i, ...))) end end
-    G.securecopy, G.secretwrap = copy, function(...) return ... end
+    G.securecopy, G.secretwrap, G.secretunwrap, G.settablesecurity = copy, function(...) return ... end, function(...) return ... end, function() end
     G.CreateSecureDelegate = function(fn) return fn end
     G.GetGlobalEnvironment = function() return G end
     G.SwapToGlobalEnvironment = function() end
@@ -187,7 +188,10 @@ return function(ADDONS)
     G.C_StringUtil = { CreateSecondsFormatter = soft }
     G.C_CurveUtil = { CreateCurve = soft }
     G.CVarCallbackRegistry, G.EventRegistry, G.PrivateAurasTooltipMixin = soft(), soft(), {}
-    G.C_AuraContainerUtil = setmetatable({}, { __index = function() return function(o) return o or {} end end })
+    G.C_AuraContainerUtil = setmetatable({ ProcessCustomAuraButtonDispelTypeTextureOptions = function(o)
+        if o.showWhenHarmful == nil then o.showWhenHarmful = true end -- (its defaults: AuraContainerUtilDocumentation.lua)
+        return o
+    end }, { __index = function() return function(o) return o or {} end end })
     G.C_FunctionContainers = { CreateCallback = function(fn) return fn end }
     G.C_DurationUtil = { CreateDurationTextBinding = soft, CreateDuration = function()
         return { SetTimeFromEnd = function(d, ends, whole) d.ends, d.whole = ends, whole end,
@@ -198,7 +202,7 @@ return function(ADDONS)
         return { SignalAt = function(_, key, at) signals[key] = { at = at, fn = fn } end, CancelSignal = function(_, key) signals[key] = nil end }
     end }
     G.C_Secrets = { GetSpellAuraSecrecy = function() return enum.SecrecyLevel.Contextual end }
-    G.UnitIsPlayerControlledOrGroupMember = function(unit) return not unit:find("target") and not unit:find("boss") end
+    G.UnitIsPlayerControlledOrGroupMember = function(unit) return not unit:find("target") and not unit:find("boss") and not unit:find("nameplate") end
     G.UnitCanAssist = function(_, unit) return G.UnitIsPlayerControlledOrGroupMember(unit) end
     G.UnitIsUnit = function(a, b) return a == b end
     G.UnitAffectingCombat = function() return W.secret end
@@ -210,6 +214,7 @@ return function(ADDONS)
             if no then word = word:sub(2) end
             local yes
             if word == "HELPFUL" then yes = aura.isHelpful elseif word == "HARMFUL" then yes = not aura.isHelpful
+            elseif word == "INCLUDE_NAME_PLATE_ONLY" then yes = true
             elseif word == "PLAYER" then yes = aura.mine else yes = aura.flags and aura.flags[word] end
             if (yes and true or false) == no then return false end
         end
@@ -230,6 +235,7 @@ return function(ADDONS)
         IsAuraFilteredOutByInstanceID = function(unit, id, filter) local a = find(unit, id) return not (a and passes(a, filter)) end,
         GetAuraCasterGUID = function() return "Player-1-0001" end,
         GetRefreshCarryOverDuration = function(unit, id) local a = find(unit, id) return a and (a.duration or 0) * 0.3 end,
+        GetAuraDispelTypeColor = function(unit, id) return { GetRGBA = function() return find(unit, id).dispelName, 1, 1, 1 end } end,
     }
     G.C_UnitAurasPrivate = { AddPrivateAuraUpdateCallback = function() end, RemovePrivateAuraUpdateCallback = function() end,
         GetAllPrivateAuraInstanceIDs = function() return {} end }

@@ -20,4 +20,5 @@ Bridge.lua
 NamePlates.lua
 Blizzard.lua
 Plate.lua
+Auras.lua
 Update.lua

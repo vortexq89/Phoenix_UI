@@ -94,6 +94,18 @@ function Config:Undo()
 end
 
 ---------------------------------------------------------------- writing
+-- One value for one element. item.brings(m, unit, value) -> { [key] = value }: settings that go with it, in the same step
+-- of undo (a new look and its usual place).
+local function write(m, item, key, unit, value, undoKey)
+    local along = item.brings and item.brings(m, unit, value) or {}
+    along[key] = value
+    for k, v in pairs(along) do
+        local path = unit and k:gsub("@", unit) or k
+        Config.RecordUndo(m, path, undoKey)
+        ns.DB:Set(m, path, copyOf(v))
+    end
+end
+
 -- a row for the picked elements: each of them takes the value
 local function setScoped(page, m, item, value, key, undoKey)
     local scope = page.scope
@@ -103,11 +115,9 @@ local function setScoped(page, m, item, value, key, undoKey)
     -- amount, so a selected group keeps its shape instead of stacking on one spot
     local delta = item.relative and tonumber(value) and (value - (tonumber(U.GetPath(m.db, pathOf(page, key))) or value))
     for _, unit in ipairs(targets) do
-        local path = key:gsub("@", unit)
-        Config.RecordUndo(m, path, undoKey)
         local v = value
-        if delta and unit ~= scope.unit then v = (tonumber(U.GetPath(m.db, path)) or 0) + delta end
-        ns.DB:Set(m, path, copyOf(v))
+        if delta and unit ~= scope.unit then v = (tonumber(U.GetPath(m.db, (key:gsub("@", unit)))) or 0) + delta end
+        write(m, item, key, unit, v, undoKey)
     end
     if #targets > 1 and scope.bar then scope.bar.units:Flash(targets) end
 end
@@ -122,8 +132,7 @@ local function setValue(page, m, item, value, key)
     elseif page.scope and key:find("@", 1, true) then
         setScoped(page, m, item, value, key, undoKey)
     else
-        Config.RecordUndo(m, key, undoKey)
-        ns.DB:Set(m, key, value)
+        write(m, item, key, nil, value, undoKey)
     end
     nameUndo(undoKey, item)
     if item.reload then

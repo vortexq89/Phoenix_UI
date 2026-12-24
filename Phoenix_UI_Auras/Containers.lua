@@ -114,7 +114,7 @@ local function dispelOptions(kind)
     local db = M.db
     local style = Enum.CustomAuraButtonDispelTypeTextureStyle and Enum.CustomAuraButtonDispelTypeTextureStyle.PreserveAsset
     return { style = style, showWhenHarmful = kind ~= "buffs", showWhenHelpful = kind == "buffs" and db.buffTypes or false,
-        showWithoutDispelType = kind == "debuffs" }
+        showWithoutDispelType = kind == "debuffs", customDispelColorCurve = ns.Util.DispelCurve(kind == "debuffs" and "None" or nil) }
 end
 
 local function textOptions()

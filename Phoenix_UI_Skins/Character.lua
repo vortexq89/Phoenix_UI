@@ -63,7 +63,7 @@ function M.StyleSlot(button, key, unit)
         Skin:Clip(frame, t.bg, true)
     end
 end
--- A slot that looks like one of ours already (the walk over its window leaves it alone).
+-- A slot that looks like one of ours already (the walk over its window makes no control of it).
 function M.IsSlot(button) return tiles[button] ~= nil and tiles[button]:IsShown() end
 
 function M:SkinCharacterSlots()

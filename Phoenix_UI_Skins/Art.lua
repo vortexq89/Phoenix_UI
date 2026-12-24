@@ -311,7 +311,7 @@ end
 
 -- What kind of control a frame is, by its parts ("keep": a part of the game that stays as it is).
 function M.ControlOf(f)
-    if M.IsSlot(f) then return "keep" end
+    if M.IsSlot(f) then return nil end -- (it wears our look already: only what is left of the old art goes)
     local kind = f:GetObjectType()
     if (nameOf(f, "Background") or ""):find("common-sidetab", 1, true) and piece(f, "SelectedTexture") then return "sidetab" end
     if D.BUTTONS[kind] then return buttonKind(f) end

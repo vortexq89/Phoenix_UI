@@ -46,6 +46,20 @@ all three sizes):
 | middle | the name; under it dead, offline, ready check, summon, another phase |
 | around it | aggro (a glow outside), a debuff you can dispel (a line inside) |
 
+**A nameplate too** (smoke test "nothing on a plate covers anything else": the raid marker in all three places, both ways to
+show debuffs, all three ends a row can start from):
+
+| Where | What |
+|---|---|
+| on the bar | the health text, the level; a spell of your choice may colour the bar, or run out along its lower edge |
+| over the bar | the name, over it a raid marker (if you want it there), over that your debuffs: from the middle, always in the same order |
+| over the debuffs | crowd control, if each of your spells has a fixed place; otherwise it leads the row |
+| left of the bar | indicators, the arrow of your target, the raid marker, then an enemy's buffs |
+| right of the bar | indicators, the arrow, then badges side by side: elite, quest, enemy forces |
+| under it | the cast bar, your class resource |
+
+Two sizes of icons at most: what you look for (debuffs) is larger than what you only notice (buffs, badges).
+
 Everything is a setting: Square corners, a flat bar, the game's own colours and boxed portraits are one click away, and the six
 themes differ in shape as well as colour.
 

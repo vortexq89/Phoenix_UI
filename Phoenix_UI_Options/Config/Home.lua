@@ -113,30 +113,12 @@ end
 
 local function newsCard(parent)
     local c = W:Card(parent, L.HOME_NEW, "bell")
-    c.lines = {}
-    for line in L.WHATS_NEW_BODY:gmatch("[^\n]+") do
-        local fs = W.Text(c, "body", "text.secondary")
-        fs:SetWordWrap(true)
-        fs:SetJustifyH("LEFT")
-        fs:SetText((line:gsub("^%- ", "")))
-        fs.dot = W:Dot(c, 5)
-        c.lines[#c.lines + 1] = fs
-        Skin:Register(fs, function(t) Skin:Text(t, "body", "text.secondary"); W.Color(t.dot, "accent.primary") end)
-    end
+    c.points = W:Points(c, L.WHATS_NEW_BODY)
     c.all = W:Button(c, L.WHATS_NEW_ALL, "ghost", "bell")
     c.all:SetPoint("BOTTOMLEFT", 6, 8)
     c.all.onClick = function() ns.ShowChangelog() end
     function c:Arrange(width)
-        local y = CARD_TOP
-        for _, fs in ipairs(self.lines) do
-            fs:ClearAllPoints()
-            fs:SetPoint("TOPLEFT", 34, -y)
-            fs:SetWidth(width - 50)
-            fs.dot:ClearAllPoints()
-            fs.dot:SetPoint("CENTER", self, "TOPLEFT", 21, -(y + 8))
-            y = y + math.max(16, fs:GetStringHeight()) + 8
-        end
-        self:SetHeight(y + 40)
+        self:SetHeight(CARD_TOP + self.points:Place(16, CARD_TOP, width - 32) + 48)
     end
     return c
 end

@@ -11,8 +11,8 @@ local Style, Secret, Skin, Theme, Media = ns.Style, ns.Secret, ns.Skin, ns.Theme
     mode "blizzard"  Blizzard draws its plates; Phoenix dresses them (Blizzard.lua, the 2.0 behaviour).
 
     Files: NamePlates.lua (saved shape, colours, pure helpers, CVars, size and click area, contexts), Plate.lua (one
-    plate's widgets and layout; the preview and the Test plates build the very same plate), Update.lua (live data,
-    sample data, events), Blizzard.lua (the 2.0 restyle).
+    plate's widgets and layout; the preview and the Test plates build the very same plate), Auras.lua (its debuffs, buffs
+    and indicators), Update.lua (live data, sample data, events), Blizzard.lua (the 2.0 restyle).
 
     12.x rules kept here: forbidden plates are never asked for (GetNamePlateForUnit(unit, false) and the FORBIDDEN_*
     events are not handled). "Which plate is the target / focus / mouseover" is answered by comparing plate frames
@@ -24,7 +24,7 @@ local Style, Secret, Skin, Theme, Media = ns.Style, ns.Secret, ns.Skin, ns.Theme
     Plate size (C_NamePlate.SetNamePlateSize) and hit-test insets (C_NamePlateManager.SetNamePlateHitTestInsets) are
     restricted: they run out of combat (ns.Combat:Run) and after Blizzard's own size pass (UpdateNamePlateSize). ]]
 
-local CB = ns.modules.CastBars
+local CB, UF = ns.modules.CastBars, ns.modules.UnitFrames
 
 local function castSettings(o)
     local b = CB.NewBarSettings({ w = o.w, h = 10, text = 9, kick = true, important = true, targeted = false,
@@ -41,12 +41,24 @@ end
 local function auraSettings(o)
     return {
         debuffs = o.debuffs or "mine", buffs = o.buffs or "off", cc = o.cc ~= false,
-        size = o.size or 20, spacing = 2, max = o.max or 6, perRow = o.max or 6, gap = 4, buffSize = 18, buffMax = 3,
+        order = "name", align = "CENTER", glow = true, missing = false, hide = "", -- hide: spells that never show ("770, Hemorrhage")
+        size = o.size or 20, spacing = 2, max = o.max or 6, perRow = o.max or 6, gap = 2, buffSize = 18, buffMax = 3,
         zoom = 0.08, swipe = true, dispel = true, desat = false, tooltips = false,
         border = Style.Border({ shadow = "none" }),
         count = Style.Text(9, { anchor = "BOTTOMRIGHT", x = 2, y = -1, outline = "OUTLINE", shadow = false }),
         duration = Style.Text(9, { anchor = "CENTER", outline = "OUTLINE", shadow = false }),
     }
+end
+
+-- Four indicators (Auras.lua), switched off. Most of them will colour the bar; an icon starts beside it, on the left.
+local COLORS = { { r = 0.62, g = 0.35, b = 0.95, a = 1 }, { r = 0.25, g = 0.80, b = 0.45, a = 1 }, { r = 0.25, g = 0.62, b = 1, a = 1 },
+    { r = 1, g = 0.80, b = 0.25, a = 1 } }
+local function indicators()
+    local out = {}
+    for i, color in ipairs(COLORS) do
+        out[i] = UF.NewIndicator({ style = "fill", color = color, point = "LEFT", x = -24, size = 20, spacing = 3 })
+    end
+    return out
 end
 
 -- One plate kind's look (enemy / friendly).
@@ -66,6 +78,7 @@ local function style(o)
         info = Style.Text(8, { anchor = "BOTTOM", y = -10, outline = "OUTLINE", shadow = false, color = { r = 0.8, g = 0.8, b = 0.8 } }),
         cast = castSettings(o),
         auras = auraSettings(o),
+        indicators = indicators(),
         icons = { marker = true, markerSize = 18, markerPos = "LEFT", quest = o.quest ~= false, elite = o.elite ~= false,
                   size = 14 },
     }
@@ -130,8 +143,7 @@ function M:Style(kind) return self.db.styles[kind] or self.db.styles.enemy end
 -- the cast bar engine and the unit-frame tags / aura buttons read plate settings through their source registries
 for _, kind in ipairs(M.KINDS) do
     CB.SOURCES["plate." .. kind] = function() return M:Style(kind).cast end
-    local UF = ns.modules.UnitFrames
-    if UF and UF.UNIT_SOURCES then UF.UNIT_SOURCES["plate." .. kind] = function() return M:Style(kind) end end
+    UF.UNIT_SOURCES["plate." .. kind] = function() return M:Style(kind) end
 end
 
 ---------------------------------------------------------------- contexts
@@ -272,20 +284,12 @@ function M:BarTexture(kind)
     return name ~= "" and Media:Bar(name) or Theme:Bar()
 end
 
---[[ Where a plate's parts go around its health bar (w x h): the debuff row above the name, buffs to the left, the
-    marker on its side, the cast bar under the bar. -> { cast = y, auras = y, marker = {point, x, y} } ]]
-function M.Geometry(s, nameOnly)
-    local g = {}
-    local nameRoom = (s.name.show ~= false) and (s.name.size + 4) or 0
-    g.cast = -(s.cast.gap or 2)
-    g.auras = (nameOnly and (s.name.size + 4) or (s.height + nameRoom)) / 2 + s.auras.gap
-    if nameOnly then g.auras = s.name.size / 2 + s.auras.gap + 2 end
-    local m = s.icons
-    local half = (nameOnly and 0 or s.width / 2) + 4 + m.markerSize / 2
-    if m.markerPos == "RIGHT" then g.marker = { "CENTER", half, 0 }
-    elseif m.markerPos == "TOP" then g.marker = { "BOTTOM", 0, g.auras + s.auras.size + 2 }
-    else g.marker = { "CENTER", -half, 0 } end
-    return g
+-- Where a plate's parts go below and above its health bar: the cast bar from its lower edge; the icons over the name, from its
+-- middle. (What stands beside the bar: M:PlaceBeside, Auras.lua.)
+function M.Geometry(s)
+    local name = s.name
+    local over = name.show ~= false and name.anchor:find("TOP") and math.max(0, name.y) or 0
+    return { cast = -(s.cast.gap or 2), auras = s.height / 2 + over + s.auras.gap }
 end
 
 -- The x offset (from the bar's start) of the execute threshold mark.
@@ -293,14 +297,6 @@ function M.ExecuteOffset(threshold, width)
     local t = math.max(0, math.min(100, tonumber(threshold) or 0))
     return math.floor(width * t / 100 + 0.5)
 end
-
--- Aura filter strings for a row's choice (C_UnitAuras / AuraUtil filter words, no aura data read).
-M.DEBUFF_FILTERS = {
-    mine = "HARMFUL|PLAYER|INCLUDE_NAME_PLATE_ONLY", important = "HARMFUL|IMPORTANT",
-    all = "HARMFUL|INCLUDE_NAME_PLATE_ONLY", off = nil,
-}
-M.BUFF_FILTERS = { purgeable = "HELPFUL|RAID_PLAYER_DISPELLABLE", important = "HELPFUL|IMPORTANT", all = "HELPFUL", off = nil }
-M.CC_FILTER = "HARMFUL|CROWD_CONTROL"
 
 -- "+4" for a mob worth 4 enemy forces, empty for mobs worth nothing or outside Mythic+. The count is secret while
 -- unit identity is restricted; it only flows through C_StringUtil.TruncateWhenZero / WrapString into SetText.
@@ -381,6 +377,7 @@ function M:OnEnable()
         self:EnableBlizzard() -- Blizzard.lua
     end
     ns.Events:Listen("PUI_THEME_CHANGED", self, function() M:Refresh() end)
+    ns.Events:Listen("PUI_AURA_IDS", self, function() M:Refresh() end)
 end
 
 function M:OnDisable()
@@ -389,6 +386,7 @@ function M:OnDisable()
 end
 
 function M:Refresh()
+    M.ResetAuras()
     if self:IsPhoenix() then self:RefreshPhoenix() else self:RefreshBlizzard() end
     if self.testShown then self:ShowTest(true) end
 end

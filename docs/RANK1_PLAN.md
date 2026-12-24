@@ -73,9 +73,13 @@ skin per window).
     place on the game's aura container, so in fights too; six indicators for spells you pick, as an icon, a square, a bar that runs
     out, the colour of the health bar or an outline, with a glow when a new cast loses nothing and a flash when it lands; set by hand
     on a sample seen up close. Beyond EllesmereUI's buff manager: the last three looks, dragging, and spells found by name in every
-    rank on Forever. Left: a sign for a spell that is *missing*, pinned frames.
+    rank on Forever. *Turn 77*: a spell that is missing shows in grey. Left: pinned frames.
 11. **Nameplate designer**: drag widgets on a live plate (Platynator), interrupt-aware cast bars and important-cast
-    emphasis shared with unit frames (EllesmereUI). *Next (turn 77)*: your debuffs by spell on nameplates, with the same looks.
+    emphasis shared with unit frames (EllesmereUI). *24 Dec (turn 77)*: debuffs in a fixed order, a glow from the moment a new
+    cast loses nothing, a list of spells never shown, each spell you fight with in a place of its own and in grey while it is
+    missing (the list comes from the game's Cooldown Manager, no spell IDs to type), and four indicators with the looks of the
+    raid frames, the bar's own colour among them. All of it clickable and draggable on a plate seen up close. Left: a studio
+    for whole plates.
 12. **Cooldown Manager depth**: per-spell glows and sounds, bars or icons, gear-slot on-use tracking, potion presets
     (EllesmereUI CDM, Coolinator). *Done* (checked 24 Dec): each row as icons or bars, glow, ready colour and sound per row, rows of
     your own with spells, items and trinkets, bars for any aura, reminders. Left: a sound or glow for one single spell.

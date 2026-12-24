@@ -262,6 +262,12 @@ local function phase(b, p)
     b.Phase:SetShown(show)
 end
 
+-- A spell that is missing shows in grey on whoever could have it.
+local function missing(b)
+    local src = UF:SourceOf(b)
+    b.Spots:Missing(not (src:Dead(b) or src:Offline(b)))
+end
+
 local function roleIcon(b, p)
     if p.roleCombat and not b.sample and InCombatLockdown() then b.Role:Hide() end
 end
@@ -283,6 +289,7 @@ function M:UpdateButton(b)
     ns.SafeCall(self.FillIndicators, self, b, p) -- Indicators.lua
     if b.sample then b.Spots:Samples(M.SpotSamples(self:SpotsOf(b.unitKey, p), b.sample)) end
     ns.SafeCall(phase, b, p)
+    ns.SafeCall(missing, b)
     roleIcon(b, p)
 end
 
@@ -293,6 +300,8 @@ function M.OnUnitEvent(b, group, ev)
     if not b.partsDone then return end
     if group == "auras" then
         dispel(b, p); auras(b, p); M:FillIndicators(b, p)
+    elseif group == "health" then
+        missing(b)
     elseif ev == "UNIT_PHASE" or ev == "UNIT_OTHER_PARTY_CHANGED" then
         phase(b, p)
     elseif ev == "UNIT_IN_RANGE_UPDATE" then

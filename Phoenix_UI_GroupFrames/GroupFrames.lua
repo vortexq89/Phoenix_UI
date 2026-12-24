@@ -24,16 +24,9 @@ local UF = ns.modules.UnitFrames
 
 -- placeable aura indicators (Indicators.lua): six slots per profile, all off until picked
 local INDICATOR_SLOTS = 6
-local function newIndicator(o)
-    o = o or {}
-    return { kind = o.kind or "off", point = o.point or "TOPRIGHT", x = 0, y = 0, size = o.size or 10, max = o.max or 1,
-        grow = o.grow or "LEFT", spacing = 1, style = o.style or "icon", color = { r = 0.2, g = 0.9, b = 0.3, a = 1 },
-        -- kind "spells" (Spells.lua): which ("774, 155777"), one place for all of them, only your own, a bar's length
-        spells = o.spells or "", together = false, mine = true, length = 30, glow = false, flash = false }
-end
 local function defaultIndicators()
     local t = {}
-    for i = 1, INDICATOR_SLOTS do t[i] = newIndicator() end
+    for i = 1, INDICATOR_SLOTS do t[i] = UF.NewIndicator() end
     return t
 end
 
@@ -118,7 +111,7 @@ local M = ns:NewModule("GroupFrames", {
     defaults = DEFAULTS,
 })
 M.DEFAULTS = DEFAULTS
-M.INDICATOR_SLOTS, M.NewIndicator, M.DefaultIndicators = INDICATOR_SLOTS, newIndicator, defaultIndicators
+M.INDICATOR_SLOTS, M.DefaultIndicators = INDICATOR_SLOTS, defaultIndicators
 M.PROFILES = { "party", "raid", "large" }
 M.SIZE_OF = { party = 5, raid = 20, large = 40 }
 

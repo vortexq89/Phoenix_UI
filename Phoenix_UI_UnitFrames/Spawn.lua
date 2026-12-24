@@ -456,7 +456,7 @@ local ICON = {
     fireball = I .. "Spell_Fire_Fireball02", flame = I .. "Spell_Fire_FlameBolt", bomb = I .. "Ability_Mage_LivingBomb",
     shield = I .. "Spell_Holy_PowerWordShield", shout = I .. "Ability_Warrior_BattleShout", pain = I .. "Spell_Shadow_ShadowWordPain",
     storm = I .. "Spell_Frost_IceStorm", bolt = I .. "Spell_Nature_Lightning", watch = I .. "INV_Misc_PocketWatch_01",
-    sentry = I .. "Spell_Holy_MagicalSentry",
+    sentry = I .. "Spell_Holy_MagicalSentry", sheep = I .. "Spell_Nature_Polymorph",
 }
 M.SAMPLE_ICONS = ICON
 local function sample(key, i)

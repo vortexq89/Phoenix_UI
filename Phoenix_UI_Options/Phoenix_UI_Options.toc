@@ -53,6 +53,7 @@ Config\Presets.lua
 Config\Look.lua
 Config\ShareWindow.lua
 Config\SpellList.lua
+Config\Indicators.lua
 Config\Installer.lua
 Config\About.lua
 Config\Plugins.lua

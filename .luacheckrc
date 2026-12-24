@@ -52,8 +52,9 @@ exclude_files = {
 -- The premade group helpers run on Retail only (feature lfgList): Blizzard's group finder does not load on WoW Forever.
 files["Phoenix_UI_GroupFinder"] = { read_globals = { "PVEFrame", "LFGListFrame", "LFGListApplicationDialog",
   "LFGListSearchPanel_EvaluateTutorial" } }
--- Locale files are prose; long string lines are expected there.
+-- Locale files and the changelog (tools/gen_changelog.py) are prose; long string lines are expected there.
 files["Locales/*.lua"] = { max_line_length = false }
+files["Core/Changelog.lua"] = { max_line_length = false }
 -- Generated quest slices (tools/questdata/build_questdata.py): one packed string per map.
 files["Phoenix_UI_Data/Quests_*.lua"] = { max_line_length = false }
 files["Phoenix_UI_Data/NPCs_*.lua"] = { max_line_length = false }

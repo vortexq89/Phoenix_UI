@@ -72,37 +72,19 @@ for _, def in pairs(AURAS) do
     def.key = A .. def.key
     for i, k in ipairs(def.quick) do def.quick[i] = A .. k end
 end
-local SLOT = { "kind", "style", "point", "size", "length", "x", "y", "glow" }
+local INDICATORS = "profiles.@.indicators."
 
-local function hotIndicator(stage, f, slot, part, first)
-    local prefix = "profiles.@.indicators." .. slot .. "."
-    local quick = {}
-    for i, leaf in ipairs(SLOT) do quick[i] = prefix .. leaf end
-    local hot = P.Hot(stage, part, prefix .. "size", L["GF_IND_SLOT_" .. slot], quick)
-    hot.on, hot.first, hot.inset = f.Health, first, 1
-end
-
--- Every icon on a sample player leads to its settings; an indicator can be dragged to where it should sit. (A colour of the
--- health bar and an outline have no place of their own: they would lie over everything else.)
-local WHOLE = { fill = true, edge = true }
+-- Every icon on a sample player leads to its settings; an indicator can be dragged to where it should sit.
 local function hotIcons(stage, f)
     for name, def in pairs(AURAS) do
         for _, b in ipairs(f[name]:IsShown() and f[name].buttons or {}) do
             if b:IsShown() then P.Hot(stage, b, def.key, def.tip, def.quick) end
         end
     end
-    local first = {}
-    for i, spot in ipairs(f.Spots.spots) do
-        local b = f.Spots.buttons[i]
-        first[spot.slot or 0] = first[spot.slot or 0] or b
-        if b:IsShown() and not WHOLE[spot.style] then
-            if spot.slot then hotIndicator(stage, f, spot.slot, b, first[spot.slot])
-            else P.Hot(stage, b, A .. "buffs.size", L.UF_BUFFS, CORNERS) end
-        end
-    end
+    P.HotSpots(stage, f.Spots, INDICATORS, function(b) P.Hot(stage, b, A .. "buffs.size", L.UF_BUFFS, CORNERS) end)
     for slot, c in ipairs(f.Indicators or {}) do
         for _, b in ipairs(c:IsShown() and c.buttons or {}) do
-            if b:IsShown() then hotIndicator(stage, f, slot, b, c.buttons[1]) end
+            if b:IsShown() then P.HotIndicator(stage, f.Health, INDICATORS, slot, b, c.buttons[1]) end
         end
     end
 end

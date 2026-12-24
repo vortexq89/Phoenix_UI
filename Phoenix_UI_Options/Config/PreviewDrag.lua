@@ -124,27 +124,40 @@ end
 
 -- The same for a part being dragged: hot.on is the frame, hot.first the part its x and y belong to (one of several in a
 -- line), hot.inset how far from the edge 0, 0 is.
-local OPPOSITE = { LEFT = "RIGHT", RIGHT = "LEFT", UP = "DOWN", DOWN = "UP" }
-local OUTWARD = { LEFT = "LEFT", RIGHT = "RIGHT", UP = "TOP", DOWN = "BOTTOM" }
+-- Which way a line of icons there grows: into the frame, or away from it when it stands beside it.
+local WAYS = { LEFT = { "LEFT", "RIGHT" }, RIGHT = { "LEFT", "RIGHT" }, UP = { "BOTTOM", "TOP" }, DOWN = { "BOTTOM", "TOP" } }
+local TOWARDS = { LEFT = "LEFT", RIGHT = "RIGHT", BOTTOM = "DOWN", TOP = "UP" }
+function D.Way(way, at, x, y)
+    local low, high = unpack(WAYS[way])
+    local off = low == "LEFT" and x or y
+    if at:find(low) then return TOWARDS[off < 0 and low or high] end
+    if at:find(high) then return TOWARDS[off > 0 and high or low] end
+    return way
+end
+
 local function hanging(page, m, hot, prefix)
     local point = hot and hot.on and beside(page, m, prefix, "point")
     local part = point and (hot.first or hot.part)
     local left, bottom = part and part:GetLeft(), part and part:GetBottom()
     if not (left and bottom and hot.on:GetLeft()) then return nil end
     left, bottom = left - hot.on:GetLeft(), bottom - hot.on:GetBottom()
-    local get, set = ns.Config.GetRowValue, ns.Config.SetRowValue
-    local grow = beside(page, m, prefix, "grow")
-    return function(pick, dx, dy)
+    local inset = hot.inset or 0
+    local function where(dx, dy) -- the point, how far from it, and on which side of it
         local at, x, y = D.Nearest(hot.on:GetWidth(), hot.on:GetHeight(), part:GetWidth(), part:GetHeight(), left + dx, bottom + dy)
-        local inset = hot.inset or 0
         x = x + (at:find("LEFT") and -inset or at:find("RIGHT") and inset or 0)
         y = y + (at:find("TOP") and inset or at:find("BOTTOM") and -inset or 0)
-        if get(page, m, point) ~= at then
-            set(page, m, point, at)
-            -- a line of icons that would now grow out of the frame grows into it
-            local way = grow and get(page, m, grow)
-            if way and at:find(OUTWARD[way] or "-") then set(page, m, grow, OPPOSITE[way]) end
+        return at, x, y, at .. (x < 0 and "<" or ">") .. (y < 0 and "v" or "^")
+    end
+    local get, set, grow = ns.Config.GetRowValue, ns.Config.SetRowValue, beside(page, m, prefix, "grow")
+    local _, _, _, was = where(0, 0)
+    return function(pick, dx, dy)
+        local at, x, y, side = where(dx, dy)
+        if get(page, m, point) ~= at then set(page, m, point, at) end
+        if grow and side ~= was then
+            local way = D.Way(get(page, m, grow), at, x, y)
+            if way ~= get(page, m, grow) then set(page, m, grow, way) end
         end
+        was = side
         return { x = snap(pick.x, x), y = snap(pick.y, y) }
     end
 end

@@ -23,4 +23,5 @@
     <Script file="Widgets\Popup.lua"/>
     <Script file="Widgets\IconPicker.lua"/>
     <Script file="Launcher.lua"/>
+    <Script file="WhatsNew.lua"/>
 </Ui>

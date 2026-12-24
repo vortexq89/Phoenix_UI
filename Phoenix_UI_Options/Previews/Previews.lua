@@ -153,8 +153,9 @@ function P:Create(kind, parent, m, page)
         local l, r, t, b
         local function grow(obj)
             if obj.puiGrip or obj.puiNoMeasure or not obj:IsShown() then return end
-            if obj.puiSpread then -- a holder without a size of its own: what hangs on it counts
+            if obj.puiSpread then -- a holder that says nothing about the size: what hangs on it counts
                 for _, c in ipairs({ obj:GetChildren() }) do grow(c) end
+                for _, g in ipairs({ obj:GetRegions() }) do grow(g) end
                 return
             end
             local ol, or_, ot, ob = obj:GetLeft(), obj:GetRight(), obj:GetTop(), obj:GetBottom()
@@ -365,4 +366,28 @@ function P.Hot(stage, part, key, tip, quick)
     hot:SetFrameLevel((host and host:GetFrameLevel() or 1) + (host == part and 20 or 21))
     hot:SetShown(part:IsShown())
     return hot
+end
+
+-- An icon of an indicator (Unit Frames' Picks.lua) leads to the settings of its slot, "<prefix><slot>.", and can be dragged to
+-- where it should sit on the health bar. first: the first icon, when the indicator has several in a line.
+local INDICATOR = { "kind", "style", "point", "size", "length", "x", "y", "glow" }
+function P.HotIndicator(stage, health, prefix, slot, part, first)
+    prefix = prefix .. slot .. "."
+    local quick = {}
+    for i, leaf in ipairs(INDICATOR) do quick[i] = prefix .. leaf end
+    local hot = P.Hot(stage, part, prefix .. "size", ns.L["GF_IND_SLOT_" .. slot], quick)
+    hot.on, hot.first, hot.inset = health, first, 1
+end
+
+-- The spots of a sample (Unit Frames' Spots.lua): those of an indicator, and every other one where rest(button) leads.
+-- (A colour of the health bar and an outline have no place of their own: they would lie over everything else.)
+function P.HotSpots(stage, set, prefix, rest)
+    local first, placeless = {}, ns.modules.UnitFrames.WHOLE_LOOKS
+    for i, spot in ipairs(set.spots) do
+        local b, slot = set.buttons[i], spot.slot
+        if slot then first[slot] = first[slot] or b end
+        if b:IsShown() and not placeless[spot.style] then
+            if slot then P.HotIndicator(stage, set.health, prefix, slot, b, first[slot]) else rest(b) end
+        end
+    end
 end
