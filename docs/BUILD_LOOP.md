@@ -69,7 +69,8 @@ Phoenix error goes before this list.
    game on 25 Dec: 27 ms to make one frame's rows of aura icons (ten buttons to a row, each dressed at once: dress fewer, or cheaper),
    and 87 MB once every settings page was open (widgets are never given back: build a page's hidden tabs only when they are opened).
 5. **Patch 12.2.0**: read the PTR's API notes when they are out; the reference sources first.
-6. Smaller: the other nine locales read page by page; names under spell tiles.
+6. Smaller: the other nine locales read page by page; names under spell tiles; a search result's path says "Share › Share" for
+   Profiles; the game is at build 12.1.7.71586 (25 Dec) and the pinned snapshot at 71263: refresh it and run the id check.
 
 Not built because the game does it: potions, healthstone and trinkets in the Cooldown Manager (its spec-agnostic entries since 12.1).
 Kept as text on purpose, though everything else is picked (no more typing, turns 49 to 51): encounter rules, group finder expressions,
@@ -104,3 +105,13 @@ Turns 1 to 74 are in `docs/BUILD_LOG_2026.md`.
   sample there until it has its own (backlog 3). **So that it cannot happen again**: the check writes the first setting of every
   round back as it is, and a sample which that alone draws another way is named restless; with the old glow it names the action
   bars at once. After it: action bars 74 settings, 0 silent, 0 stuck.
+- **25 Dec 2026, turn 82, the second look in the game (f682e08 installed)**: login with 0 bugs, search results stand alone and can
+  be read, the Extra bars tab has no bar over it, a fight on the sample shows the number on a cooldown. **Two more things only the
+  game showed**: (1) on the owner's own bar 1 the seventh slot is empty, and the sample let exactly that slot wear the pressed look
+  and the item: now the last slot with something in it up to the seventh. (2) With Action Bars > Extra bars open, Enter did not open
+  the chat: a frame with a script for keys has the keyboard by itself, and the two "key to bind" buttons on that tab took every key
+  while they were shown (so did the damage meter's keys, the Layout page's, and every box of Layout mode until the pointer had left
+  it once). `UI/Widgets/KeyCapture.lua` and the boxes of `Modules/Movers` set the script only while they want keys. **The offline
+  game learned it first** (`SetScript` for keys switches the keyboard on; with the old code the new test named ActionBars tab 4 and
+  Layout mode). Typing blind is over as well: after a background look at the game the keyboard is somewhere else, so a command is
+  typed only once the chat line is seen open.

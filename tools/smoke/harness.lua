@@ -32,14 +32,24 @@ local scripts = setmetatable({}, { __mode = "k" })
 -- unlike Blizzard globals where any child key exists.
 local owned = setmetatable({}, { __mode = "k" })
 local frames = {}
+-- A frame with a script for keys has the keyboard, and takes every key while it is shown: the game switches that on by itself,
+-- and nothing switches it off again but EnableKeyboard(false). Seen in the game on 25 Dec 2026: a settings tab with a key to bind
+-- on it left Enter and the movement keys dead.
+local KEYS = { OnKeyDown = true, OnKeyUp = true, OnChar = true }
 local frameMethods = {
-    SetScript = function(self, k, fn) scripts[self] = scripts[self] or {}; scripts[self][k] = fn end,
+    SetScript = function(self, k, fn)
+        scripts[self] = scripts[self] or {}; scripts[self][k] = fn
+        if fn and KEYS[k] then rawset(self, "__keys", true) end
+    end,
     GetScript = function(self, k) return scripts[self] and scripts[self][k] end,
     HookScript = function(self, k, fn)
         scripts[self] = scripts[self] or {}
         local old = scripts[self][k]
         scripts[self][k] = old and function(...) old(...); fn(...) end or fn
+        if KEYS[k] then rawset(self, "__keys", true) end
     end,
+    EnableKeyboard = function(self, on) rawset(self, "__keys", on and true or false) end,
+    IsKeyboardEnabled = function(self) return rawget(self, "__keys") == true end,
     -- the client rejects names it does not know; Phoenix's own PUI_* messages must go through ns.Events:Listen
     RegisterEvent = function(self, ev)
         if tostring(ev):find("^PUI_") then error('Attempt to register unknown event "' .. ev .. '"', 2) end
@@ -190,7 +200,7 @@ local Journey = JOURNEY and dofile((arg and arg[1] or ".") .. "/tools/smoke/jour
 local function CreateFrame(kind, name, parent, template)
     local f = newMagic()
     owned[f] = true
-    if SHOT then rawset(f, "__type", tostring(kind)) end
+    rawset(f, "__type", tostring(kind))
     if type(parent) == "table" then Geo.Adopt(f, parent) end
     if Journey then Journey.Created(f, name, template) end
     frames[#frames + 1] = f
@@ -1297,8 +1307,10 @@ try("key capture", function()
     local got
     b.onChange = function(_, v) got = v end
     assert(b.shownText == ns.L.KEY_NOT_BOUND, "an empty key does not read Not bound")
+    assert(not b:IsKeyboardEnabled(), "a key to bind takes every key before anybody clicked it")
     b.onClick(b, "LeftButton")
     assert(b.listening and b.shownText == ns.L.KEY_PRESS, "a click does not start listening")
+    assert(b:IsKeyboardEnabled(), "it listens without the keyboard")
     b:GetScript("OnKeyDown")(b, "LSHIFT")
     assert(b.listening and got == nil, "a lone modifier ended the capture")
     local was = { rawget(env, "IsAltKeyDown"), rawget(env, "IsControlKeyDown"), rawget(env, "IsShiftKeyDown") }
@@ -1313,6 +1325,7 @@ try("key capture", function()
     assert(got == "CTRL-F" and b:GetValue() == "CTRL-F" and not b.listening, "Ctrl-F was not captured: " .. tostring(got))
     b.onClick(b, "LeftButton"); b:GetScript("OnKeyDown")(b, "ESCAPE")
     assert(b:GetValue() == "CTRL-F" and not b.listening, "Esc changed the key")
+    assert(not b:IsKeyboardEnabled() and b:GetScript("OnKeyDown") == nil, "it keeps the keyboard after it stopped listening")
     b.onClick(b, "LeftButton"); b:GetScript("OnMouseWheel")(b, 1)
     assert(got == "MOUSEWHEELUP", "the wheel was not captured")
     b.onClick(b, "RightButton")
@@ -6038,6 +6051,45 @@ try("action bar multi-select everywhere", function()
     C:Show("home")
 end)
 
+try("nothing takes the keyboard while it only stands there", function()
+    -- (an edit box takes keys only while the cursor is in it)
+    local function shown(f)
+        while f do
+            if rawget(f, "__shown") == false then return false end
+            f = Geo.parent[f]
+        end
+        return true
+    end
+    local function takers(where)
+        for _, f in ipairs(frames) do
+            if rawget(f, "__keys") and rawget(f, "__type") ~= "EditBox" and owned[f] and shown(f) then
+                error(where .. ": a " .. rawget(f, "__type") .. " takes every key while it is shown", 0)
+            end
+        end
+    end
+    takers("after the login")
+    local C = ns.Config
+    local keys = {}
+    for _, m in ipairs(ns.moduleList) do keys[#keys + 1] = m.key end
+    for k in pairs(C.builders or {}) do keys[#keys + 1] = k end
+    for _, key in ipairs(keys) do
+        local page = C:Show(key)
+        for t = 1, page and page.tabList and math.max(1, #page.tabList) or 1 do
+            if page.tabs and t <= #page.tabList then page.tabs.onChange(page.tabs, t) end
+            takers("the settings of " .. key .. ", tab " .. t)
+        end
+    end
+    C:Show("home")
+    local movers = ns.modules.Movers
+    local hidden = movers.db.showHidden
+    movers.db.showHidden = true -- (nothing counts as visible here: with this every frame gets its box)
+    movers:SetUnlocked(true)
+    local ok, err = pcall(takers, "Layout mode")
+    movers:SetUnlocked(false)
+    movers.db.showHidden = hidden
+    assert(ok, err)
+end)
+
 try("the action bar's sample: a fight, and the moment of the setting in hand", function()
     local M, C, CT = ns.modules.ActionBars, ns.Config, ns.modules.CooldownText
     local db, fb = M.db, M.db.feedback
@@ -6100,6 +6152,18 @@ try("the action bar's sample: a fight, and the moment of the setting in hand", f
         assert(M:FeedbackColor("unusable") == (ns.Theme:Color("text.muted")), "the unusable tint is not Phoenix's")
         fb.unusable = false
         assert(M:FeedbackColor("unusable") == 0.4, "off, the unusable tint is not the game's")
+        -- a bar of your own with nothing in its seventh slot (the owner's, 25 Dec): the last slot before it with a spell wears
+        local bars = rawget(env, "C_ActionBar")
+        rawset(env, "C_ActionBar", setmetatable({ GetActionBarPage = function() return 1 end,
+            GetActionTexture = function(slot) return (slot <= 4 or slot == 9) and "Interface\\Icons\\Spell_Nature_Rejuvenation" or nil end,
+        }, { __index = env.C_ActionBar }))
+        local fine, why = pcall(function()
+            draw("feedback.pushed")
+            assert(b[4]:IsShown() and not b[7]:IsShown(), "the bar's own spells are not on the sample")
+            assert(b[4].look:IsShown() and not b[9].look:IsShown(), "a bar with an empty seventh slot wears nothing")
+        end)
+        rawset(env, "C_ActionBar", bars)
+        assert(fine, why)
     end)
     db.cooldown.size, db.cooldown.charges, db.equippedBorder, db.qualityBorder, fb.gcd, fb.highlight, fb.unusable = unpack(keep, 1, 7)
     rawset(env, "C_Item", keep[8])

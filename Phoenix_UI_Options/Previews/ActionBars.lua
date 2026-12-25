@@ -71,7 +71,7 @@ local WEARS = {
     { "^cooldown%.", COOLING }, { "^desatCooldown$", COOLING }, { "^cooldownAlpha$", COOLING }, { "^feedback%.swipeAlpha$", COOLING },
     { "^equippedBorder$", { item = true } }, { "^qualityBorder$", { item = true } },
 }
-local WORN, EPIC = 7, 4 -- the button that wears a look or the item (a dark icon shows it best), and that item's quality
+local WORN, EPIC = 7, 4 -- the button that wears a look or the item (a dark icon of the sample spells), and that item's quality
 local function barIsEmpty(def, n)
     for i = 1, n do if actionSlot(def, i) then return false end end
     return true
@@ -157,16 +157,16 @@ local function cooldown(m, btn, s, h)
     end
 end
 
--- The moment the bar is in, on the sample of slot i of n: what a fight shows, a cooldown that runs, and what the setting in hand
--- asks for (worn).
-local function moment(s, i, n, states, worn)
+-- The moment the bar is in, on the sample of slot i: what a fight shows, a cooldown that runs, and what the setting in hand
+-- asks for (worn), which the slot `at` wears.
+local function moment(s, i, at, states, worn)
     if not s then return end
     for k, v in pairs(states.combat and FIGHT[i] or NONE) do s[k] = v end
     local cooling = states.cooldown or worn.cooling
     if cooling and i == 1 then s.cooldown = 0.35 end
     if cooling and i == 2 then s.recharge = true end
     s.gcd = worn.gcd
-    if i == math.min(WORN, n) then
+    if i == at then
         s.look = worn.look or s.look
         if worn.item then s.equipped, s.quality = true, EPIC end
     end
@@ -244,9 +244,15 @@ P:Register("actionbar", {
             local bare = barIsEmpty(def, n)
             self.sampled = self.sampled or bare
             local worn = P:Wears("actionbar", self.touched) or NONE
+            -- what is in the slots, and the one that wears: a slot with something in it (on your own bar the seventh may be empty)
+            local samples, at = {}, nil
+            for i = 1, n do
+                samples[i] = bare and sampleSlot(i, n, showEmpty) or actionSlot(def, i)
+                if samples[i] and (not at or i <= WORN) then at = i end
+            end
             for i, btn in ipairs(holder.buttons) do
-                local sample = bare and sampleSlot(i, n, showEmpty) or actionSlot(def, i)
-                moment(sample, i, n, self.states, worn)
+                local sample = samples[i]
+                moment(sample, i, at, self.states, worn)
                 local p = points[i]
                 btn:SetShown(p ~= nil and (sample ~= nil or showEmpty))
                 if p then

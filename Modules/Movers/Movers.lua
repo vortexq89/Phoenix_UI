@@ -760,17 +760,7 @@ local function overlayFor(e)
         if IsShiftKeyDown() then setAlpha(e, (s.alpha or f:GetAlpha()) + delta * 0.05)
         else setScale(e, (s.scale or f:GetScale()) + delta * 0.05) end
     end)
-    -- Arrow keys nudge the hovered overlay (keyboard is captured only while the cursor is on it).
-    o:SetScript("OnEnter", function(self)
-        if M.db.arrows and not InCombatLockdown() then self:EnableKeyboard(true) end
-        local to = M.LinkTarget(e.key)
-        W.ShowTooltip(self, M:LabelOf(e), (to and L.MOVERS_LINKED_TO:format(M:LabelOf(to)) .. "\n" or "") .. L.MOVERS_OVERLAY_TIP)
-    end)
-    o:SetScript("OnLeave", function(self)
-        if not InCombatLockdown() then self:EnableKeyboard(false) end
-        W.HideTooltip()
-    end)
-    o:SetScript("OnKeyDown", function(_, key)
+    local function onKey(_, key)
         local dir = ARROWS[key]
         if dir then
             local step = IsShiftKeyDown() and 10 or 1
@@ -783,6 +773,21 @@ local function overlayFor(e)
         elseif key == "Y" and IsControlKeyDown() then
             M:Redo()
         end
+    end
+    -- Arrow keys nudge the hovered overlay. The keyboard is captured only while the cursor is on it, and so is the script: a frame
+    -- with a script for keys has the keyboard by itself, and every overlay took every key of Layout mode until it had been left once.
+    o:SetScript("OnEnter", function(self)
+        if M.db.arrows and not InCombatLockdown() then
+            self:SetScript("OnKeyDown", onKey)
+            self:EnableKeyboard(true)
+        end
+        local to = M.LinkTarget(e.key)
+        W.ShowTooltip(self, M:LabelOf(e), (to and L.MOVERS_LINKED_TO:format(M:LabelOf(to)) .. "\n" or "") .. L.MOVERS_OVERLAY_TIP)
+    end)
+    o:SetScript("OnLeave", function(self)
+        self:SetScript("OnKeyDown", nil)
+        if not InCombatLockdown() then self:EnableKeyboard(false) end
+        W.HideTooltip()
     end)
     overlays[e.key] = o
     return o

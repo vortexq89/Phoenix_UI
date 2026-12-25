@@ -40,14 +40,22 @@ function W:KeyCapture(parent, width)
         b:SetText(b.shownText)
     end
 
+    local commit
     local function stop()
         b.listening = nil
-        if b.EnableKeyboard and not InCombatLockdown() then b:EnableKeyboard(false) end
+        b:SetScript("OnKeyDown", nil)
+        if not InCombatLockdown() then b:EnableKeyboard(false) end
         b:EnableMouseWheel(false)
         show()
     end
+    local function onKey(_, key)
+        if key == "ESCAPE" then stop(); return end
+        if key == "BACKSPACE" or key == "DELETE" then commit(""); return end
+        local s = W.KeyString(key)
+        if s then commit(s) end
+    end
 
-    local function commit(v)
+    function commit(v)
         b.value = v or ""
         stop()
         if b.onChange then b.onChange(b, b.value) end
@@ -59,18 +67,13 @@ function W:KeyCapture(parent, width)
             return
         end
         b.listening = true
+        -- (a frame with this script has the keyboard and takes every key while it is shown: it has it only while it listens)
+        b:SetScript("OnKeyDown", onKey)
         b:EnableKeyboard(true)
         b:EnableMouseWheel(true)
         show()
     end
 
-    b:SetScript("OnKeyDown", function(self, key)
-        if not self.listening then return end
-        if key == "ESCAPE" then stop(); return end
-        if key == "BACKSPACE" or key == "DELETE" then commit(""); return end
-        local s = W.KeyString(key)
-        if s then commit(s) end
-    end)
     b:SetScript("OnMouseWheel", function(self, delta)
         if self.listening then commit(W.KeyString(delta > 0 and "MOUSEWHEELUP" or "MOUSEWHEELDOWN")) end
     end)
@@ -78,6 +81,8 @@ function W:KeyCapture(parent, width)
         if self.listening and MOUSE[button] then commit(W.KeyString(MOUSE[button])) end
     end)
     b:HookScript("OnHide", function(self) if self.listening then stop() end end)
+    -- (it stopped in a fight, where the keyboard cannot be given back: it is given back the next time it shows)
+    b:HookScript("OnShow", function(self) if not self.listening and not InCombatLockdown() then self:EnableKeyboard(false) end end)
     b.onClick = function(_, button)
         if button == "RightButton" then commit(""); return end
         if b.listening then stop() else start() end

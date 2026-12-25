@@ -155,6 +155,9 @@ python3 tools/test.py               # all of the above for retail and WoW Foreve
 `tools/test.py` is the gate: it runs on this machine, never on GitHub, which only stores the code (owner, 22 Dec 2026).
 The harness uses permissive stubs: it proves the
 load order and boot path, not in-game behaviour.
+A frame with a script for keys (`OnKeyDown`, `OnKeyUp`, `OnChar`) has the keyboard by itself and takes every key while it is
+shown: the script is set where the keys are wanted and taken away again with `EnableKeyboard(false)` (the game, 25 Dec 2026; the
+offline game does the same, and "nothing takes the keyboard while it only stands there" walks every settings tab and Layout mode).
 A check that passes is looked at once for why it passes. The sample check called 43 settings of the action bars followed because a
 glow was drawn on one look and not on the next (25 Dec 2026): it now writes a setting back as it is first, and a sample that this
 alone draws another way is named restless. A setting with nothing to show on a still sample goes into its `QUIET` list with the reason.
