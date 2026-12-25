@@ -5,8 +5,9 @@ local P, Skin, Media = ns.Previews, ns.Skin, ns.Media
     stance info) at its real size; it is only scaled down to fit the panel, and the label says by how much.
     The bar is laid out by ActionBars.Layout (the function the real bars use) and dressed
     by the module's own Dress/StyleButton. A bar with nothing on it shows sample spells and says so. "In combat"
-    adds what only a fight shows: out of range, not enough power, unusable, a cooldown, charges, a proc glow and
-    the assisted-combat highlight. ]]
+    adds what only a fight shows: out of range, not enough power, unusable, a cooldown with its number, charges, a
+    key held down, a spell that is switched on, a proc glow and the assisted-combat highlight. A setting of a moment
+    the bar is not in (the look of a pressed button, an item you wear) puts that moment on while it is changed. ]]
 local MAX, GAP = 4, 8 -- bars drawn at once when several are being edited, and the space between them
 local NONE = {}
 
@@ -44,7 +45,10 @@ local function actionSlot(def, i)
     end
     local hk = says("HotKey")
     if hk == RANGE_INDICATOR then hk = nil end
-    return { tex = tex, real = true, keyText = hk, count = says("Count"), macro = says("Name") }
+    local worn = api("IsEquippedAction")
+    worn = worn and worn(slot)
+    return { tex = tex, real = true, keyText = hk, count = says("Count"), macro = says("Name"),
+             equipped = not ns.Secret.IsSecret(worn) and worn or nil, quality = ns.modules.ActionBars.ItemQuality(slot) }
 end
 
 -- An empty bar still shows its shape, with sample spells on it (and a few empty slots when those are asked for).
@@ -56,8 +60,18 @@ local function sampleSlot(i, n, empty)
 end
 
 -- What a fight shows, by the place on the bar.
-local FIGHT = { [1] = { cooldown = 0.35 }, [2] = { count = "3" }, [3] = { state = "range" }, [5] = { proc = true },
-    [6] = { state = "power" }, [7] = { assist = true }, [8] = { state = "unusable" } }
+local FIGHT = { [1] = { cooldown = 0.35 }, [2] = { count = "3", recharge = true }, [3] = { state = "range" },
+    [4] = { look = "pushed" }, [5] = { proc = true }, [6] = { state = "power" }, [7] = { assist = true },
+    [8] = { state = "unusable" }, [9] = { look = "checked" } }
+-- { pattern of the key, what the bar wears while that setting is being changed }
+local COOLING = { cooling = true }
+local WEARS = {
+    { "^feedback%.pushed$", { look = "pushed" } }, { "^feedback%.highlight$", { look = "highlight" } },
+    { "^feedback%.checked$", { look = "checked" } }, { "^feedback%.gcd$", { cooling = true, gcd = true } },
+    { "^cooldown%.", COOLING }, { "^desatCooldown$", COOLING }, { "^cooldownAlpha$", COOLING }, { "^feedback%.swipeAlpha$", COOLING },
+    { "^equippedBorder$", { item = true } }, { "^qualityBorder$", { item = true } },
+}
+local WORN, EPIC = 7, 4 -- the button that wears a look or the item (a dark icon shows it best), and that item's quality
 local function barIsEmpty(def, n)
     for i = 1, n do if actionSlot(def, i) then return false end end
     return true
@@ -69,6 +83,14 @@ local function button(parent, i)
     b.shade = b:CreateTexture(nil, "OVERLAY", nil, 1)
     b.shade:SetTexture(Media.textures.WHITE)
     b.shade:SetPoint("BOTTOMLEFT"); b.shade:SetPoint("BOTTOMRIGHT")
+    b.look = b:CreateTexture(nil, "OVERLAY", nil, 2)
+    b.look:SetAllPoints()
+    b.equip = b:CreateTexture(nil, "OVERLAY")
+    b.equip:SetAtlas(ns.modules.ActionBars.ART.equipped)
+    b.equip:SetAllPoints()
+    b.equip:SetVertexColor(0, 1, 0, 0.5) -- (the game's own green: ActionButton.lua)
+    b.time = P.Text(b)
+    b.time:SetPoint("CENTER")
     return b
 end
 
@@ -80,12 +102,13 @@ end
 local function dress(m, btn, s)
     local db = m.db
     if db.style then
-        m:Dress(btn, btn.tex, nil, { btn.shade })
+        m:Dress(btn, btn.tex, nil, { btn.shade, btn.look })
     else
         btn.tex:SetTexCoord(0, 1, 0, 1)
         Skin:BorderSpec(btn, { style = "none", shadow = "none" })
     end
     m:StyleButton(btn, btn.tex, btn.hotkey, btn.count, btn.macro, true)
+    if db.style then m:QualityBorder(btn, s and s.quality) end -- (after the dress, which gives every button the same border)
     btn.tex:SetShown(s ~= nil)
     if s and s.tex then btn.tex:SetTexture(s.tex) end
     btn.hotkey:SetText(s and (s.keyText or (s.key and hotkeyText(m, s.key))) or "")
@@ -93,6 +116,9 @@ local function dress(m, btn, s)
     btn.count:SetText(s and s.count or "")
     btn.macro:SetText(s and s.macro or "")
     btn.macro:SetShown(db.macroText)
+    btn.equip:SetShown(s ~= nil and s.equipped == true and (db.equippedBorder or not db.style))
+    btn.look:SetShown(s ~= nil and s.look ~= nil)
+    if s and s.look then m:StateLook(btn, s.look, btn.look) end
 end
 
 -- Range, power and unusable tints on the icon, the hotkey or both (power and unusable always tint the icon).
@@ -108,18 +134,41 @@ local function feedback(m, btn, s)
     if state and target ~= "icon" then btn.hotkey:SetTextColor(r, g, b) else btn.hotkey:SetTextColor(m.HotkeyColor()) end
 end
 
-local function cooldown(m, btn, part, h)
+-- A cooldown darkens the button, greys its icon where that is asked for and counts down in a number, which Cooldown Text paints
+-- (at the size the bars ask for). The global cooldown darkens and no more; a charge that comes back only counts.
+local function cooldown(m, btn, s, h)
     local db = m.db
-    if part then
-        btn.shade:SetHeight(math.max(1, h * part))
+    local part = s and s.cooldown or nil
+    local dark = part or (s and s.gcd and db.feedback.gcd and 0.6) or nil
+    btn.shade:SetShown(dark ~= nil)
+    if dark then
+        btn.shade:SetHeight(math.max(1, h * dark))
         btn.shade:SetVertexColor(0, 0, 0, db.feedback.swipeAlpha)
-        btn.shade:Show()
-        btn.tex:SetDesaturated(db.desatCooldown)
-        btn.tex:SetAlpha(db.cooldownAlpha)
-    else
-        btn.shade:Hide()
-        btn.tex:SetDesaturated(false)
-        btn.tex:SetAlpha(1)
+    end
+    btn.tex:SetDesaturated(part ~= nil and db.desatCooldown)
+    btn.tex:SetAlpha(part and db.cooldownAlpha or 1)
+    local text = part and "12" or (s and s.recharge and db.cooldown.charges and "8") or nil
+    local ct = ns.modules.CooldownText
+    local numbers = text ~= nil and ct ~= nil and ct:IsEnabled()
+    btn.time:SetShown(numbers)
+    if numbers then
+        btn.time:SetText(text)
+        ct.PaintCountdown(btn.time, ct:BarSize(btn:GetWidth()))
+    end
+end
+
+-- The moment the bar is in, on the sample of slot i of n: what a fight shows, a cooldown that runs, and what the setting in hand
+-- asks for (worn).
+local function moment(s, i, n, states, worn)
+    if not s then return end
+    for k, v in pairs(states.combat and FIGHT[i] or NONE) do s[k] = v end
+    local cooling = states.cooldown or worn.cooling
+    if cooling and i == 1 then s.cooldown = 0.35 end
+    if cooling and i == 2 then s.recharge = true end
+    s.gcd = worn.gcd
+    if i == math.min(WORN, n) then
+        s.look = worn.look or s.look
+        if worn.item then s.equipped, s.quality = true, EPIC end
     end
 end
 
@@ -161,6 +210,7 @@ end
 P:Register("actionbar", {
     module = "ActionBars",
     height = 132,
+    wears = WEARS,
     states = {
         { key = "combat", label = "PREVIEW_STATE_COMBAT", icon = "cat-combat" },
         { key = "cooldown", label = "PREVIEW_STATE_COOLDOWN", icon = "clock" },
@@ -193,9 +243,10 @@ P:Register("actionbar", {
             holder:SetAlpha(b.vis.alpha)
             local bare = barIsEmpty(def, n)
             self.sampled = self.sampled or bare
+            local worn = P:Wears("actionbar", self.touched) or NONE
             for i, btn in ipairs(holder.buttons) do
                 local sample = bare and sampleSlot(i, n, showEmpty) or actionSlot(def, i)
-                for k, v in pairs(self.states.combat and sample and FIGHT[i] or NONE) do sample[k] = v end
+                moment(sample, i, n, self.states, worn)
                 local p = points[i]
                 btn:SetShown(p ~= nil and (sample ~= nil or showEmpty))
                 if p then
@@ -206,7 +257,7 @@ P:Register("actionbar", {
                 P.Hot(stage, btn, "bars.@.width", ns.L.AB_WIDTH)
                 dress(m, btn, sample)
                 feedback(m, btn, sample)
-                cooldown(m, btn, sample and (sample.cooldown or (self.states.cooldown and i == 1 and 0.35)), h)
+                cooldown(m, btn, sample, h)
                 glows(m, btn, sample)
             end
             hotTexts(stage, holder)

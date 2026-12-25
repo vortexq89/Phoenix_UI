@@ -51,14 +51,17 @@ local function paint(fs, size)
 end
 M.PaintCountdown = paint
 
--- Action bars can ask for their own number size (Action Bars → Text → Cooldown numbers).
-local function barSize(cd)
+-- Action bars can ask for their own number size (Action Bars → Text → Cooldown numbers): the size on a button that wide, which
+-- the bar's sample asks for as well.
+function M:BarSize(width)
+    local s = ns.modules.ActionBars.db.cooldown.size
+    if type(s) == "number" and s > 0 then return s end
+    return self:SizeFor(width)
+end
+local function onBar(cd)
     local ab = ns.modules and ns.modules.ActionBars
     local parent = cd.GetParent and cd:GetParent()
-    if ab and ab:IsEnabled() and ab.IsButton and parent and ab:IsButton(parent) then
-        local s = ab.db.cooldown.size
-        if type(s) == "number" and s > 0 then return s end
-    end
+    return ab and ab:IsEnabled() and ab.IsButton and parent and ab:IsButton(parent)
 end
 
 local claimed = setmetatable({}, weak) -- cooldown -> true: another module paints these numbers (Cooldown Manager)
@@ -95,7 +98,7 @@ local function style(cd)
         hidden[cd] = nil
     end
     local w = tonumber((cd:GetWidth()))
-    paint(fs, barSize(cd) or M:SizeFor(w))
+    paint(fs, onBar(cd) and M:BarSize(w) or M:SizeFor(w))
     keepTiming(cd)
     cd:SetCountdownMillisecondsThreshold(db.decimals)
     cd:SetMinimumCountdownDuration(math.floor(db.minDuration * 1000 + 0.5))
@@ -183,7 +186,8 @@ local function remaining(cd, info)
             binding:SetDuration(C_ActionBar.GetActionCooldownDuration(action, true))
             binding:SetEnabled(true)
         end)
-        paint(b.fs, barSize(cd) or M:SizeFor(tonumber((cd:GetWidth()))))
+        local w = tonumber((cd:GetWidth()))
+        paint(b.fs, onBar(cd) and M:BarSize(w) or M:SizeFor(w))
         b.fs:SetShown(ok)
         if not ok then release(cd) end
     else

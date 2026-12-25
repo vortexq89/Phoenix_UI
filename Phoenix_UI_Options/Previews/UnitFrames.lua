@@ -25,9 +25,6 @@ local WEARS = {
     { "^resources%.", { bars = true } }, { "^totems%.", { bars = true } }, { "^imbues%.", { bars = true } },
     { "%.stealthAlpha$", { stealth = true } },
 }
-local function wears(key)
-    for _, w in ipairs(WEARS) do if key:find(w[1]) then return w[2] end end
-end
 -- The sample's own data with that on. Class resource: the player's own, and the first there is when the class has none.
 local function dress(m, s, worn, unit)
     if not worn then return s end
@@ -277,7 +274,7 @@ P:Register("unitframe", {
         { key = "combat", label = "PREVIEW_STATE_COMBAT", icon = "cat-combat" },
         { key = "resources", label = "PREVIEW_STATE_RESOURCES", icon = "speed" },
     },
-    wears = wears,
+    wears = WEARS,
     build = function(_, m)
         local built = {}
         return function(view, unit)

@@ -155,6 +155,9 @@ python3 tools/test.py               # all of the above for retail and WoW Foreve
 `tools/test.py` is the gate: it runs on this machine, never on GitHub, which only stores the code (owner, 22 Dec 2026).
 The harness uses permissive stubs: it proves the
 load order and boot path, not in-game behaviour.
+A check that passes is looked at once for why it passes. The sample check called 43 settings of the action bars followed because a
+glow was drawn on one look and not on the next (25 Dec 2026): it now writes a setting back as it is first, and a sample that this
+alone draws another way is named restless. A setting with nothing to show on a still sample goes into its `QUIET` list with the reason.
 
 **In the game itself (Claude on the owner's PC since 24 Dec 2026, before every push):** the build is installed, the game reloaded, and
 looked at: the data bar says "0 bugs" after login, the target frame shows buffs, the settings open, search, Before and Undo work,

@@ -3,7 +3,9 @@
 -- compared with what it drew before. Three chances: as the addon comes, with everything on the page switched on, and in each of
 -- the sample's own states (low health, casting …). Named are
 --     silent   a setting that changes nothing on the sample, for any element of its page, and is not in QUIET below
---     stuck    a setting that leaves something behind on the sample when it goes back
+--     stuck    a setting that leaves something behind on the sample when it goes back; and a sample that is restless: a setting
+--              written back as it is draws it another way, so that every setting would seem to be followed (a glow drawn on
+--              one look and not on the next let 43 settings of the action bars pass)
 -- What a sample puts on for a setting while it is being changed (Previews:Wears) it wears here too, and is compared in it.
 -- A setting that was followed for one element of a page is not tried again for the next (PUI_FOLLOW_ALL=1: it is).
 
@@ -14,7 +16,15 @@ local QUIET = {
         { "strata$", why = "which of two windows lies on top" },
         { "[sS]mooth$", why = "in motion only" },
     },
-    ActionBars = { { "^paging%.", why = "which spells are on the bar, and when" } },
+    ActionBars = {
+        { "^paging%.", why = "which spells are on the bar, and when" }, { "^mode$", why = "whose bars they are, after a reload" },
+        { "^bars%.@%.enabled$", why = "when it is there at all" },
+        { "^bars%.@%.vis%.combat$", "^bars%.@%.vis%.ooc$", "^bars%.@%.vis%.fade$", "^bars%.@%.vis%.oocAlpha$", "^bars%.@%.vis%.keepActive$",
+          "^bars%.@%.vis%.mouseover$", "^bars%.@%.vis%.linked$", "^bars%.@%.vis%.drag$", "^bars%.@%.vis%.spellbook$",
+          "^bars%.@%.vis%.hideVehicle$", "^bars%.@%.vis%.macro$", why = "when the bar is there, not how it looks" },
+        { "^bars%.@%.clickThrough$", "AB_LOCK$", why = "what a click or a drag does" }, { "^feedback%.hideTooltips$", why = "a tooltip" },
+        { "^feedback%.bling$", "^feedback%.hideCast$", why = "in motion only" },
+    },
     Auras = { { "^cancel$", "^tooltips$", why = "what a click or the pointer does" } },
     CastBars = {
         { "%.attach$", why = "what it hangs on" }, { "colors%.success$", why = "a flash as a cast ends" },
@@ -269,6 +279,13 @@ function F.Run(c)
         input = function(_, v) return { tostring(v or "") .. "x", "[name] [level]" } end,
         custom = function(_, v) return pick({ "774, 139", "589", "" }, v, 2) end, -- (a list of spells)
     }
+    -- Settings that count only beside another one: a pattern of the key, the other one's key, and what that one is set to meanwhile.
+    local WITH = {
+        ActionBars = {
+            { "^bars%.@%.height$", "bars.@.square", false }, { "^bars%.@%.square$", "bars.@.height", 64 },
+            { "^bars%.@%.wrap$", "bars.@.rows", 2 },
+        },
+    }
     local WAYS = { color = true, debuffs = true, buffs = true, threatRole = true, style = true, portrait = true, portraitShape = true, shape = true, show = true, position = true,
         previewClass = true }
     local OFF = { off = true, none = true, hide = true, never = true, [""] = true }
@@ -400,14 +417,25 @@ function F.Run(c)
         open = fresh(open)
         if #open == 0 and not grey then return end
         local base = still()
+        local restless
         local function round(todo, now)
             local left = {}
-            for _, s in ipairs(todo) do
+            for i, s in ipairs(todo) do
                 local with = now
                 if ns.Previews:Wears(stage.kind, s.key) then
                     stage.touched = s.key
                     stage:Redraw(); later()
                     with = look(stage)
+                end
+                if i == 1 and not restless then -- (the first of each round, written back as it is: that must look like nothing)
+                    pcall(write, page, m, s, U.DeepCopy({ read(page, m, s) })[1])
+                    later()
+                    local null = drawnOn(stage)
+                    if not same(null, with) or not same(look(stage, null), with) then
+                        restless = true
+                        stuck[#stuck + 1] = where .. " (restless: " .. name(s) .. " written back as it is draws the sample another way)"
+                        show(stuck[#stuck], with, null)
+                    end
                 end
                 local ok, yes = pcall(follows, page, m, s, with)
                 stage.touched = nil
@@ -488,6 +516,19 @@ function F.Run(c)
             end
             later()
             if any then opened(); left = round(left, still()) end
+        end
+        -- some count only beside another one: with that one set (a row that is grey without it is one of them)
+        for _, rule in ipairs(WITH[m.key] or {}) do
+            local path, waits = C.Page.Path(page, rule[2]), grey
+            for _, s in ipairs(left) do waits = waits or name(s):find(rule[1]) end
+            local before = U.GetPath(m.db, path)
+            if waits and before ~= nil and not seen[m.key .. " " .. rule[1]:gsub("[%^%$%%]", "")] then
+                U.SetPath(m.db, path, rule[3])
+                opened()
+                if #left > 0 then left = round(left, still()) end
+                U.SetPath(m.db, path, before)
+                later()
+            end
         end
         for _, st in ipairs(ns.Previews:States(stage.kind) or {}) do
             if #left > 0 then

@@ -3,6 +3,7 @@ local _, ns = ...
 ns.CHANGELOG = {
     { version = "2.0.0-beta2",
         new = {
+            { "25 Dec", "The sample of your action bars shows the moment you are changing", "Pick the look of a pressed, pointed-at or switched-on button and one button of the sample wears it" },
             { "24 Dec", "Before and after", "Hold \"Before\" at the bottom of the settings window to see your screen as it was before your changes, and let go to see them again" },
             { "24 Dec", "Pinned players", "Right-click a player of your party or raid and pin them, or type /pui pin for your target" },
             { "24 Dec", "Every tank", "The main tank frames can show everybody with the tank role, not only those the raid leader has set" },
@@ -22,7 +23,6 @@ ns.CHANGELOG = {
             { "24 Dec", "Each spell in its own place on nameplates", "Nameplates > Auras > \"Which debuffs\" gives every spell you fight with a fixed spot, if you like in grey on an enemy that doesn't have it" },
             { "24 Dec", "Signs of your own on nameplates", "Four indicators for any spell, crowd control or a buff you can remove" },
             { "24 Dec", "Debuffs you never want to see", "Pick them from a list and they stay off the nameplates" },
-            { "24 Dec", "Nameplates up close", "The tabs Target, Cast bar, Text and icons, and Auras show one large plate" },
         },
         fixed = {
             { "25 Dec", "Buffs and debuffs on your target, focus, boss, party and raid frames", "In the real game they did not show at all since the day before, and the bug window got an error each time such a frame came up" },
@@ -33,12 +33,12 @@ ns.CHANGELOG = {
             { "25 Dec", "The sample of the main tanks", "In the settings shows one more tank while \"Every tank\" is on" },
             { "25 Dec", "The away screen", "Goes at any key, as it says, and when the mouse moves" },
             { "25 Dec", "The two handles under a sample in the settings", "Stay in the corner of the sample's box" },
+            { "25 Dec", "Unusable tint on the action bars", "Switched on, it is the grey its colour box shows" },
+            { "25 Dec", "Action Bars > Extra bars", "No longer shows a bar above settings that are not about a bar: the extra button, the vehicle exit, the game menu, the bags, the item bar and the ring" },
             { "24 Dec", "Undo after changing the profile", "No longer writes a value of the last profile into the new one" },
             { "24 Dec", "Many enemies at once", "Their buff and debuff icons are made over a few pictures instead of all in one, so a large pull no longer makes the game stutter" },
             { "24 Dec", "The game's windows in the Phoenix look", "On some characters one window without a font stopped the whole look, and every window kept the game's own" },
             { "24 Dec", "Settings of boss, arena and small frames", "\"Settings\" on their box in Layout mode opens their own tab" },
-            { "24 Dec", "Notes in the settings", "Show only when they are true" },
-            { "24 Dec", "Heals past full health", "On unit frames are visible again: they were cut off at the frame's edge" },
         },
     },
     { version = "2.0.0-beta1",

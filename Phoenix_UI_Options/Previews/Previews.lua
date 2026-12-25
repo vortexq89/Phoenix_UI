@@ -32,11 +32,15 @@ function P:States(kind)
     return def and def.states and #def.states > 0 and def.states or nil
 end
 
--- def.wears(key): what the sample puts on while the setting with this key is being changed (stage.touched), for settings of a
--- moment it is not in: a ready check, a dead player, the bars of your resources.
+-- def.wears: what the sample puts on while the setting with this key is being changed (stage.touched), for settings of a
+-- moment it is not in: a ready check, a dead player, a pressed button. A list of { pattern of the key, what it wears }, or a
+-- function of the key.
 function P:Wears(kind, key)
-    local def = self.kinds[kind]
-    return def and def.wears and key and def.wears(key) or nil
+    local wears = self.kinds[kind] and self.kinds[kind].wears
+    if not (wears and key) then return nil end
+    if type(wears) == "function" then return wears(key) end
+    for _, w in ipairs(wears) do if key:find(w[1]) then return w[2] end end
+    return nil
 end
 
 -- Sample data shared by the previews (spell and item icons are stock game art).

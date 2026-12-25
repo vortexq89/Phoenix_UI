@@ -328,6 +328,12 @@ function S.Before(env)
         GetSpellTexture = function(id) if byID[id] then return "Interface\\Icons\\" .. byID[id][3] end return spell.GetSpellTexture(id) end,
         IsSpellHarmful = function(id) return byID[id] ~= nil end,
         IsSpellCrowdControl = function() return false end }, { __index = spell }))
+    -- the colours of the qualities of an item, as the game has them
+    local quality = { [0] = { 0.62, 0.62, 0.62 }, { 1, 1, 1 }, { 0.12, 1, 0 }, { 0, 0.44, 0.87 }, { 0.64, 0.21, 0.93 }, { 1, 0.5, 0 } }
+    rawset(env, "C_Item", setmetatable({ GetItemQualityColor = function(q)
+        local c = quality[q] or quality[1]
+        return c[1], c[2], c[3], ("ff%02x%02x%02x"):format(c[1] * 255, c[2] * 255, c[3] * 255)
+    end }, { __index = env.C_Item }))
 end
 
 function S.Run(ctx)

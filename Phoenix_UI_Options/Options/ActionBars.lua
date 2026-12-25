@@ -178,7 +178,7 @@ ns:RegisterOptions("ActionBars", {
     { type = "range", key = "cooldown.size", label = "AB_CD_SIZE", desc = "AB_CD_SIZE_DESC", min = 0, max = 30, step = 1 },
     { type = "toggle", key = "cooldown.charges", label = "AB_CD_CHARGES", desc = "AB_CD_CHARGES_DESC" },
     ------------------------------------------------------------ extra bars
-    { type = "tab", label = "AB_TAB_EXTRA" },
+    { type = "tab", label = "AB_TAB_EXTRA", preview = false }, -- (none of these is on a bar)
     { type = "header", label = "AB_EXTRA", icon = "actionbars" },
     { type = "toggle", key = "extra.skin", label = "AB_EXTRA_SKIN", desc = "AB_EXTRA_SKIN_DESC", disabled = unstyled },
     { type = "range", key = "extra.scale", label = "AB_EXTRA_SCALE", min = 0.5, max = 2, step = 0.05, percent = true, combat = true },

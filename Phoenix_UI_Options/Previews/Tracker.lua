@@ -7,9 +7,6 @@ local P, W = ns.Previews, ns.Widgets
 -- { patterns of the key, what the samples show while it is being changed }
 local WEARS = { { "%.layout%.rows$", { more = true } }, { "%.layout%.overflow$", { more = true } }, { "%.rangeTint$", { far = true } },
     { "%.hideDebuffBorder$", { debuff = true } }, { "%.layout%.keepInPlace$", { gone = true } } }
-local function wears(key)
-    for _, w in ipairs(WEARS) do if key:find(w[1]) then return w[2] end end
-end
 
 --[[ Direct editing of a custom bar in its preview: each icon of the bar's own list
     gets a button over it. Right-click takes the entry out, dragging it onto another icon moves it there, a click
@@ -87,7 +84,7 @@ end
 P:Register("tracker", {
     module = "Tracker",
     height = 128,
-    wears = wears,
+    wears = WEARS,
     build = function(stage, m)
         local items, bars = CreateFrame("Frame", nil, stage), CreateFrame("Frame", nil, stage)
         for _, holder in ipairs({ items, bars }) do

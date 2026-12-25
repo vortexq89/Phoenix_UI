@@ -43,7 +43,7 @@ function M:FeedbackColor(state)
         return unpack(BLIZZ_POWER)
     end
     if state == "unusable" then
-        if fb.unusable and type(fb.unusableColor) == "table" then return Skin:SpecColor(fb.unusableColor) end
+        if fb.unusable then return Skin:SpecColor(fb.unusableColor, "text.muted") end
         return unpack(BLIZZ_UNUSABLE)
     end
     return 1, 1, 1
@@ -158,6 +158,17 @@ local function stateTexture(button, which, tex)
         tex:SetBlendMode(which == "pushed" and "BLEND" or "ADD")
     end
     if M.db.style then mask(p, tex) end
+end
+
+-- The game's own art of a button (ActionButtonTemplate.xml, the same in both games): pressed, pointed at, switched on, and the
+-- frame around an item you wear, which the game paints green (ActionButton.lua).
+M.ART = { pushed = "UI-HUD-ActionBar-IconFrame-Down", highlight = "UI-HUD-ActionBar-IconFrame-Mouseover",
+    checked = "UI-HUD-ActionBar-IconFrame-Mouseover", equipped = "UI-HUD-ActionBar-IconFrame-Border" }
+
+-- One of those looks on a texture of the sample's own (the game's buttons bring theirs): which = "pushed" | "highlight" | "checked".
+function M:StateLook(frame, which, tex)
+    partsOf(frame).atlas[which] = M.ART[which]
+    stateTexture(frame, which, tex)
 end
 
 -- Template art is drawn at fixed 45 px sizes; filling the button keeps it right at any size.
@@ -340,22 +351,26 @@ end
 ---------------------------------------------------------------- per-button style
 local CAST = { "SpellCastAnimFrame", "TargetReticleAnimFrame", "InterruptDisplay" }
 
-local function quality(button)
-    local db = M.db
-    if not db.style then return end
-    local p = partsOf(button)
-    local r, g, b = M:BorderColor()
-    local action = button.action
-    if db.qualityBorder and type(action) == "number" and GetActionInfo then
-        local kind, id = GetActionInfo(action)
-        if kind == "item" and not Secret.IsSecret(id) and C_Item and C_Item.GetItemQualityByID then
-            local q = C_Item.GetItemQualityByID(id)
-            if type(q) == "number" and q >= 2 and C_Item.GetItemQualityColor then
-                r, g, b = C_Item.GetItemQualityColor(q)
-            end
-        end
+-- The quality of the item in a slot of the bars; nil for a spell, a macro and an empty slot.
+function M.ItemQuality(action)
+    if type(action) ~= "number" or not GetActionInfo then return nil end
+    local kind, id = GetActionInfo(action)
+    if kind ~= "item" or Secret.IsSecret(id) or not (C_Item and C_Item.GetItemQualityByID) then return nil end
+    return C_Item.GetItemQualityByID(id)
+end
+
+-- The border of a button: an item of quality (uncommon and up) wears its colour where that is asked for. Also the sample's.
+function M:QualityBorder(frame, q)
+    local p = partsOf(frame)
+    local r, g, b = self:BorderColor()
+    if self.db.qualityBorder and type(q) == "number" and q >= 2 and C_Item and C_Item.GetItemQualityColor then
+        r, g, b = C_Item.GetItemQualityColor(q)
     end
-    if p.ring and p.ring:IsShown() then p.ring:SetVertexColor(r, g, b) else Skin:SetBorderColor(button, r, g, b, 1) end
+    if p.ring and p.ring:IsShown() then p.ring:SetVertexColor(r, g, b) else Skin:SetBorderColor(frame, r, g, b, 1) end
+end
+
+local function quality(button)
+    if M.db.style then M:QualityBorder(button, M.ItemQuality(button.action)) end
 end
 
 local function style(button)

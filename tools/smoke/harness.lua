@@ -6038,6 +6038,76 @@ try("action bar multi-select everywhere", function()
     C:Show("home")
 end)
 
+try("the action bar's sample: a fight, and the moment of the setting in hand", function()
+    local M, C, CT = ns.modules.ActionBars, ns.Config, ns.modules.CooldownText
+    local db, fb = M.db, M.db.feedback
+    local page = C:Show("ActionBars")
+    local P = ns.Previews
+    assert(page.tabList[#page.tabList].noPreview, "the tab of the extra buttons shows a bar they are not on")
+    local b, icon = {}, P.Icon
+    P.Icon = function(...) b[#b + 1] = icon(...); return b[#b] end
+    local stage = P:Create("actionbar", CreateFrame("Frame", nil, env.UIParent), M, {})
+    P.Icon = icon
+    local keep = { db.cooldown.size, db.cooldown.charges, db.equippedBorder, db.qualityBorder, fb.gcd, fb.highlight, fb.unusable,
+        rawget(env, "C_Item") }
+    rawset(env, "C_Item", setmetatable({ GetItemQualityColor = function(q) return q / 10, 0.2, 0.9 end }, { __index = env.C_Item }))
+    local sizes, borders, paint, border = {}, {}, CT.PaintCountdown, ns.Skin.SetBorderColor
+    CT.PaintCountdown = function(fs, size) sizes[fs] = size end
+    ns.Skin.SetBorderColor = function(self, frame, r, ...) borders[frame] = r; return border(self, frame, r, ...) end
+    local function draw(touched, state)
+        stage.touched, stage.states = touched, { [state or false] = true }
+        stage:Redraw()
+    end
+    local ok, err = pcall(function()
+        draw()
+        assert(not b[7].look:IsShown() and not b[1].time:IsShown() and not b[7].equip:IsShown() and not b[3].shade:IsShown(),
+            "at rest nothing is pressed, cooling or worn")
+        -- a fight
+        db.cooldown.size, db.cooldown.charges = 0, false
+        draw(nil, "combat")
+        assert(b[4].look:IsShown() and b[9].look:IsShown(), "a fight shows a key held down and a spell that is switched on")
+        assert(b[1].time:IsShown() and b[1].time:GetText() == "12", "a spell that cools down counts in a number")
+        assert(sizes[b[1].time] == CT:SizeFor(b[1]:GetWidth()), "the number is not at Cooldown Text's size")
+        assert(not b[2].time:IsShown(), "a charge counts though that is switched off")
+        db.cooldown.size, db.cooldown.charges = 22, true
+        draw(nil, "combat")
+        assert(sizes[b[1].time] == 22 and CT:BarSize(40) == 22, "the bars' own number size is not on the sample")
+        assert(b[2].time:IsShown() and b[2].time:GetText() == "8", "a charge that comes back does not count")
+        -- the setting in hand
+        draw("cooldown.size")
+        assert(b[1].time:IsShown() and b[1].shade:IsShown(), "changing the number's size shows no number")
+        local art
+        rawset(b[7].look, "SetAtlas", function(_, atlas) art = atlas end)
+        fb.highlight = "blizzard"
+        draw("feedback.highlight")
+        assert(b[7].look:IsShown() and art == M.ART.highlight, "the look of a button under the pointer is not shown")
+        fb.gcd = true
+        draw("feedback.gcd")
+        assert(b[1].shade:IsShown() and b[3].shade:IsShown() and not b[3].time:IsShown(), "the global cooldown darkens no button")
+        fb.gcd = false
+        draw("feedback.gcd")
+        assert(b[1].shade:IsShown() and not b[3].shade:IsShown(), "the global cooldown darkens though it is switched off")
+        db.equippedBorder, db.qualityBorder = true, false
+        draw("equippedBorder")
+        assert(b[7].equip:IsShown(), "an item you wear has no green frame")
+        assert(borders[b[7]] == (M:BorderColor()), "an item wears its quality though that is switched off")
+        db.equippedBorder, db.qualityBorder = false, true
+        draw("qualityBorder")
+        assert(not b[7].equip:IsShown(), "the green frame stays though it is switched off")
+        assert(borders[b[7]] == 0.4 and borders[b[3]] == (M:BorderColor()), "an epic item does not wear its colour, or a spell does")
+        -- unusable: Phoenix's grey when on, the game's when off
+        fb.unusable = true
+        assert(M:FeedbackColor("unusable") == (ns.Theme:Color("text.muted")), "the unusable tint is not Phoenix's")
+        fb.unusable = false
+        assert(M:FeedbackColor("unusable") == 0.4, "off, the unusable tint is not the game's")
+    end)
+    db.cooldown.size, db.cooldown.charges, db.equippedBorder, db.qualityBorder, fb.gcd, fb.highlight, fb.unusable = unpack(keep, 1, 7)
+    rawset(env, "C_Item", keep[8])
+    CT.PaintCountdown, ns.Skin.SetBorderColor = paint, border
+    C:Show("home")
+    assert(ok, err)
+end)
+
 try("phoenix titles, sets, recipes and quest log", function()
     local S = ns.modules.Skins
     local names = { "GetNumTitles", "IsTitleKnown", "GetTitleName", "GetCurrentTitle", "SetCurrentTitle", "C_EquipmentSet",
@@ -7827,6 +7897,11 @@ try("action bars drivers", function()
         G:Hide(owner)
         assert(not G:IsShown(owner), style .. " glow did not hide")
     end
+    -- a button of a sample is dressed before it is put down: its glow is drawn at the size it has, not at none
+    owner:SetSize(40, 40)
+    local glow = G:Show(owner, "pixel", 1, 1, 0, 1)
+    assert(glow.dashes[1]:GetWidth() > 2 and glow.dashes[1]:GetHeight() == 2, "a glow on a button without a place is not drawn")
+    G:Hide(owner)
 end)
 try("action bars engine", function()
     local M = ns.modules.ActionBars

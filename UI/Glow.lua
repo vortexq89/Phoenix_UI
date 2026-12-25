@@ -66,8 +66,11 @@ local function placeDash(t, f, d, len, thick, w, h)
     end
 end
 
+-- (as large as its owner, which knows its size before it has a place: a sample is dressed first and put down afterwards, and with
+-- Reduce motion nothing draws a glow a second time)
 local function paint(f)
-    local w, h = f:GetWidth() or 0, f:GetHeight() or 0
+    local owner = f:GetParent()
+    local w, h = owner:GetWidth() or 0, owner:GetHeight() or 0
     if w <= 0 or h <= 0 then return end
     local r, g, b, a = f.r, f.g, f.b, f.a
     local per = 2 * (w + h)
