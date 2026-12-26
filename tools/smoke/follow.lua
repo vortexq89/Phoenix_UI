@@ -25,7 +25,9 @@ local QUIET = {
         { "^bars%.@%.clickThrough$", "AB_LOCK$", why = "what a click or a drag does" }, { "^feedback%.hideTooltips$", why = "a tooltip" },
         { "^feedback%.bling$", "^feedback%.hideCast$", why = "in motion only" },
     },
-    Auras = { { "^cancel$", "^tooltips$", why = "what a click or the pointer does" } },
+    Auras = {
+        { "^cancel$", "^tooltips$", why = "what a click or the pointer does" }, { "^sounds%.", why = "heard, not seen" },
+    },
     CastBars = {
         { "%.attach$", why = "what it hangs on" }, { "colors%.success$", why = "a flash as a cast ends" },
         { "^bars%.@%.enabled$", why = "when it is there at all" },

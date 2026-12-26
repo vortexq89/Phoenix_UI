@@ -4,7 +4,7 @@
 
 ### Changed
 - **A new menu for the settings** (26 Dec): eight entries instead of a long list: Home, Layout, Frames, Bars and cooldowns, Combat, Windows, Helpers, Look and profiles. A click opens one and folds the other.
-- **The same tabs everywhere** (26 Dec), in the same order: Size and place, Look, Text, More. Unit Frames, one very long page until now, has six tabs.
+- **The same tabs in the same order** (26 Dec) on the big pages: Size and place, Look, Text, what only that page has, More. Unit Frames, one very long page until now, has six tabs.
 - **Simple first** (26 Dec): the settings start with what most players use. The end of a page says how many more it has, and one click shows them. Nothing was removed. Your own choice, if you made one, stays.
 - **Home asks what you want to change** (26 Dec): move something, colours, bigger texts, party and raid, copy or share a setup, run the setup again.
 

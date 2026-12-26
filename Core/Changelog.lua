@@ -4,7 +4,7 @@ ns.CHANGELOG = {
     { version = "2.0.0-beta2",
         new = {
             { "26 Dec", "A new menu for the settings", "Eight entries instead of a long list: Home, Layout, Frames, Bars and cooldowns, Combat, Windows, Helpers, Look and profiles" },
-            { "26 Dec", "The same tabs everywhere", "In the same order: Size and place, Look, Text, More" },
+            { "26 Dec", "The same tabs in the same order", "On the big pages: Size and place, Look, Text, what only that page has, More" },
             { "26 Dec", "Simple first", "The settings start with what most players use" },
             { "26 Dec", "Home asks what you want to change", "Move something, colours, bigger texts, party and raid, copy or share a setup, run the setup again" },
             { "25 Dec", "The sample of your action bars shows the moment you are changing", "Pick the look of a pressed, pointed-at or switched-on button and one button of the sample wears it" },
