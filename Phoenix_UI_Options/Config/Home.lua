@@ -111,6 +111,40 @@ local function healthCard(parent)
     return c
 end
 
+-- The things most people come for, each one click away.
+local START = {
+    { label = "HOME_START_MOVE", icon = "movers", open = function() Config:OpenLayout() end },
+    { label = "HOME_START_THEME", icon = "palette", open = function() Config:Show("appearance") end },
+    { label = "HOME_START_TEXT", icon = "fonts", open = function() Config:Show("fonts") end },
+    { label = "HOME_START_HEAL", icon = "groupframes", open = function() Config:Show("GroupFrames") end },
+    { label = "HOME_START_SHARE", icon = "profiles", open = function() Config:Show("profiles") end },
+    { label = "HOME_START_SETUP", icon = "test", open = function() Config:RunSetupWizard() end },
+}
+local START_ROW = 38
+
+local function startCard(parent)
+    local c = W:Card(parent, L.HOME_START, "search")
+    c.links = {}
+    for i, s in ipairs(START) do
+        local b = W:Button(c, L[s.label], "secondary", s.icon)
+        b:SetHeight(32)
+        b.onClick = s.open
+        c.links[i] = b
+    end
+    function c:Arrange(width)
+        local cols = width >= 760 and 3 or 2
+        local w = math.floor((width - 32 - (cols - 1) * 8) / cols)
+        for i, b in ipairs(self.links) do
+            local col, line = (i - 1) % cols, math.floor((i - 1) / cols)
+            b:SetWidth(w)
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", 16 + col * (w + 8), -(CARD_TOP + 2 + line * START_ROW))
+        end
+        self:SetHeight(CARD_TOP + 2 + math.ceil(#self.links / cols) * START_ROW + 8)
+    end
+    return c
+end
+
 local function newsCard(parent)
     local c = W:Card(parent, L.HOME_NEW, "bell")
     c.points = W:Points(c, L.WHATS_NEW_BODY)
@@ -347,6 +381,7 @@ local function build(parent)
         ns.Events:On("WEEKLY_REWARDS_UPDATE", page.week, weekly)
         ns.Events:On("CHALLENGE_MODE_MAPS_UPDATE", page.week, weekly)
     end
+    page.start = startCard(child)
     page.health = healthCard(child)
     page.news = newsCard(child)
 
@@ -354,7 +389,7 @@ local function build(parent)
     page.groupCards, page.cards = {}, {}
     for _, g in ipairs(Config:Groups()) do
         local gc
-        for _, key in ipairs(g.key == "home" and {} or g.entries) do
+        for _, key in ipairs(#g.entries > 1 and g.entries or {}) do
             local m = ns.modules[key]
             if m and not m.hidden and not m.locked then
                 if not gc then
@@ -376,7 +411,10 @@ local function build(parent)
     function page:Layout()
         local w = self.scroll:GetWidth() - PAD * 2
         if w <= 0 then return end
-        local y = PAD + HERO_H + GAP
+        self.start:SetPoint("TOPLEFT", child, "TOPLEFT", PAD, -(PAD + HERO_H + GAP))
+        self.start:SetWidth(w)
+        self.start:Arrange(w)
+        local y = PAD + HERO_H + GAP + self.start:GetHeight() + GAP
         local cols = w >= THREE_AT + 160 and 3 or (w >= TWO_AT and 2 or 1) -- two calm columns at the usual size
         local cw = math.floor((w - (cols - 1) * GAP) / cols)
         self.news:Arrange(cw)

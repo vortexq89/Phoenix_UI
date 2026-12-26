@@ -259,7 +259,7 @@ ns:RegisterOptions("GroupFrames", splice({
     px({ type = "toggle", key = "hideManager", label = "GF_HIDE_MANAGER", desc = "GF_HIDE_MANAGER_DESC", reload = true,
       keywords = "raid manager ready check markers side panel" }),
     ------------------------------------------------------------ health
-    { type = "tab", label = "GF_TAB_BARS", close = "health" },
+    { type = "tab", label = "TAB_APPEARANCE", close = "health" },
     { type = "header", label = "UF_LOOK", icon = "border" },
     { type = "texture", key = P .. "texture", label = "BAR_TEXTURE", allowDefault = true, hidden = blizzard,
       keywords = "statusbar texture" },
@@ -409,7 +409,7 @@ ns:RegisterOptions("GroupFrames", splice({
     mk({ type = "range", key = "markers.spacing", label = "ICON_SPACING", min = 0, max = 10, step = 1, combat = true }),
     { type = "description", text = "GF_NOTE", hidden = phoenix },
     ------------------------------------------------------------ click casting (ClickCast.lua)
-    { type = "tab", label = "GF_TAB_CLICK", preview = false },
+    { type = "tab", label = "TAB_BEHAVIOUR", preview = false },
     { type = "header", label = "GF_TAB_CLICK", icon = "keyboard" },
     px({ type = "toggle", key = "clickCast.enabled", label = "GF_CC_ENABLE", desc = "GF_CC_ENABLE_DESC", combat = true,
       keywords = "click casting clique bindings healer mouseover" }),

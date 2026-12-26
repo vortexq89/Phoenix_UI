@@ -1,29 +1,32 @@
 local _, ns = ...
 local Config = ns.Config
 
---[[ The sidebar: four groups under the fixed rows, each a list of pages
-    (module keys or page keys registered with Config:RegisterPage), optionally split by sub-headings
-    (heading entries naming a locale key). Every module and page sits in exactly one group. This is menu-only: it
-    never touches saved settings, and a module that is missing here (a new one, or a third-party plug-in)
-    falls into the group for its category, so every page stays reachable. Pages a client lacks (Mythic+ and
-    Sim on WoW Forever) simply drop out of their group. ]]
+--[[ The sidebar: eight parts, each a list of pages (module keys, or page keys registered with Config:RegisterPage). A part
+    with one page is that page; the others unfold, one at a time, so there are never more than eight things to choose from
+    first. Every module and page sits in exactly one part. This is menu-only: it never touches saved settings, and a module
+    that is missing here (a new one, or a third-party plug-in) falls into the part for its category, so every page stays
+    reachable. Pages a client lacks (Mythic+ and Sim on WoW Forever) simply drop out of their part. ]]
 Config.GROUPS = {
-    -- fixed rows at the top, then four plain groups, every page listed
-    { key = "home", label = "HOME", icon = "home", entries = { "home", "Movers", "profiles" } },
-    { key = "core", label = "RAIL_CORE", icon = "actionbars",
-      entries = { "studio", "ActionBars", "UnitFrames", "GroupFrames", "NamePlates", "CastBars", "Auras", "Tracker", "CooldownText",
-                  "CombatText", "Encounters", "PvP", "MythicPlus" } },
-    { key = "reskin", label = "RAIL_RESKIN", icon = "interface",
-      entries = { "Minimap", "DataTexts", "Chat", "Bags", "Tooltip", "Quests", "Skins", "GroupFinder", "social", "ItemLevel" } },
-    { key = "qol", label = "RAIL_QOL", icon = "content",
-      entries = { "Automation", "Quality", "AFK", "DamageMeter", "SpellHistory", "Sim" } },
-    { key = "phoenix", label = "RAIL_PHOENIX", icon = "cat-phoenix",
-      entries = { "General", "appearance", "colors", "fonts", "textures", "glows", "sounds", "plugins", "Bugs", "diagnostics", "about" } },
+    { key = "home", label = "HOME", icon = "home", entries = { "home" } },
+    { key = "layout", label = "MOVERS", icon = "movers", entries = { "Movers" } },
+    { key = "frames", label = "RAIL_FRAMES", icon = "unitframes",
+      entries = { "studio", "UnitFrames", "GroupFrames", "NamePlates", "CastBars" } },
+    { key = "bars", label = "RAIL_BARS", icon = "actionbars",
+      entries = { "ActionBars", "Tracker", "CooldownText", "Auras", "SpellHistory" } },
+    { key = "combat", label = "RAIL_COMBAT", icon = "pvp",
+      entries = { "Encounters", "DamageMeter", "CombatText", "MythicPlus", "PvP", "Sim" } },
+    { key = "windows", label = "RAIL_WINDOWS", icon = "interface",
+      entries = { "Minimap", "DataTexts", "Chat", "social", "Bags", "Tooltip", "ItemLevel", "Quests", "GroupFinder", "Skins" } },
+    { key = "helpers", label = "RAIL_HELPERS", icon = "test", entries = { "Automation", "Quality", "AFK" } },
+    { key = "look", label = "RAIL_LOOK", icon = "palette",
+      entries = { "appearance", "colors", "fonts", "textures", "glows", "sounds", "General", "profiles",
+                  "about", "Bugs", "diagnostics", "plugins" } },
 }
 
 -- Pages reached through one sidebar row: its tabs lead to them (Renderer.lua, makeFamily). The first one is the row.
 Config.FAMILIES = {
     { label = "APPEARANCE", pages = { "appearance", "colors", "fonts", "textures", "glows", "sounds" } },
+    { label = "RAIL_SUPPORT", pages = { "about", "Bugs", "diagnostics", "plugins" } },
 }
 function Config:FamilyOf(key)
     for _, f in ipairs(self.FAMILIES) do
@@ -37,9 +40,9 @@ function Config:RowOf(key)
 end
 
 -- Where an unlisted module goes.
-local FALLBACK = { system = "phoenix", interface = "reskin", combat = "core", social = "reskin", utility = "qol" }
+local FALLBACK = { system = "look", interface = "windows", combat = "combat", social = "windows", utility = "helpers" }
 
-local groupOf = {}
+local partOf = {} -- [page] = the key of its part
 
 -- A page or module that exists: built-in pages need a builder, modules must be visible.
 function Config:EntryExists(key)
@@ -48,54 +51,39 @@ function Config:EntryExists(key)
     return m ~= nil and not m.hidden
 end
 
---[[ The groups with their live entries: { key, label, icon, entries = { key, ... },
-    sections = { { heading = L key|nil, entries = { key, ... } }, ... } }. Missing pages are dropped, a
-    heading with nothing under it goes too, and unlisted modules are appended to their category's group. ]]
+-- The parts with their live pages: { key, label, icon, entries = { key, ... } }. Missing pages are dropped, and unlisted
+-- modules are appended to the part of their category.
 function Config:Groups()
-    local out, placed = {}, {}
+    local out, placed, extra = {}, {}, {}
     for _, g in ipairs(self.GROUPS) do
-        for _, key in ipairs(g.entries) do if type(key) == "string" then placed[key] = true end end
+        for _, key in ipairs(g.entries) do placed[key] = true end
     end
-    local extra = {}
     for _, m in ipairs(ns.moduleList) do
         if not m.hidden and not placed[m.key] then
-            local gk = FALLBACK[m.category] or "phoenix"
-            extra[gk] = extra[gk] or {}
-            table.insert(extra[gk], m.key)
+            local part = FALLBACK[m.category] or "look"
+            extra[part] = extra[part] or {}
+            table.insert(extra[part], m.key)
         end
     end
-    wipe(groupOf)
+    wipe(partOf)
     for _, g in ipairs(self.GROUPS) do
-        local entries, sections = {}, {}
-        local section = { entries = {} }
-        local function push()
-            if #section.entries > 0 then sections[#sections + 1] = section end
-        end
-        for _, e in ipairs(g.entries) do
-            if type(e) == "table" then
-                push()
-                section = { heading = e.heading, entries = {} }
-            elseif self:EntryExists(e) then
-                entries[#entries + 1] = e
-                section.entries[#section.entries + 1] = e
+        local entries = {}
+        for _, list in ipairs({ g.entries, extra[g.key] or {} }) do
+            for _, key in ipairs(list) do
+                if self:EntryExists(key) then
+                    entries[#entries + 1] = key
+                    partOf[key] = g.key
+                end
             end
         end
-        for _, key in ipairs(extra[g.key] or {}) do
-            entries[#entries + 1] = key
-            section.entries[#section.entries + 1] = key
-        end
-        push()
-        if #entries > 0 then
-            out[#out + 1] = { key = g.key, label = g.label, icon = g.icon, entries = entries, sections = sections }
-            for _, key in ipairs(entries) do groupOf[key] = out[#out] end
-        end
+        if #entries > 0 then out[#out + 1] = { key = g.key, label = g.label, icon = g.icon, entries = entries } end
     end
     return out
 end
 
-function Config:GroupOf(key)
-    if not next(groupOf) then self:Groups() end
-    return groupOf[key]
+function Config:PartOf(key)
+    if not next(partOf) then self:Groups() end
+    return partOf[key]
 end
 
 -- Label and icon of any entry (module or page).

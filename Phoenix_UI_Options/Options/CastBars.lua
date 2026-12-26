@@ -75,7 +75,7 @@ ns:RegisterOptions("CastBars", {
     { type = "scope", key = "bars", label = "CB_BAR", values = BARS, families = FAMILIES },
     { type = "preview", kind = "castbar" },
     ------------------------------------------------------------ bars
-    { type = "tab", label = "CB_TAB_BARS" },
+    { type = "tab", label = "TRACKER_TAB_LAYOUT" },
     { type = "header", label = "GENERAL", icon = "castbars" },
     { type = "select", key = "mode", label = "CB_MODE", desc = "CB_MODE_DESC",
       descWithout = { feature = "arena", desc = "CB_MODE_DESC_PLAIN" }, values = MODE, reload = true,

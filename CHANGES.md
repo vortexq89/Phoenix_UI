@@ -2,6 +2,12 @@
 
 ## 2.0.0-beta2 (in progress, 30–31 Oct 2026)
 
+### Changed
+- **A new menu for the settings** (26 Dec): eight entries instead of a long list: Home, Layout, Frames, Bars and cooldowns, Combat, Windows, Helpers, Look and profiles. A click opens one and folds the other.
+- **The same tabs everywhere** (26 Dec), in the same order: Size and place, Look, Text, More. Unit Frames, one very long page until now, has six tabs.
+- **Simple first** (26 Dec): the settings start with what most players use. The end of a page says how many more it has, and one click shows them. Nothing was removed. Your own choice, if you made one, stays.
+- **Home asks what you want to change** (26 Dec): move something, colours, bigger texts, party and raid, copy or share a setup, run the setup again.
+
 ### Fixed
 - **Buffs and debuffs on your target, focus, boss, party and raid frames** (25 Dec): in the real game they did not show at all since the day before, and the bug window got an error each time such a frame came up. Found by looking at the game itself; they show again.
 - **Seven errors at login** (25 Dec) are gone: the window of the game's shop, which no addon may touch, and pages of text (a letter, a book, a quest) whose headings have no font of their own. Those windows wear the Phoenix look in full again, switching the look off gives a letter its own font back, and Shift-drag moves the game's windows again.

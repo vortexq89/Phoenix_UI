@@ -621,6 +621,8 @@ try("load on demand", function()
     ns.Config:Toggle()
     assert(LOD[OPTIONS] == 1, "Phoenix_UI_Options loaded twice")
 end)
+-- The window starts in the simple view; the tests look at every setting (the pictures too, unless PUI_SIMPLE is set).
+if ns.Config and not os.getenv("PUI_SIMPLE") then ns.DB.sv.global.ui.simple = false end
 -- A page makes the rows of a tab when it is opened. Most tests ask a page for any of its rows, so from here on every page shown is
 -- opened on all its tabs first; "rows are made with their tab", the journey and the pictures open pages as a player does.
 local lazyShow = ns.Config and ns.Config.Show
@@ -1370,7 +1372,7 @@ try("chip families", function()
         local page = ns.Config:Show(key)
         local bar = page.scope and page.scope.bar
         assert(bar and bar.families, key .. " has no family switch")
-        assert(#page.tabList > 1 and not page.scopeGroups, key .. " lost its content tabs")
+        assert(#page.tabList > 1, key .. " lost its content tabs")
         page:SetScopeGroup(1)
         assert(#page.scope.values <= 5 and page.scope.unit == want[2], key .. " first family is " .. tostring(page.scope.unit))
         page:SetScopeGroup(2)
@@ -2003,15 +2005,14 @@ try("search", function()
     assert(page.tab == textTab, "focusing a Text-tab option did not switch tabs")
     ns.Config:Search("")
 end)
--- layout: the 5 sidebar groups of the EllesmereUI map; every module and built-in page sits in exactly one; every option row is reachable
+-- layout: the eight parts of the sidebar; every module and built-in page sits in exactly one; every option row is reachable
 try("layout coverage", function()
     local C = ns.Config
     local groups, seen = C:Groups(), {}
-    assert(#C.GROUPS == 5, "expected 5 sidebar groups, have " .. #C.GROUPS)
+    assert(#C.GROUPS == 8, "expected 8 parts, have " .. #C.GROUPS)
     local order = {}
     for i, g in ipairs(C.GROUPS) do order[i] = g.key end
-    -- design v3 (4 Dec): Home rows, then HUD, Interface, Utility, Phoenix
-    assert(table.concat(order, ",") == "home,core,reskin,qol,phoenix", "sidebar order " .. table.concat(order, ","))
+    assert(table.concat(order, ",") == "home,layout,frames,bars,combat,windows,helpers,look", "sidebar order " .. table.concat(order, ","))
     for _, g in ipairs(groups) do
         for _, key in ipairs(g.entries) do
             assert(not seen[key], key .. " is listed in two groups")
@@ -2043,7 +2044,30 @@ try("layout coverage", function()
     end
     assert(rows > 200, "only " .. rows .. " option rows reached")
     C:Show("SpellHistory")
-    assert(C.navRows.SpellHistory:IsShown(), "showing a page did not open its group")
+    assert(C.navRows.SpellHistory:IsShown(), "showing a page did not unfold its part")
+    -- one part is unfolded at a time; a click folds it, another opens the page last seen there
+    assert(not C.navRows.UnitFrames:IsShown() and not C.navRows.Chat:IsShown(), "two parts are unfolded")
+    C.partRows.bars:GetScript("OnClick")(C.partRows.bars)
+    assert(not C.navRows.SpellHistory:IsShown() and C.current == "SpellHistory", "a click on the open part does not fold it")
+    C.partRows.windows:GetScript("OnClick")(C.partRows.windows)
+    C:Show("Bags"); C:Show("home")
+    assert(not C.navRows.Bags:IsShown(), "Home leaves a part unfolded")
+    C.partRows.windows:GetScript("OnClick")(C.partRows.windows)
+    assert(C.current == "Bags", "a part does not open where you were: " .. tostring(C.current))
+    local n = 0
+    for _, list in ipairs({ C.navRows, C.partRows }) do for _, r in pairs(list) do if r:IsShown() and r.fixed then n = n + 1 end end end
+    assert(n == 8, n .. " things to choose from first")
+    C:Show("home")
+end)
+try("the simple view says what it leaves out", function()
+    local C, ui = ns.Config, ns.DB.sv.global.ui
+    local page = C:Show("CastBars")
+    assert(not (page.more and page.more:IsShown()), "every setting shows, and more are offered")
+    C:SetSimple(true)
+    assert(page.more and page.more:IsShown(), "nothing says that settings are left out")
+    page.more.onClick()
+    assert(ui.simple == false and not page.more:IsShown(), "the click does not show them")
+    C:Show("home")
 end)
 -- Phoenix Studio (docs/STUDIO.md): the frames on the canvas, their parts listed, a part opens only its rows
 try("studio: unit frames", function()
@@ -2313,7 +2337,7 @@ try("search pages and groups", function()
     end
     assert(find("unit frames texture", function(e) return e.key == "UnitFrames" and e.item end), "multi-word search failed")
     assert(find("export", function(e) return e.key == "profiles" and e.item end), "profiles page rows are not searchable")
-    local e = find(ns.L.RAIL_QOL:lower(), function(x) return x.key == "DamageMeter" end)
+    local e = find(ns.L.RAIL_HELPERS:lower(), function(x) return x.key == "Automation" end)
     assert(e, "a rail group name does not find its pages")
     assert(find("hp", function(x) return x.item and (ns.L[x.item.label] or ""):lower():find("health") end),
         "the synonym hp does not find health options")
@@ -2889,7 +2913,7 @@ try("flavor", function()
             local m = ns.modules[k]
             assert(not m.unavailable and not m.hidden and m:IsEnabled() and keys[k], k .. " should be on retail")
         end
-        assert(labels.reskin == "RAIL_RESKIN" and labels.qol == "RAIL_QOL" and keys.MythicPlus and keys.Sim, "UI Reskin lost Mythic+ or QoL lost Sim on retail")
+        assert(labels.windows == "RAIL_WINDOWS" and labels.helpers == "RAIL_HELPERS" and keys.MythicPlus and keys.Sim, "UI Reskin lost Mythic+ or QoL lost Sim on retail")
         assert(tooltip.mplusRating and tooltip.simLine and plates.forces and plates["forcesText.font"] and bags.simArrow,
             "retail lost a Mythic+ or Sim option")
         assert(enc.ENC_TAB_TIMELINE and enc.ENC_TAB_WARNINGS and enc["timeline.display"] and enc.ENC_MASTER,
@@ -2914,7 +2938,7 @@ try("flavor", function()
     ns.modules.Sim.db.mode = "kept" -- (a profile made on retail)
     assert(ns.DB.profile.modules.Sim.mode == "kept", "a plugin this game lacks lost its saved settings")
     ns.modules.Sim.db.mode = nil
-    assert(labels.core == "RAIL_CORE" and keys.Encounters and keys.PvP, "Core lost Encounters or PvP on Forever")
+    assert(labels.combat == "RAIL_COMBAT" and keys.Encounters and keys.PvP, "Core lost Encounters or PvP on Forever")
     assert(not (tooltip.mplusRating or tooltip.simLine or plates.forces or plates["forcesText.font"] or bags.simArrow),
         "a Mythic+ or Sim option is left on Forever")
     assert(tooltip.ids and plates.healthText and bags.upgrade, "filtering dropped options that Forever has")
@@ -7101,10 +7125,6 @@ try("global pages", function()
     assert(n >= 4, "Glows lists " .. n .. " glow settings") -- 5 on retail, 4 on Forever
     C:Show("glows")
     print(("  global pages: %d glow rows"):format(n))
-    -- the Phoenix group in the map's order
-    local ph
-    for _, g in ipairs(C.GROUPS) do if g.key == "phoenix" then ph = table.concat(g.entries, ",") end end
-    assert(ph == "General,appearance,colors,fonts,textures,glows,sounds,plugins,Bugs,diagnostics,about", "Phoenix order " .. tostring(ph))
     -- Profiles: three page tabs
     local pr = C:Show("profiles")
     assert(pr.tabList and #pr.tabList == 3 and pr.tabList[3].label == ns.L.PROFILES_TAB_SHARE, "Profiles tabs")
@@ -7398,7 +7418,7 @@ try("tab consistency", function()
         if not m.hidden and C:EntryExists(m.key) then
             local page = C:Show(m.key)
             -- (tabs made of element groups show every section on every tab: nothing to split)
-            if page and page.tabList and #page.tabList > 1 and not page.scopeGroups then
+            if page and page.tabList and #page.tabList > 1 then
                 -- at most six tabs a page (docs/BUILD_LOOP.md, page checklist "Organising")
                 if #page.tabList > 6 then problems[#problems + 1] = m.key .. " has " .. #page.tabList .. " tabs (six at most)" end
                 local perTab, seen = {}, {}
@@ -10573,9 +10593,9 @@ try("quests depth (S14)", function()
     print(("  Quests settings: %d"):format(n))
     local inContent = false
     for _, g in ipairs(ns.Config.GROUPS) do
-        if g.key == "reskin" then for _, e in ipairs(g.entries) do if e == "Quests" then inContent = true end end end
+        if g.key == "windows" then for _, e in ipairs(g.entries) do if e == "Quests" then inContent = true end end end
     end
-    assert(inContent, "Quests is not in the UI Reskin group")
+    assert(inContent, "Quests is not among the windows")
     local found = {}
     for _, item in ipairs(ns.options.Quests) do if item.key then found[item.key] = true end end
     assert((found.turnins == true) == RETAIL and (found["slices.forever"] == true) == not RETAIL, "flavour-gated quest rows")
@@ -10844,9 +10864,9 @@ try("group finder depth and gating (S15)", function()
     local G = ns.modules.GroupFinder
     local inContent = false
     for _, g in ipairs(ns.Config.GROUPS) do
-        if g.key == "reskin" then for _, e in ipairs(g.entries) do if e == "GroupFinder" then inContent = true end end end
+        if g.key == "windows" then for _, e in ipairs(g.entries) do if e == "GroupFinder" then inContent = true end end end
     end
-    assert(inContent, "Group Finder is not in the UI Reskin group with its target")
+    assert(inContent, "Group Finder is not among the windows with its target")
     if RETAIL then
         local n = ns.Config.CountSettings(ns.options.GroupFinder)
         assert(n >= 14, ("GroupFinder has %d of 14 settings"):format(n))
@@ -12272,10 +12292,7 @@ if os.getenv("PUI_DUMP") then try("dump feature catalogue", function()
     local Config = ns.Config
     local where = {}
     for _, g in ipairs(Config.GROUPS) do
-        local sub
-        for _, e in ipairs(g.entries) do
-            if type(e) == "table" then sub = str(e.heading) else where[e] = str(g.label) .. (sub and (" › " .. sub) or "") end
-        end
+        for _, e in ipairs(g.entries) do where[e] = str(g.label) end
     end
     local previews = {}
     for kind, def in pairs(ns.Previews.kinds) do

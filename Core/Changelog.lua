@@ -3,6 +3,10 @@ local _, ns = ...
 ns.CHANGELOG = {
     { version = "2.0.0-beta2",
         new = {
+            { "26 Dec", "A new menu for the settings", "Eight entries instead of a long list: Home, Layout, Frames, Bars and cooldowns, Combat, Windows, Helpers, Look and profiles" },
+            { "26 Dec", "The same tabs everywhere", "In the same order: Size and place, Look, Text, More" },
+            { "26 Dec", "Simple first", "The settings start with what most players use" },
+            { "26 Dec", "Home asks what you want to change", "Move something, colours, bigger texts, party and raid, copy or share a setup, run the setup again" },
             { "25 Dec", "The sample of your action bars shows the moment you are changing", "Pick the look of a pressed, pointed-at or switched-on button and one button of the sample wears it" },
             { "24 Dec", "Before and after", "Hold \"Before\" at the bottom of the settings window to see your screen as it was before your changes, and let go to see them again" },
             { "24 Dec", "Pinned players", "Right-click a player of your party or raid and pin them, or type /pui pin for your target" },
@@ -19,10 +23,6 @@ ns.CHANGELOG = {
             { "24 Dec", "Dispels and big defensives in fights", "A party or raid button takes the colour of a debuff you can remove, and a big defensive lies over the role icon, in the middle of a fight too" },
             { "24 Dec", "What matters on an arena enemy", "Crowd control, a big defensive or an important buff covers the class icon while it lasts, in fights too" },
             { "24 Dec", "Aura bars with their time", "The aura bars of the Cooldown Manager say how long an aura lasts, keep your order and run through fights" },
-            { "24 Dec", "Your debuffs on nameplates keep their order", "The same one always comes first, in fights too, from the middle of the plate" },
-            { "24 Dec", "Each spell in its own place on nameplates", "Nameplates > Auras > \"Which debuffs\" gives every spell you fight with a fixed spot, if you like in grey on an enemy that doesn't have it" },
-            { "24 Dec", "Signs of your own on nameplates", "Four indicators for any spell, crowd control or a buff you can remove" },
-            { "24 Dec", "Debuffs you never want to see", "Pick them from a list and they stay off the nameplates" },
         },
         fixed = {
             { "25 Dec", "Buffs and debuffs on your target, focus, boss, party and raid frames", "In the real game they did not show at all since the day before, and the bug window got an error each time such a frame came up" },

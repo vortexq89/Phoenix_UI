@@ -566,9 +566,9 @@ function F.Run(c)
                 for _ = 1, 2 do c.arrange(page); later() end
                 local t0, before = os.clock(), tried
                 local function tabs(unit)
-                    for i, tab in ipairs(not page.scopeGroups and #page.tabList > 0 and page.tabList or { {} }) do
+                    for i, tab in ipairs(#page.tabList > 0 and page.tabList or { {} }) do
                         if not tab.noPreview then
-                            if page.tabs and not page.scopeGroups then page.tabs.onChange(page.tabs, i); later() end
+                            if page.tabs then page.tabs.onChange(page.tabs, i); later() end
                             view(page, m, m.key .. (unit and " " .. unit or "") .. (tab.label and " [" .. tab.label .. "]" or ""))
                         end
                     end

@@ -139,7 +139,7 @@ local schema = {
       tokens = { "state.danger", "state.warning", "text.primary" }, label = "AURAS_TIME_COLORS",
       labels = { "AURAS_COLOR_EXPIRING", "AURAS_COLOR_SOON", "AURAS_COLOR_NORMAL" }, disabled = noTime }),
     ------------------------------------------------------------ behaviour
-    { type = "tab", label = "AURAS_TAB_MORE", close = "extras" },
+    { type = "tab", label = "TAB_BEHAVIOUR", close = "extras" },
     { type = "header", label = "AURAS_BEHAVIOUR", icon = "general" },
     px({ type = "toggle", key = "cancel", label = "AURAS_CANCEL", desc = "AURAS_CANCEL_DESC", reload = true,
       keywords = "right click cancel remove buff" }),
@@ -176,7 +176,6 @@ local schema = {
           if page and page.FocusKey then page:FocusKey("reminders.enabled") end
       end },
     ------------------------------------------------------------ sounds
-    { type = "tab", label = "ENC_TAB_SOUNDS", preview = false },
     { type = "header", label = "AURAS_SOUNDS", icon = "sound" },
     { type = "description", text = "AURAS_SOUNDS_NOTE" },
 }

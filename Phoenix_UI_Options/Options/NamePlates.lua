@@ -336,7 +336,7 @@ local schema = {
       cog = { { type = "range", key = "auras.zoom", label = "ICON_ZOOM", min = 0, max = 0.3, step = 0.01 } } }),
     bz(Opt.With(Opt.Border("auras.border"), { disabled = noAuras })),
     ------------------------------------------------------------ contexts
-    { type = "tab", label = "NP_TAB_WORLD", preview = false },
+    { type = "tab", label = "TAB_BEHAVIOUR", preview = false },
     { type = "header", label = "NP_CONTEXTS", icon = "maps" },
     px({ type = "toggle", gate = true, key = "contexts.enabled", label = "NP_CONTEXTS_ENABLE", desc = "NP_CONTEXTS_ENABLE_DESC",
       descWithout = { feature = "arena", desc = "NP_CONTEXTS_ENABLE_DESC_PLAIN" },

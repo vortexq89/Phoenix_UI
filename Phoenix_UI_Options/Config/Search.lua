@@ -41,19 +41,12 @@ end
 local function sources()
     local out = {}
     for _, g in ipairs(Config:Groups()) do
-        for _, sec in ipairs(g.sections) do
-            local heading = sec.heading and L[sec.heading] or ""
-            for _, key in ipairs(sec.entries) do
-                local m = ns.modules[key]
-                if m then
-                    out[#out + 1] = { key = key, object = m, schema = ns.options[key] or {}, group = g, heading = heading }
-                else
-                    local info = Config.pageInfo[key]
-                    if info then
-                        out[#out + 1] = { key = key, object = info.object or info, schema = Config:SchemaOf(key) or {},
-                            group = g, heading = heading }
-                    end
-                end
+        for _, key in ipairs(g.entries) do
+            local m, info = ns.modules[key], Config.pageInfo[key]
+            if m then
+                out[#out + 1] = { key = key, object = m, schema = ns.options[key] or {}, group = g }
+            elseif info then
+                out[#out + 1] = { key = key, object = info.object or info, schema = Config:SchemaOf(key) or {}, group = g }
             end
         end
     end
@@ -66,17 +59,16 @@ local function buildIndex()
     for _, src in ipairs(sources()) do
         local m = src.object
         local mLabel = L[m.label] or m.label
-        local gLabel = (L[src.group.label] or "") .. " " .. src.heading
         local rail = L[src.group.label] or ""
         local root = (src.group.entries[2] and rail ~= mLabel) and (rail .. "  ›  " .. mLabel) or mLabel
         local mDesc = m.desc and L[m.desc] or ""
         index[#index + 1] = { key = src.key, icon = m.icon, label = mLabel, path = root,
-            haystack = (mLabel .. " " .. mDesc .. " " .. gLabel):lower() }
+            haystack = (mLabel .. " " .. mDesc .. " " .. rail):lower() }
         local section = mLabel
         local tab
         local function add(item, where)
             local label = L[item.label] or item.label
-            local hay = table.concat({ label, item.desc and L[item.desc] or "", item.keywords or "", where, mLabel, gLabel }, " ")
+            local hay = table.concat({ label, item.desc and L[item.desc] or "", item.keywords or "", where, mLabel, rail }, " ")
             index[#index + 1] = {
                 key = src.key, icon = m.icon, item = item, label = label, path = root .. "  ›  " .. where,
                 haystack = hay:lower(),

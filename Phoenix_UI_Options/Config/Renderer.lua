@@ -74,7 +74,6 @@ local function makeTabs(page, key)
         ui.lastTab[key] = v
         tabs:SetValue(v)
         if page.preview then page.preview.touched = nil end
-        if page.scopeGroups then page:SetScopeGroup(v) end
         W.HidePopover()
         page:Layout()
         page.scroll:SetVerticalScroll(0)
@@ -156,10 +155,6 @@ end
 local function addScope(page, m, item)
     if page.plain then return Page.Scope(page, m, item) end
     page.tops[#page.tops + 1] = Page.Elements(page, m, item)
-    -- a scope with groups (Main / Boss / Small frames) makes the page's tabs: every section shows on every tab, and a tab
-    -- picks which elements the chips offer
-    page.scopeGroups = item.groups
-    for _, g in ipairs(item.groups or {}) do addTab(page, g) end
 end
 
 local function addItems(page, m, schema)
@@ -175,7 +170,7 @@ local function addItems(page, m, schema)
             Page.Preview(page, m, item)
         else
             if not section then
-                section = { head = item, tab = page.scopeGroups and 1 or math.max(1, #page.tabList), entries = {}, texts = 0 }
+                section = { head = item, tab = math.max(1, #page.tabList), entries = {}, texts = 0 }
                 page.sections[#page.sections + 1] = section
             end
             if t ~= "header" then describe(page, m, section, item) end
@@ -256,12 +251,38 @@ local function placePreview(page, top, width)
     return top + 4 + card:GetHeight() + 8
 end
 
+-- The simple view says how much it leaves out on this tab, and one click shows it. -> where the page ends now
+local function placeMore(page, y, width)
+    local n = 0
+    for _, entry in ipairs(page.items) do
+        if (entry.tab == page.tab or not page.tabs) and Page.SimpleHides(page, entry.item)
+            and not (entry.item.hidden and entry.item.hidden(entry.m, page.scope and page.scope.unit)) then n = n + 1 end
+    end
+    local b = page.more
+    if n == 0 then
+        if b then b:Hide() end
+        return y
+    end
+    if not b then
+        b = W:Button(page.scroll.child, "", "secondary", "chevron-down")
+        b:SetHeight(32)
+        b.onClick = function() Config:SetSimple(false) end
+        page.more = b
+    end
+    b:SetText(L.MORE_SETTINGS:format(n))
+    b:ClearAllPoints()
+    b:SetPoint("TOPLEFT", page.scroll.child, "TOPLEFT", PAD, -y)
+    b:SetWidth(width)
+    b:Show()
+    return y + 32 + CARD_GAP
+end
+
 ---------------------------------------------------------------- the page
 local Methods = {}
 
 -- Makes the sections of a tab (nil: the open one) with their rows. -> the new rows, or nil when they were there
 function Methods:BuildTab(tab)
-    tab = self.scopeGroups and 1 or tab or self.tab
+    tab = tab or self.tab
     if self.built[tab] then return nil end
     self.built[tab] = true
     local made = {}
@@ -296,17 +317,17 @@ end
 -- Whether nothing on the open tab goes by the picked element (then its chips only choose what the sample shows).
 function Methods:TabIsShared()
     local tab = self.tabList[self.tab]
-    return tab ~= nil and not self.scopeGroups and not tab.scoped, tab
+    return tab ~= nil and not tab.scoped, tab
 end
 
 function Methods:SetTab(v)
     if self.tabs then self.tabs.onChange(self.tabs, v) end
 end
 
--- a section shows on the open tab (with scope groups: on every tab) unless its header hides it for the element
+-- a section shows on the open tab unless its header hides it for the element
 function Methods:OnTab(card)
     if card.hideIf and card.hideIf(self.m, self.scope and self.scope.unit) then return false end
-    return not self.tabs or self.scopeGroups ~= nil or card.tab == self.tab
+    return not self.tabs or card.tab == self.tab
 end
 
 function Methods:Layout()
@@ -344,6 +365,7 @@ function Methods:Layout()
             y = y + card:GetHeight() + CARD_GAP
         end
     end
+    y = placeMore(self, y, width)
     child:SetHeight(y + PAD) -- the last row clears the footer's edge at full scroll
     scroll:UpdateBar()
     if self.header then self.header:Changed() end
@@ -383,7 +405,7 @@ local function focusRow(page, row)
         page.reveal[row.item] = true
         row:Refresh()
     end
-    if page.tabs and not page.scopeGroups and card.tab ~= page.tab then
+    if page.tabs and card.tab ~= page.tab then
         page.tabs:SetValue(card.tab)
         if Config.current == page.m.key then Config:LayoutSidebar() end
     end
@@ -439,7 +461,6 @@ function Config.BuildSchemaPage(parent, m, schema, plain)
     end
     addItems(page, m, page.schema)
     if #page.tabList > 1 then makeTabs(page, m.key) end
-    if page.scopeGroups then page:SetScopeGroup(page.tab) end -- its first group's elements, never the whole list
     makeFamily(page, m.key)
     for name, method in pairs(Methods) do page[name] = method end
     page:BuildTab()

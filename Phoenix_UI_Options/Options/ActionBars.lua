@@ -61,7 +61,7 @@ ns:RegisterOptions("ActionBars", {
     { type = "scope", key = "bars", label = "AB_BAR", values = BARS, families = FAMILIES },
     { type = "preview", kind = "actionbar" },
     ------------------------------------------------------------ bars
-    { type = "tab", label = "AB_TAB_BARS" },
+    { type = "tab", label = "TRACKER_TAB_LAYOUT" },
     { type = "header", label = "GENERAL", icon = "actionbars" },
     { type = "select", key = "mode", label = "AB_MODE", desc = "AB_MODE_DESC", values = MODE, reload = true,
       keywords = "bartender dominos own bars edit mode" },
@@ -122,7 +122,7 @@ ns:RegisterOptions("ActionBars", {
     bars({ type = "toggle", key = "paging.arrows", label = "AB_PAGE_ARROWS", desc = "AB_PAGE_ARROWS_DESC", hidden = notBar1,
       combat = true }),
     ------------------------------------------------------------ buttons
-    { type = "tab", label = "AB_TAB_BUTTONS" },
+    { type = "tab", label = "TAB_APPEARANCE" },
     { type = "header", label = "AB_SHAPE", icon = "actionbars" },
     { type = "toggle", gate = true, key = "style", label = "AB_STYLE_ON", desc = "AB_STYLE_ON_DESC", reload = true },
     { type = "select", key = "shape", label = "AB_SHAPE", desc = "AB_SHAPE_DESC", values = SHAPE, keywords = "round circle hex mask" },

@@ -189,12 +189,12 @@ function Page.Elements(page, m, item)
         Skin:Text(self.shared, "small", "text.muted")
     end)
 
-    local groups = item.groups or item.families or {}
+    local groups = item.families or {}
     -- a group: the chips (and "Copy settings from…") offer that group's elements; the first is picked
     function page:SetScopeGroup(i)
         local g = groups[i]
         if not g then return end
-        if bar.families then bar.families:SetValue(i) end
+        bar.families:SetValue(i)
         local want = {}
         for _, u in ipairs(g.units) do want[u] = true end
         wipe(values)
@@ -217,11 +217,11 @@ function Page.Elements(page, m, item)
             for _, gu in ipairs(g.units) do if gu == u then return i end end
         end
     end
-    -- picks an element as a click on its chip does; one of another family, or on another tab, opens that first
+    -- picks an element as a click on its chip does; one of another family opens that first
     function page:SelectUnit(u)
         local home = not offers(u) and familyOf(u)
         if home then
-            if self.scopeGroups then self:SetTab(home) else self:SetScopeGroup(home) end
+            self:SetScopeGroup(home)
             if not offers(u) then return false end
         end
         bar.units:SetValue(u)

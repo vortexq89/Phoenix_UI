@@ -127,3 +127,9 @@ Turns 1 to 74 are in `docs/BUILD_LOG_2026.md`.
 - **Asked by the owner, 26 Dec**: (1) the settings are a maze, too many pages and tabs: a new, simpler structure; (2) the addon is
   renamed to **Vortex UI (VUI)**: name, logo, own colour theme (the Phoenix theme stays as a choice), repo, website and its intro.
   Structure first, then the name. Saved settings have to come along: the game keeps them by the addon's folder name.
+- **26 Dec 2026, turn 84 (the menu)**: the owner called the settings a maze. **Eight entries** instead of a long list with headings
+  (`Config/Groups.lua`: Home, Layout, Frames, Bars and cooldowns, Combat, Windows, Helpers, Look and profiles), one open at a time;
+  **the same tabs in the same order** (Size and place, Look, Text, what only the page has, More); Unit Frames has six tabs instead of
+  one endless page; **simple first** (the default for everyone who never chose; the end of a page says how many settings it leaves
+  out); Home asks what you want to change (six tasks). Rules in `docs/WINDOW_DESIGN.md`, "Menu". Pictures of the simple view:
+  `PUI_SIMPLE=1 python3 tools/pages.py …`. The full test still looks at every setting, not only the simple ones.

@@ -26,6 +26,16 @@ windows around it, and the game's own windows. The numbers of the controls live 
 | Slider | 4 px track, 14 px knob, a value box beside it |
 | Text | body 14, small 12, titles 15, page title 24; Phoenix Font 2 |
 
+## Menu
+
+1. **Eight entries, one open at a time** (`Config/Groups.lua`): Home, Layout, Frames, Bars and cooldowns, Combat, Windows, Helpers,
+   Look and profiles. A click opens an entry and folds the one before. A new page goes into one of the eight; there is no ninth.
+2. **The same tabs in the same order on every page that has them**: Size and place, Look, Text, then what only this page has, More last.
+   Sounds, rarely used switches and rules for when something shows live in More.
+3. **Simple first.** A new player sees the settings most people use. A page that leaves some out says how many at its end, and one
+   click shows them; the search always finds all of them.
+4. **Home starts with what people come for**: the card "What do you want to change?" has six tasks, each one click away.
+
 ## Page
 
 Header (module, one line of at most 95 characters, the switch), tabs (six at most), preview, cards. The first card of a page

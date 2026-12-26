@@ -7,21 +7,22 @@ local W, Theme, Skin, Media = ns.Widgets, ns.Theme, ns.Skin, ns.Media
       ┌ sidebar ────────┬ page header: title, one line about the page ·· Reset · Layout · on/off   scale · close ┐
       │ brand · search  │ tabs                                                                                   │
       │ Home …          │ live preview (stays while the settings scroll)                                         │
-      │ HUD             │ cards of settings                                                                      │
-      │   Action Bars … │                                                                                        │
+      │ Frames        v │ cards of settings                                                                      │
+      │   Unit Frames … │                                                                                        │
       └ profile · Undo · Simple view ···· a warning, when there is one ······················ Reload UI · Close ─┘
 
-    The sidebar lists every page of Config.GROUPS (Groups.lua). Pages are built the first time they open: one per module
-    key, plus those registered with Config:RegisterPage (home, appearance, profiles, diagnostics, about …). The window
-    moves by its top and bottom edges and resizes by its corner; size, place and scale are kept for the account. ]]
+    The sidebar lists the parts of Config.GROUPS (Groups.lua); the open one shows its pages. Pages are built the first
+    time they open: one per module key, plus those registered with Config:RegisterPage (home, appearance, profiles,
+    diagnostics, about …). The window moves by its top and bottom edges and resizes by its corner; size, place and
+    scale are kept for the account. ]]
 local Config = ns.Config or {} -- the front door from Phoenix_UI/UI/Launcher.lua; its methods are replaced here
 ns.Config = Config
 Config.loaded = true
-Config.pages, Config.builders, Config.navRows = {}, {}, {}
+Config.pages, Config.builders, Config.navRows, Config.partRows = {}, {}, {}, {}
 
 local RAIL_W, FOOTER_H = 264, 56
 local HEAD_H = 122 -- the rail head: brand and search
-local NAV_ROW, NAV_HEAD = 30, 32
+local NAV_ROW, NAV_PART = 30, 38
 local ROUND = 12 -- the window's own corners
 local MIN_SCALE, MAX_SCALE = 0.7, 1.4
 local DEFAULT_W, DEFAULT_H = 1300, 946
@@ -268,6 +269,8 @@ end
 -- One page row: icon, name and the on/off dot.
 local function navRow(parent, key)
     local label, icon = Config:EntryInfo(key)
+    local family = Config:FamilyOf(key)
+    if family then label = L[family.label] end
     local r = CreateFrame("Button", nil, parent)
     r:SetHeight(NAV_ROW)
     r.key = key
@@ -347,12 +350,47 @@ local function navRow(parent, key)
     return r
 end
 
--- Section heading inside the open group.
-local function heading(parent)
-    local fs = W.Text(parent, "small", "text.muted")
-    -- group names in the accent colour
-    Skin:Register(fs, function(t) Skin:Text(t, "heading", "accent.primary", 15) end)
-    return fs
+-- A part of the menu: its icon and name, and an arrow that says whether its pages are unfolded under it.
+local function partRow(parent, group)
+    local r = CreateFrame("Button", nil, parent)
+    r:SetHeight(NAV_ROW)
+    r.group, r.fixed = group, true
+    r.bg = W.Texture(r, "BACKGROUND")
+    Skin:RoundFill(r, r.bg, W.Metrics.radius.nav, 10, 1)
+    r.icon = W.Icon(r, group.icon, 20)
+    r.label = W.Text(r, "body", "text.secondary")
+    r.label:SetText(L[group.label])
+    r.label:SetWordWrap(false)
+    placeIconAndLabel(r)
+    r.arrow = W.Icon(r, "chevron-right", 12, "text.muted")
+    r.arrow:SetPoint("RIGHT", -18, 0)
+    function r:Paint()
+        local open, here = Config.openPart == self.group.key, Config:PartOf(Config.current) == self.group.key
+        self.bg:SetVertexColor(1, 1, 1, self.hover and 0.05 or 0)
+        Skin:Text(self.label, "body", (here or open or self.hover) and "text.primary" or "text.secondary", 15)
+        W.Color(self.icon, here and "accent.primary" or (self.hover and "text.primary" or "text.secondary"))
+        ns.Icons:Apply(self.arrow, open and "chevron-down" or "chevron-right", 12)
+        W.Color(self.arrow, self.hover and "text.primary" or "text.muted")
+    end
+    r:SetScript("OnEnter", function(self) self.hover = true; self:Paint() end)
+    r:SetScript("OnLeave", function(self) self.hover = false; self:Paint() end)
+    r:SetScript("OnClick", function(self)
+        PlaySound(SOUNDKIT.U_CHAT_SCROLL_BUTTON)
+        Config:OpenPart(self.group)
+    end)
+    Skin:Register(r, function(self) self:Paint() end)
+    return r
+end
+
+-- A click on a part unfolds it and opens the page last seen there; on the open one it folds it again.
+function Config:OpenPart(group)
+    if self.openPart == group.key then
+        self.openPart = nil
+        self:LayoutSidebar()
+        return
+    end
+    local last = self.lastInPart and self.lastInPart[group.key]
+    self:Show(last or group.entries[1])
 end
 
 local function buildList(f)
@@ -373,7 +411,6 @@ local function buildList(f)
     scroll:SetPoint("TOPLEFT", 0, -HEAD_H)
     scroll:SetPoint("BOTTOMRIGHT", -6, 8)
     sb.scroll = scroll
-    sb.headings = {}
 end
 
 -- Rows of every page, made once; LayoutSidebar places them.
@@ -391,43 +428,32 @@ function Config:LayoutSidebar()
     local sb = self.frame.sidebar
     local c = sb.scroll.child
     for _, row in pairs(self.navRows) do row:Hide() end
-    for _, fs in ipairs(sb.headings) do fs:Hide() end
-    local y, n = 4, 0
-    local function place(frame, h, x)
-        frame:ClearAllPoints()
-        frame:SetPoint("TOPLEFT", c, "TOPLEFT", x or 0, -y)
-        frame:SetPoint("TOPRIGHT", c, "TOPRIGHT", 0, -y)
-        frame:Show()
+    for _, row in pairs(self.partRows) do row:Hide() end
+    local y = 4
+    local function place(row, h)
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", c, "TOPLEFT", 0, -y)
+        row:SetPoint("TOPRIGHT", c, "TOPRIGHT", 0, -y)
+        row:Show()
+        row:Paint()
         y = y + h
     end
-    local function head(textKey)
-        n = n + 1
-        local fs = sb.headings[n] or heading(c)
-        sb.headings[n] = fs
-        fs:ClearAllPoints()
-        fs:SetPoint("TOPLEFT", c, "TOPLEFT", 20, -(y + 12))
-        fs:SetText(L[textKey] or textKey)
-        fs:Show()
-        y = y + NAV_HEAD
+    local function page(key, fixed)
+        local row = self.navRows[key]
+        if not row then return end
+        row.active, row.fixed = key == self:RowOf(self.current), fixed
+        place(row, fixed and NAV_PART or NAV_ROW)
     end
     for _, g in ipairs(self:Groups()) do
-        if g.key == "home" then
-            -- the fixed rows at the top (Home, Layout, Profiles)
-            for _, key in ipairs(g.entries) do
-                local row = self.navRows[key]
-                if row then row.active = key == self.current; row.fixed = true; place(row, NAV_ROW + 8); row:Paint() end
-            end
-            y = y + 2
+        if #g.entries == 1 then
+            page(g.entries[1], true)
         else
-            -- every group is open under its heading (one list to scan)
-            head(g.label)
-            for _, key in ipairs(g.entries) do
-                local row = self.navRows[key]
-                if row then
-                    row.active = key == self:RowOf(self.current)
-                    place(row, NAV_ROW, 0)
-                    row:Paint()
-                end
+            local row = self.partRows[g.key] or partRow(c, g)
+            self.partRows[g.key], row.group = row, g
+            place(row, NAV_PART)
+            if self.openPart == g.key then
+                for _, key in ipairs(g.entries) do page(key) end
+                y = y + 6
             end
         end
     end
@@ -670,6 +696,7 @@ function Config:Build()
     f:SetClampedToScreen(true)
     f:EnableMouse(true)
     local s = uiStore()
+    if s.simple == nil then s.simple = true end -- (the main settings first; one click shows the rest)
     -- v4: the window is resizable; sizes kept by the fixed v3 window start again from the Flow default
     if s.v ~= 4 then s.w, s.h, s.v = nil, nil, 4 end
     f:SetResizable(true)
@@ -787,6 +814,11 @@ function Config:Show(key)
     end
     local previous = self.current
     self.current = key
+    local part = self:PartOf(key)
+    if part then
+        self.lastInPart = self.lastInPart or {}
+        self.openPart, self.lastInPart[part] = part, key
+    end
     self:LayoutSidebar()
     if page.Refresh then page:Refresh() end
     if page.Layout then page:Layout() end

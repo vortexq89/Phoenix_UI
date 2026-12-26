@@ -261,8 +261,6 @@ return function(T)
         assert(chips and tools and not note, "buffs and debuffs each have a place of their own")
         chips, tools, note = look("TAB_TEXT")
         assert(chips and note and not tools, "one text for both, and nothing to copy")
-        assert(not look("ENC_TAB_SOUNDS"), "chips over a tab without a sample")
-        assert(look("TRACKER_TAB_LAYOUT"), "the chips come back")
     end)
 
     try("the sample group stands like the real one", function()
@@ -329,9 +327,6 @@ return function(T)
             for _, u in ipairs(units) do
                 -- (Layout mode's button for a boss frame opened the player's settings)
                 assert(page:SelectUnit(u.value) and page.scope.unit == u.value, m.key .. ": " .. u.value .. " cannot be picked")
-                for i, g in ipairs(page.scopeGroups or {}) do
-                    for _, unit in ipairs(g.units) do assert(unit ~= u.value or page.tab == i, u.value .. " is picked on another tab") end
-                end
             end
             if units[1] then page:SelectUnit(units[1].value) end
             for _, row in ipairs(page and page.rows or {}) do

@@ -858,7 +858,7 @@ function S.Run(ctx)
     if os.getenv("PUI_SHOT_THEME") then C:ApplyPreset(os.getenv("PUI_SHOT_THEME")) end
     local keys, named = {}, { home = "home" } -- named: a page's key by its name in small letters
     for _, g in ipairs(C:Groups()) do for _, key in ipairs(g.entries) do keys[#keys + 1] = key end end
-    if not C:GroupOf("home") then keys[#keys + 1] = "home" end
+    if not C:PartOf("home") then keys[#keys + 1] = "home" end
     table.sort(keys)
     for _, key in ipairs(keys) do named[key:lower()] = key end
     for key in pairs(C.builders) do named[key:lower()] = named[key:lower()] or key end
