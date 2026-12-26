@@ -120,3 +120,10 @@ Turns 1 to 74 are in `docs/BUILD_LOG_2026.md`.
   it had been taken for a slip of the keyboard. A new frame is shown, so `Toggle` built the window, took it for open and closed it
   (`Window.lua` hides it when it is made; the other windows with a toggle did so already). The offline test had typed `/pui` and
   then called `Toggle` without looking in between: it looks now. Something odd in the game is tried twice before it is explained.
+- **26 Dec 2026, turn 83 (speed)**: a settings page makes the rows of a tab when the tab is opened (`page.items` describes every
+  setting, `page:BuildTab`, `page:RowOf`), and a frame's aura rows are made over several pictures (`UI/Auras/Set.lua`). **Measured in
+  the game** (d41246c, `/pui report full`): 43 pages 2.2 s before, 1.5 s now; Nameplates 207 ms, now 57; Group Frames 184, now 104;
+  memory with every page opened 87 MB, now 50. Unit Frames is one long page and stays at 366 ms: it needs real tabs (next turn).
+- **Asked by the owner, 26 Dec**: (1) the settings are a maze, too many pages and tabs: a new, simpler structure; (2) the addon is
+  renamed to **Vortex UI (VUI)**: name, logo, own colour theme (the Phoenix theme stays as a choice), repo, website and its intro.
+  Structure first, then the name. Saved settings have to come along: the game keeps them by the addon's folder name.
