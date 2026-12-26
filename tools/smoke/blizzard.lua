@@ -1,5 +1,5 @@
 --[[ Blizzard's own windows inside the harness (tools/windows.py): built from the pinned UI source as data
-    (tools/smoke/blizzard_xml.py) with their real sizes, anchors, layers, art and fonts, so Phoenix's look on them can be
+    (tools/smoke/blizzard_xml.py) with their real sizes, anchors, layers, art and fonts, so Vortex's look on them can be
     seen and checked offline. Blizzard's scripts do not run; the scenes at the end put in what a player would see (texts,
     items, list rows). Only the tab, nine-slice and title code of Blizzard_SharedXML is loaded as it is. ]]
 local B = { scenes = {}, made = setmetatable({}, { __mode = "k" }) }
@@ -301,7 +301,7 @@ function frame(node, parent)
     method(f, "GetChildren", function(self) return unpack(rawget(self, "__kids")) end)
     method(f, "GetNumRegions", function(self) return #rawget(self, "__regions") end)
     method(f, "GetNumChildren", function(self) return #rawget(self, "__kids") end)
-    -- what Phoenix or a script adds is found on the frame too, as in the game
+    -- what Vortex or a script adds is found on the frame too, as in the game
     for _, k in ipairs({ "CreateTexture", "CreateFontString", "CreateMaskTexture" }) do
         method(f, k, function(self, ...)
             local r = B.ctx.frameMethods[k](self, ...)
@@ -327,7 +327,7 @@ function frame(node, parent)
                 body = self:CreateFontString(nil, "ARTWORK")
                 body:SetPoint("TOPLEFT", self, "TOPLEFT", 0, 0); body:SetWidth(self:GetWidth()); body:SetWordWrap(true)
                 body:SetFontObject("MailTextFontNormal"); body:SetJustifyH("LEFT")
-                set(body, "isPhoenix", true)
+                set(body, "isVortex", true)
             end
             return body
         end
@@ -492,19 +492,19 @@ local function blizzard(path)
     if not ok then print("  note: " .. path .. ": " .. tostring(e)) end
 end
 
---[[ ctx: env, Geo, regions, regionMethods, frameMethods. From tools/windows.py: PUI_BLIZZARD_DATA (blizzard_xml.py), _ATLASES
+--[[ ctx: env, Geo, regions, regionMethods, frameMethods. From tools/windows.py: VUI_BLIZZARD_DATA (blizzard_xml.py), _ATLASES
     ({ name = { w, h, flags } }), _STRINGS (GlobalStrings), _WIDGETS (every widget method), _SOURCE (the UI source's root). ]]
 function B.Load(ctx)
     -- the check changes the theme twice for every window: a module that has no part in these windows would repaint itself each time
-    if os.getenv("PUI_BLIZZARD_CHECK") then
+    if os.getenv("VUI_BLIZZARD_CHECK") then
         local PART, off = { Skins = true, ItemLevel = true, GroupFinder = true, Quests = true }, {}
         for _, list in ipairs({ ctx.ns.Plugins.list, ctx.ns.moduleList }) do
             for _, m in ipairs(list) do if not PART[m.key] then off[m.key] = { enabled = false } end end
         end
-        rawset(ctx.env, "PhoenixUIDB", { schema = ctx.ns.C.SCHEMA, profiles = { Default = { modules = off } } })
+        rawset(ctx.env, "VortexUIDB", { schema = ctx.ns.C.SCHEMA, profiles = { Default = { modules = off } } })
     end
     local files = {}
-    for _, k in ipairs({ "data", "atlases", "strings", "widgets", "source" }) do files[k] = os.getenv("PUI_BLIZZARD_" .. k:upper()) end
+    for _, k in ipairs({ "data", "atlases", "strings", "widgets", "source" }) do files[k] = os.getenv("VUI_BLIZZARD_" .. k:upper()) end
     env, Geo, regions, CreateFrame = ctx.env, ctx.Geo, ctx.regions, ctx.env.CreateFrame
     B.source, B.ctx = files.source, ctx
     local w = assert(io.open(files.widgets)):read("*a")

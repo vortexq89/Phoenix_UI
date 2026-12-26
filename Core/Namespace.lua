@@ -1,17 +1,17 @@
 local ADDON, ns = ...
 
--- Single private namespace. Nothing in Phoenix_UI is global except the SavedVariables.
+-- Single private namespace. Nothing in Vortex_UI is global except the SavedVariables.
 ns.ADDON = ADDON
 -- The TOC carries a real version in source (2.0.0-beta1) and the packager swaps in the tag; a placeholder
 -- that slipped through any other way never reaches the screen.
 local version = C_AddOns.GetAddOnMetadata(ADDON, "Version")
 ns.version = (type(version) == "string" and version ~= "" and not version:find("@", 1, true)) and version or "2.0.0-dev"
-ns.title = "Phoenix UI"
+ns.title = "Vortex UI"
 
 ns.C = {
     MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\Media\\",
-    PREFIX = "|cffff6a1aPhoenix|r|cffffb23fUI|r",
-    SCHEMA = 12,   -- the last ns.Migrations step; export strings carry it
+    PREFIX = "|cff2fd3f7Vortex|r|cff9d8cffUI|r",
+    SCHEMA = 13,   -- the last ns.Migrations step; export strings carry it
 }
 ns.C.TEXTURES = ns.C.MEDIA .. "Textures\\"
 ns.C.FONTS = ns.C.MEDIA .. "Fonts\\"

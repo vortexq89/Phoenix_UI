@@ -1,7 +1,7 @@
 local _, ns = ...
 local U, Marks = ns.Util, ns.Marks
 
---[[ The characters of this account and what each of them has (PhoenixUIDB.global.holdings): what it wears, its bags, its bank,
+--[[ The characters of this account and what each of them has (VortexUIDB.global.holdings): what it wears, its bags, its bank,
     and the Warband bank they share. The one you play writes its own things down, the others are told from what they wrote last:
     the bags two seconds after a change and out of combat, a bank while it is open. Who they are (class, level, when you last
     played them) is always kept; what they carry only while something shows it (H:Keep), today the tooltip and the bags.
@@ -87,7 +87,7 @@ end
 function H:Forget(key)
     if key == U.PlayerKey() or not all().chars[key] then return false end
     all().chars[key] = nil
-    ns.Events:Fire("PUI_HOLDINGS_CHANGED")
+    ns.Events:Fire("VUI_HOLDINGS_CHANGED")
     return true
 end
 
@@ -143,7 +143,7 @@ function H:Write()
     remember()
     local c = me()
     c.bags, c.worn = readBags() or c.bags, readWorn()
-    ns.Events:Fire("PUI_HOLDINGS_CHANGED")
+    ns.Events:Fire("VUI_HOLDINGS_CHANGED")
 end
 local function later()
     dirty = true
@@ -160,7 +160,7 @@ local function writeBank()
     local own, shared, c, now = readBank(Enum.BankType.Character), readBank(Enum.BankType.Account), me(), time()
     if own then c.bank, c.bankSeen = own, now end
     if shared then all().warband.items, all().warband.seen = shared, now end
-    ns.Events:Fire("PUI_HOLDINGS_CHANGED")
+    ns.Events:Fire("VUI_HOLDINGS_CHANGED")
 end
 
 local EVENTS = {

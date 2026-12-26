@@ -1,12 +1,12 @@
 local _, ns = ...
 
---[[ ns.Migrations — ordered schema upgrades of PhoenixUIDB (ARCHITECTURE §5.4).
+--[[ ns.Migrations — ordered schema upgrades of VortexUIDB (ARCHITECTURE §5.4).
     Each step runs at most once, inside SafeCall, and must tolerate any shape of old data. ]]
 local Mg = {}
 ns.Migrations = Mg
 
--- legacy (Phoenix_UI 11.x AceDB profile) path -> { module, key, transform? }
-local THEMES = { PhoenixFlame = "phoenix", Dark = "phoenix", Blizzard = "phoenix", Class = "class", Custom = "custom" }
+-- legacy (Vortex_UI 11.x AceDB profile) path -> { module, key, transform? }
+local THEMES = { PhoenixFlame = "vortex", Dark = "vortex", Blizzard = "vortex", Class = "class", Custom = "custom" }
 local function bool(v) if type(v) == "boolean" then return v end end
 
 local LEGACY_MAP = {
@@ -192,11 +192,11 @@ local function oneTheme(sv)
 end
 Mg.OneTheme = oneTheme
 
--- 7 Nov 2026: Phoenix colours. The green accent of the first builds becomes Phoenix ember. A stored "eui" preset (the
+-- 7 Nov 2026: Vortex colours. The green accent of the first builds becomes Vortex ember. A stored "eui" preset (the
 -- old default) goes back to the default; a custom colour still equal to the old green default follows it unless the
 -- profile chose "custom". Class and custom accents the player picked are kept.
 local OLD_GREEN = { r = 0.047, g = 0.824, b = 0.616 }
-local function phoenixColors(sv)
+local function vortexColors(sv)
     for _, profile in pairs(sv.profiles) do
         local g = type(profile) == "table" and type(profile.modules) == "table" and profile.modules.General
         local t = type(g) == "table" and type(g.theme) == "table" and g.theme
@@ -210,7 +210,7 @@ local function phoenixColors(sv)
         end
     end
 end
-Mg.PhoenixColors = phoenixColors
+Mg.VortexColors = vortexColors
 
 local function moveKeys(sv)
     for _, profile in pairs(sv.profiles) do moveProfile(profile) end
@@ -290,14 +290,32 @@ local function keepPlaces(sv)
 end
 Mg.KeepPlaces = keepPlaces
 
+-- Phoenix UI became Vortex UI: the choice "Phoenix" (who draws a frame, a border, an arrow) and the addon's own font have
+-- their new names in what was saved. The Phoenix colours are still a theme of their own and stay what they are.
+local function vortexNames(t)
+    local path = t.path -- (a step of a specialization's own settings: { path = { … }, v = value })
+    if type(path) == "table" and path[#path] == "preset" then return end
+    for k, v in pairs(t) do
+        if type(v) == "table" then vortexNames(v)
+        elseif v == "phoenix" and k ~= "preset" then t[k] = "vortex"
+        elseif type(v) == "string" and v:find("^PhoenixFont") then t[k] = v:gsub("^Phoenix", "Vortex") end
+    end
+end
+local function newNames(sv)
+    for _, profile in pairs(sv.profiles) do if type(profile) == "table" then vortexNames(profile) end end
+    local g = type(sv.global) == "table" and sv.global or {}
+    for _, key in ipairs({ "shared", "modules" }) do if type(g[key]) == "table" then vortexNames(g[key]) end end
+end
+
 -- Profiles imported from an older export string get the same upgrade.
 function Mg:UpgradeProfile(profile, schema)
     if (tonumber(schema) or 0) < ns.C.SCHEMA then
         ns.SafeCall(moveProfile, profile)
         if (tonumber(schema) or 0) < 8 then ns.SafeCall(oneTheme, { profiles = { profile } }) end
-        if (tonumber(schema) or 0) < 9 then ns.SafeCall(phoenixColors, { profiles = { profile } }) end
+        if (tonumber(schema) or 0) < 9 then ns.SafeCall(vortexColors, { profiles = { profile } }) end
         if (tonumber(schema) or 0) < 10 then ns.SafeCall(keepAutomation, { profiles = { profile } }) end
         if (tonumber(schema) or 0) < 11 then ns.SafeCall(keepPlaces, { profiles = { profile } }) end
+        ns.SafeCall(newNames, { profiles = { profile } })
     end
     return profile
 end
@@ -311,10 +329,11 @@ Mg.steps = {
     { version = 6, run = moveKeys },   -- Bags.countSize -> Bags.count.size (MOVES)
     { version = 7, run = moveKeys },   -- Quality.markers -> GroupFrames.markers.show (MODULE_MOVES)
     { version = 8, run = oneTheme },   -- one theme
-    { version = 9, run = phoenixColors }, -- Phoenix colours: ember default accent, graphite surfaces
+    { version = 9, run = vortexColors }, -- Vortex colours: ember default accent, graphite surfaces
     { version = 10, run = keepAutomation }, -- audit C14: repair / sell junk default off, existing profiles keep theirs
     { version = 11, run = keepPlaces },  -- new default places; frames the player moved stay where they were
     { version = 12, run = moveKeys },  -- Group Frames: buffs in "corners" -> each spell in its own place (RETIRED)
+    { version = 13, run = newNames },  -- Phoenix UI is Vortex UI
 }
 
 function Mg:Run(sv)

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Static API check against the 12.1.7 reference (.luacheck/reference_12.1.7.json).
 
-Checks, for Core/, UI/, Modules/, Locales/ and the load-on-demand Phoenix_UI_Options/ addon:
+Checks, for Core/, UI/, Modules/, Locales/ and the load-on-demand Vortex_UI_Options/ addon:
   * every `:Method(` call names a method that exists in the client (C API docs + FrameXML) or is
-    defined by Phoenix_UI itself;
+    defined by Vortex_UI itself;
   * events passed to Events:On/OnUnit and RegisterEvent/RegisterUnitEvent exist;
   * CVars passed to C_CVar.GetCVar*/SetCVar and Combat.CVarAccessors exist;
   * templates in CreateFrame(..., "Template") and atlases in SetAtlas("...") exist;
@@ -23,8 +23,8 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-# PUI_FLAVOR=forever checks against the WoW Forever 1.60.1 reference instead (tools/test.py runs both).
-FLAVOR = os.environ.get("PUI_FLAVOR", "retail")
+# VUI_FLAVOR=forever checks against the WoW Forever 1.60.1 reference instead (tools/test.py runs both).
+FLAVOR = os.environ.get("VUI_FLAVOR", "retail")
 REF_FILE = {"retail": "reference_12.1.7.json", "forever": "reference_forever_1.60.1.json"}[FLAVOR]
 REF = json.loads((ROOT / ".luacheck" / REF_FILE).read_text(encoding="utf-8"))
 METHODS, EVENTS = set(REF["methods"]), set(REF["events"])
@@ -44,8 +44,8 @@ EXTRA_METHODS = LUA_METHODS | CLIENT_EXTRA | THIRD_PARTY
 GATED_EVENTS = {"PLAYER_SWING"}
 OTHER_REF = {"retail": "reference_forever_1.60.1.json", "forever": "reference_12.1.7.json"}[FLAVOR]
 OTHER_EVENTS = set(json.loads((ROOT / ".luacheck" / OTHER_REF).read_text(encoding="utf-8"))["events"])
-# Phoenix-internal messages travel through Events:Fire/Listen, never through the client.
-INTERNAL_EVENT = re.compile(r"^PUI_")
+# Vortex-internal messages travel through Events:Fire/Listen, never through the client.
+INTERNAL_EVENT = re.compile(r"^VUI_")
 FORBIDDEN = [
     (re.compile(r"(?:On|OnUnit|RegisterEvent|RegisterUnitEvent)\(\s*\"COMBAT_LOG_EVENT"),
      "combat-log events are unavailable to addons in 12.x"),
@@ -63,10 +63,10 @@ AURA_READS = re.compile(r"\b(?:GetUnitAuras|GetUnitAuraInstanceIDs|GetAuraDataBy
                         r"|GetAuraCasterGUID|GetRefresh(?:CarryOver|Extended)Duration|DoesAuraHaveExpirationTime|IsAuraFilteredOutByInstanceID"
                         r"|CancelAuraByInstanceID|C_TooltipInfo\.GetUnit(?:Aura|Buff|Debuff)\w*|ForEachAura)\b")
 AURA_LOOKUPS = re.compile(r"\b(?:GetPlayerAuraBySpellID|GetUnitAuraBySpellID|GetAuraDataBySpellName)\b")
-AURA_READERS = {"Phoenix_UI_Tooltip/Extras.lua", "Phoenix_UI_Options/Config/SpellList.lua"}
-AURA_ASKERS = {"Phoenix_UI_Tracker/Reminders.lua", "Phoenix_UI_UnitFrames/Resources.lua", "UI/Auras/Spells.lua"}
+AURA_READERS = {"Vortex_UI_Tooltip/Extras.lua", "Vortex_UI_Options/Config/SpellList.lua"}
+AURA_ASKERS = {"Vortex_UI_Tracker/Reminders.lua", "Vortex_UI_UnitFrames/Resources.lua", "UI/Auras/Spells.lua"}
 # who has to look first whether the game answers: an error, or no answer that would be taken for "you do not have it"
-AURA_LOOKS_FIRST = AURA_READERS | {"Phoenix_UI_Tracker/Reminders.lua"}
+AURA_LOOKS_FIRST = AURA_READERS | {"Vortex_UI_Tracker/Reminders.lua"}
 
 
 def looks_first(code, at):
@@ -75,9 +75,9 @@ def looks_first(code, at):
     return re.search(r"\bAuras?Closed\(", code[start:at]) is not None
 
 
-PLUGIN_DIRS = tuple(sorted(d.name for d in ROOT.glob("Phoenix_UI_*") if d.is_dir()
-                           and d.name not in ("Phoenix_UI_Options", "Phoenix_UI_Data")))
-CODE_DIRS = ("Core", "UI", "Modules", "Locales", "Phoenix_UI_Options", "Phoenix_UI_Data") + PLUGIN_DIRS
+PLUGIN_DIRS = tuple(sorted(d.name for d in ROOT.glob("Vortex_UI_*") if d.is_dir()
+                           and d.name not in ("Vortex_UI_Options", "Vortex_UI_Data")))
+CODE_DIRS = ("Core", "UI", "Modules", "Locales", "Vortex_UI_Options", "Vortex_UI_Data") + PLUGIN_DIRS
 sources = sorted(p for d in CODE_DIRS for p in (ROOT / d).rglob("*.lua"))
 problems = []
 
@@ -96,7 +96,7 @@ def report(path, text, pos, msg):
     problems.append(f"{path.relative_to(ROOT)}:{line}: {msg}")
 
 
-# Methods Phoenix defines itself: function X:Name / X.Name = function / Name = function in tables.
+# Methods Vortex defines itself: function X:Name / X.Name = function / Name = function in tables.
 own = set()
 for path in sources + sorted((ROOT / "Libs").rglob("*.lua")):
     t = path.read_text(encoding="utf-8")
@@ -164,9 +164,9 @@ def walk_xml(xml):
             loaded.append(target)
 
 
-toc = ROOT / "Phoenix_UI.toc"
-OPTIONS_TOC = ROOT / "Phoenix_UI_Options" / "Phoenix_UI_Options.toc"
-DATA_TOC = ROOT / "Phoenix_UI_Data" / "Phoenix_UI_Data.toc"
+toc = ROOT / "Vortex_UI.toc"
+OPTIONS_TOC = ROOT / "Vortex_UI_Options" / "Vortex_UI_Options.toc"
+DATA_TOC = ROOT / "Vortex_UI_Data" / "Vortex_UI_Data.toc"
 PLUGIN_TOCS = [ROOT / d / (d + ".toc") for d in PLUGIN_DIRS]
 for t in [toc, OPTIONS_TOC, DATA_TOC] + PLUGIN_TOCS:
     for line in t.read_text(encoding="utf-8").splitlines():
@@ -183,29 +183,29 @@ for t in [toc, OPTIONS_TOC, DATA_TOC] + PLUGIN_TOCS:
 opt_text = OPTIONS_TOC.read_text(encoding="utf-8")
 plugins_lua = (ROOT / "Core" / "Plugins.lua").read_text(encoding="utf-8")
 for d in PLUGIN_DIRS:
-    if f'add("{d[len("Phoenix_UI_"):]}"' not in plugins_lua:
+    if f'add("{d[len("Vortex_UI_"):]}"' not in plugins_lua:
         problems.append(f"{d}: not in the plugin manifest (Core/Plugins.lua)")
     first = toc_first = [l for l in (ROOT / d / (d + ".toc")).read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")]
     if not first or first[0] != "Bridge.lua":
         problems.append(f"{d}.toc: Bridge.lua must load first")
 for lod in [OPTIONS_TOC, DATA_TOC] + PLUGIN_TOCS:
-    for need in ("## LoadOnDemand: 1", "## Dependencies: Phoenix_UI"):
+    for need in ("## LoadOnDemand: 1", "## Dependencies: Vortex_UI"):
         if need not in lod.read_text(encoding="utf-8"):
             problems.append(f"{lod.name}: needs '{need}'")
 main_iface = re.search(r"^## Interface:\s*(\S+)", toc.read_text(encoding="utf-8"), re.M)
 opt_iface = re.search(r"^## Interface:\s*(\S+)", opt_text, re.M)
 if not (main_iface and opt_iface and main_iface.group(1) == opt_iface.group(1)):
-    problems.append("Phoenix_UI_Options.toc: ## Interface must match Phoenix_UI.toc")
+    problems.append("Vortex_UI_Options.toc: ## Interface must match Vortex_UI.toc")
 if re.findall(r"^## Version:\s*(\S+)", opt_text, re.M) != re.findall(r"^## Version:\s*(\S+)", toc.read_text(encoding="utf-8"), re.M):
-    problems.append("Phoenix_UI_Options.toc: ## Version must match Phoenix_UI.toc")
+    problems.append("Vortex_UI_Options.toc: ## Version must match Vortex_UI.toc")
 # WoW Forever TOCs: exactly what tools/gen_tocs.py makes of the retail ones.
 import subprocess  # noqa: E402
 gen = subprocess.run([sys.executable, str(ROOT / "tools" / "gen_tocs.py"), "--check"], capture_output=True, text=True)
 problems.extend(line for line in gen.stdout.splitlines() if line.strip())
 
 pkg = (ROOT / ".pkgmeta").read_text(encoding="utf-8")
-for folder in ("Phoenix_UI_Options", "Phoenix_UI_Data") + PLUGIN_DIRS:
-    if f"Phoenix_UI/{folder}: {folder}" not in pkg:
+for folder in ("Vortex_UI_Options", "Vortex_UI_Data") + PLUGIN_DIRS:
+    if f"Vortex_UI/{folder}: {folder}" not in pkg:
         problems.append(f".pkgmeta: move-folders must ship {folder} as its own addon folder")
 
 counts = {}
@@ -292,13 +292,13 @@ toc_text = toc.read_text(encoding="utf-8")
 # Version: a real one for unpackaged installs, the packager token inside #@non-debug@ for releases
 active = re.findall(r"^## Version:\s*(\S+)", toc_text, re.M)
 if len(active) != 1 or "@" in active[0]:
-    problems.append("Phoenix_UI.toc: needs exactly one active '## Version:' with a real version (no @token@)")
+    problems.append("Vortex_UI.toc: needs exactly one active '## Version:' with a real version (no @token@)")
 if not re.search(r"#@non-debug@\n# ## Version: @project-version@\n#@end-non-debug@", toc_text):
-    problems.append("Phoenix_UI.toc: the packaged version line (#@non-debug@ … @project-version@) is missing")
-icon_tex = re.search(r"^## IconTexture:\s*Interface\\AddOns\\Phoenix_UI\\(\S+)", toc_text, re.M)
+    problems.append("Vortex_UI.toc: the packaged version line (#@non-debug@ … @project-version@) is missing")
+icon_tex = re.search(r"^## IconTexture:\s*Interface\\AddOns\\Vortex_UI\\(\S+)", toc_text, re.M)
 toc_icon = icon_tex and icon_tex.group(1).replace("\\", "/")
 if not toc_icon or not any(media_exists(toc_icon + ext) for ext in ("", ".tga", ".blp", ".png")):
-    problems.append("Phoenix_UI.toc: IconTexture is missing or has the wrong case")
+    problems.append("Vortex_UI.toc: IconTexture is missing or has the wrong case")
 # colour names: Theme:Color answers an unknown one with plain white, so a typo draws a hard white line (23 Dec 2026)
 theme = (ROOT / "Core" / "Theme.lua").read_text(encoding="utf-8")
 known = set(re.findall(r'\["([a-z]+\.[a-z]+)"\]', theme))

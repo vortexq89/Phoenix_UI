@@ -1,12 +1,12 @@
 local _, ns = ...
 
---[[ ns.Diag — in-game self-test for Phoenix media and the settings window (/pui diag).
+--[[ ns.Diag — in-game self-test for Vortex media and the settings window (/vortex diag).
     Every bundled texture (icon atlases, brand art, bars, glows, shapes) is loaded into a probe texture and
     checked once the client reports it loaded: native size must match the file. When the settings window
     has been opened, the glyph textures it uses are inspected too (file, size, alpha, colour, visibility).
-    Results are printed and kept in PhoenixUIDB.global.diag, so a SavedVariables file shows what the game
+    Results are printed and kept in VortexUIDB.global.diag, so a SavedVariables file shows what the game
     really did. The check runs by itself once per version, a few seconds after login, and prints only when
-    something failed. Output is fixed English on purpose: it is a support tool, like /pui testerror. ]]
+    something failed. Output is fixed English on purpose: it is a support tool, like /vortex testerror. ]]
 local D = {}
 ns.Diag = D
 
@@ -145,9 +145,9 @@ local function run(quiet)
         }
         ns.DB.sv.global.diag = report
         running = false
-        ns.Events:Fire("PUI_DIAG_DONE", report)
+        ns.Events:Fire("VUI_DIAG_DONE", report)
         local glyphNote = #report.glyphs > 0 and (" · %d settings glyphs recorded"):format(#report.glyphs)
-            or " · open /pui first to include the settings window"
+            or " · open /vortex first to include the settings window"
         if not quiet or failed > 0 then
             ns:Print("diag: %d/%d media files loaded%s.", report.total - failed, report.total, glyphNote)
             for _, r in ipairs(results) do

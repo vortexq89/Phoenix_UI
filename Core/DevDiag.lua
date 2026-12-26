@@ -1,19 +1,19 @@
 local ADDON, ns = ...
 
---[[ ns.DevDiag — developer diagnostics (for the Phoenix developers and their assistant, not the player-facing Bugs
-    module). Off unless turned on with /pui dev. When on, it writes PhoenixUIDevDB.last at logout and /reload (and
-    on demand with /pui dev audit), with:
-      errors        Phoenix errors and warnings of this session, other addons' errors in their own section
-      layout        every visible Phoenix frame: rect, off-screen, zero size, hidden-but-enabled, overlaps with
-                    other Phoenix frames and with Blizzard frames; text truncation/overflow and fonts under 12
-                    effective px inside Phoenix frames and the settings window
+--[[ ns.DevDiag — developer diagnostics (for the Vortex developers and their assistant, not the player-facing Bugs
+    module). Off unless turned on with /vortex dev. When on, it writes VortexUIDevDB.last at logout and /reload (and
+    on demand with /vortex dev audit), with:
+      errors        Vortex errors and warnings of this session, other addons' errors in their own section
+      layout        every visible Vortex frame: rect, off-screen, zero size, hidden-but-enabled, overlaps with
+                    other Vortex frames and with Blizzard frames; text truncation/overflow and fonts under 12
+                    effective px inside Vortex frames and the settings window
       actionbars    real button size and scale against the configured size (the 24-vs-40 bug)
       previews      preview content against its stage
-      icons         Phoenix art on game-content buttons (game icons are never replaced)
+      icons         Vortex art on game-content buttons (game icons are never replaced)
       taint, combat queue leftovers, memory/CPU, module enable state, stored-vs-applied mismatches, missing
       locale keys hit at runtime
     Output: issues ranked by severity (1 critical .. 4 info), plus `text` and `json` strings so a tool outside the
-    game (tools/pc/phoenix_diag.ps1) can export them without a Lua parser. Rules kept: no OnUpdate (C_Timer only),
+    game (tools/pc/vortex_diag.ps1) can export them without a Lua parser. Rules kept: no OnUpdate (C_Timer only),
     secret values are never compared (num() drops them), nothing is audited in combat. Fixed English on purpose. ]]
 local D = {}
 ns.DevDiag = D
@@ -39,8 +39,8 @@ local function api(name, space)
     return type(fn) == "function" and fn or nil
 end
 local function db()
-    if type(PhoenixUIDevDB) ~= "table" then PhoenixUIDevDB = { enabled = false } end
-    return PhoenixUIDevDB
+    if type(VortexUIDevDB) ~= "table" then VortexUIDevDB = { enabled = false } end
+    return VortexUIDevDB
 end
 D.Store = function() return db() end
 function D:IsEnabled() return db().enabled == true end
@@ -56,7 +56,7 @@ local function nameOf(f)
     if not f then return "?" end
     local n = f.GetName and f:GetName()
     if n then return n end
-    if f.puiDiagName then return f.puiDiagName end
+    if f.vuiDiagName then return f.vuiDiagName end
     local p = f.GetParent and f:GetParent()
     return (p and nameOf(p) or "?") .. ".<anon>"
 end
@@ -146,7 +146,7 @@ end
 -- frames laid into each other on purpose: each boss cast bar sits in the gap under its boss frame
 local NESTED = { ["cb.boss"] = "uf.boss", ["cb.arena"] = "uf.arena" }
 
-local function phoenixFrames()
+local function vortexFrames()
     local list, seen = {}, {}
     local function add(f, label, active, key)
         if f and not seen[f] then
@@ -163,7 +163,7 @@ local function phoenixFrames()
             end
         end
     end
-    add(_G.PhoenixUI_MinimapButton, "minimap button")
+    add(_G.VortexUI_MinimapButton, "minimap button")
     return list
 end
 
@@ -188,7 +188,7 @@ end
 
 local function auditFrames()
     local shown, sw, sh = {}, num(UIParent:GetWidth()) or 0, num(UIParent:GetHeight()) or 0
-    for _, x in ipairs(phoenixFrames()) do auditOneFrame(x, shown, sw, sh) end
+    for _, x in ipairs(vortexFrames()) do auditOneFrame(x, shown, sw, sh) end
     return shown
 end
 
@@ -233,16 +233,16 @@ local function auditButton(def, b, h, i)
     local icon = btn.icon or btn.Icon
     local tex = icon and icon.GetTexture and icon:GetTexture()
     if type(tex) == "string" and not isSecret(tex) and tex:find("AddOns\\" .. ADDON, 1, true) then
-        issue(1, "icon-rule", where, "Phoenix art on a game button: " .. tex)
+        issue(1, "icon-rule", where, "Vortex art on a game button: " .. tex)
     end
 end
 
 local function auditBars()
     local AB = ns:Loaded("ActionBars")
-    if not (AB and AB:IsEnabled() and AB.IsPhoenix and AB:IsPhoenix() and AB.BARS) then return end
+    if not (AB and AB:IsEnabled() and AB.IsVortex and AB:IsVortex() and AB.BARS) then return end
     for _, def in ipairs(AB.BARS) do
         local b = AB.db.bars[def.key]
-        local h = _G["PhoenixUI_ActionBar_" .. def.key]
+        local h = _G["VortexUI_ActionBar_" .. def.key]
         if b and b.enabled and h and yes(h:IsVisible()) and def.prefix then
             for i = 1, math.min(b.buttons or 0, def.count or 12) do auditButton(def, b, h, i) end
         end
@@ -320,7 +320,7 @@ local function auditPerf()
 end
 
 local function auditErrors()
-    local sv = type(PhoenixUIBugsDB) == "table" and PhoenixUIBugsDB.reports or {}
+    local sv = type(VortexUIBugsDB) == "table" and VortexUIBugsDB.reports or {}
     for _, r in ipairs(sv) do
         if (r.lastSeen or 0) >= sessionStart then
             local row = { kind = r.kind, message = r.message, count = r.count, source = r.source, stack = r.stack }
@@ -386,7 +386,7 @@ local function finish()
     local counts = { critical = 0, high = 0, medium = 0, low = 0 }
     for _, i in ipairs(report.issues) do counts[SEV[i.sev]] = counts[SEV[i.sev]] + 1 end
     report.summary = counts
-    local lines = { ("Phoenix UI dev diagnostics %s  version %s  flavor %s  reason %s"):format(
+    local lines = { ("Vortex UI dev diagnostics %s  version %s  flavor %s  reason %s"):format(
         date("%Y-%m-%d %H:%M:%S", report.time), tostring(ns.version), tostring(ns.flavor), report.reason),
         ("critical %d  high %d  medium %d  low %d  (texts checked %d)"):format(counts.critical, counts.high,
             counts.medium, counts.low, report.textsChecked or 0), report.perf and opening(report.perf.pages) or "" }
@@ -427,7 +427,7 @@ local function finish()
     report.json = json(copy)
     local d = db()
     d.last = report
-    -- each kind of run kept on its own too: the logout run of the reload after /pui report full must not replace
+    -- each kind of run kept on its own too: the logout run of the reload after /vortex report full must not replace
     -- the page audit it was meant to save
     d.runs = type(d.runs) == "table" and d.runs or {}
     d.runs[report.reason] = { time = report.time, reason = report.reason, summary = report.summary, text = report.text }
@@ -445,7 +445,7 @@ function D:Audit(reason)
         steps[#steps + 1] = auditBars
         steps[#steps + 1] = auditPreviews
         steps[#steps + 1] = function()
-            local cfg = _G.PhoenixUI_Config
+            local cfg = _G.VortexUI_Config
             if cfg and yes(cfg:IsVisible()) then auditText(cfg, "options") end
         end
     end
@@ -473,7 +473,7 @@ function D:AuditPages(done)
         if i > 0 then
             report = { issues = {} }
             textSeen = 0
-            local cfg = _G.PhoenixUI_Config
+            local cfg = _G.VortexUI_Config
             if cfg then auditText(cfg, "page " .. pages[i]) end
             for _, x in ipairs(report.issues) do pageIssues[#pageIssues + 1] = x end
         end
@@ -497,10 +497,10 @@ end
 
 
 ---------------------------------------------------------------- self-test (dev only, opt-in)
--- /pui dev selftest on: walks every options page, every tab, every preview state and movers on/off,
+-- /vortex dev selftest on: walks every options page, every tab, every preview state and movers on/off,
 -- one step per timer tick, auditing after each step. No input is sent to the game and nothing is
 -- played: it pauses in combat and stops for good as soon as the player moves, casts or opens a vehicle.
--- ReloadUI / C_UI.Reload need a hardware event, so results reach PhoenixUIDevDB at the next /reload,
+-- ReloadUI / C_UI.Reload need a hardware event, so results reach VortexUIDevDB at the next /reload,
 -- logout or idle disconnect. Each finished page is also printed to chat and (optionally) screenshotted.
 local ST = { running = false, paused = false }
 D.SelfTest = ST
@@ -509,7 +509,7 @@ local STEP, LOOP_WAIT, MAX_LOOPS = 0.6, 60, 500
 local function stepIssues(label)
     report = { issues = {} }
     textSeen = 0
-    local cfg = _G.PhoenixUI_Config
+    local cfg = _G.VortexUI_Config
     if cfg and yes(cfg:IsVisible()) then auditText(cfg, label) end
     pcall(auditPreviews)
     return report.issues
@@ -637,7 +637,7 @@ function ST:Tick()
         local st = store()
         st.loops = (st.loops or 0) + 1
         st.lastLoop = time()
-        if ns.Config and _G.PhoenixUI_Config then _G.PhoenixUI_Config:Hide() end
+        if ns.Config and _G.VortexUI_Config then _G.VortexUI_Config:Hide() end
         if st.loops >= MAX_LOOPS then return self:Stop("loop cap") end
         self.steps, self.i, self.waitUntil = buildSteps(), 1, GetTime() + LOOP_WAIT
         return
@@ -715,9 +715,9 @@ end
 ---------------------------------------------------------------- hooks
 local function hookLocale()
     local mt = getmetatable(ns.L)
-    if not mt or mt.puiDiag then return end
+    if not mt or mt.vuiDiag then return end
     local base = mt.__index
-    mt.puiDiag = true
+    mt.vuiDiag = true
     mt.__index = function(t, key)
         local v = base(t, key)
         if v == key and D:IsEnabled() and type(key) == "string" and key:match("^[%u%d_]+$") then
@@ -756,7 +756,7 @@ function D:Slash(rest)
     if rest == "" or rest == "on" or rest == "off" then
         local on = rest == "on" or (rest == "" and not self:IsEnabled())
         self:SetEnabled(on)
-        ns:Print("dev diagnostics " .. (on and "ON - a report is written at every /reload and logout (PhoenixUIDevDB)" or "OFF"))
+        ns:Print("dev diagnostics " .. (on and "ON - a report is written at every /reload and logout (VortexUIDevDB)" or "OFF"))
     elseif rest == "audit" then
         local r = self:Audit("audit")
         ns:Print(summaryLine("dev audit", r))
@@ -773,12 +773,12 @@ function D:Slash(rest)
         wipe(taint); wipe(localeMiss); wipe(localeOrder)
         ns:Print("dev diagnostics cleared")
     else
-        ns:Print("/pui dev [on|off|audit|pages|perf|clear|selftest on|off|shots on|off]")
+        ns:Print("/vortex dev [on|off|audit|pages|perf|clear|selftest on|off|shots on|off]")
     end
 end
 
---[[ /pui dev perf: memory and the game's recent average CPU time per frame of every loaded
-    Phoenix addon, from C_AddOnProfiler, with the plan's budget for the settings window beside it. Read-only. ]]
+--[[ /vortex dev perf: memory and the game's recent average CPU time per frame of every loaded
+    Vortex addon, from C_AddOnProfiler, with the plan's budget for the settings window beside it. Read-only. ]]
 D.PERF_BUDGET_MS = 0.2 -- the settings window open and idle, per frame
 function D:PerfLines()
     local out = {}

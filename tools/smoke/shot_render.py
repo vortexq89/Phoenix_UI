@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Paints a scene written by tools/smoke/shot.lua (PUI_SHOT_OUT) into a PNG: the settings window as the game draws
+"""Paints a scene written by tools/smoke/shot.lua (VUI_SHOT_OUT) into a PNG: the settings window as the game draws
 it, with the bundled font files, the icon atlases and the texture files of the addon.
     python3 tools/smoke/shot_render.py <scene.json> <out.png> [scale]
 Textures are sampled the way the game does it (checked against a 1440p screenshot, 23 Dec 2026): edges on whole
 pixels, one bilinear sample per pixel and no mipmaps, so art much larger than its place on the screen breaks into
-steps here as it does there. A scene made with PUI_SHOT_GAME carries its own scale; draw it at 1:1.
+steps here as it does there. A scene made with VUI_SHOT_GAME carries its own scale; draw it at 1:1.
 Approximations: no font hinting or WoW's text renderer, and string widths come from the real font file."""
 import json, math, os, re, sys
 from PIL import Image, ImageChops, ImageDraw, ImageFont
@@ -19,10 +19,10 @@ def local_path(p):
     if not p:
         return None
     p = p.replace('\\', '/')
-    for prefix in ('Interface/AddOns/Phoenix_UI/', 'Interface/AddOns/Phoenix_UI_Options/'):
+    for prefix in ('Interface/AddOns/Vortex_UI/', 'Interface/AddOns/Vortex_UI_Options/'):
         if p.lower().startswith(prefix.lower()):
             rel = p[len(prefix):]
-            base = ROOT if 'Phoenix_UI/' in prefix else os.path.join(ROOT, 'Phoenix_UI_Options')
+            base = ROOT if 'Vortex_UI/' in prefix else os.path.join(ROOT, 'Vortex_UI_Options')
             for ext in ('', '.tga', '.TGA', '.png', '.blp'):
                 full = os.path.join(base, rel + ext)
                 if os.path.exists(full):
@@ -31,7 +31,7 @@ def local_path(p):
 
 
 _tex, _font = {}, {}
-GAME = os.environ.get('PUI_SHOT_ART')  # retail | forever: the game's own art from the reference checkouts (tools/windows.py)
+GAME = os.environ.get('VUI_SHOT_ART')  # retail | forever: the game's own art from the reference checkouts (tools/windows.py)
 _art = None
 
 
@@ -105,14 +105,14 @@ def texture(p):
 def font(path, size):
     key = (path, size)
     if key not in _font:
-        lp = local_path(path) or os.path.join(ROOT, 'Media', 'Fonts', 'PhoenixFont-Regular.ttf')
+        lp = local_path(path) or os.path.join(ROOT, 'Media', 'Fonts', 'VortexFont-Regular.ttf')
         if path == 'BLIZZARD':  # (the game's Friz Quadrata is not free: a serif stands in, so its texts are told apart)
             lp = '/usr/share/fonts/truetype/dejavu/DejaVuSerifCondensed-Bold.ttf'
             size = max(1, int(size * 0.88))
         try:
             _font[key] = ImageFont.truetype(lp, size)
         except Exception:
-            _font[key] = ImageFont.truetype(os.path.join(ROOT, 'Media', 'Fonts', 'PhoenixFont-Regular.ttf'), size)
+            _font[key] = ImageFont.truetype(os.path.join(ROOT, 'Media', 'Fonts', 'VortexFont-Regular.ttf'), size)
     return _font[key]
 
 
@@ -433,8 +433,8 @@ def main():
     s = float(sys.argv[3]) if len(sys.argv) > 3 else d.get('px', 1.0)
     wx, wy, ww, wh = d['window']
     sw, sh = d['screen']
-    if d['window'][2] >= sw - 1:  # the whole game screen (PUI_SHOT_HUD), over a landscape: dusk, dungeon or snow
-        canvas = hud_art.backdrop(int(sw * s), int(sh * s), os.environ.get('PUI_SHOT_SCENE', 'dusk'))
+    if d['window'][2] >= sw - 1:  # the whole game screen (VUI_SHOT_HUD), over a landscape: dusk, dungeon or snow
+        canvas = hud_art.backdrop(int(sw * s), int(sh * s), os.environ.get('VUI_SHOT_SCENE', 'dusk'))
     else:
         canvas = Image.new('RGBA', (int(sw * s), int(sh * s)), (10, 10, 12, 255))
     items = sorted(d['items'], key=lambda i: (i['lvl'], i['layer'], i['sub'], i['seq']))

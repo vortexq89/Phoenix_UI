@@ -1,12 +1,12 @@
 local _, ns = ...
 
 --[[ Plugin loader (docs/PLUGIN_SPLIT.md). Each optional system ships as its own load-on-demand addon folder,
-    Phoenix_UI_<Key>, and is loaded only when the active profile has it on. A plugin that is not loaded is a
+    Vortex_UI_<Key>, and is loaded only when the active profile has it on. A plugin that is not loaded is a
     placeholder module: it shows in the plugin manager, the sidebar and Home with its toggle, keeps its saved
     settings, and never runs. Turning it on loads the folder and enables it live (systems that take over Blizzard
     frames at login, reloadOnToggle, ask for a reload instead). WoW cannot unload addon code, so turning a loaded
     plugin off disables it live and the code stays resident until the next /reload.
-    Plugin files share Phoenix_UI's private namespace through PhoenixUI_Bridge, set only while LoadAddOn runs. ]]
+    Plugin files share Vortex_UI's private namespace through VortexUI_Bridge, set only while LoadAddOn runs. ]]
 local Plugins = { list = {}, byKey = {} }
 ns.Plugins = Plugins
 
@@ -14,7 +14,7 @@ ns.Plugins = Plugins
 local function add(key, label, category, order, extra)
     local p = extra or {}
     p.key, p.label, p.desc, p.category, p.order = key, label, label .. "_DESC", category, order
-    p.addon = "Phoenix_UI_" .. key
+    p.addon = "Vortex_UI_" .. key
     Plugins.list[#Plugins.list + 1] = p
     Plugins.byKey[key] = p
 end
@@ -104,9 +104,9 @@ end
 -- Loads the given plugin keys (and what they need). Returns the keys whose module code arrived.
 function Plugins:Load(keys)
     local seen, arrived = {}, {}
-    PhoenixUI_Bridge = ns
+    VortexUI_Bridge = ns
     for _, key in ipairs(keys) do loadOne(key, seen) end
-    PhoenixUI_Bridge = nil
+    VortexUI_Bridge = nil
     for _, p in ipairs(self.list) do
         if p.loadedNow then p.loadedNow = nil; arrived[#arrived + 1] = p.key end
     end
@@ -126,7 +126,7 @@ end
 function Plugins:Boot()
     local want = {}
     for _, p in ipairs(self.list) do
-        if ns:Loaded(p.key) then p.loaded = true -- still built into Phoenix_UI
+        if ns:Loaded(p.key) then p.loaded = true -- still built into Vortex_UI
         elseif self:Wanted(p) then want[#want + 1] = p.key end
     end
     self:Load(want)

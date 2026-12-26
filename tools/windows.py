@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Blizzard's own windows with Phoenix's look on them, offline: built from the pinned UI source (tools/smoke/blizzard_xml.py,
+"""Blizzard's own windows with Vortex's look on them, offline: built from the pinned UI source (tools/smoke/blizzard_xml.py,
 blizzard.lua, blizzard_scenes.lua) and drawn with the game's art from the reference checkouts.
 
   python3 tools/windows.py retail|forever --out DIR [--windows groupfinder,character|all] [--theme moonlight] [--plain] [--game 2560x1440@0.8]
@@ -8,8 +8,8 @@ blizzard.lua, blizzard_scenes.lua) and drawn with the game's art from the refere
 --plain: the windows as Blizzard made them, for a before and after. --check: no pictures; every window is dressed and undressed
 again (tools/smoke/blizzard_check.lua: old art still in sight, the game's font, dark words, tabs, anything that does not come back).
 --art: no pictures; the names of the game's own art still in sight, with its size and where it is: what looks old among them goes
-into the lists of Phoenix_UI_Skins/Art.lua.
-Needs PUI_REF (AGENTS.md 2) with wow-ui-textures and db2; without them it is skipped."""
+into the lists of Vortex_UI_Skins/Art.lua.
+Needs VUI_REF (AGENTS.md 2) with wow-ui-textures and db2; without them it is skipped."""
 import argparse
 import concurrent.futures
 import os
@@ -64,9 +64,9 @@ CAMELOT = {
 
 
 def frames(game):
-    """Every window Phoenix dresses (M.WINDOWS), by its frame's name."""
+    """Every window Vortex dresses (M.WINDOWS), by its frame's name."""
     templates = dict(TEMPLATES, **CAMELOT) if game == "forever" else TEMPLATES
-    text = (ROOT / "Phoenix_UI_Skins" / "Skins.lua").read_text(encoding="utf-8")
+    text = (ROOT / "Vortex_UI_Skins" / "Skins.lua").read_text(encoding="utf-8")
     block = text[text.index("M.WINDOWS = {"):text.index("local ART")]
     names = ["LFGParentFrame"] * (game == "forever") # (the window around three pages of the list)
     names += [n for f in re.findall(r"frames = \{([^}]*)\}", block) for n in re.findall(r'"(\w+)"', f)]
@@ -103,19 +103,19 @@ def main():
     if not atlases.exists():
         game_art.write_atlases(a.game, atlases)
     run([sys.executable, "tools/smoke/shot_metrics.py", str(tmp / "metrics.lua")])
-    env = {"PUI_SHOT_OUT": str(out), "PUI_SHOT_GAME": a.screen, "PUI_SHOT_METRICS": str(tmp / "metrics.lua"), "PUI_SHOT_BLIZZARD": a.windows,
-           "PUI_BLIZZARD_DATA": str(tmp / "windows.lua"), "PUI_BLIZZARD_ATLASES": str(atlases),
-           "PUI_BLIZZARD_STRINGS": str(game_art.REF / "bir/Resources/GlobalStrings/enUS.lua"),
-           "PUI_BLIZZARD_WIDGETS": str(game_art.REF / "bir/Resources/WidgetAPI.lua"),
-           "PUI_BLIZZARD_SOURCE": str(game_art.REF / ("wow-ui-source" if a.game == "retail" else "wow-ui-source-forever"))}
+    env = {"VUI_SHOT_OUT": str(out), "VUI_SHOT_GAME": a.screen, "VUI_SHOT_METRICS": str(tmp / "metrics.lua"), "VUI_SHOT_BLIZZARD": a.windows,
+           "VUI_BLIZZARD_DATA": str(tmp / "windows.lua"), "VUI_BLIZZARD_ATLASES": str(atlases),
+           "VUI_BLIZZARD_STRINGS": str(game_art.REF / "bir/Resources/GlobalStrings/enUS.lua"),
+           "VUI_BLIZZARD_WIDGETS": str(game_art.REF / "bir/Resources/WidgetAPI.lua"),
+           "VUI_BLIZZARD_SOURCE": str(game_art.REF / ("wow-ui-source" if a.game == "retail" else "wow-ui-source-forever"))}
     if a.theme:
-        env["PUI_SHOT_THEME"] = a.theme
+        env["VUI_SHOT_THEME"] = a.theme
     if a.plain:
-        env["PUI_BLIZZARD_PLAIN"] = "1"
+        env["VUI_BLIZZARD_PLAIN"] = "1"
     if a.check:
-        env["PUI_BLIZZARD_CHECK"] = "1"
+        env["VUI_BLIZZARD_CHECK"] = "1"
     if a.art:
-        env["PUI_BLIZZARD_ART"] = "1"
+        env["VUI_BLIZZARD_ART"] = "1"
     r = run(["lua5.1", "tools/smoke/harness.lua", ".", a.game], env)
     text = (r.stdout + r.stderr).strip()
     if a.check:
@@ -139,10 +139,10 @@ def main():
             print("%-60s %4d x  %4dx%-4d %-28s %s" % (name, n, w, h, ",".join(sorted(scenes))[:28], where))
         print("windows: %d pictures of the game's in sight" % len(art))
         return 0 if art and "error:" not in text else 1
-    print(text[-3000:] if not os.environ.get("PUI_SCENES") else text)
+    print(text[-3000:] if not os.environ.get("VUI_SCENES") else text)
     bad = r.returncode or "error:" in text
     def paint(s):
-        q = run([sys.executable, "tools/smoke/shot_render.py", str(s), str(s.with_suffix(".png"))], {"PUI_SHOT_ART": a.game})
+        q = run([sys.executable, "tools/smoke/shot_render.py", str(s), str(s.with_suffix(".png"))], {"VUI_SHOT_ART": a.game})
         return "" if q.returncode == 0 else s.name + ": " + (q.stdout + q.stderr).strip()[-600:]
     with concurrent.futures.ThreadPoolExecutor(os.cpu_count() or 1) as pool:
         for line in pool.map(paint, sorted(out.glob("blizzard_*.json"))):

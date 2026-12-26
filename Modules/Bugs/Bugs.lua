@@ -6,7 +6,7 @@ local Errors = ns.Errors
 --[[ Bugs: a BugGrabber + BugSack style error catcher. Capture lives in Core/Errors.lua (installed at load
     time, before any module); this module owns the SavedVariable binding, the notices (chat, sound,
     flashing indicator, data-bar count, compartment count) and the viewer (Viewer.lua).
-    Public API: M:OpenViewer(), M:Counts() -> unique, total (this session). Message: PUI_BUG(report, isNew). ]]
+    Public API: M:OpenViewer(), M:Counts() -> unique, total (this session). Message: VUI_BUG(report, isNew). ]]
 local M = ns:NewModule("Bugs", {
     label = "BUGS", desc = "BUGS_DESC", category = "system", order = 20,
     defaults = {
@@ -23,7 +23,7 @@ local M = ns:NewModule("Bugs", {
 local LINK = "addon:" .. ADDON .. ":bugs"
 local SOUNDS = { chime = SOUNDKIT.TELL_MESSAGE, alert = SOUNDKIT.RAID_WARNING, bell = SOUNDKIT.UI_BNET_TOAST,
     alarm = SOUNDKIT.ALARM_CLOCK_WARNING_3 }
--- Phoenix's own error sounds (original, Media/Sounds/Bugs, CC0): played as files
+-- Vortex's own error sounds (original, Media/Sounds/Bugs, CC0): played as files
 local SOUND_DIR = ns.C.MEDIA .. "Sounds\\Bugs\\"
 local SOUND_FILES = { error = "Error.ogg", glitch = "Glitch.ogg", fatal = "Fatal.ogg", blip = "Blip.ogg" }
 local indicator, lastError, lastNotice, lastPopup = nil, -math.huge, {}, -math.huge
@@ -73,10 +73,10 @@ function M:OnSlash(rest)
     self:OpenViewer()
 end
 
--- "Send error reports to the author" lives in PhoenixUIBugsDB (account-wide), where PhoenixUploader reads it.
+-- "Send error reports to the author" lives in VortexUIBugsDB (account-wide), where VortexUploader reads it.
 function M:SetShare(on)
     Errors:SetShare(on)
-    ns.Events:Fire("PUI_SETTING_CHANGED", self.key, "share", Errors:GetShare())
+    ns.Events:Fire("VUI_SETTING_CHANGED", self.key, "share", Errors:GetShare())
 end
 
 ---------------------------------------------------------------- minimap indicator
@@ -162,7 +162,7 @@ local function onCapture(r, isNew)
     if isNew then notice(r) end
     updateIndicator()
     updateCompartment()
-    ns.Events:Fire("PUI_BUG", r, isNew)
+    ns.Events:Fire("VUI_BUG", r, isNew)
 end
 
 local function onLink(_, link)
@@ -182,7 +182,7 @@ function M:ApplyKinds()
 end
 
 -- Where captures come from, for the options page and the viewer: "buggrabber", "handler" or "lost" (another
--- addon replaced the error handler after Phoenix loaded, so only events still arrive).
+-- addon replaced the error handler after Vortex loaded, so only events still arrive).
 function M:CaptureState()
     local mode = Errors:GetMode()
     if mode == "buggrabber" then return "buggrabber" end
@@ -190,7 +190,7 @@ function M:CaptureState()
 end
 
 -- With BugGrabber but no BugSack, BugGrabber prints its own "captured, click the link" line for every error;
--- Phoenix is the display then, so it says so (BugSack does the same) and the chat notice is ours.
+-- Vortex is the display then, so it says so (BugSack does the same) and the chat notice is ours.
 local function claimDisplay()
     if Errors:GetMode() ~= "buggrabber" or C_AddOns.IsAddOnLoaded("BugSack") then return end
     EventRegistry:TriggerEvent("BugGrabber.DisplayRegistered")
@@ -215,7 +215,7 @@ function M:OnDisable()
     if indicator then indicator:Hide() end
     if self.viewerFrame then self.viewerFrame:Hide() end
     updateCompartment()
-    ns.Events:Fire("PUI_BUG")
+    ns.Events:Fire("VUI_BUG")
 end
 
 function M:Refresh()
@@ -223,5 +223,5 @@ function M:Refresh()
     self:ApplyKinds()
     updateIndicator()
     updateCompartment()
-    ns.Events:Fire("PUI_BUG")
+    ns.Events:Fire("VUI_BUG")
 end

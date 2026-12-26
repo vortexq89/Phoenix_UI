@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Names for the game's picture files: writes Phoenix_UI_Skins/ArtFiles.lua.
+"""Names for the game's picture files: writes Vortex_UI_Skins/ArtFiles.lua.
 
 A texture of the game's that was given a file tells its file ID and nothing else (GetTextureFilePath answers "FileData ID 374155"),
-so the lists of names in Phoenix_UI_Skins/Art.lua cannot judge it. This takes the tree of every picture file of both games
-($PUI_REF/wow-ui-textures, tools/audit/README.md) and keeps those that a list knows; in the game GetFileIDFromPath turns each path
+so the lists of names in Vortex_UI_Skins/Art.lua cannot judge it. This takes the tree of every picture file of both games
+($VUI_REF/wow-ui-textures, tools/audit/README.md) and keeps those that a list knows; in the game GetFileIDFromPath turns each path
 into its ID. Run it after every change of a list (tools/windows.py --check fails while one is missing).
 
   python3 tools/audit/art_files.py [--check]     --check: exit 1 if the file is out of date
@@ -16,8 +16,8 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-REPO = pathlib.Path(os.environ.get("PUI_REF", "/home/claude/ref")) / "wow-ui-textures"
-OUT = ROOT / "Phoenix_UI_Skins" / "ArtFiles.lua"
+REPO = pathlib.Path(os.environ.get("VUI_REF", "/home/claude/ref")) / "wow-ui-textures"
+OUT = ROOT / "Vortex_UI_Skins" / "ArtFiles.lua"
 # words that other files of the skins look for in the name of a file
 ALSO = ["skilllinetab", "parchment"]
 # folders whose pictures never stand in a window (the tabard's stone frames are in Glues/CharacterCreate)
@@ -27,8 +27,8 @@ ELSEWHERE = re.compile(r"^(?:(?:icons|worldmap|store|shop|pictures|cursor|cinema
 
 def words():
     """The words of every list in Art.lua, and of LOOSE in Dress.lua ("$" at the end: the name ends there)."""
-    src = re.sub(r"--\[\[.*?\]\]|--[^\n]*", "", (ROOT / "Phoenix_UI_Skins" / "Art.lua").read_text(encoding="utf-8"), flags=re.S)
-    dress = (ROOT / "Phoenix_UI_Skins" / "Dress.lua").read_text(encoding="utf-8")
+    src = re.sub(r"--\[\[.*?\]\]|--[^\n]*", "", (ROOT / "Vortex_UI_Skins" / "Art.lua").read_text(encoding="utf-8"), flags=re.S)
+    dress = (ROOT / "Vortex_UI_Skins" / "Dress.lua").read_text(encoding="utf-8")
     text = r'"((?:[^"\\]|\\.)*)"'
     found = set(ALSO) | set(re.findall(text, re.search(r"local LOOSE = \{([^}]*)\}", dress).group(1)))
     for name in ("OLD", "PAPER", "GILT", "LIGHT"):

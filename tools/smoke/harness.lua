@@ -1,15 +1,15 @@
--- Offline load test for Phoenix_UI (Lua 5.1). Not a WoW emulator: every unknown global, frame and
+-- Offline load test for Vortex_UI (Lua 5.1). Not a WoW emulator: every unknown global, frame and
 -- method is a permissive stub. It catches load-order mistakes, nil indexing in file scope and in the
 -- boot path, and errors while building every settings page.
 -- Usage (from the repo root): lua5.1 tools/smoke/harness.lua [root] [retail|forever]
 -- "forever" boots the WoW Forever client (Interface 16001, the _Forever TOCs, no encounter timeline or
 -- warnings) and checks that retail-only features are gone rather than broken. tools/test.py runs both.
 local ROOT = arg and arg[1] or "."
-local FLAVOR = arg and arg[2] or os.getenv("PUI_FLAVOR") or "retail"
+local FLAVOR = arg and arg[2] or os.getenv("VUI_FLAVOR") or "retail"
 assert(FLAVOR == "retail" or FLAVOR == "forever", "flavor must be retail or forever")
 local RETAIL = FLAVOR == "retail"
 local TOC_SUFFIX = RETAIL and "" or "_Forever"
-local errors, NAME = {}, "Phoenix_UI"
+local errors, NAME = {}, "Vortex_UI"
 local function errorHandler(e) errors[#errors + 1] = tostring(e) end
 local slashes = {}
 
@@ -28,7 +28,7 @@ local defaults = {
     GetTexture = nil, GetAtlas = nil, GetFontObject = nil, GetParent = nil, GetRegions = {}, GetChildren = {},
 }
 local scripts = setmetatable({}, { __mode = "k" })
--- Objects Phoenix created itself: unknown lowercase fields are nil (they are our own optional fields),
+-- Objects Vortex created itself: unknown lowercase fields are nil (they are our own optional fields),
 -- unlike Blizzard globals where any child key exists.
 local owned = setmetatable({}, { __mode = "k" })
 local frames = {}
@@ -50,9 +50,9 @@ local frameMethods = {
     end,
     EnableKeyboard = function(self, on) rawset(self, "__keys", on and true or false) end,
     IsKeyboardEnabled = function(self) return rawget(self, "__keys") == true end,
-    -- the client rejects names it does not know; Phoenix's own PUI_* messages must go through ns.Events:Listen
+    -- the client rejects names it does not know; Vortex's own VUI_* messages must go through ns.Events:Listen
     RegisterEvent = function(self, ev)
-        if tostring(ev):find("^PUI_") then error('Attempt to register unknown event "' .. ev .. '"', 2) end
+        if tostring(ev):find("^VUI_") then error('Attempt to register unknown event "' .. ev .. '"', 2) end
         self.__events = self.__events or {}; self.__events[ev] = true
     end,
     RegisterUnitEvent = function(self, ev) self.__events = self.__events or {}; self.__events[ev] = true end,
@@ -98,9 +98,9 @@ local function textLines(r)
     end
     return n
 end
-local ATLASES -- the names of the game's atlas pieces, with the reference tables at hand (PUI_REF)
+local ATLASES -- the names of the game's atlas pieces, with the reference tables at hand (VUI_REF)
 do
-    local at = os.getenv("PUI_REF")
+    local at = os.getenv("VUI_REF")
     local file = at and io.open(("%s/db2/%s/UiTextureAtlasElement.csv"):format(at, arg and arg[2] or "retail"))
     if file then
         ATLASES = {}
@@ -149,8 +149,8 @@ frameMethods.GetWidth = function(self) return rawget(self, "__w") or defaults.Ge
 frameMethods.GetHeight = function(self) return rawget(self, "__h") or defaults.GetHeight end
 frameMethods.GetSize = function(self) return self:GetWidth(), self:GetHeight() end
 Geo.Install(frameMethods)
--- PUI_SHOT_OUT=<dir>: in-game-equivalent screenshots of the settings window (tools/smoke/shot.lua), then exit
-local SHOT = os.getenv("PUI_SHOT_OUT")
+-- VUI_SHOT_OUT=<dir>: in-game-equivalent screenshots of the settings window (tools/smoke/shot.lua), then exit
+local SHOT = os.getenv("VUI_SHOT_OUT")
 local Shot = SHOT and dofile((arg and arg[1] or ".") .. "/tools/smoke/shot.lua")
 if Shot then Shot.Install({ frameMethods = frameMethods, regionMethods = regionMethods, Geo = Geo, newRegion = newRegion }) end
 local mt = {}
@@ -193,8 +193,8 @@ mt.__le = function() return false end
 mt.__len = function() return 0 end
 magic = setmetatable({}, mt)
 
--- PUI_JOURNEY=<stage>: one login of a made-up player (tools/smoke/journey.lua, driven by tools/journey.py), then exit
-local JOURNEY = os.getenv("PUI_JOURNEY")
+-- VUI_JOURNEY=<stage>: one login of a made-up player (tools/smoke/journey.lua, driven by tools/journey.py), then exit
+local JOURNEY = os.getenv("VUI_JOURNEY")
 local Journey = JOURNEY and dofile((arg and arg[1] or ".") .. "/tools/smoke/journey.lua")
 
 local function CreateFrame(kind, name, parent, template)
@@ -210,8 +210,8 @@ end
 
 ---------------------------------------------------------------- environment
 -- Globals that must start out nil (libraries create them; SavedVariables start empty).
-local NIL = { PhoenixUIDB = true, PhoenixUIBugsDB = true, Phoenix_UIDB = true, Phoenix_UIPerCharDB = true, BugGrabber = true,
-    PhoenixUISimDB = true, PhoenixUISimResults = true }
+local NIL = { PhoenixUIDB = true, PhoenixUIBugsDB = true, PhoenixUIDevDB = true, PhoenixUISimDB = true, VortexUIDB = true, VortexUIBugsDB = true, Phoenix_UIDB = true, Phoenix_UIPerCharDB = true, BugGrabber = true,
+    VortexUISimDB = true, VortexUISimResults = true }
 local postCalls = {} -- TooltipDataProcessor.AddTooltipPostCall registrations
 local env_cbor -- last payload given to the CBOR stub, so export -> decode round-trips
 local env = setmetatable({}, { __index = function(t, k)
@@ -315,7 +315,7 @@ local api = {
     GetMoney = function() return 12345678 end, GetFramerate = function() return 60 end,
     GetNetStats = function() return 0, 0, 20, 30 end, GetServerTime = function() return os.time() end,
     date = os.date, time = os.time,
-    debugstack = function() return "[Interface/AddOns/Phoenix_UI/Core/Test.lua]:1: in function <x>\n[C]: ?" end,
+    debugstack = function() return "[Interface/AddOns/Vortex_UI/Core/Test.lua]:1: in function <x>\n[C]: ?" end,
     debuglocals = function() return "x = 1" end,
     GetCallstackHeight = function() return 6 end, GetErrorCallstackHeight = function() return 3 end,
     -- a real handler chain: Core/Errors.lua must keep calling the one it replaced
@@ -329,7 +329,7 @@ local api = {
     end,
     NORMAL_FONT_COLOR = { r = 1, g = .82, b = 0, GetRGB = function() return 1, .82, 0 end },
     CopyTable = function(t) local o = {} for k, v in pairs(t) do o[k] = v end return o end,
-    RegisterNewSlashCommand = function(fn, cmd) slashes[cmd] = fn end,
+    RegisterNewSlashCommand = function(fn, ...) for _, cmd in ipairs({ ... }) do slashes[cmd] = fn end end,
     -- (as the game does it: the whole number of pixels nearest to n UI UNITS, so 0 on a very small frame. Not for lines.)
     PixelUtil = { ConvertPixelsToUIForRegion = function(n, o)
                       local s = o:GetEffectiveScale()
@@ -411,7 +411,7 @@ do
 end
 env._G = env
 rawset(env, "getfenv", function(n) if n == 0 then return env end return getfenv(n) end)
-rawset(env, "PhoenixUIDB", nil)
+rawset(env, "VortexUIDB", nil)
 
 if Journey then Journey.Install({ env = env, frameMethods = frameMethods, Geo = Geo, owned = owned, errors = errors, retail = RETAIL }) end
 
@@ -474,7 +474,7 @@ local function walkXml(path)
     end
 end
 
-for line in readAll("Phoenix_UI" .. TOC_SUFFIX .. ".toc"):gmatch("[^\r\n]+") do
+for line in readAll("Vortex_UI" .. TOC_SUFFIX .. ".toc"):gmatch("[^\r\n]+") do
     if not line:match("^%s*#") and line:match("%S") then
         local p = line:gsub("\\", "/"):gsub("%s+$", "")
         if p:match("^Libs/") then -- replaced by the fakes above
@@ -482,12 +482,14 @@ for line in readAll("Phoenix_UI" .. TOC_SUFFIX .. ".toc"):gmatch("[^\r\n]+") do
     end
 end
 
--- Phoenix_UI_Options (settings) and Phoenix_UI_Data (quest data): load-on-demand addons, loaded the way the
--- client does it (each its own private table, files run in TOC order) when Phoenix_UI calls C_AddOns.LoadAddOn.
-local OPTIONS = "Phoenix_UI_Options"
-local LOD = { Phoenix_UI_Options = 0, Phoenix_UI_Data = 0 }
--- plugin folders (Core/Plugins.lua); PUI_NOPLUGINS=1 boots Phoenix_UI as if none were installed
-local NOPLUGINS = os.getenv("PUI_NOPLUGINS") == "1"
+-- Vortex_UI_Options (settings) and Vortex_UI_Data (quest data): load-on-demand addons, loaded the way the
+-- client does it (each its own private table, files run in TOC order) when Vortex_UI calls C_AddOns.LoadAddOn.
+local OPTIONS = "Vortex_UI_Options"
+local LOD = { Vortex_UI_Options = 0, Vortex_UI_Data = 0, Phoenix_UI = 0 }
+-- What the game saved for Phoenix_UI, there from the moment that addon is loaded. VUI_OLD_SV=<file>: a player's own.
+local OLD_SAVED = os.getenv("VUI_OLD_SV") and assert(loadfile(os.getenv("VUI_OLD_SV")))
+-- plugin folders (Core/Plugins.lua); VUI_NOPLUGINS=1 boots Vortex_UI as if none were installed
+local NOPLUGINS = os.getenv("VUI_NOPLUGINS") == "1"
 for _, p in ipairs(ns.Plugins and ns.Plugins.list or {}) do
     -- (a plugin that is a retail feature as a whole is not installed on WoW Forever: tools/gen_tocs.py)
     local toc = not NOPLUGINS and io.open(ROOT .. "/" .. p.addon .. "/" .. p.addon .. TOC_SUFFIX .. ".toc")
@@ -496,6 +498,7 @@ end
 local function loadLod(addon)
     LOD[addon] = LOD[addon] + 1
     local private = {}
+    if addon == "Phoenix_UI" and OLD_SAVED then setfenv(OLD_SAVED, env)() end
     for line in readAll(addon .. "/" .. addon .. TOC_SUFFIX .. ".toc"):gmatch("[^\r\n]+") do
         if not line:match("^%s*#") and line:match("%S") then
             local path = addon .. "/" .. line:gsub("\\", "/"):gsub("%s+$", "")
@@ -515,12 +518,14 @@ env.C_AddOns.LoadAddOn = function(name)
     if LOD[name] > 0 then return true end
     return loadLod(name)
 end
+env.C_AddOns.DoesAddOnExist = function(name) return LOD[name] ~= nil end
+env.C_AddOns.EnableAddOn = function() end
 env.C_AddOns.IsAddOnLoaded = function(name) return LOD[name] ~= nil and LOD[name] > 0 end
 
--- PUI_SV=<file>: boot with a player's real SavedVariables (Phoenix_UI.lua from WTF), to reproduce what only their
+-- VUI_SV=<file>: boot with a player's real SavedVariables (Vortex_UI.lua from WTF), to reproduce what only their
 -- settings show
-if os.getenv("PUI_SV") then
-    local chunk = assert(loadfile(os.getenv("PUI_SV")))
+if os.getenv("VUI_SV") then
+    local chunk = assert(loadfile(os.getenv("VUI_SV")))
     setfenv(chunk, env)
     chunk()
 end
@@ -538,7 +543,7 @@ local World = Shot and dofile(ROOT .. "/tools/smoke/world.lua")
 if Shot then Shot.Before(env) end
 if World then World.regionMethods = regionMethods; World.Before(env, frameMethods, CreateFrame, newMagic) end
 -- tools/windows.py: Blizzard's shared window code is there before any addon, as in the game
-local Blizzard = Shot and os.getenv("PUI_SHOT_BLIZZARD") and dofile(ROOT .. "/tools/smoke/blizzard.lua")
+local Blizzard = Shot and os.getenv("VUI_SHOT_BLIZZARD") and dofile(ROOT .. "/tools/smoke/blizzard.lua")
 if Blizzard then Blizzard.Load({ ns = ns, env = env, Geo = Geo, regions = regions, regionMethods = regionMethods, frameMethods = frameMethods, scripts = scripts }) end
 fire("ADDON_LOADED", NAME)
 fire("PLAYER_LOGIN")
@@ -547,7 +552,7 @@ if Shot then
     Shot.Run({ errors = errors, World = World, Blizzard = Blizzard, fire = fire, frameMethods = frameMethods, regionMethods = regionMethods, ns = ns, Geo = Geo, frames = frames, regions = regions, scripts = scripts, env = env, slashes = slashes, out = SHOT })
     local said = {}
     for _, e in ipairs(errors) do if not said[e] then said[e] = true; print("  error: " .. e) end end
-    if not Shot.Watch then os.exit(#errors == 0 and 0 or 1) end -- PUI_SHOT_WINDOWS: on to the tests that open Phoenix's own windows
+    if not Shot.Watch then os.exit(#errors == 0 and 0 or 1) end -- VUI_SHOT_WINDOWS: on to the tests that open Vortex's own windows
 end
 
 if Journey then
@@ -569,7 +574,7 @@ if NOPLUGINS then
             assert(m and m.placeholder and not m:IsEnabled(), p.key .. " is not a placeholder")
             assert(ns.Plugins:State(p) == "missing", p.key .. " should read Not installed")
         end
-        slashes.pui("")
+        slashes.vui("")
         for _, key in ipairs({ "home", "plugins", "profiles", "about" }) do ns.Config:Show(key) end
         for _, m in ipairs(ns.moduleList) do ns.Config:Show(m.key) end
         ns:SetModuleEnabled("DamageMeter", true) -- missing folder: stays a placeholder, no error
@@ -580,13 +585,13 @@ if NOPLUGINS then
     os.exit(#errors == 0 and 0 or 1)
 end
 
--- PUI_ONLY=<text>: run only the tests whose label contains it (quick iteration; check_flavors runs them all)
-local ONLY = os.getenv("PUI_ONLY")
--- PUI_TIMES=1: write the seconds each test took to stderr (sort -rn finds the slow ones)
-local TIMES = os.getenv("PUI_TIMES")
--- PUI_PART=sets | layout | rest: tools/test.py runs the long write-back loop ("set <module>.<key>"), the slow layout
+-- VUI_ONLY=<text>: run only the tests whose label contains it (quick iteration; check_flavors runs them all)
+local ONLY = os.getenv("VUI_ONLY")
+-- VUI_TIMES=1: write the seconds each test took to stderr (sort -rn finds the slow ones)
+local TIMES = os.getenv("VUI_TIMES")
+-- VUI_PART=sets | layout | rest: tools/test.py runs the long write-back loop ("set <module>.<key>"), the slow layout
 -- tests and everything else in three processes side by side. Unset: all of it in one go.
-local PART = os.getenv("PUI_PART")
+local PART = os.getenv("VUI_PART")
 local LAYOUT_TESTS = { ["layout sets"] = true, ["setup cancel and resume"] = true, ["default layout"] = true, ["screen fit"] = true }
 local function inPart(label)
     if not PART or PART == "" or label == "load on demand" then return true end
@@ -597,7 +602,7 @@ local function try(label, fn, ...)
     if ONLY and ONLY ~= "" and label ~= "load on demand" and not label:find(ONLY, 1, true) then return end
     if not inPart(label) then return end
     if Shot then
-        if not label:find("^phoenix .+ window$") then return end
+        if not label:find("^vortex .+ window$") then return end
         fn = Shot.Watch(label, fn)
     end
     local t0 = TIMES and os.clock()
@@ -609,20 +614,20 @@ end
 local function retailTry(label, fn, ...)
     if RETAIL then try(label, fn, ...) end
 end
--- the settings window is not loaded at login; the first /pui loads Phoenix_UI_Options once
+-- the settings window is not loaded at login; the first /vortex loads Vortex_UI_Options once
 try("load on demand", function()
-    assert(ns.Config and not ns.Config.loaded and LOD[OPTIONS] == 0, "Phoenix_UI_Options loaded before it was asked for")
+    assert(ns.Config and not ns.Config.loaded and LOD[OPTIONS] == 0, "Vortex_UI_Options loaded before it was asked for")
     assert(not ns.Previews and not next(ns.options), "option schemas or previews are in the main addon")
-    slashes.pui("")
-    assert(ns.Config.loaded and LOD[OPTIONS] == 1, "/pui did not load Phoenix_UI_Options")
-    assert(ns.Config.frame:IsShown(), "the first /pui after a login builds the window and closes it again")
-    assert(rawget(env, "PhoenixUI_Bridge") == nil, "the bridge global outlived the load")
+    slashes.vui("")
+    assert(ns.Config.loaded and LOD[OPTIONS] == 1, "/vortex did not load Vortex_UI_Options")
+    assert(ns.Config.frame:IsShown(), "the first /vortex after a login builds the window and closes it again")
+    assert(rawget(env, "VortexUI_Bridge") == nil, "the bridge global outlived the load")
     assert(ns.options.NamePlates and ns.Previews, "options schemas did not register into the main namespace")
     ns.Config:Toggle()
-    assert(LOD[OPTIONS] == 1, "Phoenix_UI_Options loaded twice")
+    assert(LOD[OPTIONS] == 1, "Vortex_UI_Options loaded twice")
 end)
--- The window starts in the simple view; the tests look at every setting (the pictures too, unless PUI_SIMPLE is set).
-if ns.Config and not os.getenv("PUI_SIMPLE") then ns.DB.sv.global.ui.simple = false end
+-- The window starts in the simple view; the tests look at every setting (the pictures too, unless VUI_SIMPLE is set).
+if ns.Config and not os.getenv("VUI_SIMPLE") then ns.DB.sv.global.ui.simple = false end
 -- A page makes the rows of a tab when it is opened. Most tests ask a page for any of its rows, so from here on every page shown is
 -- opened on all its tabs first; "rows are made with their tab", the journey and the pictures open pages as a player does.
 local lazyShow = ns.Config and ns.Config.Show
@@ -746,6 +751,38 @@ try("legacy import", function()
     assert(m.MythicPlus.timerForces == false and m.MythicPlus.timerBosses == false, "showObjectives was not migrated")
     assert(m.MythicPlus.timerDeaths == true and m.MythicPlus.autoGossip == nil, "deathTracker/autoGossip mapping is wrong")
 end)
+-- the settings of the time when the addon was called Phoenix UI: copied once, with their names inside made new
+try("settings from Phoenix UI", function()
+    assert(LOD.Phoenix_UI == 1, "a login without settings did not look for the old ones")
+    local names = { "VortexUIDB", "VortexUIBugsDB", "VortexUIDevDB", "VortexUISimDB", "PhoenixUIDB", "PhoenixUIBugsDB" }
+    local now = {}
+    for _, n in ipairs(names) do now[n] = rawget(env, n); rawset(env, n, nil) end
+    local old = { schema = 12, profileKeys = { ["A - B"] = "Mine" }, global = { shared = { Skins = { titleStyle = "phoenix" } } },
+        profiles = { Mine = { modules = {
+            UnitFrames = { mode = "blizzard", totems = { style = "phoenix" } },
+            General = { theme = { preset = "phoenix", unitFont = "PhoenixFontBold", uiFont = "InterBold" } } },
+            specs = { [270] = { General = { { path = { "theme", "preset" }, v = "phoenix" }, { path = { "x", "style" }, v = "phoenix" } } } } } } }
+    rawset(env, "PhoenixUIDB", old)
+    rawset(env, "PhoenixUIBugsDB", { installId = "0123456789abcdef", share = false })
+    local ok, e = pcall(function()
+        assert(ns.InheritSettings() == true, "the old settings were not taken")
+        local sv = env.VortexUIDB
+        assert(sv ~= old and sv.profiles.Mine ~= old.profiles.Mine, "the old table is used instead of a copy")
+        assert(env.VortexUIBugsDB.share == false, "the choice not to send reports got lost")
+        ns.Migrations:Run(sv)
+        local m, steps = sv.profiles.Mine.modules, sv.profiles.Mine.specs[270].General
+        assert(sv.schema == ns.C.SCHEMA and m.UnitFrames.mode == "blizzard" and m.UnitFrames.totems.style == "vortex")
+        assert(m.General.theme.preset == "phoenix", "the Phoenix colours somebody picked are gone")
+        assert(m.General.theme.unitFont == "VortexFontBold" and m.General.theme.uiFont == "InterBold", "fonts")
+        assert(steps[1].v == "phoenix" and steps[2].v == "vortex", "the steps of a specialization")
+        assert(sv.global.shared.Skins.titleStyle == "vortex", "shared settings")
+        assert(old.profiles.Mine.modules.UnitFrames.totems.style == "phoenix" and old.schema == 12, "the old file was changed")
+        assert(ns.InheritSettings() == false, "taken twice")
+    end)
+    for _, n in ipairs(names) do rawset(env, n, now[n]) end
+    assert(ok, e)
+    assert(slashes.vortex and slashes.vui == slashes.vortex and slashes.pui == slashes.vortex, "a command is missing")
+end)
 -- colour values are keyed { r, g, b } end to end: swatch -> saved setting -> theme
 try("colour round-trip", function()
     local swatch = ns.Widgets:ColorSwatch(env.CreateFrame("Frame"))
@@ -757,15 +794,15 @@ try("colour round-trip", function()
     ns.DB:Set(general, "theme.preset", "custom")
     local r, g, b = ns.Theme:Color("accent.primary")
     assert(r == 0.2 and g == 0.4 and b == 0.6, ("custom accent is %s %s %s"):format(tostring(r), tostring(g), tostring(b)))
-    ns.DB:Set(general, "theme.preset", "ember")
+    ns.DB:Set(general, "theme.preset", "vortex")
 end)
 for _, msg in ipairs({ "", "", "profile", "profile Default", "debug", "debug", "general", "nonsense", "reset", "help", "?", "bags", "minimap" }) do
-    try("/pui " .. msg, slashes.pui or error, msg)
+    try("/vortex " .. msg, slashes.vui or error, msg)
 end
 -- error catcher: the stored shape must match the uploader contract (docs/BUG_REPORTS.md)
 try("bugs contract", function()
-    local E, db = ns.Errors, env.PhoenixUIBugsDB
-    assert(type(db) == "table" and db.schema == 1, "PhoenixUIBugsDB missing or wrong schema")
+    local E, db = ns.Errors, env.VortexUIBugsDB
+    assert(type(db) == "table" and db.schema == 1, "VortexUIBugsDB missing or wrong schema")
     assert(type(db.installId) == "string" and db.installId:match("^%x+$") and #db.installId == 16, "bad installId")
     assert(db.session == 1, "session should start at 1, got " .. tostring(db.session))
     local before = #errors
@@ -782,7 +819,7 @@ try("bugs contract", function()
     assert(r.interface and r.build and r.locale and r.addonVersion and r.firstSeen and r.lastSeen, "missing field")
     assert(r.stack ~= "" and r.locals == "x = 1", "stack/locals not captured")
     assert(r.flavor == ns.flavor and type(r.zone) == "string" and r.combat == false, "missing flavor/zone/combat")
-    try("/pui bugs count", slashes.pui, "bugs count")
+    try("/vortex bugs count", slashes.vui, "bugs count")
     fire("ADDON_ACTION_BLOCKED", "Bar", "CastSpellByName")
     r = db.reports[#db.reports]
     assert(r.kind == "taint" and r.source == "Bar", "blocked action not recorded")
@@ -790,8 +827,8 @@ try("bugs contract", function()
     assert(db.reports[#db.reports].kind == "warning", "warning not recorded")
     assert(E.Hash("a.lua:1: x", "") == E.Hash("a.lua:2: x", ""), "hash must ignore line numbers")
     assert(E.Source("Interface/AddOns/Blizzard_UIPanels/x.lua:1: y") == "Blizzard", "Blizzard source")
-    assert(E.Source("Interface/AddOns/Phoenix_UI_Options/Config/Window.lua:118: y") == "Phoenix_UI", "a plugin folder is Phoenix")
-    assert(E.Source("Interface/AddOns/Phoenix_UI/x.lua:1: y") == "Phoenix_UI", "own source")
+    assert(E.Source("Interface/AddOns/Vortex_UI_Options/Config/Window.lua:118: y") == "Vortex_UI", "a plugin folder is Vortex")
+    assert(E.Source("Interface/AddOns/Vortex_UI/x.lua:1: y") == "Vortex_UI", "own source")
     local cap = E.cap
     E.cap = 5
     for i = 1, 8 do E:Record("error", "cap test " .. string.rep("z", i)) end
@@ -818,16 +855,16 @@ try("bugs contract", function()
     v.detail.delete.onClick(v.detail.delete)
     assert(#db.reports == n - 1, "viewer: delete")
     v.header.source.onChange(v.header.source, "all")
-    ns.Events:Fire("PUI_BUG", db.reports[1], true)
+    ns.Events:Fire("VUI_BUG", db.reports[1], true)
     E:Clear("all")
     assert(#db.reports == 0, "clear all failed")
 end)
--- BugGrabber 12.x owns the handler and announces captures through EventRegistry; Phoenix must import what it
+-- BugGrabber 12.x owns the handler and announces captures through EventRegistry; Vortex must import what it
 -- caught before we loaded, count every announcement once and keep kinds apart. (In game, the 2.0 build listened
--- for the CallbackHandler event that BugGrabber 12.x no longer has, so PhoenixUIBugsDB stayed empty.)
+-- for the CallbackHandler event that BugGrabber 12.x no longer has, so VortexUIBugsDB stayed empty.)
 try("bugs buggrabber", function()
     local saved = { BugGrabber = rawget(env, "BugGrabber"), EventRegistry = rawget(env, "EventRegistry"),
-        PhoenixUIBugsDB = rawget(env, "PhoenixUIBugsDB") }
+        VortexUIBugsDB = rawget(env, "VortexUIBugsDB") }
     local callbacks = {}
     rawset(env, "EventRegistry", {
         RegisterCallback = function(_, event, fn, owner) callbacks[event] = function(...) return fn(owner, ...) end end,
@@ -842,16 +879,16 @@ try("bugs buggrabber", function()
     function addon:GetSessionId() return 7 end
     function addon:GetErrorByID(id) for _, e in ipairs(db) do if tostring(e) == id then return e end end end
     rawset(env, "BugGrabber", setmetatable({}, { __index = addon, __newindex = function() end, __metatable = false }))
-    rawset(env, "PhoenixUIBugsDB", nil)
+    rawset(env, "VortexUIBugsDB", nil)
     local ns2 = setmetatable({}, { __index = ns })
     local chunk = assert(loadfile(ROOT .. "/Core/Errors.lua"))
     setfenv(chunk, env)
-    chunk("Phoenix_UI", ns2)
+    chunk("Vortex_UI", ns2)
     local E = ns2.Errors
     assert(E.mode == "buggrabber" and E:GetMode() == "buggrabber", "BugGrabber not detected")
     assert(callbacks["BugGrabber.BugGrabbed"], "not subscribed to BugGrabber.BugGrabbed (EventRegistry)")
     E:Open(true)
-    local reports = env.PhoenixUIBugsDB.reports
+    local reports = env.VortexUIBugsDB.reports
     assert(#reports == 1 and reports[1].source == "Early" and reports[1].count == 1 and E.imported == 1,
         "this session's BugGrabber errors were not imported (" .. #reports .. ")")
     assert(reports[1].locals == "debuglocals() returned secrets.", "BugGrabber's secret placeholder must be kept as text")
@@ -869,13 +906,13 @@ try("bugs buggrabber", function()
     assert(reports[3].kind == "warning" and not reports[3].message:find("LUA_WARNING", 1, true), "warning kind")
     assert(reports[4].kind == "taint", "blocked-action kind")
     announce("table: nothing") -- unknown id: ignored
-    -- scope "phoenix": other addons' errors are skipped, ours kept
-    E:SetScope("phoenix")
-    local mine = { message = "Interface/AddOns/Phoenix_UI/Core/X.lua:1: ours", session = 7, counter = 1 }
+    -- scope "vortex": other addons' errors are skipped, ours kept
+    E:SetScope("vortex")
+    local mine = { message = "Interface/AddOns/Vortex_UI/Core/X.lua:1: ours", session = 7, counter = 1 }
     local theirs = { message = "Interface/AddOns/Other/O.lua:1: theirs", session = 7, counter = 1 }
     db[#db + 1] = mine; announce(tostring(mine))
     db[#db + 1] = theirs; announce(tostring(theirs))
-    assert(#reports == 5 and reports[5].source == "Phoenix_UI", "the Phoenix-only scope let another addon through")
+    assert(#reports == 5 and reports[5].source == "Vortex_UI", "the Vortex-only scope let another addon through")
     E:SetScope("all")
     -- viewer actions on the core: delete, mark, sessions
     E:SetReported(reports[2], true)
@@ -884,11 +921,11 @@ try("bugs buggrabber", function()
     E:Delete(victim)
     assert(#reports == 4 and reports[3] ~= victim, "delete")
     assert(#E:Sessions() == 1 and E:Sessions()[1].count == 4, "sessions summary")
-    for _, k in ipairs({ "BugGrabber", "EventRegistry", "PhoenixUIBugsDB" }) do rawset(env, k, saved[k]) end
+    for _, k in ipairs({ "BugGrabber", "EventRegistry", "VortexUIBugsDB" }) do rawset(env, k, saved[k]) end
 end)
--- without BugGrabber, errors Blizzard's handler kept before Phoenix loaded are taken over once
+-- without BugGrabber, errors Blizzard's handler kept before Vortex loaded are taken over once
 try("bugs early errors", function()
-    local E, db = ns.Errors, env.PhoenixUIBugsDB
+    local E, db = ns.Errors, env.VortexUIBugsDB
     local saved = rawget(env, "ScriptErrorsFrame")
     rawset(env, "ScriptErrorsFrame", { errorData = {
         { message = "Interface/AddOns/Zed/Zed.lua:3: early", stack = "[Interface/AddOns/Zed/Zed.lua]:3: in main chunk",
@@ -905,22 +942,22 @@ try("bugs early errors", function()
     assert(E:OwnsHandler() and ns.modules.Bugs:CaptureState() == "handler", "capture state should be handler")
     E:Clear("all")
 end)
--- "Send error reports to the author": account-wide in PhoenixUIBugsDB, on by default, one notice, slash + option
+-- "Send error reports to the author": account-wide in VortexUIBugsDB, on by default, one notice, slash + option
 try("bugs share", function()
-    local E, db, bugs = ns.Errors, env.PhoenixUIBugsDB, ns.modules.Bugs
+    local E, db, bugs = ns.Errors, env.VortexUIBugsDB, ns.modules.Bugs
     assert(db.share == true and E:GetShare(), "share must default to true")
     assert(db.shareNotice == true and not E:TakeShareNotice(), "the share notice must show exactly once")
     bugs:OnSlash("share off")
-    assert(db.share == false and not E:GetShare(), "/pui bugs share off")
+    assert(db.share == false and not E:GetShare(), "/vortex bugs share off")
     bugs:OnSlash("share")
-    assert(db.share == true, "/pui bugs share toggles back on")
+    assert(db.share == true, "/vortex bugs share toggles back on")
     bugs:OnSlash("share maybe")
     assert(db.share == true, "an unknown argument must not change the setting")
     local row
     for _, item in ipairs(ns.options.Bugs) do if item.label == "BUGS_SHARE" then row = item end end
     assert(row and row.type == "toggle" and row.icon and row.get() == true, "share toggle row")
     row.set(bugs, false)
-    assert(db.share == false and row.get() == false, "the option row writes PhoenixUIBugsDB.share")
+    assert(db.share == false and row.get() == false, "the option row writes VortexUIBugsDB.share")
     row.set(bugs, true)
     db.share = nil -- an install from before the setting: missing means on
     assert(E:GetShare(), "a missing flag reads as on")
@@ -928,7 +965,7 @@ try("bugs share", function()
 end)
 -- privacy: what is stored (and so what the uploader can send) carries no identity
 try("bugs scrub", function()
-    local E, db = ns.Errors, env.PhoenixUIBugsDB
+    local E, db = ns.Errors, env.VortexUIBugsDB
     E.ResetIdentity()
     local s = E.Scrub("Tester-Realm hit Player-1-0001ABCD; Vortex#21345 at C:\\Users\\Vorte\\WTF\\Account\\ACC123\\x.lua; Testers stays")
     assert(not s:find("Tester%-") and not s:find("Realm") and s:find("<player>%-<player>"), "name/realm not scrubbed: " .. s)
@@ -1085,7 +1122,7 @@ end)
 try("version", function()
     assert(type(ns.version) == "string" and not ns.version:find("@", 1, true), "version shows a placeholder: " .. tostring(ns.version))
 end)
--- /phoenix testerror schedules a labelled error for the bug catcher
+-- /vortex testerror schedules a labelled error for the bug catcher
 try("test error", function()
     local queued
     local after = env.C_Timer.After
@@ -1094,9 +1131,9 @@ try("test error", function()
     env.C_Timer.After = after
     assert(queued, "testerror did not schedule an error")
     local ok, e = pcall(queued)
-    assert(not ok and tostring(e):find("PHOENIX TEST ERROR", 1, true), "wrong test error: " .. tostring(e))
+    assert(not ok and tostring(e):find("VORTEX TEST ERROR", 1, true), "wrong test error: " .. tostring(e))
 end)
--- /pui diag probes every bundled texture and stores a report in the SavedVariables
+-- /vortex diag probes every bundled texture and stores a report in the SavedVariables
 try("diag", function()
     local after = env.C_Timer.After
     env.C_Timer.After = function(_, fn) fn() end
@@ -1206,8 +1243,8 @@ try("Move rows open Layout on their frame", function()
     local sk = ns.Config:Show("Skins")
     for _, r in ipairs(sk.rows) do assert(r.item.key ~= "moveWindows", "Skins still has its own window moving") end
 end)
-try("Phoenix frames are Layout only, with a grouped frame list", function()
-    assert(env.LibStub("LibEditMode").added == 0, "a Phoenix frame was still added to Blizzard Edit Mode")
+try("Vortex frames are Layout only, with a grouped frame list", function()
+    assert(env.LibStub("LibEditMode").added == 0, "a Vortex frame was still added to Blizzard Edit Mode")
     local page = ns.Config:Show("Movers")
     local row
     for _, r in ipairs(page.rows) do if r.item.label == "MOVERS_FIND_LIST" then row = r end end
@@ -1248,11 +1285,11 @@ try("Bugs: BugSack parity, send, export", function()
     local before = #ns.Errors:GetReports()
     assert(B:TakeReceived("Friend", B.EncodeReports(list)) == 2, "received reports not taken")
     assert(#ns.Errors:GetReports() >= before + 1, "received reports not in the sack")
-    assert(B.ReportHeader():find("Phoenix UI", 1, true), "no client header for a report")
+    assert(B.ReportHeader():find("Vortex UI", 1, true), "no client header for a report")
     for _, k in ipairs({ "autoPopup", "popupGap", "muteCombat", "soundMaster", "fontSize", "altWipe" }) do
         assert(B.db[k] ~= nil, "Bugs has no " .. k)
     end
-    assert(B.db.soundGap == 10 and B.SOUND_FILES.error and B.SOUND_FILES.fatal, "no Phoenix error sounds or quiet time")
+    assert(B.db.soundGap == 10 and B.SOUND_FILES.error and B.SOUND_FILES.fatal, "no Vortex error sounds or quiet time")
     assert(B.SoundDue(1000, 10) and not B.SoundDue(1005, 10) and not B.SoundDue(1014, 10) and B.SoundDue(1025, 10),
         "a burst of errors must make one sound")
     assert(B.PlayPicked("fatal", true) ~= nil, "file sound not playable")
@@ -1606,7 +1643,7 @@ try("attached frames move together", function()
         boxes["uf.testA"].h = 60
         local after, timer = nil, env.C_Timer.After
         env.C_Timer.After = function(_, fn) after = fn end
-        ns.Events:Fire("PUI_SETTING_CHANGED", "UnitFrames", "units.testA.height", 60)
+        ns.Events:Fire("VUI_SETTING_CHANGED", "UnitFrames", "units.testA.height", 60)
         env.C_Timer.After = timer
         assert(after, "a changed size is not heard"); after()
         is("cb.testB", 10, -55, "taller parent"); is("x.testC", 10, -80, "taller parent")
@@ -1717,7 +1754,7 @@ try("search shows values", function()
     assert(valued > 10, "too few results show a value (" .. valued .. ")")
 end)
 
--- T2-15 clean restore: every game setting Phoenix writes is ledgered and Restore puts the first value back
+-- T2-15 clean restore: every game setting Vortex writes is ledgered and Restore puts the first value back
 try("restore game settings", function()
     local C = ns.Combat
     local real = rawget(env, "C_CVar")
@@ -1916,15 +1953,15 @@ try("layout boxes open their settings", function()
     assert(p2 and p2.scope and p2.scope.unit == "bar4", "ab.bar4 did not open Bar 4")
     assert(mv.OpenSettings({ key = "em.EncounterWarnings" }), "the warnings banner opened nothing")
     ns.Config:Show("home")
-    -- /pui edit is Phoenix's Layout mode; /pui editmode is Blizzard's Edit Mode
+    -- /vortex edit is Vortex's Layout mode; /vortex editmode is Blizzard's Edit Mode
     local opened = false
     local open = ns.EditMode.Open
     ns.EditMode.Open = function() opened = true end
     ns.TestSlash("edit")
-    assert(mv:IsUnlocked() and not opened, "/pui edit did not unlock Layout mode")
+    assert(mv:IsUnlocked() and not opened, "/vortex edit did not unlock Layout mode")
     mv:SetUnlocked(false)
     ns.TestSlash("editmode")
-    assert(opened, "/pui editmode did not open Edit Mode")
+    assert(opened, "/vortex editmode did not open Edit Mode")
     ns.EditMode.Open = open
 end)
 -- every cog popover builds its rows (and none nests another cog); tabs switch
@@ -2069,7 +2106,7 @@ try("the simple view says what it leaves out", function()
     assert(ui.simple == false and not page.more:IsShown(), "the click does not show them")
     C:Show("home")
 end)
--- Phoenix Studio (docs/STUDIO.md): the frames on the canvas, their parts listed, a part opens only its rows
+-- Vortex Studio (docs/STUDIO.md): the frames on the canvas, their parts listed, a part opens only its rows
 try("studio: unit frames", function()
     local C, S = ns.Config, ns.Config.Studio
     local function has(list, v) for _, x in ipairs(list) do if x == v then return true end end end
@@ -2269,7 +2306,7 @@ try("text pickers", function()
     ns.Widgets.HidePopover()
     C:Show("home")
 end)
--- every page opens (with PUI_SV, on a real player's settings): no page errors while it is built or shown
+-- every page opens (with VUI_SV, on a real player's settings): no page errors while it is built or shown
 try("every page opens", function()
     local C = ns.Config
     C:Show("home")
@@ -2316,7 +2353,7 @@ try("nothing forever lacks on forever", function()
             if ok and type(schema) == "table" then walk(key, schema) end
         end
     end
-    -- and no class or power Forever does not have in the lists Phoenix offers
+    -- and no class or power Forever does not have in the lists Vortex offers
     for _, c in ipairs(ns.Theme.CLASSES) do
         if c == "DEATHKNIGHT" or c == "MONK" or c == "DEMONHUNTER" or c == "EVOKER" then found[#found + 1] = "class " .. c end
     end
@@ -2422,13 +2459,13 @@ try("hover preview", function()
     for _, r in ipairs(page.rows) do if r.item.key == "bar" then row = r end end
     local before, fired = m.db.bar, 0
     local probe = {}
-    ns.Events:Listen("PUI_SETTING_CHANGED", probe, function() fired = fired + 1 end)
+    ns.Events:Listen("VUI_SETTING_CHANGED", probe, function() fired = fired + 1 end)
     row.control.onHover(row.control, "Neon")
     assert(m.db.bar == "Neon", "hover did not reach the preview's settings")
     row.control.onHover(row.control, "Tube")
     row.control.onHover(row.control, nil)
     assert(m.db.bar == before, "hover was not undone")
-    assert(fired == 0, "hover fired PUI_SETTING_CHANGED")
+    assert(fired == 0, "hover fired VUI_SETTING_CHANGED")
     row.control.onHover(row.control, "Neon")
     C.EndHoverPreview()
     assert(m.db.bar == before, "EndHoverPreview did not restore")
@@ -2638,7 +2675,7 @@ try("design v2: rounded fills, window art, arrange my UI", function()
     th.windowArt = false; win:PaintArt()
     assert(not win.surface:IsShown() and not win.corners[1]:IsShown(), "window art shown with Window art off")
     th.windowArt = true; win:PaintArt()
-    -- Arrange my UI: opens Layout mode (Phoenix movers, else Edit Mode); with a reload pending it comes after it
+    -- Arrange my UI: opens Layout mode (Vortex movers, else Edit Mode); with a reload pending it comes after it
     local mv = ns.modules.Movers
     local unlocked, edited = nil, 0
     local keepSet, keepOpen = mv.SetUnlocked, ns.EditMode.Open
@@ -2761,7 +2798,7 @@ end)
 -- ownership, the BigWigs bar style and the first-install module picker
 try("encounters", function()
     local M = ns.modules.Encounters
-    assert(M and M:IsEnabled() and M.db.countdown.voice == "Jim" and M.db.timeline.display == "phoenix", "encounters defaults")
+    assert(M and M:IsEnabled() and M.db.countdown.voice == "Jim" and M.db.timeline.display == "vortex", "encounters defaults")
     -- migration: an old profile's Tracker.countdown lands in Encounters and leaves Tracker
     local old = { modules = { Tracker = { countdown = { voice = "David", from = 7 } } } }
     ns.Migrations:UpgradeProfile(old, 3)
@@ -2800,13 +2837,13 @@ try("encounters", function()
     M.db.countdown.enabled = true
     assert(#played == 1, "the countdown spoke while switched off")
     if RETAIL then
-        -- CVars: Phoenix owns the Blizzard views it replaces, and gives them back
+        -- CVars: Vortex owns the Blizzard views it replaces, and gives them back
         M:ApplyCVars()
         assert(values.encounterTimelineEnabled == "0" and values.encounterWarningsEnabled == "0", "Blizzard views not handed over")
         assert(M.global.cvars.timeline == "1", "the player's own timeline value was not kept")
         ns.DB:Set(M, "timeline.display", "blizzard")
         assert(values.encounterTimelineEnabled == "1" and M.global.cvars.timeline == nil, "the timeline CVar was not restored")
-        ns.DB:Set(M, "timeline.display", "phoenix")
+        ns.DB:Set(M, "timeline.display", "vortex")
         assert(M:BlizzardValue("timeline") == true, "BlizzardValue should report the player's value")
         -- timeline events become bars; secret names only reach SetText
         fire("ENCOUNTER_TIMELINE_EVENT_ADDED", { id = 41, source = 0, duration = 20, spellName = "Breath", iconFileID = 1 })
@@ -2831,8 +2868,8 @@ try("encounters", function()
     else
         -- no game timeline or warnings (WoW Forever): the game's settings stay untouched, its events draw nothing
         M:ApplyCVars()
-        assert(#cvars == 0 and next(M.global.cvars) == nil, "Phoenix touched timeline CVars on a client without one")
-        assert(not M:Draws("timeline") and not M:Draws("warnings"), "Phoenix claims a view this client lacks")
+        assert(#cvars == 0 and next(M.global.cvars) == nil, "Vortex touched timeline CVars on a client without one")
+        assert(not M:Draws("timeline") and not M:Draws("warnings"), "Vortex claims a view this client lacks")
         fire("ENCOUNTER_TIMELINE_EVENT_ADDED", { id = 41, source = 0, duration = 20, spellName = "Breath", iconFileID = 1 })
         assert(M.Bars:Draw() == 0, "a timeline event drew on a client without the timeline")
         fire("ENCOUNTER_TIMELINE_EVENT_REMOVED", 41)
@@ -2853,13 +2890,13 @@ try("encounters", function()
     assert(M.Bars:HasTimer("break"), "a DBM/BigWigs break message did not start the break bar")
     M.Bars:StopTimer("break")
     ns.TestSlash("encounters pull 10")
-    assert(counts[#counts] == 10, "/pui encounters pull 10")
+    assert(counts[#counts] == 10, "/vortex encounters pull 10")
     -- BigWigs bar style: registers through the public API and restores what it changes
     local style
-    rawset(env, "BigWigsAPI", { RegisterBarStyle = function(_, key, data) assert(key == "Phoenix"); style = data end })
+    rawset(env, "BigWigsAPI", { RegisterBarStyle = function(_, key, data) assert(key == "Vortex"); style = data end })
     M.BigWigs.status = "absent"
     M.BigWigs:Enable()
-    assert(M.BigWigs.status == "registered" and style and style:GetStyleName() == "Phoenix" and style.apiVersion == 1,
+    assert(M.BigWigs.status == "registered" and style and style:GetStyleName() == "Vortex" and style.apiVersion == 1,
         "BigWigs style not registered")
     local bar = env.CreateFrame("Frame")
     bar.candyBarBar = env.CreateFrame("StatusBar")
@@ -3027,7 +3064,7 @@ try("aura rows", function()
     local styled = 0
     local orig = NP.StyleAuraIcon
     NP.StyleAuraIcon = function(...) styled = styled + 1; return orig(...) end
-    -- the 2.0 restyle (Blizzard mode) listens under its own owner, so it can be switched on beside Phoenix plates
+    -- the 2.0 restyle (Blizzard mode) listens under its own owner, so it can be switched on beside Vortex plates
     NP:EnableBlizzard()
     fire("NAME_PLATE_UNIT_ADDED", "nameplate9")
     auras:RefreshList()
@@ -3253,25 +3290,26 @@ try("presets", function()
     ns.DB.fresh = true
     local pk = C:ShowStylePicker()
     assert(pk and pk == C.Installer.window, "the setup did not open on a fresh install")
-    ui.stylePicked = "ember"
+    ui.stylePicked = "phoenix"
     assert(C:ShowStylePicker() == nil, "the setup opened again after a look was picked")
     pk:Hide()
     ns.DB.fresh, ui.stylePicked = fresh, picked
 end)
--- the six themes: each is whole, says when it is in use, and Undo brings back what was there; one repaint per theme
+-- the themes: each is whole, says when it is in use, and Undo brings back what was there; one repaint per theme
 try("themes", function()
     local C, T, G = ns.Config, ns.Theme, ns.modules.General
     local before = ns.Util.DeepCopy(G.db.theme)
     local paints = 0
-    ns.Events:Listen("PUI_THEME_CHANGED", C.PRESETS, function() paints = paints + 1 end)
-    assert(#C.PRESETS == 6, "six themes")
+    ns.Events:Listen("VUI_THEME_CHANGED", C.PRESETS, function() paints = paints + 1 end)
+    assert(#C.PRESETS == 7, "seven themes")
     local seen = {}
     for _, p in ipairs(C.PRESETS) do
         local known = false
         for _, a in ipairs(T.presets) do if a.key == p.general.preset then known = true end end
         assert(known, p.key .. " wears a colour that is not there: " .. p.general.preset)
         for _, k in ipairs({ "preset", "barTexture" }) do
-            assert(not seen[k .. p.general[k]], p.key .. " shares its " .. k); seen[k .. p.general[k]] = true
+            -- (Vortex took over the bars of Phoenix, the look of the addon's first name)
+            assert(not seen[k .. p.general[k]] or p.key == "phoenix" and k == "barTexture", p.key .. " shares its " .. k); seen[k .. p.general[k]] = true
         end
         local round = false
         for _, c in ipairs(ns.Opt.CORNERS_GLOBAL) do round = round or c.value == p.general.corners end
@@ -3446,13 +3484,13 @@ try("share a look in chat", function()
         assert(ns.Util.GetPath(look, "modules.CastBars.bars.player.width") == nil, "a size is not a look")
         local text, code = P:Export(nil, { title = "My [cool] |cffff0000look", look = look })
         local line = SL:Offer(text, code, "My [cool] |cffff0000look")
-        assert(line == "[Phoenix UI: My cool cffff0000look " .. code .. "]", "chat text: " .. line)
+        assert(line == "[Vortex UI: My cool cffff0000look " .. code .. "]", "chat text: " .. line)
         ns.DB:Set(G, "theme.borderColor", false); C:UndoPreset()
         assert(ns.Util.Equal(G.db.theme, before), "test setup")
         -- the line in chat becomes a link to who posted it; other chat is left alone
         local _, out = SL.Filter(nil, "CHAT_MSG_GUILD", "look " .. line .. "!", "Friend-Home")
-        assert(out:find("|Haddon:Phoenix_UI:share:" .. code .. ":Friend|h[Phoenix UI: My cool", 1, true), "link: " .. tostring(out))
-        assert(SL.Filter(nil, "CHAT_MSG_GUILD", "hello [Phoenix UI: x]", "Friend") == false, "plain chat changed")
+        assert(out:find("|Haddon:Vortex_UI:share:" .. code .. ":Friend|h[Vortex UI: My cool", 1, true), "link: " .. tostring(out))
+        assert(SL.Filter(nil, "CHAT_MSG_GUILD", "hello [Vortex UI: x]", "Friend") == false, "plain chat changed")
         local _, mine = SL.Filter(nil, "CHAT_MSG_WHISPER_INFORM", line, "Friend-Home")
         assert(mine:find(code .. ":Me|h", 1, true), "a whisper you sent is yours")
         -- ask, load past the game's limit, show, use, undo
@@ -3511,14 +3549,14 @@ try("share: refusals", function()
         net.drop = function(t) return t:find("^P#.-:2:") end; net.tick(10); fails("SHARE_ERR_SILENT", 45); net.drop = nil
         -- pieces nobody asked for, and nonsense, change nothing
         net.shown[1] = nil
-        fire("CHAT_MSG_ADDON", "PUIShare", "P#" .. code .. ":1:1:evil", "WHISPER", "Stranger-Home")
-        fire("CHAT_MSG_ADDON", "PUIShare", "P#x:0:0:", "WHISPER", "Friend-Home")
-        fire("CHAT_MSG_ADDON", "PUIShare", "garbage", "WHISPER", "Friend-Home")
+        fire("CHAT_MSG_ADDON", "VUIShare", "P#" .. code .. ":1:1:evil", "WHISPER", "Stranger-Home")
+        fire("CHAT_MSG_ADDON", "VUIShare", "P#x:0:0:", "WHISPER", "Friend-Home")
+        fire("CHAT_MSG_ADDON", "VUIShare", "garbage", "WHISPER", "Friend-Home")
         SL:Open(code, "Friend")
-        fire("CHAT_MSG_ADDON", "PUIShare", "P#" .. code .. ":1:1:evil", "WHISPER", "Stranger-Home")
+        fire("CHAT_MSG_ADDON", "VUIShare", "P#" .. code .. ":1:1:evil", "WHISPER", "Stranger-Home")
         assert(net.state.step == "asking", "a stranger answered")
         -- the right player with the wrong settings: the code is a fingerprint
-        fire("CHAT_MSG_ADDON", "PUIShare", "P#" .. code .. ":1:1:evil", "WHISPER", "Friend-Home")
+        fire("CHAT_MSG_ADDON", "VUIShare", "P#" .. code .. ":1:1:evil", "WHISPER", "Friend-Home")
         assert(net.state.step == "failed" and net.state.reason:find("IMPORT_ERR"), "damaged settings were shown")
         -- your own link needs nobody; a withdrawn one is gone
         local n = net.sent
@@ -3550,7 +3588,7 @@ try("share window", function()
         local rows = {}
         for _, r in ipairs(page.rows) do rows[r.item.label or ""] = r end
         rows.SHARE_CHAT.control.onClick()
-        assert(sent and sent:find("^%[Phoenix UI: .- PX%-%w+%-%w+%]$"), "no link in chat: " .. tostring(sent))
+        assert(sent and sent:find("^%[Vortex UI: .- PX%-%w+%-%w+%]$"), "no link in chat: " .. tostring(sent))
         assert(ns.Profiles:Decode(SL:Offers()[1].text).look, "My look is the first choice")
         rows.SHARE_WHAT.control.pick.onChange(nil, "modules")
         sent = nil; rows.SHARE_CHAT.control.onClick(); assert(sent == nil, "no modules picked, yet a link")
@@ -3728,14 +3766,14 @@ try("layout: no overlap", function()
         end
     end
     print(("  layout check: %d rows checked, %d problems"):format(checked, #bad))
-    for i = 1, math.min(#bad, tonumber(os.getenv("PUI_LAYOUT_SHOW")) or 15) do print("    " .. bad[i]) end
+    for i = 1, math.min(#bad, tonumber(os.getenv("VUI_LAYOUT_SHOW")) or 15) do print("    " .. bad[i]) end
     assert(#bad == 0, #bad .. " layout problems")
 end)
--- default positions: no two Phoenix elements that are on out of the box overlap (1366x768 UIParent)
--- T1-5 fresh install: every Phoenix frame Layout mode lists, at its default spot, must not overlap another and must
+-- default positions: no two Vortex elements that are on out of the box overlap (1366x768 UIParent)
+-- T1-5 fresh install: every Vortex frame Layout mode lists, at its default spot, must not overlap another and must
 -- stay on screen (the in-game diagnostics of 5 Dec found the defaults stacked). Screens in UI units (768 / scale tall):
 -- the game's default scale on 16:9 and 21:9, the owner's 1440p at the 64 % floor, and 1080p pixel-perfect.
--- PUI_LAYOUT_DUMP=1 prints every rect; PUI_LAYOUT_SIZE=WxH tests one screen only.
+-- VUI_LAYOUT_DUMP=1 prints every rect; VUI_LAYOUT_SIZE=WxH tests one screen only.
 local LAYOUT_SCREENS = { { 1366, 768 }, { 1792, 768 }, { 1920, 1080 }, { 2133, 1200 }, { 2800, 1200 } }
 local function defaultLayout(W, H, all)
     local UI, M = env.UIParent, ns:GetModule("Movers")
@@ -3752,7 +3790,7 @@ local function defaultLayout(W, H, all)
         end
         return true
     end
-    -- Phoenix's own elements only (not the Blizzard windows Movers can also hold)
+    -- Vortex's own elements only (not the Blizzard windows Movers can also hold)
     local FAMILY = { ab = true, uf = true, gf = true, cb = true, auras = true, em = true, dm = true, tr = true }
     local list, out = {}, {}
     Geo.Measure(function()
@@ -3770,7 +3808,7 @@ local function defaultLayout(W, H, all)
         end
     end
     end)
-    -- what Phoenix does not move but must leave room for: Blizzard's Cooldown Manager rows at their Edit Mode
+    -- what Vortex does not move but must leave room for: Blizzard's Cooldown Manager rows at their Edit Mode
     -- defaults (Blizzard_EditMode/Mainline/EditModePresetLayouts.lua, both games: Essential BOTTOM 310 with ten 50 px
     -- icons, Utility 240 with seven 30 px, tracked buffs 370 with four 40 px) and, where the game has it, the threat
     -- meter, which only shows in combat
@@ -3791,7 +3829,7 @@ local function defaultLayout(W, H, all)
     end
     fixed("cdm.essential", "BOTTOM", 0, 310, 518, 50)
     fixed("blizzard.minimap", "TOPRIGHT", 0, 0, 256, 256) -- MinimapCluster (Blizzard_Minimap, both games)
-    fixed("blizzard.micro", "BOTTOMRIGHT", -6, 6, 232, 90) -- micro menu and bags: Retail's default (bags end at 96, report of 23 Dec); on Forever where the Phoenix game layout puts them
+    fixed("blizzard.micro", "BOTTOMRIGHT", -6, 6, 232, 90) -- micro menu and bags: Retail's default (bags end at 96, report of 23 Dec); on Forever where the Vortex game layout puts them
     fixed("cdm.utility", "BOTTOM", 0, 240, 222, 30)
     fixed("cdm.buffs", "BOTTOM", 0, 370, 175, 40)
     local DMod = ns:GetModule("DamageMeter")
@@ -3819,7 +3857,7 @@ local function defaultLayout(W, H, all)
         local oy = a and math.min(a[2] + a[4], b[2] + b[4]) - math.max(a[2], b[2]) or 0
         if ox > 2 and oy > 2 then hits[#hits + 1] = ("%s x %s (%dx%d)"):format(list[i].key, list[j].key, ox, oy) end
     end end
-    if os.getenv("PUI_LAYOUT_DUMP") then
+    if os.getenv("VUI_LAYOUT_DUMP") then
         print(("  -- %dx%d"):format(W, H))
         for _, x in ipairs(list) do print(("  %-28s %5d %5d %4dx%-4d"):format(x.key, x.r[1], x.r[2], x.r[3], x.r[4])) end
         for _, h in ipairs(hits) do print("  OVERLAP " .. h) end
@@ -3918,7 +3956,7 @@ try("setup cancel and resume", function()
 end)
 
 try("default layout", function()
-    local only = os.getenv("PUI_LAYOUT_SIZE")
+    local only = os.getenv("VUI_LAYOUT_SIZE")
     local bad = {}
     -- a fresh profile: what a new install sees, whatever earlier tests changed
     local was = ns.DB:GetProfileName()
@@ -3962,7 +4000,7 @@ try("default layout", function()
             end
             -- from 1080 tall up, all three meter windows fit too (a 768-tall screen has room for one)
             local DM = ns:GetModule("DamageMeter")
-            if sz[2] >= 1080 and DM and DM.SetupMeter and DM:IsEnabled() and DM.db.engine == "phoenix" then
+            if sz[2] >= 1080 and DM and DM.SetupMeter and DM:IsEnabled() and DM.db.engine == "vortex" then
                 local keep = DM.db.meter.windows
                 DM.db.meter.windows = sz[2] >= 1200 and 3 or 2
                 DM:SetupMeter()
@@ -3979,8 +4017,8 @@ try("default layout", function()
     ns.DB:DeleteProfile("LayoutCheck")
     assert(#bad == 0, "default layout overlaps: " .. table.concat(bad, " | "))
 end)
--- the Edit Mode layout made for Phoenix: added beside the player's own, never over it, and the way back
-try("phoenix game layout", function()
+-- the Edit Mode layout made for Vortex: added beside the player's own, never over it, and the way back
+try("vortex game layout", function()
     local EM = ns.EditMode
     local saved = {}
     local function lend(name, v) saved[name] = rawget(env, name); rawset(env, name, v) end
@@ -4010,17 +4048,17 @@ try("phoenix game layout", function()
     lend("InCombatLockdown", function() return combat end)
     lend("EditModeManagerFrame", { IsShown = function() return shown end })
     local g = ns.DB.sv.global
-    local places, before = g.layouts["Phoenix UI"], g.gameLayoutBefore
-    g.layouts["Phoenix UI"], g.gameLayoutBefore = nil, nil
+    local places, before = g.layouts["Vortex UI"], g.gameLayoutBefore
+    g.layouts["Vortex UI"], g.gameLayoutBefore = nil, nil
     local ok, err = pcall(function()
         combat = true
-        assert(select(2, EM:UsePhoenixLayout()) == ns.L.GEN_GAME_LAYOUT_COMBAT and #server.layouts == 2, "changed the game's layout in combat")
+        assert(select(2, EM:UseVortexLayout()) == ns.L.GEN_GAME_LAYOUT_COMBAT and #server.layouts == 2, "changed the game's layout in combat")
         combat, shown = false, true
-        assert(select(2, EM:UsePhoenixLayout()) == ns.L.GEN_GAME_LAYOUT_EDITING, "changed it under an open Edit Mode")
+        assert(select(2, EM:UseVortexLayout()) == ns.L.GEN_GAME_LAYOUT_EDITING, "changed it under an open Edit Mode")
         shown = false
-        assert(EM:UsePhoenixLayout() == true and #server.layouts == 3, "layout not added")
+        assert(EM:UseVortexLayout() == true and #server.layouts == 3, "layout not added")
         local new = server.layouts[2]
-        assert(new.layoutName == "Phoenix UI" and new.layoutType == 1 and server.activeLayout == 5, "not the active account layout")
+        assert(new.layoutName == "Vortex UI" and new.layoutType == 1 and server.activeLayout == 5, "not the active account layout")
         assert(server.layouts[1].layoutName == "A" and server.layouts[1].systems[2].settings[1].value == 40, "the player's layout changed")
         local by = {}
         for _, s in ipairs(new.systems) do by[s.system .. "." .. (s.systemIndex or 0)] = s end
@@ -4028,21 +4066,21 @@ try("phoenix game layout", function()
         assert(by["13.0"].anchorInfo.point == "BOTTOMRIGHT" and by["14.0"].anchorInfo.relativeTo == "MicroMenuContainer", "micro menu left under the bars")
         assert(by["15.1"].anchorInfo.point == "TOP" and by["20.1"].isInDefaultPosition, "experience bar or cooldown rows misplaced")
         -- a second click only switches; the way back is the layout by name
-        assert(EM:UsePhoenixLayout() and #server.layouts == 3, "layout added twice")
-        assert(EM:LeavePhoenixLayout() and server.activeLayout == 4, "not back on the player's layout")
+        assert(EM:UseVortexLayout() and #server.layouts == 3, "layout added twice")
+        assert(EM:LeaveVortexLayout() and server.activeLayout == 4, "not back on the player's layout")
         -- the tracker fits under the minimap on every screen; Retail's micro menu corner stays the game's own
         micro = "MicroButtonAndBagsBar"
         for _, h in ipairs({ 768, 1080, 1200 }) do
-            local set = EM.PhoenixSystems(modern(micro), nil, h)
+            local set = EM.VortexSystems(modern(micro), nil, h)
             assert(275 + 400 + set[2].settings[1].value * 10 <= h, "tracker taller than the screen at " .. h)
             assert(set[3].anchorInfo.relativeTo == micro and set[4].isInDefaultPosition, "Retail's micro menu was moved")
         end
         -- five account layouts: refused, nothing saved
         server.layouts = {}
         for i = 1, 5 do server.layouts[i] = { layoutName = "L" .. i, layoutType = 1, systems = modern() } end
-        assert(select(2, EM:UsePhoenixLayout()) == ns.L.GEN_GAME_LAYOUT_FULL and #server.layouts == 5, "a sixth account layout was saved")
+        assert(select(2, EM:UseVortexLayout()) == ns.L.GEN_GAME_LAYOUT_FULL and #server.layouts == 5, "a sixth account layout was saved")
     end)
-    g.layouts["Phoenix UI"], g.gameLayoutBefore = places, before
+    g.layouts["Vortex UI"], g.gameLayoutBefore = places, before
     for name in pairs({ CopyTable = 1, Enum = 1, Constants = 1, EditModePresetLayoutManager = 1, C_EditMode = 1, InCombatLockdown = 1, EditModeManagerFrame = 1 }) do
         rawset(env, name, saved[name])
     end
@@ -4082,7 +4120,7 @@ try("every preview part has a quick bar", function()
     end
     assert(#empty == 0, "preview parts with no quick bar: " .. table.concat(empty, ", "))
 end)
--- Blizzard's nameplate under a Phoenix plate stays faded when CompactUnitFrame sets its alpha back (two plates
+-- Blizzard's nameplate under a Vortex plate stays faded when CompactUnitFrame sets its alpha back (two plates
 -- on each mob in game; 6 Dec audit)
 try("blizzard plate stays faded under ours", function()
     local NP = ns.modules.NamePlates
@@ -4178,7 +4216,7 @@ try("damage meter values rounded like Blizzard's", function()
     assert(not text:find("(", 1, true), "a rate of nothing was written: " .. text)
     assert(DM.Clock(161) == "2:41" and DM.Clock(4209 * 60 + 26) == nil, "the meter clock shows days")
 end)
--- bars 6-8 switched on in the game's settings come over to Phoenix once; every Blizzard bar steps aside, so no row of
+-- bars 6-8 switched on in the game's settings come over to Vortex once; every Blizzard bar steps aside, so no row of
 -- empty boxes stays in the middle of the screen (8 Dec)
 try("game bars 6 to 8 taken over", function()
     local AB = ns.modules.ActionBars
@@ -4216,17 +4254,17 @@ try("search result of a hidden row, window shift without a new anchor", function
     for _, k in ipairs({ "GetNumPoints", "GetPoint", "SetPoint", "AdjustPointsOffset" }) do rawset(f, k, nil) end
     assert(ok and moved and f.SetPoint == set, err or "the window was not shifted")
 end)
--- game windows first (owner, 5 Dec): no replacement window by default. The game's own windows wear Phoenix's frame (24 Dec), or
--- keep theirs in Phoenix's colour (window style "Blizzard"); either way everything comes back when it is switched off
+-- game windows first (owner, 5 Dec): no replacement window by default. The game's own windows wear Vortex's frame (24 Dec), or
+-- keep theirs in Vortex's colour (window style "Blizzard"); either way everything comes back when it is switched off
 try("skins keep the game's windows", function()
     local S = ns.modules.Skins
     if not (S and S.db and S.SkinWindow) then return end
     for k, v in pairs(S.defaults) do
         if k:match("^own") then assert(v == false, k .. " stands in for a Blizzard window by default") end
     end
-    assert(S.defaults.titleStyle == "phoenix" and S.defaults.darkPages and S.defaults.others, "the game's windows are not in Phoenix's look by default")
+    assert(S.defaults.titleStyle == "vortex" and S.defaults.darkPages and S.defaults.others, "the game's windows are not in Vortex's look by default")
     local keep = S.db.titleStyle
-    for _, style in ipairs({ "phoenix", "minimal", "blizzard" }) do
+    for _, style in ipairs({ "vortex", "minimal", "blizzard" }) do
         S.db.titleStyle = style
         local f = env.CreateFrame("Frame", nil, env.UIParent)
         f.NineSlice = env.CreateFrame("Frame", nil, f)
@@ -4245,7 +4283,7 @@ try("skins keep the game's windows", function()
             assert(tint < 1, "the frame was not tinted toward the theme")
         else
             assert(alpha.NineSlice == 0, style .. ": the metal frame is still there")
-            assert(alpha.PortraitContainer == (style == "phoenix" and 1 or 0), style .. ": the portrait")
+            assert(alpha.PortraitContainer == (style == "vortex" and 1 or 0), style .. ": the portrait")
         end
         S.UnskinWindow(f)
         assert(alpha.Bg == 1 and alpha.NineSlice == 1 and alpha.PortraitContainer == 1 and tint == 1, style .. ": a piece of the window did not come back")
@@ -4465,7 +4503,7 @@ try("preview click to setting", function()
         assert(pg.pinned and pg.pinned.size, k .. ": no Size & position button on the preview")
     end
 end)
--- "What's new": not on a first install, once per new version, /pui whatsnew reopens it
+-- "What's new": not on a first install, once per new version, /vortex whatsnew reopens it
 try("whats new popup", function()
     local g = {}
     assert(ns.WhatsNewDue(g) == false and g.seenVersion == ns.version, "first install showed What's new")
@@ -4475,7 +4513,7 @@ try("whats new popup", function()
     local p = ns.ShowWhatsNew()
     assert(p and p:IsShown() and ns.DB.sv.global.seenVersion == ns.version, "popup did not open or mark the version")
     p.ok.onClick(); assert(not p:IsShown(), "Got it did not close")
-    ns.TestSlash("whatsnew"); assert(p:IsShown(), "/pui whatsnew did not reopen"); p:Hide()
+    ns.TestSlash("whatsnew"); assert(p:IsShown(), "/vortex whatsnew did not reopen"); p:Hide()
 end)
 -- Cooldown Manager custom bars: "?ID" shows an entry only with a talent, "!ID" only without it
 try("tracker talent condition", function()
@@ -4602,9 +4640,9 @@ end)
 -- quick ring: list parsing, circle layout, secure buttons set out of combat
 try("quick ring", function()
     local AB = ns.modules.ActionBars
-    local l = AB.ParseRing("133, item:5512, macro:PUI Heal, Fireball")
+    local l = AB.ParseRing("133, item:5512, macro:VUI Heal, Fireball")
     assert(#l == 4 and l[1].type == "spell" and l[1].value == 133 and l[2].value == "item:5512"
-        and l[3].type == "macro" and l[3].value == "PUI Heal" and l[4].value == "Fireball", "ring list not parsed")
+        and l[3].type == "macro" and l[3].value == "VUI Heal" and l[4].value == "Fireball", "ring list not parsed")
     local p = AB.RingPoints(4, 90)
     assert(p[1][1] == 0 and p[1][2] == 90 and p[2][1] == 90 and p[3][2] == -90, "ring points")
     AB.db.ring.enabled, AB.db.ring.list, AB.db.ring.key = true, "133, item:5512", "shift-q"
@@ -4613,10 +4651,10 @@ try("quick ring", function()
     AB.db.ring.enabled, AB.db.ring.list, AB.db.ring.key = false, "", ""
     AB:RefreshRing()
 end)
--- BiS list: pasted IDs or a PUI-BIS: string; a matching item gets one tooltip line
+-- BiS list: pasted IDs or a VUI-BIS: string; a matching item gets one tooltip line
 try("tooltip bis list", function()
     local T = ns.modules.Tooltip
-    local set = T.ParseBiS("PUI-BIS: 212345, 212346 212347")
+    local set = T.ParseBiS("VUI-BIS: 212345, 212346 212347")
     assert(set[212345] and set[212346] and set[212347] and not set[1], "BiS list not parsed")
     local lines = {}
     local tt = { AddLine = function(_, text) lines[#lines + 1] = text end }
@@ -4684,8 +4722,8 @@ try("game menu skin", function()
     _G.LOG_OUT, _G.MACROS = _G.LOG_OUT or "Log Out", _G.MACROS or "Macros"
     S.menuIcons = nil
     assert(S.MenuIcon(_G.LOG_OUT) == "user" and S.MenuIcon(_G.MACROS) == "terminal", "menu glyphs")
-    assert(S.MenuIcon(ns.L.LAUNCHER_TITLE) == "cat-phoenix" and S.MenuIcon("Something else") == nil and S.MenuIcon("") == nil,
-        "phoenix row and unknown rows")
+    assert(S.MenuIcon(ns.L.LAUNCHER_TITLE) == "cat-vortex" and S.MenuIcon("Something else") == nil and S.MenuIcon("") == nil,
+        "vortex row and unknown rows")
     local b = CreateFrame("Button", nil, UIParent)
     b.GetText = function() return _G.LOG_OUT end
     S.SkinMenuButton(b); S.SkinMenuButton(b)
@@ -4693,11 +4731,11 @@ try("game menu skin", function()
     local menu = CreateFrame("Frame", nil, UIParent)
     menu.buttonPool = { EnumerateActive = function() local done; return function() if not done then done = true; return b end end end }
     S:SkinGameMenu(menu)
-    ns.Events:Fire("PUI_THEME_CHANGED") -- live accent repaint reaches the rows
+    ns.Events:Fire("VUI_THEME_CHANGED") -- live accent repaint reaches the rows
     -- the switch reverts live and comes back
     S.db.gameMenu = false; S:Refresh(); S.db.gameMenu = true; S:Refresh(); S:SkinGameMenu(menu)
 end)
-try("Phoenix UI and Reload UI on the game menu", function()
+try("Vortex UI and Reload UI on the game menu", function()
     local menu, L, S = env.GameMenuFrame, ns.L, ns.modules.Skins
     menu:InitButtons()
     local rows = menu.rows
@@ -4713,7 +4751,7 @@ try("Phoenix UI and Reload UI on the game menu", function()
     ns.Launcher:SetMenuShown(true); menu:InitButtons()
     assert(#menu.rows == 4, "and on again")
 end)
--- micro menu skin (plan window 2): every known micro button gets one tile with a Phoenix glyph, states follow hover
+-- micro menu skin (plan window 2): every known micro button gets one tile with a Vortex glyph, states follow hover
 try("micro menu skin", function()
     local S = ns.modules.Skins
     for _, e in ipairs(S.MICRO) do assert(ns.Icons:Has(e[2]), "glyph " .. e[2]) end
@@ -4867,26 +4905,26 @@ try("borders are measured again on a new scale", function()
     rawset(shut, "GetEffectiveScale", function() assert(open, "a closed button was touched"); return 1 end)
     PU.GetPixelToUIUnitFactor = function() return 0.25 end
     local ok, err = pcall(function()
-        ns.Events:Fire("PUI_THEME_CHANGED")
+        ns.Events:Fire("VUI_THEME_CHANGED")
         assert(Skin:BorderPieces(square)[1]:GetHeight() == 0.5, "a square border keeps its old thickness")
         assert(Skin:BorderPieces(shut)[1]:GetHeight() == before, "a closed button was changed")
         open = true
-        ns.Events:Fire("PUI_COMBAT_END")
+        ns.Events:Fire("VUI_COMBAT_END")
         assert(Skin:BorderPieces(shut)[1]:GetHeight() == 0.5, "the closed button is never made up for")
     end)
     PU.GetPixelToUIUnitFactor = keep
     rawset(shut, "GetEffectiveScale", nil)
-    ns.Events:Fire("PUI_THEME_CHANGED")
+    ns.Events:Fire("VUI_THEME_CHANGED")
     assert(ok, err)
 end)
 do -- auras by spell, against the game's own aura container (needs the reference checkouts)
-    local ref = os.getenv("PUI_REF")
+    local ref = os.getenv("VUI_REF")
     if ref and ref ~= "" then
         local T = { env = env, ns = ns, try = try, fire = fire, ROOT = ROOT, Geo = Geo, scripts = scripts,
             ADDONS = ref .. (RETAIL and "/wow-ui-source" or "/wow-ui-source-forever") .. "/Interface/AddOns" }
         for _, file in ipairs({ "aura_world", "spot_tests", "row_tests", "aura_tests" }) do dofile(ROOT .. "/tools/smoke/" .. file .. ".lua")(T) end
     elseif not ONLY then
-        print("  auras by spell: not tested, PUI_REF is not set")
+        print("  auras by spell: not tested, VUI_REF is not set")
     end
 end
 -- chat skin (plan window 3): pill states, channel colour, pills on/off live
@@ -4921,17 +4959,17 @@ try("map and quest log skin", function()
     border.NineSlice.TopEdge = border.NineSlice:CreateTexture()
     local before = #frames
     S:SkinWorldMap()
-    assert(S.IsWindowOn(border) and S.IsDressed(map) and not S.FrameTinted(border), "the map's window is not in Phoenix's look")
+    assert(S.IsWindowOn(border) and S.IsDressed(map) and not S.FrameTinted(border), "the map's window is not in Vortex's look")
     assert(S.LEAVE[map.ScrollContainer], "the map itself would be walked, pins and all")
     local onMap
-    for i = before + 1, #frames do if frames[i].isPhoenix and Geo.parent[frames[i]] == map then onMap = frames[i] end end
+    for i = before + 1, #frames do if frames[i].isVortex and Geo.parent[frames[i]] == map then onMap = frames[i] end end
     assert(onMap and onMap:IsShown(), "no page on the map's own frame")
     S.db.worldMap = false; S:SkinWorldMap()
     assert(not S.IsWindowOn(border) and not S.IsDressed(map) and not onMap:IsShown(), "map back to Blizzard live")
     S.db.worldMap, S.db.titleStyle = true, "blizzard"; S:SkinWorldMap()
-    assert(S.FrameTinted(border) and not S.IsWindowOn(border), "window style Blizzard: the metal frame in Phoenix's colour")
-    S.db.titleStyle = "phoenix"; S:SkinWorldMap()
-    assert(S.IsWindowOn(border) and not S.FrameTinted(border), "back in Phoenix's look live")
+    assert(S.FrameTinted(border) and not S.IsWindowOn(border), "window style Blizzard: the metal frame in Vortex's colour")
+    S.db.titleStyle = "vortex"; S:SkinWorldMap()
+    assert(S.IsWindowOn(border) and not S.FrameTinted(border), "back in Vortex's look live")
     local module = { Header = CreateFrame("Frame", nil, UIParent) }
     module.Header.Text = module.Header:CreateFontString()
     Q.HeaderTick(module, true); Q.HeaderTick(module, true); Q.HeaderTick(module, false)
@@ -4974,7 +5012,7 @@ try("popup skin", function()
     S:SkinPopups(); S:SkinPopups()
     S.PaintPopupButton(p.ButtonContainer.Button1); S.PaintPopupButton(p.ButtonContainer.Button2)
     S.db.popups = false; S:Refresh(); S.db.popups = true; S:Refresh()
-    ns.Events:Fire("PUI_THEME_CHANGED")
+    ns.Events:Fire("VUI_THEME_CHANGED")
     env.StaticPopup1 = nil
 end)
 -- reputation and currency lists (plan window 6): search match, rows styled, live off/on
@@ -5008,7 +5046,7 @@ try("group finder skin", function()
     S:SkinGroupFinder(); S.db.groupFinder = false; S:Refresh(); S.db.groupFinder = true; S:Refresh()
     -- details: ring timer, rating cards
     S:ReadyRing(true, true); S:ReadyRing(false); S:RatingCards(true)
-    ns.Events:Fire("PUI_THEME_CHANGED")
+    ns.Events:Fire("VUI_THEME_CHANGED")
     env.LFGListFrame, env.LFGDungeonReadyDialog = nil, nil
 end)
 -- talents & spellbook (plan window 8): ring colour from plain ranks, rings and vignette live off/on
@@ -5288,7 +5326,7 @@ try("shop launcher only", function()
     local found = false
     for _, e in ipairs(ns.modules.Skins.MICRO or {}) do if e[1] == "StoreMicroButton" then found = true end end
     for _, f in ipairs({ "MicroMenu", "GameMenu", "Settings", "Housing", "Skins" }) do
-        local h = io.open("Phoenix_UI_Skins/" .. f .. ".lua"); local src = h and h:read("*a") or ""; if h then h:close() end
+        local h = io.open("Vortex_UI_Skins/" .. f .. ".lua"); local src = h and h:read("*a") or ""; if h then h:close() end
         assert(not src:find("StoreFrame", 1, true), f .. " touches StoreFrame")
     end
     assert(found, "shop tile missing")
@@ -5301,7 +5339,7 @@ try("bags view switches live", function()
     holder = setmetatable({ SetParent = function(_, p) parent = p end, GetParent = function() return parent end },
         { __index = holder })
     env.ContainerFrameContainer = holder
-    -- t146: the combined backpack is parented to UIParent, not the holder, and showed behind the Phoenix window
+    -- t146: the combined backpack is parented to UIParent, not the holder, and showed behind the Vortex window
     local hadCombined = env.ContainerFrameCombinedBags
     local cparent = env.UIParent
     local combined = setmetatable({ SetParent = function(_, p) cparent = p end, GetParent = function() return cparent end },
@@ -5311,20 +5349,20 @@ try("bags view switches live", function()
     B.db.view = "blizzard"; B:Refresh()
     local home = holder:GetParent()
     B.db.view = "categories"; B:Refresh()
-    assert(holder:GetParent() ~= home, "Blizzard bags not tucked in the Phoenix view")
-    assert(cparent ~= env.UIParent, "combined backpack still drawn behind the Phoenix bag window")
+    assert(holder:GetParent() ~= home, "Blizzard bags not tucked in the Vortex view")
+    assert(cparent ~= env.UIParent, "combined backpack still drawn behind the Vortex bag window")
     cparent = env.UIParent -- Blizzard's fullscreen re-parent
     B._TuckBags()
     assert(cparent ~= env.UIParent, "combined backpack not tucked again after Blizzard re-parented it")
     B.db.view = "blizzard"; B:Refresh()
     assert(holder:GetParent() == home, "Blizzard bags not back after switching live")
     assert(cparent == env.UIParent, "combined backpack not back after switching live")
-    assert(not B:GetWindow() or not B:GetWindow():IsShown(), "Phoenix bag window still shown")
+    assert(not B:GetWindow() or not B:GetWindow():IsShown(), "Vortex bag window still shown")
     B.db.view = old; B:Refresh()
     env.ContainerFrameContainer = had
     env.ContainerFrameCombinedBags = hadCombined
 end)
-try("phoenix mail window", function()
+try("vortex mail window", function()
     local S = ns.modules.Skins
     local names = { "MailFrame", "GetInboxNumItems", "GetInboxHeaderInfo", "GetInboxItem", "GetInboxText", "TakeInboxItem",
         "TakeInboxMoney", "GetSendMailItem", "GetSendMailPrice", "ClickSendMailItemButton", "SetSendMailMoney", "SendMail",
@@ -5372,7 +5410,7 @@ try("phoenix mail window", function()
     assert(not win:IsShown(), "closing the mailbox")
     for _, n in ipairs(names) do rawset(env, n, saved[n]) end
 end)
-try("phoenix merchant window", function()
+try("vortex merchant window", function()
     local S = ns.modules.Skins
     local names = { "MerchantFrame", "C_MerchantFrame", "GetMerchantNumItems", "GetMerchantItemCostInfo", "GetMerchantItemCostItem",
         "BuyMerchantItem", "GetMerchantItemMaxStack", "GetNumBuybackItems", "GetBuybackItemInfo", "CanMerchantRepair",
@@ -5417,7 +5455,7 @@ try("phoenix merchant window", function()
     shown = false; r:Closed()
     for _, n in ipairs(names) do rawset(env, n, saved[n]) end
 end)
-try("phoenix loot window", function()
+try("vortex loot window", function()
     local S = ns.modules.Skins
     local names = { "LootFrame", "GetNumLootItems", "GetLootSlotInfo", "GetLootSlotLink", "LootSlotHasItem", "LootSlot", "CloseLoot",
         "IsFishingLoot", "InCombatLockdown", "EditModeManagerFrame", "CurrencyContainerUtil" }
@@ -5475,7 +5513,7 @@ try("phoenix loot window", function()
     r:Closed()
     for _, n in ipairs(names) do rawset(env, n, saved[n]) end
 end)
-try("phoenix gossip window", function()
+try("vortex gossip window", function()
     local S = ns.modules.Skins
     local names = { "GossipFrame", "C_GossipInfo", "QuestUtil", "UnitName", "UnitExists", "SetPortraitTexture" }
     local saved = {}
@@ -5524,7 +5562,7 @@ try("phoenix gossip window", function()
     assert(not r.win:IsShown(), "closed with the dialog")
     for _, n in ipairs(names) do rawset(env, n, saved[n]) end
 end)
-try("phoenix quest window", function()
+try("vortex quest window", function()
     local S = ns.modules.Skins
     local names = { "QuestFrame", "QuestFrameRewardPanel", "QuestFrameProgressPanel", "QuestFrameDetailPanel", "QuestFrameGreetingPanel",
         "GetNumQuestChoices", "GetNumQuestRewards", "GetQuestItemInfo", "GetQuestItemLink", "GetQuestItemInfoLootType", "C_QuestOffer",
@@ -5628,7 +5666,7 @@ try("phoenix quest window", function()
     r:Closed()
     for _, n in ipairs(names) do rawset(env, n, saved[n]) end
 end)
-try("phoenix inspect window", function()
+try("vortex inspect window", function()
     local S = ns.modules.Skins
     local names = { "InspectFrame", "C_PaperDollInfo", "GetInventoryItemLink", "GetInventoryItemTexture", "GetInventoryItemQuality",
         "C_Item", "C_SpecializationInfo", "GetSpecializationInfoByID", "GetGuildInfo", "UnitLevel", "UnitName", "UnitClass" }
@@ -5650,7 +5688,7 @@ try("phoenix inspect window", function()
         GetDetailedItemLevelInfo = function() return 639 end }, { __index = saved.C_Item })
     env.C_SpecializationInfo = { GetInspectSpecialization = function() return 62 end }
     env.GetSpecializationInfoByID = function() return 62, "Arcane", "", 77 end
-    env.GetGuildInfo = function() return "Phoenix" end
+    env.GetGuildInfo = function() return "Vortex" end
     env.UnitLevel = function() return 90 end
     env.UnitName = function() return "Tester" end
     env.UnitClass = function() return "Mage", "MAGE" end
@@ -5677,7 +5715,7 @@ try("phoenix inspect window", function()
     shown = false; r:Closed()
     for _, n in ipairs(names) do rawset(env, n, saved[n]) end
 end)
-try("phoenix friends window", function()
+try("vortex friends window", function()
     local S = ns.modules.Skins
     local names = { "FriendsFrame", "BNGetNumFriends", "C_BattleNet", "C_FriendList", "C_PartyInfo", "PanelTemplates_GetSelectedTab",
         "FriendsFrame_InviteOrRequestToJoin", "BNInviteFriend", "ChatFrameUtil", "BNRemoveFriend" }
@@ -5746,7 +5784,7 @@ try("phoenix friends window", function()
     S.db.ownFriends = true; shown = false; r:Closed()
     for _, n in ipairs(names) do rawset(env, n, saved[n]) end
 end)
-try("phoenix achievements window", function()
+try("vortex achievements window", function()
     local frameName = "AchievementFrame"
     local names = { "AchievementFrame", "GetCategoryList", "GetCategoryInfo", "GetCategoryNumAchievements", "GetAchievementInfo", "GetAchievementNumCriteria", "GetAchievementCriteriaInfo", "GetTotalAchievementPoints", "GetAchievementLink" }
     local S = ns.modules.Skins
@@ -5776,7 +5814,7 @@ try("phoenix achievements window", function()
     shown = false; r:Closed()
     for _, n in ipairs(names) do rawset(env, n, saved[n]) end
 end)
-try("phoenix calendar window", function()
+try("vortex calendar window", function()
     local frameName = "CalendarFrame"
     local names = { "CalendarFrame", "C_Calendar", "C_DateAndTime" }
     local S = ns.modules.Skins
@@ -5800,7 +5838,7 @@ try("phoenix calendar window", function()
     shown = false; r:Closed()
     for _, n in ipairs(names) do rawset(env, n, saved[n]) end
 end)
-try("phoenix vault window", function()
+try("vortex vault window", function()
     local frameName = "WeeklyRewardsFrame"
     local names = { "WeeklyRewardsFrame", "C_WeeklyRewards" }
     local S = ns.modules.Skins
@@ -5826,7 +5864,7 @@ try("phoenix vault window", function()
     shown = false; r:Closed()
     for _, n in ipairs(names) do rawset(env, n, saved[n]) end
 end)
-try("phoenix collections window", function()
+try("vortex collections window", function()
     local frameName = "CollectionsJournal"
     local names = { "CollectionsJournal", "C_MountJournal", "PanelTemplates_GetSelectedTab", "C_Spell", "C_PetJournal", "C_ToyBox",
         "PlayerHasToy", "C_Heirloom", "C_TransmogCollection" }
@@ -5871,7 +5909,7 @@ try("phoenix collections window", function()
     shown = false; r:Closed()
     for _, n in ipairs(names) do rawset(env, n, saved[n]) end
 end)
-try("phoenix adventure guide window", function()
+try("vortex adventure guide window", function()
     local frameName = "EncounterJournal"
     local names = { "EncounterJournal", "EJ_GetInstanceByIndex", "EJ_GetEncounterInfoByIndex", "EJ_GetNumLoot", "C_EncounterJournal", "EJ_GetCurrentTier", "EJ_GetTierInfo", "EJ_GetNumTiers", "EJ_SelectTier", "EJ_SelectInstance", "EJ_SelectEncounter", "EJ_GetEncounterInfo" }
     local S = ns.modules.Skins
@@ -5904,7 +5942,7 @@ try("phoenix adventure guide window", function()
     shown = false; r:Closed()
     for _, n in ipairs(names) do rawset(env, n, saved[n]) end
 end)
-try("phoenix window extras", function()
+try("vortex window extras", function()
     local S, B = ns.modules.Skins, ns.modules.Bags
     local names = { "GetStatistic", "GetAchievementInfo", "GetLatestCompletedAchievements", "GetCategoryList", "GetCategoryInfo",
         "GetCategoryNumAchievements", "C_EncounterJournal", "C_MajorFactions", "C_Calendar" }
@@ -5934,7 +5972,7 @@ try("phoenix window extras", function()
     for _, n in ipairs(names) do rawset(env, n, saved[n]) end
 end)
 
-try("phoenix character window", function()
+try("vortex character window", function()
     local names = { "CharacterFrame", "GetAverageItemLevel", "UnitHealthMax", "UnitStat", "UnitArmor", "GetCritChance", "GetHaste",
         "GetMasteryEffect", "C_Reputation", "C_CurrencyInfo", "GetInventoryItemTexture", "GetInventoryItemQuality",
         "GetInventorySlotInfo", "PanelTemplates_GetSelectedTab", "C_SpecializationInfo" }
@@ -6004,7 +6042,7 @@ try("phoenix character window", function()
     for _, n in ipairs(names) do rawset(env, n, saved[n]) end
 end)
 
-try("phoenix guild window", function()
+try("vortex guild window", function()
     local names = { "CommunitiesFrame", "GetNumGuildMembers", "GetGuildRosterInfo", "IsInGuild", "GetGuildInfo", "C_PartyInfo" }
     local S = ns.modules.Skins
     local saved = {}
@@ -6012,7 +6050,7 @@ try("phoenix guild window", function()
     local shown, inGuild = true, false
     env.CommunitiesFrame = setmetatable({ IsShown = function() return shown end }, { __index = CreateFrame("Frame", nil, env.UIParent) })
     env.IsInGuild = function() return inGuild end
-    env.GetGuildInfo = function() return "Phoenix" end
+    env.GetGuildInfo = function() return "Vortex" end
     env.GetNumGuildMembers = function() return 3, 2 end
     local roster = { { "Ann-Realm", "GM", 0, 80, "Mage", "Dornogal", "", "", true, 0, "MAGE" },
         { "Bob-Realm", "Member", 3, 70, "Rogue", "Zone", "alt", "", true, 0, "ROGUE" },
@@ -6238,9 +6276,9 @@ try("the action bar's sample: a fight, and the moment of the setting in hand", f
         draw("qualityBorder")
         assert(not b[7].equip:IsShown(), "the green frame stays though it is switched off")
         assert(borders[b[7]] == 0.4 and borders[b[3]] == (M:BorderColor()), "an epic item does not wear its colour, or a spell does")
-        -- unusable: Phoenix's grey when on, the game's when off
+        -- unusable: Vortex's grey when on, the game's when off
         fb.unusable = true
-        assert(M:FeedbackColor("unusable") == (ns.Theme:Color("text.muted")), "the unusable tint is not Phoenix's")
+        assert(M:FeedbackColor("unusable") == (ns.Theme:Color("text.muted")), "the unusable tint is not Vortex's")
         fb.unusable = false
         assert(M:FeedbackColor("unusable") == 0.4, "off, the unusable tint is not the game's")
         -- a bar of your own with nothing in its seventh slot (the owner's, 25 Dec): the last slot before it with a spell wears
@@ -6263,7 +6301,7 @@ try("the action bar's sample: a fight, and the moment of the setting in hand", f
     assert(ok, err)
 end)
 
-try("phoenix titles, sets, recipes and quest log", function()
+try("vortex titles, sets, recipes and quest log", function()
     local S = ns.modules.Skins
     local names = { "GetNumTitles", "IsTitleKnown", "GetTitleName", "GetCurrentTitle", "SetCurrentTitle", "C_EquipmentSet",
         "ProfessionsFrame", "C_TradeSkillUI", "QuestMapFrame", "C_QuestLog", "CollapseQuestHeader" }
@@ -6613,7 +6651,7 @@ try("audit: live switches and idle timers", function()
     S.db.titleStyle = "minimal"
     S:OnSettingChanged("titleStyle")
     assert(S.IsWindowOn(f), "redressed with the new title style")
-    S.db.titleStyle = "phoenix"
+    S.db.titleStyle = "vortex"
     S:OnSettingChanged("titleStyle")
     S.UnskinWindow(f)
     -- tooltip fonts off and on, live
@@ -6714,13 +6752,13 @@ try("icon picker", function()
     W.ResetIconList()
 end)
 
--- emblem effects: glow + embers, no OnUpdate, off in combat and with the switch
+-- emblem effects: it turns and a glow breathes, no OnUpdate, off in combat and with the switch
 try("emblem effects", function()
     local FX, gen = ns.EmblemFX, ns.modules.General
     local host = CreateFrame("Frame", nil, UIParent); host:Show()
     local tex = host:CreateTexture()
     local f = FX:Attach(tex, 64)
-    assert(f and f.glow and f.embers and f.pulse, "effects not built")
+    assert(f and f.glow and f.turn and f.pulse, "effects not built")
     assert(FX:Attach(tex, 64) == f, "attached twice")
     assert(not f:GetScript("OnUpdate"), "effects must not use OnUpdate")
     local real = env.InCombatLockdown
@@ -6729,14 +6767,14 @@ try("emblem effects", function()
     env.InCombatLockdown = real
     FX:UpdateAll()
     ns.DB:Set(gen, "theme.emblemFX", false); ns.Theme:Apply(gen.db.theme); FX:UpdateAll()
-    assert(not f.embers:IsShown(), "switch off did not hide the embers")
+    assert(not f.glow:IsShown(), "switch off did not hide the glow")
     ns.DB:Set(gen, "theme.emblemFX", true); ns.Theme:Apply(gen.db.theme)
 end)
 -- share strings v2: header, checksum, short code, setting-level changes, merge vs replace
 try("share strings v2", function()
     local P, np = ns.Profiles, ns.modules.NamePlates
     local text, code = P:Export(nil, { title = "My look", author = "Tester" })
-    assert(text:sub(1, 6) == "!PUI2!" and code:match("^PX%-%w%w%w%w%-%w%w%w%w$"), "v2 prefix and short code")
+    assert(text:sub(1, 6) == "!VUI2!" and code:match("^PX%-%w%w%w%w%-%w%w%w%w$"), "v2 prefix and short code")
     local payload = assert(P:Decode(text))
     assert(payload.title == "My look" and payload.author == "Tester" and payload.code == code and payload.flavor == ns.flavor,
         "header lost")
@@ -6803,11 +6841,11 @@ try("positions survive a reload", function()
     assert(events.EDIT_MODE_LAYOUTS_UPDATED and events.PLAYER_ENTERING_WORLD, "movers do not re-place after Edit Mode")
 end)
 
--- the settings window always draws Phoenix glyphs; no switch to stock game icons (t213 #16)
-try("phoenix icons only", function()
+-- the settings window always draws Vortex glyphs; no switch to stock game icons (t213 #16)
+try("vortex icons only", function()
     ns.DB.sv.global.icons = "game"
     ns.Icons:SetSource("game")
-    assert(ns.Icons:Source() == "phoenix" and not ns.Icons.game, "game icons still selectable")
+    assert(ns.Icons:Source() == "vortex" and not ns.Icons.game, "game icons still selectable")
     assert(ns.DB.sv.global.icons == nil, "saved game icon choice not cleared")
 end)
 
@@ -7018,9 +7056,9 @@ try("preview drag", function()
             local stage = page and page.pinned and page.pinned.pane
             if stage then
                 withPreview = withPreview + 1
-                assert(stage.puiGrips and stage.puiGrips.size and stage.puiGrips.move, key .. ": preview has no drag grips")
-                assert(not stage.puiGrips.size:GetScript("OnUpdate"), key .. ": grip uses OnUpdate")
-                local g = stage.puiGrips
+                assert(stage.vuiGrips and stage.vuiGrips.size and stage.vuiGrips.move, key .. ": preview has no drag grips")
+                assert(not stage.vuiGrips.size:GetScript("OnUpdate"), key .. ": grip uses OnUpdate")
+                local g = stage.vuiGrips
                 assert(g.size:IsShown() == g.size.live and g.move:IsShown() == g.move.live, key .. ": a grip that drives nothing is shown")
                 local pick = D.Pick(page, m)
                 if pick and (pick.w or pick.h or pick.s) then
@@ -7028,7 +7066,7 @@ try("preview drag", function()
                     local it = pick.w or pick.s or pick.h
                     local before = tonumber(C.GetRowValue(page, m, it))
                     cx, cy, down, ticks = 0, 0, true, {}
-                    local drag = D:Begin(page, m, stage.puiGrips.size, "size")
+                    local drag = D:Begin(page, m, stage.vuiGrips.size, "size")
                     assert(drag and #ticks == 1, key .. ": drag did not start a ticker")
                     cx, cy = 10000, -10000            -- far past the limits: must clamp to max
                     ticks[1]()
@@ -7047,7 +7085,7 @@ try("preview drag", function()
         end
         local ab = C:Show("ActionBars").pinned.pane
         ab:Redraw()
-        assert(ab.hots and ab.hots[1] and ab.hots[1].puiEdges, "preview parts have no edge grips")
+        assert(ab.hots and ab.hots[1] and ab.hots[1].vuiEdges, "preview parts have no edge grips")
         assert(ab.hots[1]:GetScript("OnDragStart"), "preview parts cannot be dragged to move")
         assert(withPreview >= 10, "too few preview pages: " .. withPreview)
         assert(sized >= 8, "too few previews can be resized by dragging: " .. sized)
@@ -7084,7 +7122,7 @@ end)
 -- the settings window and its widgets never use OnUpdate (ns.Anim's tween driver is the one allowed) (T015)
 try("settings window OnUpdate audit", function()
     local bad = {}
-    for _, dir in ipairs({ "UI/Widgets", "Phoenix_UI_Options/Config", "Phoenix_UI_Options/Previews" }) do
+    for _, dir in ipairs({ "UI/Widgets", "Vortex_UI_Options/Config", "Vortex_UI_Options/Previews" }) do
         local p = io.popen('ls "' .. ROOT .. "/" .. dir .. '"')
         for name in p:lines() do
             if name:match("%.lua$") then
@@ -7301,7 +7339,7 @@ try("game icons not mixed", function()
     assert(not I:IsArt(small), "a 14 px section icon is drawn as colour art")
     assert(I:IsArt(big), "a 22 px module icon lost its art")
 end)
--- Phoenix layout mode does not open on top of Blizzard Edit Mode (defect #19)
+-- Vortex layout mode does not open on top of Blizzard Edit Mode (defect #19)
 try("layout mode vs edit mode", function()
     local Mv = ns.modules.Movers
     local em = env.EditModeManagerFrame
@@ -7362,7 +7400,7 @@ try("setup wizard", function()
     assert(C:ShowSetupFinish() == nil, "the last step reopened after it was done")
     ns.DB:Set(gen, "scale.enabled", before)
 end)
--- installer: nine steps, live choices, Back/Next/Skip, /pui install
+-- installer: nine steps, live choices, Back/Next/Skip, /vortex install
 try("installer", function()
     local C, ui, I = ns.Config, ns.DB.sv.global.ui, ns.Config.Installer
     local gen, ab, ch, sk = ns.modules.General, ns.modules.ActionBars, ns.modules.Chat, ns.modules.Skins
@@ -7391,20 +7429,20 @@ try("installer", function()
     C:ShowInstaller(2); f.skip.onClick(); assert(I.index == 9, "Skip goes to the finish")
     -- a first setup offers the game layout switched on; Finish makes it, then reloads
     local EM, reload = ns.EditMode, rawget(env, "ReloadUI")
-    local use, made, reloads = EM.UsePhoenixLayout, 0, 0
-    EM.UsePhoenixLayout = function() made = made + 1; return true end
+    local use, made, reloads = EM.UseVortexLayout, 0, 0
+    EM.UseVortexLayout = function() made = made + 1; return true end
     rawset(env, "ReloadUI", function() reloads = reloads + 1 end)
     assert(I.gameLayout, "finish does not offer the game layout")
     f.next.onClick()
-    EM.UsePhoenixLayout = use; rawset(env, "ReloadUI", reload); I.reload = false
+    EM.UseVortexLayout = use; rawset(env, "ReloadUI", reload); I.reload = false
     assert(made == 1 and reloads == 0 and not I.gameLayout, "finish did not make the game layout once, or reloaded with a click the game no longer takes")
     rawset(env, "ReloadUI", function() reloads = reloads + 1 end)
     local ask = ns.Widgets:AskReload(); ask.go.onClick(); ask:Hide()
     rawset(env, "ReloadUI", reload)
     assert(reloads == 1, "the reload button did nothing")
     assert(ui.setupDone and not f:IsShown(), "finish did not close the installer")
-    slashes.pui("install")
-    assert(f:IsShown() and I.index == 1, "/pui install reopens the installer")
+    slashes.vui("install")
+    assert(f:IsShown() and I.index == 1, "/vortex install reopens the installer")
     f.close.onClick()
     ns.DB:Set(gen, "theme.preset", saved[1]); ns.Theme:Apply(gen.db.theme)
     ns.DB:Set(gen, "scale.enabled", saved[2]); ns.DB:Set(ab, "bars.bar2.enabled", saved[3])
@@ -7439,7 +7477,7 @@ try("tab consistency", function()
     end
     assert(#problems == 0, table.concat(problems, "; "))
 end)
--- developer diagnostics (/pui dev): opt-in, writes PhoenixUIDevDB with ranked issues and json/text exports
+-- developer diagnostics (/vortex dev): opt-in, writes VortexUIDevDB with ranked issues and json/text exports
 -- dev self-test: walks pages, tabs, preview states and movers; stops when the player moves
 -- skins: move Blizzard windows (Shift+drag keeps, Ctrl+drag session only), live off, reset
 try("move blizzard windows", function()
@@ -7609,7 +7647,7 @@ try("options window geometry", function()
     Geo.root = oldRoot
 end)
 
--- placeholders: in game-icon mode every icon the UI asks for has stock art (no grey dot), and the Phoenix
+-- placeholders: in game-icon mode every icon the UI asks for has stock art (no grey dot), and the Vortex
 -- atlases know every name requested during the whole run
 try("no placeholder icons", function()
     local I = ns.Icons
@@ -7652,20 +7690,20 @@ try("dev self-test", function()
 end)
 try("dev diagnostics", function()
     local D = ns.DevDiag
-    env.PhoenixUIDevDB = nil
+    env.VortexUIDevDB = nil
     assert(not D:IsEnabled(), "dev mode must be off by default")
     ns.TestSlash("dev on")
-    assert(D:IsEnabled(), "/pui dev on did not enable")
+    assert(D:IsEnabled(), "/vortex dev on did not enable")
     local r = D:Audit("test")
     assert(r.summary and r.summary.critical and r.json and r.text, "report incomplete")
     assert(r.json:sub(1, 1) == "{" and r.json:find('"summary"', 1, true), "json export malformed")
-    assert(env.PhoenixUIDevDB.last == r, "report not saved")
+    assert(env.VortexUIDevDB.last == r, "report not saved")
     assert(#r.modules > 0, "module states missing")
     -- a Blizzard button left at Edit Mode's icon scale must be caught (the 24-vs-40 bug)
     local AB = ns.modules.ActionBars
     local btn = env.ActionButton1
-    if AB:IsEnabled() and AB:IsPhoenix() and btn and env.PhoenixUI_ActionBar_bar1 then
-        local h = env.PhoenixUI_ActionBar_bar1
+    if AB:IsEnabled() and AB:IsVortex() and btn and env.VortexUI_ActionBar_bar1 then
+        local h = env.VortexUI_ActionBar_bar1
         local yes = function() return true end
         local o1, o2, o3 = rawget(btn, "GetScale"), rawget(btn, "IsVisible"), rawget(h, "IsVisible")
         rawset(btn, "GetScale", function() return 0.6 end)
@@ -7680,7 +7718,7 @@ try("dev diagnostics", function()
     do
         local SECRET, was = {}, ns.Secret.IsSecret
         ns.Secret.IsSecret = function(v) return v == SECRET end
-        local mm = env.PhoenixUI_MinimapButton
+        local mm = env.VortexUI_MinimapButton
         local o1, o2 = mm and rawget(mm, "IsVisible"), mm and rawget(mm, "IsShown")
         if mm then rawset(mm, "IsVisible", function() return SECRET end); rawset(mm, "IsShown", function() return SECRET end) end
         local rs = D:Audit("test")
@@ -7694,17 +7732,17 @@ try("dev diagnostics", function()
     end
     -- missing locale keys hit at runtime are counted
     D.HookLocale()
-    local _ = ns.L.PUI_DEV_TEST_MISSING_KEY
+    local _ = ns.L.VUI_DEV_TEST_MISSING_KEY
     local r3 = D:Audit("test")
     local miss = false
-    for _, i in ipairs(r3.issues) do if i.kind == "locale-missing" and i.what == "PUI_DEV_TEST_MISSING_KEY" then miss = true end end
+    for _, i in ipairs(r3.issues) do if i.kind == "locale-missing" and i.what == "VUI_DEV_TEST_MISSING_KEY" then miss = true end end
     assert(miss, "missing locale key not reported")
     -- severity order
     for k = 2, #r3.issues do assert(r3.issues[k - 1].sev <= r3.issues[k].sev, "issues not ranked") end
     assert(D.JSON({ a = { 1, 2 }, b = "x\"y" }) == '{"a":[1,2],"b":"x\\"y"}', "json encoder")
     ns.TestSlash("dev clear")
     ns.TestSlash("dev off")
-    assert(not D:IsEnabled(), "/pui dev off did not disable")
+    assert(not D:IsEnabled(), "/vortex dev off did not disable")
 end)
 try("entry points", function()
     local Lc = ns.Launcher
@@ -7923,23 +7961,23 @@ retailTry("sim", function()
     M:Toggle(bag[1].key, true)
     assert(M:SetCount("compare", M:SelectedItems(bag), M:Equipped()) == 2, "a ring compares in both finger slots")
     local id = M:Prepare()
-    local req = id and env.PhoenixUISimDB.requests[id]
+    local req = id and env.VortexUISimDB.requests[id]
     assert(req and req.char == "Tester-Realm" and req.mode == "compare" and #req.items == 1 and #req.equipped == 1
         and req.fight.style == "Patchwerk" and req.items[1].line == line, "request shape")
     assert(M:Status() == "ready", "a prepared request should be ready to send")
     -- the request as WoW saves it, for the app's tests (uploader/testdata/sim_request.lua, read by
-    -- TestAddonRequest); PHOENIX_UPDATE_FIXTURES=1 rewrites it
+    -- TestAddonRequest); VUI_UPDATE_FIXTURES=1 rewrites it
     local fixture = env.CopyTable(req)
     fixture.id, fixture.created = "68f8e510c0ffee", 1761130000
-    local sv = savedVariable("PhoenixUISimDB", { schema = 1, requests = { [fixture.id] = fixture } })
+    local sv = savedVariable("VortexUISimDB", { schema = 1, requests = { [fixture.id] = fixture } })
     local path = "uploader/testdata/sim_request.lua"
-    if os.getenv("PHOENIX_UPDATE_FIXTURES") == "1" then
+    if os.getenv("VUI_UPDATE_FIXTURES") == "1" then
         local f = assert(io.open(path, "wb"))
         f:write(sv)
         f:close()
     end
-    local f = assert(io.open(path, "rb"), path .. " is missing; run with PHOENIX_UPDATE_FIXTURES=1")
-    assert(f:read("*a") == sv, path .. " is stale; run with PHOENIX_UPDATE_FIXTURES=1")
+    local f = assert(io.open(path, "rb"), path .. " is missing; run with VUI_UPDATE_FIXTURES=1")
+    assert(f:read("*a") == sv, path .. " is stale; run with VUI_UPDATE_FIXTURES=1")
     f:close()
     M.prepared = nil
     assert(M:Status() == "sent", "a request on disk should be sent")
@@ -7948,13 +7986,13 @@ retailTry("sim", function()
     local chunk = assert(loadfile("uploader/testdata/sim_results.lua"))
     setfenv(chunk, env)
     chunk()
-    assert(M:Import() == 2 and env.PhoenixUISimResults == nil, "results not imported")
-    env.PhoenixUISimResults = nil
+    assert(M:Import() == 2 and env.VortexUISimResults == nil, "results not imported")
+    env.VortexUISimResults = nil
     local hist = M:History()
     assert(#hist == 2 and hist[1].state == "done" and hist[1].sets[2].label == "Band of | Tests", "history")
     assert(hist[2].error:find("no talents", 1, true), "the failure text was lost")
     -- the request answered by the fixture is closed (its id differs, so the open one stays)
-    assert(env.PhoenixUISimDB.requests[id], "an unrelated request was closed")
+    assert(env.VortexUISimDB.requests[id], "an unrelated request was closed")
     M.index = nil
     local r = M:ItemResult(ring)
     assert(r and r.pct == 0.42 and r.delta == 960, "item result from the sim")
@@ -7963,7 +8001,7 @@ retailTry("sim", function()
     chunk()
     assert(M:Import() == 0, "the same results imported twice")
     rawset(env, "time", function() return 1761130000 + 40 * 86400 end)
-    env.PhoenixUISimDB.imported = {}
+    env.VortexUISimDB.imported = {}
     chunk()
     assert(M:Import() == 0, "results older than the import marks came back")
     rawset(env, "time", function() return 1761130000 + 600 end)
@@ -8057,7 +8095,7 @@ end)
 try("action bars engine", function()
     local M = ns.modules.ActionBars
     local B = M.BarsEngine
-    assert(M.DEFAULTS.mode == "phoenix", "Phoenix bars are the default (" .. tostring(M.db.mode) .. ")")
+    assert(M.DEFAULTS.mode == "vortex", "Vortex bars are the default (" .. tostring(M.db.mode) .. ")")
     for _, def in ipairs(M.BARS) do
         assert(M.db.bars[def.key] and M.DEFAULTS.bars[def.key], "bar " .. def.key .. " has no saved shape")
         assert(B.Shown(def, M.db.bars[def.key]) <= def.count, "more buttons than the bar holds")
@@ -8069,7 +8107,7 @@ try("action bars engine", function()
     local mv = ns.modules.Movers
     local e
     for _, it in ipairs(mv and mv:GetEntries() or {}) do if it.key == "ab.bar2" then e = it end end
-    if M:IsPhoenix() then assert(e and e.store, "bar 2 is not in Layout mode") end
+    if M:IsVortex() then assert(e and e.store, "bar 2 is not in Layout mode") end
     if e and e.store then
         e.store.set({ point = "BOTTOM", x = 10, y = 333 })
         assert(M.db.bars.bar2.y == 333 and M.db.bars.bar2.x == 10, "a moved bar did not save its offset")
@@ -8095,7 +8133,7 @@ try("action bars depth", function()
 end)
 
 
--- unit frames (S8): tag compiler, number breakpoints, pure geometry, Phoenix frames, movers, cast bar hook, depth
+-- unit frames (S8): tag compiler, number breakpoints, pure geometry, Vortex frames, movers, cast bar hook, depth
 try("unit frame tags", function()
     local M = ns.modules.UnitFrames
     local c = M.CompileTags("[name] 100% [health:percent]", 1)
@@ -8158,7 +8196,7 @@ try("names are written in every alphabet", function()
         Skin:TextSpec(fs, { size = 13, font = "BarlowBold", outline = "OUTLINE" }, "unit")
         assert(#made == 1, "one family for one look")
         Skin:TextSpec(fs, { size = 14 }, "unit")
-        assert(#made == 2 and made[2][1].file == made[2][2].file, "Phoenix's own font has both")
+        assert(#made == 2 and made[2][1].file == made[2][2].file, "Vortex's own font has both")
         fs:SetFont("Interface\\AddOns\\Other\\Face.ttf", 12, ""); Skin:Names(fs)
         assert(made[3][2].file == "Fonts\\russian", "another addon's face: the game's Cyrillic")
         Skin:TextSpec(fs, { size = 13 }, "number")
@@ -8203,9 +8241,9 @@ try("unit frame geometry", function()
     assert(M.KeyOf("boss3") == "boss" and M.KeyOf("targettarget") == "targettarget" and M.KeyOf("raid1") == nil, "KeyOf")
     assert(u.enabled and M.DEFAULTS.units.arena.enabled == false, "arena frames are off by default")
 end)
-try("unit frames phoenix", function()
+try("unit frames vortex", function()
     local M = ns.modules.UnitFrames
-    assert(M:IsPhoenix(), "Phoenix frames are the default")
+    assert(M:IsVortex(), "Vortex frames are the default")
     for _, key in ipairs({ "player", "target", "targettarget", "focus", "focustarget", "pet", "boss" }) do
         local list = M.frames[key]
         assert(list and list[1] and list[1].layoutDone, key .. " frame was not built")
@@ -8230,8 +8268,8 @@ try("unit frames phoenix", function()
     local p = M:Build(env.UIParent, "player", { sample = M.SampleData("player", 1) })
     M:Layout(p); M:UpdateAll(p)
     for _, n in ipairs({ "full", "asian", "short" }) do M.db.numbers = n; assert(M:Number(12345) ~= nil, "number " .. n) end
-    assert(M:ShowTest(true) and M.testShown and M.frames.boss[2].sample, "Phoenix test frames")
-    assert(M:ShowTest(false) and not M.testShown and not M.frames.boss[2].sample, "Phoenix test frames did not hide")
+    assert(M:ShowTest(true) and M.testShown and M.frames.boss[2].sample, "Vortex test frames")
+    assert(M:ShowTest(false) and not M.testShown and not M.frames.boss[2].sample, "Vortex test frames did not hide")
 end)
 try("unit frames blizzard fallback", function()
     local M = ns.modules.UnitFrames
@@ -8239,7 +8277,7 @@ try("unit frames blizzard fallback", function()
     assert(M:ShowTest(true) and M.testShown, "Blizzard-mode test frames")
     assert(M:ShowTest(false) and not M.testShown, "Blizzard-mode test frames did not hide")
     M:RefreshBlizzard(); M:UpdateBlizzardRange()
-    M.db.mode = "phoenix"
+    M.db.mode = "vortex"
 end)
 try("unit frames depth (S8)", function()
     local n = ns.Config.CountSettings(ns.options.UnitFrames)
@@ -8247,7 +8285,7 @@ try("unit frames depth (S8)", function()
     print(("  UnitFrames settings: %d"):format(n))
 end)
 
--- cast bars (S9): pure helpers, Phoenix bars and parking, anchors, test casts, live cast events, depth
+-- cast bars (S9): pure helpers, Vortex bars and parking, anchors, test casts, live cast events, depth
 try("cast bar helpers", function()
     local M = ns.modules.CastBars
     assert(M.FormatTime("remaining", 1, 1.25, 3) == "1.2" or M.FormatTime("remaining", 1, 1.25, 3) == "1.3", "remaining")
@@ -8274,9 +8312,9 @@ try("cast bar helpers", function()
         assert(M:StateColor("target", kind), "state colour " .. kind)
     end
 end)
-try("cast bars phoenix", function()
+try("cast bars vortex", function()
     local M = ns.modules.CastBars
-    assert(M:IsPhoenix(), "Phoenix cast bars are the default")
+    assert(M:IsVortex(), "Vortex cast bars are the default")
     for _, key in ipairs(M.KEYS) do
         local list = M.bars[key]
         assert(list and #list == (M.COUNT[key] or 1), key .. " bars were not built")
@@ -8325,7 +8363,7 @@ try("cast bars blizzard fallback", function()
     M.db.mode = "blizzard"
     assert(M:ShowTest(true) and M:ShowTest(false), "Blizzard-mode test casts")
     M:RefreshBlizzard()
-    M.db.mode = "phoenix"
+    M.db.mode = "vortex"
 end)
 try("cast bars depth (S9)", function()
     local n = ns.Config.CountSettings(ns.options.CastBars)
@@ -8359,9 +8397,9 @@ try("aura helpers", function()
     assert(#ns.AuraTime.Breakpoints("short", 5) >= 3, "duration breakpoints")
     M.db.shape = "wide"; assert(M.Height({ size = 40 }) == 28, "wide buttons"); M.db.shape = "square"
 end)
-try("auras phoenix", function()
+try("auras vortex", function()
     local M = ns.modules.Auras
-    assert(M:IsPhoenix(), "Phoenix auras are the default")
+    assert(M:IsVortex(), "Vortex auras are the default")
     assert(M.containers.buffs and M.containers.debuffs and M.containers.enchants, "the aura containers were not created")
     local movers = ns:GetModule("Movers")
     for _, k in ipairs({ "auras.buffs", "auras.debuffs", "auras.enchants", "auras.private" }) do
@@ -8378,7 +8416,7 @@ try("auras phoenix", function()
     for _, kind in ipairs({ "buffs", "debuffs", "enchant" }) do
         local btn = env.CreateFrame("Button")
         M.Initializer(kind)(btn)
-        assert(btn.puiNative and M.buttons[btn] == kind, "container button not dressed: " .. kind)
+        assert(btn.vuiNative and M.buttons[btn] == kind, "container button not dressed: " .. kind)
     end
     M.db.shape = "wide"; M.db.typeBorder = true; M.db.buffTypes = true; M:Refresh()
     M.db.shape = "square"; M.db.buffTypes = false; M.db.colorByTime = false; M:Refresh(); M.db.colorByTime = true
@@ -8388,7 +8426,7 @@ try("auras blizzard fallback", function()
     M.db.mode = "blizzard"
     assert(M:ShowTest(true) and M:ShowTest(false), "Blizzard-mode test auras")
     M:RefreshBlizzard()
-    M.db.mode = "phoenix"
+    M.db.mode = "vortex"
 end)
 try("auras depth (S9)", function()
     local n = ns.Config.CountSettings(ns.options.Auras)
@@ -8396,7 +8434,7 @@ try("auras depth (S9)", function()
     print(("  Auras settings: %d"):format(n))
 end)
 
--- nameplates (S10): pure helpers, cast bar source registry, Phoenix plates on a stub base, samples, Test, depth
+-- nameplates (S10): pure helpers, cast bar source registry, Vortex plates on a stub base, samples, Test, depth
 try("nameplate helpers", function()
     local M = ns.modules.NamePlates
     assert(M.ContextOf("party") == "instance" and M.ContextOf("raid") == "instance" and M.ContextOf("scenario") == "instance",
@@ -8449,9 +8487,9 @@ try("nameplate cast bar source", function()
     assert(f.importantOn, "important casts should be flagged")
     CB:StopSample(f)
 end)
-try("nameplates phoenix", function()
+try("nameplates vortex", function()
     local M = ns.modules.NamePlates
-    assert(M:IsPhoenix(), "Phoenix plates are the default")
+    assert(M:IsVortex(), "Vortex plates are the default")
     -- a live plate on a stub base: added, updated through its unit events, hovered, removed
     local base = env.CreateFrame("Frame")
     base.UnitFrame = env.CreateFrame("Frame")
@@ -8464,7 +8502,7 @@ try("nameplates phoenix", function()
     rawset(env, "UnitNameplateShowsWidgetsOnly", function() return false end)
     fire("NAME_PLATE_UNIT_ADDED", "nameplate3")
     local p = M.byBase[base]
-    assert(p and M.active.nameplate3 == p and p.unit == "nameplate3", "no Phoenix plate on the base")
+    assert(p and M.active.nameplate3 == p and p.unit == "nameplate3", "no Vortex plate on the base")
     assert(p.layoutDone and p.Health and p.Cast and p.auras.enemy, "the plate was not built")
     for _, ev in ipairs({ "UNIT_HEALTH", "UNIT_FLAGS", "UNIT_THREAT_SITUATION_UPDATE", "UNIT_NAME_UPDATE", "UNIT_LEVEL",
         "UNIT_CLASSIFICATION_CHANGED", "UNIT_FACTION", "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_STOP" }) do
@@ -8504,7 +8542,7 @@ try("nameplates blizzard fallback", function()
     M.db.mode = "blizzard"
     assert(M:ShowTest(true) and M:ShowTest(false), "Blizzard-mode test plates")
     M:RefreshBlizzard()
-    M.db.mode = "phoenix"
+    M.db.mode = "vortex"
     M.blizzardOn = nil
     ns.Events:OffAll(M.BlizzardOwner)
 end)
@@ -8547,19 +8585,19 @@ try("group frame helpers", function()
     assert(#g == 40 and g[1].role == "TANK" and g[3].role == "HEALER" and g[40].role == "DAMAGER", "sample raid")
     assert(M.BUFF_FILTERS.mine:find("RAID_IN_COMBAT") and M.DispelFilter(false):find("RAID_PLAYER_DISPELLABLE"), "filters")
 end)
-try("group frames phoenix", function()
+try("group frames vortex", function()
     local M, UF = ns.modules.GroupFrames, ns.modules.UnitFrames
-    assert(M:IsPhoenix() and M:IsSpawned(), "Phoenix group frames are the default")
+    assert(M:IsVortex() and M:IsSpawned(), "Vortex group frames are the default")
     for _, k in ipairs({ "party", "g1", "g8", "raid", "tanks", "pinned", "pets" }) do assert(M.headers[k], "no header " .. k) end
-    -- the header's restricted init calls PhoenixInit: a button gets Unit Frames' build plus the group parts
+    -- the header's restricted init calls VortexInit: a button gets Unit Frames' build plus the group parts
     local h = M.headers.party
-    local b = env.CreateFrame("Button", "PhoenixUI_GF_partyUnitButton1", h)
-    h.PhoenixInit(h, "PhoenixUI_GF_partyUnitButton1")
+    local b = env.CreateFrame("Button", "VortexUI_GF_partyUnitButton1", h)
+    h.VortexInit(h, "VortexUI_GF_partyUnitButton1")
     assert(b.dressed and b.Health and b.Spots and b.flows and b.Private and h.buttons[#h.buttons] == b, "the button was not dressed")
     assert(rawget(env, "ClickCastFrames") and env.ClickCastFrames[b], "the button is not offered to click-cast addons")
     M:SetButtonUnit(b, "party1")
-    assert(b.puiUnit == "party1" and b.layoutDone and b.partsDone, "the button did not lay out for its unit")
-    -- C2: the game's ping code reads frame.unit; Phoenix must leave that field alone on its pingable frames
+    assert(b.vuiUnit == "party1" and b.layoutDone and b.partsDone, "the button did not lay out for its unit")
+    -- C2: the game's ping code reads frame.unit; Vortex must leave that field alone on its pingable frames
     assert(rawget(b, "unit") == nil, "frame.unit was written on a pingable button")
     for _, ev in ipairs({ "UNIT_AURA", "UNIT_PHASE", "UNIT_HEALTH", "UNIT_NAME_UPDATE", "UNIT_IN_RANGE_UPDATE",
         "UNIT_THREAT_SITUATION_UPDATE" }) do fire(ev, "party1") end
@@ -8574,7 +8612,7 @@ try("group frames phoenix", function()
     p.roleCombat = true; M:UpdateButton(b); p.roleCombat = false
     M.db.tanks.enabled, M.db.pets.enabled = true, true; M:Refresh(); M.db.pets.enabled = false
     M:SetButtonUnit(b, nil)
-    assert(not b.puiUnit and rawget(b, "unit") == nil, "the button kept its unit")
+    assert(not b.vuiUnit and rawget(b, "unit") == nil, "the button kept its unit")
     -- movers
     local movers = ns:GetModule("Movers")
     local e = movers and movers:GetEntry("gf.party")
@@ -8609,7 +8647,7 @@ try("aggro glow", function()
     rawset(env, "PlayerUtil", { IsPlayerEffectivelyTank = function() return tank end })
     rawset(env, "UnitThreatSituation", function(a, b) asked = b and a .. " " .. b or a; return status end)
     local function of(unit)
-        local f = { unitKey = unit, puiUnit = unit }
+        local f = { unitKey = unit, vuiUnit = unit }
         asked = nil
         return UF:SourceOf(f):Threat(f)
     end
@@ -8840,7 +8878,7 @@ try("reminders: the banner style draws its plate", function()
     local style, on = r.style, r.enabled
     r.enabled, r.style = true, "banner"
     T:DrawReminderTest()
-    local holder = _G.PhoenixUI_CDM_reminders
+    local holder = _G.VortexUI_CDM_reminders
     assert(holder and holder.banner and holder.banner:IsShown(), "banner plate shown")
     assert(holder.banner:GetWidth() > holder:GetWidth(), "the plate is wider than the icons")
     r.style = "icons"
@@ -8856,7 +8894,7 @@ try("quickdraw: hold mode and cursor", function()
     assert(r.mode == "toggle" and r.atCursor == false, "quickdraw defaults")
     r.enabled, r.list, r.key, r.mode, r.atCursor = true, "133, item:5512", "F", "hold", true
     AB:RefreshRing()
-    assert(_G.PhoenixUI_RingToggle and AB.ringHold and AB.ringCursor and AB.ringCount == 2, "hold mode at the cursor")
+    assert(_G.VortexUI_RingToggle and AB.ringHold and AB.ringCursor and AB.ringCount == 2, "hold mode at the cursor")
     r.mode, r.atCursor = "toggle", false
     AB:RefreshRing()
     assert(not AB.ringHold and not AB.ringCursor, "back to press, live")
@@ -9002,7 +9040,7 @@ try("combat text: combat font list (t196 step 5)", function()
         for _, f in ipairs(ns.FontData or ns.FONTS or {}) do if f.key == k then found = true end end
         assert(found or not (ns.FontData or ns.FONTS), "font " .. k)
     end
-    assert(ns.modules.CombatText.db.scroll.font.font == "PhoenixFontBold", "default")
+    assert(ns.modules.CombatText.db.scroll.font.font == "VortexFontBold", "default")
 end)
 
 try("combat text: substitutions (t196 step 4b)", function()
@@ -9136,7 +9174,7 @@ try("review 28: encounter frames in Layout mode, big stack, fill, count rule, fl
     E.Bars:StartTimer("t1", "x", 2, 10, E.PULL_ICON)
     E.Bars:StartTimer("t2", "y", 30, 30, E.PULL_ICON)
     assert(E.Bars:Draw() == 2, "one normal and one big bar")
-    assert(env.PhoenixEncounterBarsBig and env.PhoenixEncounterBarsBig:IsShown(), "big stack shown")
+    assert(env.VortexEncounterBarsBig and env.VortexEncounterBarsBig:IsShown(), "big stack shown")
     rawset(env, "GetTime", clock)
     E.Bars:StopTimer("t1"); E.Bars:StopTimer("t2")
     E.db.timeline.emphasizeMove = false
@@ -9144,7 +9182,7 @@ try("review 28: encounter frames in Layout mode, big stack, fill, count rule, fl
     E.db.timeline.timerBars.move = true
     E.Bars:Refresh()
     E.Bars:StartTimer("t3", "z", 5, 10, E.PULL_ICON)
-    assert(E.Bars:Draw() == 1 and env.PhoenixEncounterTimerBars:IsShown(), "timer stack shown")
+    assert(E.Bars:Draw() == 1 and env.VortexEncounterTimerBars:IsShown(), "timer stack shown")
     assert(Mv:GetEntry("em.EncounterTimerBars"), "timer stack in Layout mode")
     E.Bars:StopTimer("t3")
     E.db.timeline.timerBars.move = false
@@ -9228,7 +9266,7 @@ try("review 30: clickable secure reminders, class buffs, dismiss", function()
         assert(M:ReminderAction("readyMana") == nil, "mana has no click")
         r.instancesOnly = false
         M:RefreshReminders()
-        local b = _G.PhoenixUI_Reminder1
+        local b = _G.VortexUI_Reminder1
         assert(b and b:GetAttribute("type1"), "the first reminder icon is armed")
         if b:GetScript("OnEnter") then b:GetScript("OnEnter")(b) end
         local first = b.reminder
@@ -9268,12 +9306,12 @@ try("review 31: resource bars spark, gradient, absorbs, threshold, visibility", 
     UF:LayoutResources(f); UF:UpdateResources(f)
     assert(f.rows.health.absorb and f.rows.health.absorb:IsShown(), "absorbs on the health row")
     assert(f.rows.power.over:GetAlpha() == 1, "80 energy is over a 50 threshold")
-    assert(f.rows.health.puiSpark and f.rows.health.puiSpark:IsShown(), "spark on the fill")
+    assert(f.rows.health.vuiSpark and f.rows.health.vuiSpark:IsShown(), "spark on the fill")
     r.power.threshold = 90; UF:UpdateResources(f)
     assert(f.rows.power.over:GetAlpha() == 0, "under the threshold")
     r.spark, r.health.absorb = false, false
     UF:LayoutResources(f); UF:UpdateResources(f)
-    assert(not f.rows.health.absorb:IsShown() and not f.rows.health.puiSpark:IsShown(), "both off")
+    assert(not f.rows.health.absorb:IsShown() and not f.rows.health.vuiSpark:IsShown(), "both off")
     r.gradient, r.power.threshold, r.spark, r.health.absorb = false, 0, true, true
     if UF.resourceBlock then
         r.visibility = "combat"; UF:UpdateResources(UF.resourceBlock)
@@ -9333,30 +9371,30 @@ try("combat text: MSBT import (t196 step 4b)", function()
     CT:ImportMSBT({ profiles = { Default = { events = {
         INCOMING_DAMAGE = { alwaysSticky = true, message = "(%a)" }, INCOMING_HEAL = { message = "(%n) +%a" } } } } }, {})
     assert(d.sticky == true and d.msg == "(%a)", "always sticky and an %a message")
-    assert(h.msg == "", "a message with codes Phoenix has no source for is skipped")
+    assert(h.msg == "", "a message with codes Vortex has no source for is skipped")
     d.sticky, d.msg = false, ""
 end)
 
 try("movers: any frame by name or click (MoveAny level, t194)", function()
     local mv = ns:GetModule("Movers")
-    local f = CreateFrame("Frame", "PUIAnyTestFrame", UIParent)
-    rawset(env, "PUIAnyTestFrame", f); _G.PUIAnyTestFrame = f
+    local f = CreateFrame("Frame", "VUIAnyTestFrame", UIParent)
+    rawset(env, "VUIAnyTestFrame", f); _G.VUIAnyTestFrame = f
     assert(mv.FrameByName("UIParent") == nil and mv.FrameByName("NoSuchFrameXYZ") == nil, "refuses roots and unknown")
-    assert(mv:AddAnyFrame(" PUIAnyTestFrame ") == "PUIAnyTestFrame", "added")
-    assert(mv:GetEntry(mv.AnyKey("PUIAnyTestFrame")), "an entry")
-    assert(mv:AddAnyFrame("PUIAnyTestFrame") and #mv.db.any == 1, "no duplicate")
-    assert(mv:RemoveAnyFrame("PUIAnyTestFrame") and #mv.db.any == 0 and not mv:GetEntry(mv.AnyKey("PUIAnyTestFrame")), "removed")
+    assert(mv:AddAnyFrame(" VUIAnyTestFrame ") == "VUIAnyTestFrame", "added")
+    assert(mv:GetEntry(mv.AnyKey("VUIAnyTestFrame")), "an entry")
+    assert(mv:AddAnyFrame("VUIAnyTestFrame") and #mv.db.any == 1, "no duplicate")
+    assert(mv:RemoveAnyFrame("VUIAnyTestFrame") and #mv.db.any == 0 and not mv:GetEntry(mv.AnyKey("VUIAnyTestFrame")), "removed")
     mv:PickFrame(function() end)
 end)
 
 try("movers: hide a frame and a scale per window (MoveAny level, t198)", function()
     local mv = ns:GetModule("Movers")
-    local f = CreateFrame("Frame", "PUIHideTestFrame", UIParent)
-    rawset(env, "PUIHideTestFrame", f); _G.PUIHideTestFrame = f
+    local f = CreateFrame("Frame", "VUIHideTestFrame", UIParent)
+    rawset(env, "VUIHideTestFrame", f); _G.VUIHideTestFrame = f
     local alpha = 0.8
     rawset(f, "SetAlpha", function(_, v) alpha = v end); rawset(f, "GetAlpha", function() return alpha end)
-    assert(mv:AddAnyFrame("PUIHideTestFrame"), "added")
-    local key = mv.AnyKey("PUIHideTestFrame")
+    assert(mv:AddAnyFrame("VUIHideTestFrame"), "added")
+    local key = mv.AnyKey("VUIHideTestFrame")
     assert(mv.CanHide(mv:GetEntry(key)), "an any-frame can hide")
     assert(mv:SetHidden(key, true) and mv.IsHidden(mv:GetEntry(key)) and f:GetAlpha() == 0, "hidden")
     f:SetAlpha(1)
@@ -9365,7 +9403,7 @@ try("movers: hide a frame and a scale per window (MoveAny level, t198)", functio
     assert(mv.db.frames[key] == nil, "nothing left saved")
     assert(not mv.CanHide(mv:GetEntry("Alerts")), "frames that animate their alpha do not offer hide")
     mv:OpenPopup(mv:GetEntry(key)); mv:ClosePopup()
-    mv:RemoveAnyFrame("PUIHideTestFrame")
+    mv:RemoveAnyFrame("VUIHideTestFrame")
     mv.db.windowScale = 1
     mv:SetWindowScale("CharacterFrame", 1.2)
     assert(math.abs(mv.WindowScaleOf("CharacterFrame") - 1.2) < 0.001 and mv.WindowScaleOf("MailFrame") == 1, "own scale wins")
@@ -9587,15 +9625,15 @@ try("training planner (NaowhForever)", function()
     A:TrainingWindow():Hide()
 end)
 
-try("turn Phoenix off (EllesmereUI uninstall)", function()
+try("turn Vortex off (EllesmereUI uninstall)", function()
     local C = ns.Config
     local hadA, hadUI = rawget(env, "C_AddOns"), rawget(env, "C_UI")
     local off, reloaded = {}, false
     rawset(env, "C_AddOns", { GetNumAddOns = function() return 3 end,
-        GetAddOnInfo = function(i) return ({ "Phoenix_UI", "Phoenix_UI_Bags", "BigWigs" })[i] end,
+        GetAddOnInfo = function(i) return ({ "Vortex_UI", "Vortex_UI_Bags", "BigWigs" })[i] end,
         DisableAddOn = function(name) off[#off + 1] = name end })
     rawset(env, "C_UI", { Reload = function() reloaded = true end })
-    assert(C.TurnOffPhoenix() == 2 and off[1] == "Phoenix_UI" and off[2] == "Phoenix_UI_Bags", "only Phoenix")
+    assert(C.TurnOffVortex() == 2 and off[1] == "Vortex_UI" and off[2] == "Vortex_UI_Bags", "only Vortex")
     rawset(env, "C_AddOns", hadA); rawset(env, "C_UI", hadUI)
 end)
 
@@ -9636,7 +9674,7 @@ end)
 
 try("one theme migration (t213 #5)", function()
     local T = ns.Theme
-    assert(T.presets[1].key == "phoenix" and #T.presets == 8, "phoenix, five theme colours, class, custom")
+    assert(T.presets[1].key == "vortex" and #T.presets == 9, "vortex, six theme colours, class, custom")
     local sv = { profiles = { a = { modules = { General = { artKit = true, chromeStyle = "bevel", art = {},
         theme = { preset = "frost", borderStyle = "ember", glowColor = { r = 1 }, surfaceAlpha = 0.5, fontScale = 1.2 } } } },
         b = { modules = { General = { theme = { preset = "custom" } } } } } }
@@ -9648,14 +9686,16 @@ try("one theme migration (t213 #5)", function()
     assert(sv.profiles.b.modules.General.theme.preset == "custom", "custom accent kept")
     assert(ns.Migrations.steps[#ns.Migrations.steps].version == ns.C.SCHEMA, "schema matches the last step")
 end)
-try("Phoenix colours migration (step 9)", function()
+try("Vortex colours migration (step 9)", function()
     local T = ns.Theme
-    local p = T:PresetColors("phoenix").primary
-    assert(math.abs(p[1] - 1) < 0.01 and math.abs(p[2] - 0x7D / 255) < 0.01 and math.abs(p[3] - 0x0A / 255) < 0.01,
-        "default accent is Phoenix ember FF7D0A")
+    local p = T:PresetColors("vortex").primary
+    assert(math.abs(p[1] - 0x2F / 255) < 0.01 and math.abs(p[2] - 0xD3 / 255) < 0.01 and math.abs(p[3] - 0xF7 / 255) < 0.01,
+        "default accent is Vortex aqua 2FD3F7")
+    local old = T:PresetColors("phoenix").primary
+    assert(old[1] == 1 and math.abs(old[2] - 0x7D / 255) < 0.01, "the Phoenix theme keeps its orange FF7D0A")
     assert(T:PresetColors("eui").primary[2] == p[2], "an unknown old key falls back to the default")
     local r, g, b = T:Color("bg.base")
-    assert(r < 0.08 and b < 0.1 and math.abs(r - g) < 0.01, "graphite surfaces")
+    assert(r < 0.08 and g < 0.08 and b < 0.14, "dark surfaces")
     assert(T.tokens["bg.control"], "checkbox token exists")
     local green = { r = 0.047, g = 0.824, b = 0.616 }
     local sv = { profiles = {
@@ -9664,7 +9704,7 @@ try("Phoenix colours migration (step 9)", function()
         c = { modules = { General = { theme = { preset = "class" } } } },
         d = { modules = { General = { theme = { custom = { r = 0.2, g = 0.4, b = 0.6 } } } } },
         e = { modules = {} }, f = "junk" } }
-    ns.Migrations.PhoenixColors(sv)
+    ns.Migrations.VortexColors(sv)
     local P = sv.profiles
     assert(P.a.modules.General.theme.preset == nil and P.a.modules.General.theme.custom == nil, "old default moves to ember")
     assert(P.b.modules.General.theme.preset == "custom" and P.b.modules.General.theme.custom.g == green.g,
@@ -9689,13 +9729,13 @@ try("window art and the retired plugin art calls", function()
     local cw = ns.Config and ns.Config.frame
     if cw then assert(cw.surface and cw.PaintArt, "settings window: its own art") end
     -- a plugin written for the old art kit keeps loading, and is told there is no art to draw over
-    local PUI = env.PhoenixUI
-    assert(PUI:Supports(1, 2) and PUI:ArtEnabled() == false, "art calls answer")
-    local h = PUI:OverrideArt("Test", { ["background.image"] = "x" })
+    local VUI = env.VortexUI
+    assert(VUI:Supports(1, 2) and VUI:ArtEnabled() == false, "art calls answer")
+    local h = VUI:OverrideArt("Test", { ["background.image"] = "x" })
     h:Set("a", 1); h:Clear("a"); h:Remove()
-    assert(PUI:ArtToken("logo.image") == nil and PUI:PaintArt({}, "card") == false and PUI:PaintIcon({}, "x") == false)
-    assert(PUI:RegisterIcon("Test_Icon", { file = "x/i" }) == false and PUI:DressArt({}, "Toast.frame") == nil)
-    PUI:SetModuleIcon("Chat", "x")
+    assert(VUI:ArtToken("logo.image") == nil and VUI:PaintArt({}, "card") == false and VUI:PaintIcon({}, "x") == false)
+    assert(VUI:RegisterIcon("Test_Icon", { file = "x/i" }) == false and VUI:DressArt({}, "Toast.frame") == nil)
+    VUI:SetModuleIcon("Chat", "x")
 end)
 try("switch and look table", function()
     local E = ns.Widgets.Metrics
@@ -9758,7 +9798,7 @@ try("group frames blizzard fallback", function()
     M.db.mode = "blizzard"
     assert(M:ShowTest(true) and M:ShowTest(false), "Blizzard-mode test")
     M:EnableBlizzard(); M:RefreshBlizzard()
-    M.db.mode = "phoenix"
+    M.db.mode = "vortex"
 end)
 try("group frames depth (S11)", function()
     local n = ns.Config.CountSettings(ns.options.GroupFrames)
@@ -9766,7 +9806,7 @@ try("group frames depth (S11)", function()
     print(("  GroupFrames settings: %d"):format(n))
 end)
 
--- cooldown manager (S12): pure layout helpers, the viewers re-laid on Phoenix's grid, custom bars (secret-safe),
+-- cooldown manager (S12): pure layout helpers, the viewers re-laid on Vortex's grid, custom bars (secret-safe),
 -- reminders, Test samples, movers, the Cooldown Text claim, depth
 try("cooldown manager helpers", function()
     local M = ns.modules.Tracker
@@ -10067,14 +10107,14 @@ end)
 try("chat helpers (S13a)", function()
     local C = ns.modules.Chat
     assert(C.ShortChannel("2. Trade - City") == "2" and C.ShortChannel("Guild") == "Guild", "short channel")
-    local words = C.ParseKeywords("keys, , ara-kara", "Phoenixia")
+    local words = C.ParseKeywords("keys, , ara-kara", "Vortexia")
     assert(#words == 3, "keywords parsed: " .. #words)
-    local out, hit = C.Highlight("ready Phoenixia? keys up", words, "ff0000")
-    assert(hit and out:find("|cffff0000Phoenixia|r", 1, true) and out:find("|cffff0000keys|r", 1, true), "highlight")
-    local _, partial = C.Highlight("Phoenixias", { "Phoenixia" }, "ff0000")
+    local out, hit = C.Highlight("ready Vortexia? keys up", words, "ff0000")
+    assert(hit and out:find("|cffff0000Vortexia|r", 1, true) and out:find("|cffff0000keys|r", 1, true), "highlight")
+    local _, partial = C.Highlight("Vortexias", { "Vortexia" }, "ff0000")
     assert(not partial, "keywords match whole words only")
-    local link = "|cffa335ee|Hitem:19019::|h[Phoenixia]|h|r"
-    assert(C.Highlight(link, { "Phoenixia" }, "ff0000") == link, "keywords inside links are left alone")
+    local link = "|cffa335ee|Hitem:19019::|h[Vortexia]|h|r"
+    assert(C.Highlight(link, { "Vortexia" }, "ff0000") == link, "keywords inside links are left alone")
     local u, uhit = C.URLs("see www.example.com now", function(x) return "<" .. x .. ">" end)
     assert(uhit and u:find("<www.example.com>", 1, true), "urls")
     local d = C.DecorateLinks("|Hitem:19019::|h[Sword]|h", true, true, function() return { level = 684, icon = 123 } end)
@@ -10146,7 +10186,7 @@ try("the tooltip of the game's aura buttons wears the same look", function()
         M:Refresh()
         assert(got.backdropInfo.edgeFile == nil and got.backdropInfo.insets.left == 0, "no border")
         got = nil
-        ns.Events:Fire("PUI_THEME_CHANGED")
+        ns.Events:Fire("VUI_THEME_CHANGED")
         assert(got, "another theme, and it keeps the old look")
         M.db.skin = false
         M:Refresh(); M:Refresh()
@@ -10315,7 +10355,7 @@ try("bags window (S13b)", function()
         end
     end }
     B.OnBankItems(panel)
-    for _, mode in ipairs({ "phoenix", "blizzard", "off" }) do
+    for _, mode in ipairs({ "vortex", "blizzard", "off" }) do
         B.db.newGlow, B.db.junkDim, B.db.bind = mode, mode == "off", mode ~= "off"
         ns.Previews:Create("bags", env.CreateFrame("Frame"), B, {}):Redraw()
     end
@@ -10323,7 +10363,7 @@ try("bags window (S13b)", function()
         B.db.view, B.db.skin = view, view ~= "blizzard"
         ns.Previews:Create("bags", env.CreateFrame("Frame"), B, {}):Redraw()
     end
-    B.db.view, B.db.skin, B.db.newGlow, B.db.junkDim, B.db.bind = "blizzard", true, "phoenix", false, true
+    B.db.view, B.db.skin, B.db.newGlow, B.db.junkDim, B.db.bind = "blizzard", true, "vortex", false, true
     -- 2.0 Bags.countSize moves into the count font spec
     local sv = { profiles = { P = { modules = { Bags = { countSize = 15 } } } } }
     ns.Migrations.steps[6].run(sv)
@@ -10403,13 +10443,13 @@ try("window skins (S13b)", function()
     fire("ADDON_LOADED", "PremadeGroupsFilter")
     assert(S.IsWindowOn(pgf), "Premade Groups Filter dialog not skinned")
     env.PremadeGroupsFilterDialog = nil
-    for _, title in ipairs({ "phoenix", "minimal", "blizzard" }) do
-        S.db.titleStyle, S.db.closeStyle, S.db.tabs = title, title == "phoenix" and "phoenix" or "blizzard", title ~= "blizzard"
+    for _, title in ipairs({ "vortex", "minimal", "blizzard" }) do
+        S.db.titleStyle, S.db.closeStyle, S.db.tabs = title, title == "vortex" and "vortex" or "blizzard", title ~= "blizzard"
         S.db.character = title ~= "minimal"
         S.SkinWindow(env.CreateFrame("Frame"), false)
         ns.Previews:Create("skins", env.CreateFrame("Frame"), S, {}):Redraw()
     end
-    S.db.titleStyle, S.db.closeStyle, S.db.tabs, S.db.character = "phoenix", "phoenix", true, true
+    S.db.titleStyle, S.db.closeStyle, S.db.tabs, S.db.character = "vortex", "vortex", true, true
     assert(S:Wanted({ key = "vault", feature = "vault" }) == RETAIL, "Great Vault skin is retail-only")
 end)
 try("bags, data texts and skins depth (S13b)", function()
@@ -10426,7 +10466,7 @@ try("quest data (S14)", function()
     local Q = ns.modules.Quests
     assert(Q and Q:IsEnabled(), "Quests module not enabled")
     local D = Q:Data()
-    assert(D and env.C_AddOns.IsAddOnLoaded("Phoenix_UI_Data"), "Phoenix_UI_Data did not load on demand: " .. tostring(Q.dataError))
+    assert(D and env.C_AddOns.IsAddOnLoaded("Vortex_UI_Data"), "Vortex_UI_Data did not load on demand: " .. tostring(Q.dataError))
     local keys = {}
     for _, s in ipairs(D.slices) do keys[s.key] = true end
     if RETAIL then
@@ -10578,14 +10618,14 @@ try("quest helper maths and automation (S14)", function()
     Q:RefreshTracker()
     Q:ApplyCollapse()
     -- arrow and preview in every style
-    for _, style in ipairs({ "phoenix", "blizzard", "minimal" }) do
-        Q.db.arrowStyle, Q.db.restyle, Q.db.level = style, style ~= "minimal", style == "phoenix"
+    for _, style in ipairs({ "vortex", "blizzard", "minimal" }) do
+        Q.db.arrowStyle, Q.db.restyle, Q.db.level = style, style ~= "minimal", style == "vortex"
         Q:SetTarget(2393, 0.5, 0.5, "T")
         Q:RefreshArrow()
         ns.Previews:Create("quests", env.CreateFrame("Frame"), Q, {}):Redraw()
     end
     Q:ClearTarget()
-    Q.db.arrowStyle, Q.db.restyle, Q.db.level = "phoenix", true, true
+    Q.db.arrowStyle, Q.db.restyle, Q.db.level = "vortex", true, true
 end)
 try("quests depth (S14)", function()
     local n = ns.Config.CountSettings(ns.options.Quests)
@@ -10601,7 +10641,7 @@ try("quests depth (S14)", function()
     assert((found.turnins == true) == RETAIL and (found["slices.forever"] == true) == not RETAIL, "flavour-gated quest rows")
 end)
 
--- S15: group finder: the filter language, records from a stub C_LFGList (secret fields read as unknown), Phoenix
+-- S15: group finder: the filter language, records from a stub C_LFGList (secret fields read as unknown), Vortex
 -- filters, sort and presets, the game's advanced filter, entry/tooltip/applicant decoration, the panel and its
 -- best matches, the secure sign-up helpers (never a sign-up call of ours), preview, depth; Forever: gated off
 try("group finder expression (S15)", function()
@@ -10774,7 +10814,7 @@ try("group finder records, filters and sort (S15)", function()
     G:Evaluate()
     assert(G.matches[1].id == 11 and G.matches[2].id == 13, "newest first")
     G.db.sort = "fit"
-    -- presets reset Phoenix filters and set their own
+    -- presets reset Vortex filters and set their own
     G.db.minIlvl = 650
     G:ApplyPreset("push")
     assert(G.db.minScore == 2500 and G.db.hasLust and G.db.maxAge == 30 and G.db.minIlvl == 0, "push preset")
@@ -10785,7 +10825,7 @@ try("group finder records, filters and sort (S15)", function()
     assert(G.db.keyMax == 0 and G.db.preset == "none", "reset filters")
     G:BuildFilter()
     -- the game's advanced filter: written only on change, keeps the dungeon picks, needs* by role
-    assert(#saved == 0, "Phoenix wrote the game's filter without a change")
+    assert(#saved == 0, "Vortex wrote the game's filter without a change")
     ns.DB:Set(G, "diffMythicPlus", true)
     ns.DB:Set(G, "needsMyRole", true)
     local f = saved[#saved]
@@ -10842,7 +10882,7 @@ try("group finder records, filters and sort (S15)", function()
     fire("LFG_ROLE_CHECK_HIDE")
     G.db.enterSignUp, G.db.roleCheckKey = false, "off"
     G:RefreshHelpers()
-    assert(#applied == 0, "Phoenix called C_LFGList.ApplyToGroup")
+    assert(#applied == 0, "Vortex called C_LFGList.ApplyToGroup")
     -- every setting round-trips
     for _, item in ipairs(ns.options.GroupFinder) do
         if item.key and not item.key:find("%.") and G.db[item.key] ~= nil then ns.DB:Set(G, item.key, G.db[item.key]) end
@@ -10973,7 +11013,7 @@ try("settings consistency (S16)", function()
     for _, m in ipairs(ns.moduleList) do pages[m.key] = true end
     for key in pairs(ns.Config.builders) do pages[key] = true end
     for key in pairs(pages) do
-        local f = io.open(ROOT .. "/Phoenix_UI_Options/Options/" .. key .. ".lua")
+        local f = io.open(ROOT .. "/Vortex_UI_Options/Options/" .. key .. ".lua")
         if f then
             local src = f:read("*a")
             f:close()
@@ -11386,7 +11426,7 @@ try("gap rows: NPC titles and tooltip item extras (S17)", function()
     ns.Secret.IsSecret = oldIs
     local c = UF.CompileTags("[guild:title] [npctitle]", 0)
     assert(#c.getters == 2, "title tags compile")
-    local f = { sample = { title = "Innkeeper", guild = "Phoenix" } }
+    local f = { sample = { title = "Innkeeper", guild = "Vortex" } }
     assert(UF.Sample:GuildOrTitle(f) == "Innkeeper" and UF.Sample:Title(f) == "Innkeeper", "sample title")
     assert(ns.modules.NamePlates.DEFAULTS.styles.friendly.infoTag == "[guild:title]", "friendly plates show titles")
     ns.Previews:Create("nameplate", env.CreateFrame("Frame"), ns.modules.NamePlates, {}):Redraw()
@@ -11531,7 +11571,7 @@ try("gap rows: world map scale, bag bar, stats panel and alert skin (S17)", func
     IL.db.statsPanel = false
     IL.StyleStats()
     assert(rows[1].Background:GetAlpha() == 1 and cat.Background:GetAlpha() == 1, "stats panel back when it is switched off")
-    dressed = true -- (a character window in Phoenix's look has the panel too)
+    dressed = true -- (a character window in Vortex's look has the panel too)
     IL.StyleStats()
     assert(rows[1].Background:GetAlpha() == 0, "stats of a dressed character window in the game's stone")
     dressed = false; IL.StyleStats(); ns.modules.Skins.IsDressed = isDressed
@@ -11644,10 +11684,10 @@ try("arena II frames, previews and adoption (S18)", function()
     local a = M.db.units.arena
     local keep = { a.enabled, a.mirrored, a.testCount, M.db.units.arenapet.enabled, M.db.resources.enabled, M.db.totems.style,
                    M.db.quickFocus.key, M.db.quickFocus.marker, M.db.nicknames }
-    a.enabled, M.db.units.arenapet.enabled, M.db.resources.enabled, M.db.totems.style = true, true, true, "phoenix"
-    M.db.quickFocus.key, M.db.quickFocus.marker, M.db.nicknames = "shift", 8, "Phoenix=Ash"
+    a.enabled, M.db.units.arenapet.enabled, M.db.resources.enabled, M.db.totems.style = true, true, true, "vortex"
+    M.db.quickFocus.key, M.db.quickFocus.marker, M.db.nicknames = "shift", 8, "Vortex=Ash"
     M:Refresh()
-    -- live Phoenix arena frames: widgets exist, test frames fill them, clicks are set
+    -- live Vortex arena frames: widgets exist, test frames fill them, clicks are set
     local f = M.frames.arena and M.frames.arena[1]
     assert(f and f.ClassIcon and f.Racial and f.DR and f.FocusMark and f.Targets, "arena widgets missing")
     for _, mirrored in ipairs({ false, true }) do
@@ -11881,7 +11921,7 @@ try("group frames click casting", function()
     cc.bindings[1].action, cc.bindings[1].text = "macro", "/cast [@unit] Renew"
     M:ApplyClickCast(b)
     assert(attrs.type1 == "macro" and attrs.spell1 == nil and attrs.macrotext1 == "/cast [@mouseover] Renew", "rewritten")
-    -- Clique loaded: Phoenix clears what it wrote and writes nothing
+    -- Clique loaded: Vortex clears what it wrote and writes nothing
     local loaded = env.C_AddOns.IsAddOnLoaded
     env.C_AddOns.IsAddOnLoaded = function(n) return n == "Clique" or loaded(n) end
     M:ApplyClickCast(b)
@@ -11896,7 +11936,7 @@ try("group frames click casting", function()
     fire("PLAYER_REGEN_ENABLED")
     cc.enabled, cc.bindings[1].action, cc.bindings[1].text, cc.bindings[2].action = keep[1], keep[2], keep[3], keep[4]
     M:ApplyClickCast(b)
-    assert(attrs.type1 == nil and attrs.type2 == nil, "turning it off clears every Phoenix binding")
+    assert(attrs.type1 == nil and attrs.type2 == nil, "turning it off clears every Vortex binding")
     -- the options page has the tab, the toggle and six bindings
     local n = 0
     for _, r in ipairs(ns.options.GroupFrames) do
@@ -11991,7 +12031,7 @@ try("quick keybind mode", function()
     M.OpenQuickKeybind = function() opened = true; return true end
     ns.TestSlash("actionbars kb")
     M.OpenQuickKeybind = old
-    assert(opened, "/pui actionbars kb")
+    assert(opened, "/vortex actionbars kb")
 end)
 
 -- one raid marker bar: the Quality of Life bar merged into Group Frames > Markers, its setting migrates
@@ -12111,7 +12151,7 @@ try("combat text areas: power, icons, unlock", function()
     info = { "Healer", 900 }
     fire("COMBAT_TEXT_UPDATE", "HEAL")
     assert(got[#got].key == "heals", "heals taken have their own area")
-    -- every area is a Phoenix mover with a per-profile store and a path drawn in its box
+    -- every area is a Vortex mover with a per-profile store and a path drawn in its box
     local MV = ns.modules.Movers
     for _, k in ipairs(CT.AREAS) do
         local e = MV:GetEntry("fct." .. k)
@@ -12135,14 +12175,14 @@ try("combat text areas: power, icons, unlock", function()
 end)
 
 -- Live bugs 2026-10-29: each reproduced exactly as reported, then shown fixed
-try("live bugs: PUI_ event bus, keystones, spell history font, preview scale", function()
+try("live bugs: VUI_ event bus, keystones, spell history font, preview scale", function()
     local ok, err
-    -- 1) no PUI_* message may reach Frame:RegisterEvent; ns.Events:On routes them to the bus
+    -- 1) no VUI_* message may reach Frame:RegisterEvent; ns.Events:On routes them to the bus
     local got, owner = nil, {}
-    ns.Events:On("PUI_HARNESS_PING", owner, function(_, _, v) got = v end)
-    ns.Events:Fire("PUI_HARNESS_PING", 7)
-    assert(got == 7, "a PUI_ message passed to Events:On did not arrive through the bus")
-    ok, err = pcall(ns.Events.Fire, ns.Events, "PUI_SETTING_CHANGED", "General", "theme.emblemFX", true)
+    ns.Events:On("VUI_HARNESS_PING", owner, function(_, _, v) got = v end)
+    ns.Events:Fire("VUI_HARNESS_PING", 7)
+    assert(got == 7, "a VUI_ message passed to Events:On did not arrive through the bus")
+    ok, err = pcall(ns.Events.Fire, ns.Events, "VUI_SETTING_CHANGED", "General", "theme.emblemFX", true)
     assert(ok, "Emblem FX setting listener failed: " .. tostring(err))
     -- 2) Keystones.lua:22: the keystone API returning nothing (no key owned) must read as 0
     if RETAIL then
@@ -12176,13 +12216,13 @@ try("live bugs: PUI_ event bus, keystones, spell history font, preview scale", f
     -- 5) the settings window moves from its top border, not only the logo (t213 #22)
     ns.Config:Show("home")
     assert(ns.Config.frame and ns.Config.frame.topDrag, "settings window has no top-border drag strip")
-    print("  live bugs: PUI_ bus, keystones, spell history font, preview scale all hold")
+    print("  live bugs: VUI_ bus, keystones, spell history font, preview scale all hold")
 end)
 
 -- A "*.soft" token is a tint with its own low alpha; forcing alpha on it paints a solid block (nav rail, t146 a)
 try("soft tokens keep their own alpha", function()
     local bad = {}
-    local dirs = { "UI", "Phoenix_UI_Options", "Modules" }
+    local dirs = { "UI", "Vortex_UI_Options", "Modules" }
     for _, p in ipairs(ns.Plugins.list) do dirs[#dirs + 1] = p.addon end
     for _, dir in ipairs(dirs) do
         local pipe = io.popen('grep -rnE "\\"[a-z]+\\.soft\\"[^)]*, *(on and )?[01]\\.?[0-9]*\\)" ' .. ROOT .. "/" .. dir .. " --include=*.lua")
@@ -12215,10 +12255,10 @@ try("group finder hides the cross-faction tip under the panel", function()
     rawset(env, "HelpTip", { Hide = function(_, parent, text) hidden = text end, Acknowledge = function() acked = true end })
     rawset(env, "CROSS_FACTION_GROUP_FINDER_HELPTIP", "tip")
     G._HideTip() -- no panel yet: nothing happens
-    assert(hidden == nil, "tip hidden without the Phoenix panel")
+    assert(hidden == nil, "tip hidden without the Vortex panel")
     rawset(env, "HelpTip", saved[1]); rawset(env, "CROSS_FACTION_GROUP_FINDER_HELPTIP", saved[2])
     assert(not acked, "tutorial acknowledged (it must only be hidden)")
-    local src = io.open("Phoenix_UI_Skins/GroupFinder.lua"):read("*a")
+    local src = io.open("Vortex_UI_Skins/GroupFinder.lua"):read("*a")
     for _, k in ipairs({ "SignUpButton", "BackButton" }) do assert(src:find(k, 1, true), k .. " not skinned (t146)") end
 end)
 -- 23 Dec report: a row of chips that wrapped ("Mythic+") lay over the next heading
@@ -12283,8 +12323,8 @@ try("game menu hides the three-slice art", function()
     end
 end)
 
--- PUI_DUMP=<file>: the feature catalogue (modules, settings tree, every row, previews)
-if os.getenv("PUI_DUMP") then try("dump feature catalogue", function()
+-- VUI_DUMP=<file>: the feature catalogue (modules, settings tree, every row, previews)
+if os.getenv("VUI_DUMP") then try("dump feature catalogue", function()
     local L = ns.L
     local function str(v) return type(v) == "string" and (L[v] ~= nil and tostring(L[v]) or v) or "" end
     local function q(v) return '"' .. tostring(v):gsub('\\', '\\\\'):gsub('"', '\\"'):gsub("\n", "\\n"):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") .. '"' end
@@ -12322,12 +12362,12 @@ if os.getenv("PUI_DUMP") then try("dump feature catalogue", function()
             '"desc":' .. q(m and str(m.desc) or ""), '"cat":' .. q(m and m.category or "page"),
             '"where":' .. q(where[k] or ""), '"preview":' .. q(pv), '"rows":[' .. table.concat(rows, ",") .. "]" }, ",") .. "}"
     end
-    local f = assert(io.open(os.getenv("PUI_DUMP"), "w"))
+    local f = assert(io.open(os.getenv("VUI_DUMP"), "w"))
     f:write("[" .. table.concat(out, ",\n") .. "]\n"); f:close()
     print("  dumped " .. #out .. " features")
 end) end
 
--- in game the reload after /pui report full ran the logout diagnostics after the saved settings were stripped of
+-- in game the reload after /vortex report full ran the logout diagnostics after the saved settings were stripped of
 -- their defaults ("attempt to index local 's'" in General.WantedScale): every logout handler must still see them
 local logoutSaw = {}
 ns.Events:On("PLAYER_LOGOUT", logoutSaw, function()
@@ -12346,7 +12386,7 @@ try("logout handlers see the settings before they are stripped", function()
         rawset(env, "time", function() return 1761130060 end)
         D:Audit("logout")
         rawset(env, "time", nil)
-        local runs = rawget(env, "PhoenixUIDevDB") and env.PhoenixUIDevDB.runs
+        local runs = rawget(env, "VortexUIDevDB") and env.VortexUIDevDB.runs
         assert(runs and runs.pages and runs.logout and runs.pages.time == r.time, "the logout run replaced the page audit")
     end
 end)
@@ -12362,20 +12402,20 @@ try("quest tracker stops above the right bars", function()
             IsVisible = function() return shown end }
     end
     local f = rect(2290, 2560, 1200)
-    local saved, savedOn, savedPh = AB.GetHeader, AB.IsEnabled, AB.IsPhoenix
+    local saved, savedOn, savedPh = AB.GetHeader, AB.IsEnabled, AB.IsVortex
     local bars = { bar4 = rect(2510, 2554, 972, true), bar5 = rect(2466, 2510, 972, true), bar1 = rect(1000, 1500, 100, true) }
     AB.GetHeader = function(key) return bars[key] end
     local savedDb = rawget(AB, "db")
     rawset(AB, "db", { bars = { bar1 = {}, bar4 = {}, bar5 = {} } })
     AB.IsEnabled = function() return true end
-    AB.IsPhoenix = function() return true end
+    AB.IsVortex = function() return true end
     local room = Q.RoomAboveBars(f)
     assert(room and math.abs(room - (1200 - 972 - 8)) < 0.01, "tracker not capped above the right-edge bars (t146): " .. tostring(room))
     bars.bar4 = rect(2510, 2554, 972, false); bars.bar5 = rect(2466, 2510, 972, false)
     assert(Q.RoomAboveBars(f) == nil, "hidden bars still cap the tracker")
     bars.bar4 = rect(2510, 2554, 1150, true)
     assert(Q.RoomAboveBars(f) == nil, "a bar right under the header leaves no useful room: no cap")
-    AB.GetHeader, AB.IsEnabled, AB.IsPhoenix = saved, savedOn, savedPh
+    AB.GetHeader, AB.IsEnabled, AB.IsVortex = saved, savedOn, savedPh
     rawset(AB, "db", savedDb)
     -- header art: Blizzard's background hidden and an accent line, both undone with the restyle off
     local h = CreateFrame("Frame", nil, UIParent)
@@ -12430,7 +12470,7 @@ try("icon fallback", function()
     local probe = env.CreateFrame("Frame"):CreateTexture()
     I:Apply(probe, "close", 16)
     local page = ns.Config:Show("diagnostics")
-    assert(ns.Config.DiagReport():find("Phoenix UI", 1, true), "diagnostics report is empty")
+    assert(ns.Config.DiagReport():find("Vortex UI", 1, true), "diagnostics report is empty")
     assert(page.rows and #page.rows > 5, "diagnostics page has no rows")
 end)
 try("icon sizes", function()
@@ -12561,14 +12601,14 @@ try("media", function()
         and M.SourceOf("interface/addons/SharedMedia/statusbar/Aluminium.tga") == "SharedMedia"
         and M.SourceOf("Interface\\TargetingFrame\\UI-StatusBar") == "Blizzard" and M.SourceOf(nil) == nil, "media source names")
     for _, f in ipairs(M.fonts) do
-        assert(M:Font(f.key):find("Phoenix_UI", 1, true), "font " .. f.key .. " does not resolve")
-        assert(f.name:find("^Phoenix "), "font " .. f.key .. " is not registered under Phoenix")
+        assert(M:Font(f.key):find("Vortex_UI", 1, true), "font " .. f.key .. " does not resolve")
+        assert(f.name:find("^Vortex "), "font " .. f.key .. " is not registered under Vortex")
     end
     assert(M:Font("Inter") == M:Font("InterBold") and M:Font("Cinzel") == M:Font("CinzelBold"), "2.0 font keys lost")
-    for _, b in ipairs(M.bars) do assert(M:Bar(b.key):find("Phoenix_UI", 1, true), "bar " .. b.key) end
+    for _, b in ipairs(M.bars) do assert(M:Bar(b.key):find("Vortex_UI", 1, true), "bar " .. b.key) end
     local lsm = env.LibStub("LibSharedMedia-3.0")
-    assert(lsm:Fetch("font", "Phoenix Inter Bold") and lsm:Fetch("statusbar", "Phoenix Aurora"), "LSM registration")
-    assert(lsm:Fetch("border", "Phoenix Solid"), "LSM border")
+    assert(lsm:Fetch("font", "Vortex Inter Bold") and lsm:Fetch("statusbar", "Vortex Aurora"), "LSM registration")
+    assert(lsm:Fetch("border", "Vortex Solid"), "LSM border")
     local list = M:List("font")
     assert(list[1].font and list[1].group, "font list items lack their sample font or group")
     local d = ns.Widgets:Dropdown(env.CreateFrame("Frame"), function() return M:List("statusbar") end, "bar")
@@ -12576,7 +12616,7 @@ try("media", function()
     scripts[d].OnClick(d)
 end)
 
--- Phoenix Font is the default; Expressway is used by reference when another addon provides it (§3a); ruRU falls
+-- Vortex Font is the default; Expressway is used by reference when another addon provides it (§3a); ruRU falls
 -- back to PT Sans Narrow
 -- One corner for the whole screen (Core/Corners.lua): the mask fits the radius, goes with it, and waits for slow pictures
 try("corners", function()
@@ -12652,7 +12692,7 @@ try("corners", function()
     T.settings.corners = keep
 end)
 
--- 23 Dec report: the player's Edit Mode layout had the cooldown rows where Phoenix's second bar is
+-- 23 Dec report: the player's Edit Mode layout had the cooldown rows where Vortex's second bar is
 try("cooldown rows keep off the bars", function()
     local Tr, AB = ns.modules.Tracker, ns.modules.ActionBars
     if not (Tr.db.viewers and AB.BarAt and Tr:Viewer("essential").position.mode == "editmode") then return end
@@ -12688,14 +12728,14 @@ try("calm bar colours", function()
     T.settings.softColors = keep
 end)
 
-try("phoenix font and expressway", function()
+try("vortex font and expressway", function()
     local M, T = ns.Media, ns.Theme
-    local own = M:Font("PhoenixFont")
-    assert(own:find("PhoenixFont%-Regular%.ttf$"), "Phoenix Font is not bundled: " .. tostring(own))
-    assert(M:Font(T.fontRoles and T.fontRoles.body and T.fontRoles.body.font or "PhoenixFont"):find("Phoenix"), "body role")
+    local own = M:Font("VortexFont")
+    assert(own:find("VortexFont%-Regular%.ttf$"), "Vortex Font is not bundled: " .. tostring(own))
+    assert(M:Font(T.fontRoles and T.fontRoles.body and T.fontRoles.body.font or "VortexFont"):find("Vortex"), "body role")
     for _, k in ipairs({ "title", "heading", "body", "desc", "number", "small", "unit" }) do
         local r = T.fontRoles and T.fontRoles[k]
-        if r then assert(tostring(r.font or r[1]):find("^PhoenixFont"), k .. " role does not use Phoenix Font") end
+        if r then assert(tostring(r.font or r[1]):find("^VortexFont"), k .. " role does not use Vortex Font") end
     end
     local lsm = env.LibStub("LibSharedMedia-3.0")
     local path = "Interface\\AddOns\\SharedMediaX\\Expressway.ttf"
@@ -12707,30 +12747,30 @@ try("phoenix font and expressway", function()
     rawset(probe, "GetFont", function() return set end)
     M:ResolveExternal()
     assert(M.external and M.external.source == "LibSharedMedia", "Expressway from LibSharedMedia was not picked up")
-    assert(M:Font("PhoenixFont") == own and M:DefaultFontSource() == "phoenix", "Phoenix draws in its own font until asked otherwise")
+    assert(M:Font("VortexFont") == own and M:DefaultFontSource() == "vortex", "Vortex draws in its own font until asked otherwise")
     T.settings.expressway = true
-    assert(M:Font("PhoenixFont") == path and M:Font("PhoenixFontBold") == path, "Phoenix Font keys do not prefer Expressway")
+    assert(M:Font("VortexFont") == path and M:Font("VortexFontBold") == path, "Vortex Font keys do not prefer Expressway")
     assert(M:DefaultFontSource() == "expressway", "font source")
     T.settings.expressway = false
-    assert(M:Font("PhoenixFont") == own, "the Expressway switch does not turn it off")
+    assert(M:Font("VortexFont") == own, "the Expressway switch does not turn it off")
     M.needsCyrillic = true
-    assert(M:Font("PhoenixFont") == own and M:DefaultFontSource() == "phoenix", "Phoenix Font covers Cyrillic: ruRU keeps it")
+    assert(M:Font("VortexFont") == own and M:DefaultFontSource() == "vortex", "Vortex Font covers Cyrillic: ruRU keeps it")
     assert(M:Font("BarlowCondBold"):find("PTSansNarrow%-Bold"), "a font without Cyrillic falls back on ruRU")
     M.needsCyrillic = false
     local mt = (lsm.MediaTable or lsm.media or {}).font
     if mt then mt.Expressway = nil end
     rawset(probe, "SetFont", nil); rawset(probe, "GetFont", nil)
     M:ResolveExternal()
-    assert(not M.external and M:Font("PhoenixFont") == own, "Expressway stayed after it went away")
+    assert(not M.external and M:Font("VortexFont") == own, "Expressway stayed after it went away")
     assert(not M.FontLoads("") and not M.FontLoads(nil), "the font probe accepts an empty path")
 end)
 
 -- Public plugin API (Core/API.lua, docs/PLUGIN_API.md): a third-party plugin registered after login
 try("public plugin API", function()
     for _, mod in ipairs(ns.moduleList) do ns.Util.MergeDefaults(mod.db, mod.defaults) end -- after PLAYER_LOGOUT's strip
-    local P = env.PhoenixUI
+    local P = env.VortexUI
     assert(P and P.API_MAJOR == 1 and P:Supports(1, 0) and not P:Supports(2), "API version")
-    assert(not pcall(function() env.PhoenixUI.RegisterPlugin = nil end), "API must be read-only")
+    assert(not pcall(function() env.VortexUI.RegisterPlugin = nil end), "API must be read-only")
     assert(not pcall(P.RegisterPlugin, P, "bad key!", {}), "bad key accepted")
     assert(not pcall(P.RegisterPlugin, P, "Test_Major", { apiMajor = 9 }), "wrong major accepted")
     local enabled, refreshed = 0, 0
@@ -12756,7 +12796,7 @@ try("public plugin API", function()
     local r, g, b = P:Color("accent.primary")
     assert(type(r) == "number" and type(g) == "number" and type(b) == "number", "theme colour")
     local font, size = P:Font("body")
-    assert(type(font) == "string" and font:find("Phoenix") and size == 15, "font role")
+    assert(type(font) == "string" and font:find("Vortex") and size == 15, "font role")
     assert(type(P:BarTexture()) == "string", "bar texture")
     P:StylePanel(f, "raised")
     local t = P:CreateText(f, "small", "text.primary")
@@ -12771,7 +12811,7 @@ try("public plugin API", function()
     assert(m:IsEnabled() and enabled == 2, "plugin live on")
 end)
 
--- Phoenix damage meter (docs/DAMAGE_METER.md): rows from C_DamageMeter, secret amounts and names only reach sinks;
+-- Vortex damage meter (docs/DAMAGE_METER.md): rows from C_DamageMeter, secret amounts and names only reach sinks;
 -- breakdown, targets, compare, graph, report, recap, filters, pinning, presets and keys
 try("spec icon styles", function()
     local SI = ns.SpecIcon
@@ -12789,7 +12829,7 @@ try("spec icon styles", function()
     assert(#SI.Values(true) == #SI.styles + 1, "values")
 end)
 
-try("phoenix damage meter", function()
+try("vortex damage meter", function()
     local DM = ns.modules.DamageMeter
     ns.Util.MergeDefaults(DM.db, DM.defaults) -- PLAYER_LOGOUT above stripped the saved settings
     local function bad(what) return function() error("secret meter value " .. what) end end
@@ -12857,7 +12897,7 @@ try("phoenix damage meter", function()
     })
     local db = DM.db
     local keep = { db.engine, db.meter.windows }
-    db.engine, db.meter.windows, db.meter.rows = "phoenix", 3, 8
+    db.engine, db.meter.windows, db.meter.rows = "vortex", 3, 8
     DM:SetupMeter()
     local w = DM.meterWindows[1]
     assert(w and w:IsShown() and DM.meterWindows[3]:IsShown(), "meter windows not shown")
@@ -13000,9 +13040,9 @@ try("phoenix damage meter", function()
     DM:ResetData()
     assert(resets == 1, "reset")
     db.engine = "blizzard"; DM:Refresh()
-    assert(not w:IsShown(), "blizzard engine still shows Phoenix windows")
-    db.engine = "phoenix"; DM:Refresh()
-    assert(w:IsShown(), "phoenix engine back")
+    assert(not w:IsShown(), "blizzard engine still shows Vortex windows")
+    db.engine = "vortex"; DM:Refresh()
+    assert(w:IsShown(), "vortex engine back")
     DM:StopMeter()
     assert(not w:IsShown(), "stop")
     db.engine, db.meter.windows, db.meter.rows = keep[1], keep[2], 8
@@ -13012,9 +13052,9 @@ try("phoenix damage meter", function()
     ns.Secret.IsSecret = oldIs
 end)
 
--- PUI_DEPTH_OUT=<file>: settings each page has now, one "page count" line each (the gap matrix NOW column uses it)
-if os.getenv("PUI_DEPTH_OUT") and ns.Config then
-    local out = assert(io.open(os.getenv("PUI_DEPTH_OUT"), "w"))
+-- VUI_DEPTH_OUT=<file>: settings each page has now, one "page count" line each (the gap matrix NOW column uses it)
+if os.getenv("VUI_DEPTH_OUT") and ns.Config then
+    local out = assert(io.open(os.getenv("VUI_DEPTH_OUT"), "w"))
     local keys = {}
     for _, m in ipairs(ns.moduleList or {}) do if not m.hidden then keys[#keys + 1] = m.key end end
     for key in pairs(ns.Config.builders or {}) do if not ns.modules[key] then keys[#keys + 1] = key end end
@@ -13026,10 +13066,10 @@ if os.getenv("PUI_DEPTH_OUT") and ns.Config then
     out:close()
 end
 
--- PUI_VISIBLE_OUT=<file>: every row this client shows (features applied), "page<TAB>label<TAB>desc<TAB>key"; the
+-- VUI_VISIBLE_OUT=<file>: every row this client shows (features applied), "page<TAB>label<TAB>desc<TAB>key"; the
 -- Forever audit reads it (what Forever lacks must not be offered there)
-if os.getenv("PUI_VISIBLE_OUT") and ns.Config then
-    local out = assert(io.open(os.getenv("PUI_VISIBLE_OUT"), "w"))
+if os.getenv("VUI_VISIBLE_OUT") and ns.Config then
+    local out = assert(io.open(os.getenv("VUI_VISIBLE_OUT"), "w"))
     local function txt(v) return tostring(type(v) == "string" and (ns.L[v] or v) or "") end
     local function walk(page, list)
         for _, item in ipairs(ns:FilterSchema(list or {})) do
@@ -13052,9 +13092,9 @@ if os.getenv("PUI_VISIBLE_OUT") and ns.Config then
     end
     out:close()
 end
--- PUI_LABELS_OUT=<file>: every counted row as "page<TAB>header<TAB>label<TAB>key" (the gap-matrix audit reads it)
-if os.getenv("PUI_LABELS_OUT") and ns.Config then
-    local out = assert(io.open(os.getenv("PUI_LABELS_OUT"), "w"))
+-- VUI_LABELS_OUT=<file>: every counted row as "page<TAB>header<TAB>label<TAB>key" (the gap-matrix audit reads it)
+if os.getenv("VUI_LABELS_OUT") and ns.Config then
+    local out = assert(io.open(os.getenv("VUI_LABELS_OUT"), "w"))
     local COUNTED = { toggle = 1, range = 1, select = 1, font = 1, texture = 1, sound = 1, style = 1, color = 1, input = 1,
         colors = 1, custom = 1, button = 1 }
     local function txt(v) return tostring(type(v) == "string" and (ns.L[v] or v) or "") end

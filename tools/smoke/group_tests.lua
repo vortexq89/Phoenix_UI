@@ -1,4 +1,4 @@
--- Tests of the party and raid frames' small groups: main tanks, pinned players (Phoenix_UI_GroupFrames/Pinned.lua), pets.
+-- Tests of the party and raid frames' small groups: main tanks, pinned players (Vortex_UI_GroupFrames/Pinned.lua), pets.
 return function(T)
     local env, ns, try = T.env, T.ns, T.try
     local GF = ns.modules.GroupFrames
@@ -43,7 +43,7 @@ return function(T)
             GF:Layout()
             assert(not mover.store.active(), "a box for nobody in Layout mode")
             GF:PinTarget()
-            assert(own.names[1] == "Bob-Else" and printed == ns.L.GF_PINNED_ON:format("Bob-Else"), "/pui pin: " .. tostring(printed))
+            assert(own.names[1] == "Bob-Else" and printed == ns.L.GF_PINNED_ON:format("Bob-Else"), "/vortex pin: " .. tostring(printed))
             GF:Pin(GF.FullName("Anna"), true)
             assert(mover.store.active(), "no box to move them by")
             local a = asked("pinned", function() GF:Layout() end)

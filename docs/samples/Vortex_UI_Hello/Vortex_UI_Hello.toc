@@ -1,0 +1,5 @@
+## Interface: 120105, 16001
+## Title: Vortex UI - Hello (sample plugin)
+## Notes: Sample third-party plugin for the Vortex UI public API.
+## Dependencies: Vortex_UI
+Hello.lua

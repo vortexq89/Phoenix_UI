@@ -1,5 +1,5 @@
 -- The bags and the bank with things in them, on the game's real item buttons (its templates, its code): the game's own windows
--- (scenes gamebags, onebag, gamebank, buytab) and Phoenix's (B.RunOwn: bags, bags_drag, bags_list, bank, bank_list, bank_tab,
+-- (scenes gamebags, onebag, gamebank, buytab) and Vortex's (B.RunOwn: bags, bags_drag, bags_list, bank, bank_list, bank_tab,
 -- bank_warband, and everybody's: chars, chars_warband, chars_find, chars_list).
 -- python3 tools/windows.py retail|forever --out DIR --windows gamebags,bags
 return function(B, ctx, U)
@@ -15,7 +15,7 @@ return function(B, ctx, U)
     local THINGS = {
         { "Emberforged Blade", 4, "gear", 1, 723 }, { "Helm of Quiet Ash", 4, "gear", 1, 717 }, { "Band of the Ashen Path", 3, "gear", 1, 704 },
         { "Cloak of Cinders", 3, "gear", 1, 701 }, { "Sunward Leggings", 4, "gear", 1, 720 }, { "Old Boots", 2, "gear", 1, 640 },
-        { "Flask of the Phoenix", 3, "food", 8 }, { "Healing Potion", 1, "food", 24 }, { "Feast of Stars", 2, "food", 12 }, { "Oil of Dawn", 3, "food", 5 },
+        { "Flask of the Vortex", 3, "food", 8 }, { "Healing Potion", 1, "food", 24 }, { "Feast of Stars", 2, "food", 12 }, { "Oil of Dawn", 3, "food", 5 },
         { "Drums of the Bear", 1, "food", 3 }, { "Spiced Tea", 1, "food", 40 }, { "Midnight Ore", 2, "stuff", 180 }, { "Bright Silk", 1, "stuff", 96 },
         { "Hoarfrost Petal", 2, "stuff", 61 }, { "Living Bark", 1, "stuff", 14 }, { "Storm Essence", 3, "stuff", 7 }, { "Keeper's Letter", 1, "quest", 1 },
         { "Signal Flare", 1, "quest", 4 }, { "Hearthstone", 1, "other", 1 }, { "Skeleton Key", 1, "other", 6 }, { "Cracked Tusk", 0, "other", 9 },
@@ -192,7 +192,7 @@ return function(B, ctx, U)
         p:SetSize(36, 36); p:ClearAllPoints(); p:SetPoint("TOPLEFT", f, "TOPLEFT", -4, 1)
         t:SetPoint("TOPLEFT", f, "TOPLEFT", 35, -1)
     end
-    local plain = os.getenv("PUI_BLIZZARD_PLAIN") or os.getenv("PUI_BLIZZARD_CHECK") or os.getenv("PUI_BLIZZARD_ART") -- (the slots are Bags')
+    local plain = os.getenv("VUI_BLIZZARD_PLAIN") or os.getenv("VUI_BLIZZARD_CHECK") or os.getenv("VUI_BLIZZARD_ART") -- (the slots are Bags')
     local function dressed(f) return function() if not plain then ns.modules.Bags.OnBagItems(f) end end end
     B.scenes.gamebags = { window = "ContainerFrameCombinedBags", above = 24, fill = function()
         local f = g("ContainerFrameCombinedBags")

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Design lint for the settings window: reads the scenes tools/smoke/shot.lua writes (PUI_SHOT_OUT), the same input
+"""Design lint for the settings window: reads the scenes tools/smoke/shot.lua writes (VUI_SHOT_OUT), the same input
 as layout_lint.py, and checks the design rules a reader feels before anything else:
 
   small text   text drawn under MIN_PX pixels tall (font size x scale); the in-game diagnostics use 12 effective px
@@ -24,7 +24,7 @@ import sys
 MIN_PX = 11.0       # px: smallest text a settings window may draw
 LARGE_PX = 18.0     # px: from here WCAG's large-text ratio (3:1) applies
 DISABLED_ALPHA = 0.41  # W.SetEnabledState draws a disabled control at 0.4: inactive, exempt from contrast
-SURFACE = (0.09, 0.085, 0.08)  # the window surface (bg.base on the Phoenix theme, before art)
+SURFACE = (0.09, 0.085, 0.08)  # the window surface (bg.base on the Vortex theme, before art)
 
 
 def lum(c):
@@ -95,7 +95,7 @@ def backdrop(texs, it):
 
 def lint(scene):
     d = json.load(open(scene, encoding="utf-8"))
-    px = float(d.get("px", 1) or 1)  # a PUI_SHOT_GAME scene: screen pixels in one UI unit
+    px = float(d.get("px", 1) or 1)  # a VUI_SHOT_GAME scene: screen pixels in one UI unit
     out = []
     texs = sorted((t for t in d["items"] if t.get("kind") == "tex" and t.get("rect") and any(k in (t.get("tex") or "")
                    for k in SOLID)), key=order)

@@ -1,0 +1,38 @@
+## Interface: 120107
+## Title: |cff2fd3f7Vortex|r |cff9d8cffUI|r
+## Notes: Restyles the default interface and adds small quality-of-life features. Type /vortex for settings.
+## Notes-deDE: Gestaltet die Standardoberfläche neu und ergänzt kleine Komfortfunktionen. Gib /vortex für die Einstellungen ein.
+## Notes-frFR: Restylise l'interface par défaut et ajoute de petites fonctions de confort. Tapez /vortex pour les options.
+## Notes-esES: Cambia el estilo de la interfaz predeterminada y añade pequeñas mejoras de comodidad. Escribe /vortex para las opciones.
+## Notes-esMX: Cambia el estilo de la interfaz predeterminada y añade pequeñas mejoras de comodidad. Escribe /vortex para las opciones.
+## Notes-ruRU: Переоформляет стандартный интерфейс и добавляет мелкие удобства. Введите /vortex, чтобы открыть настройки.
+## Notes-zhCN: 重新美化默认界面并加入实用的小功能。输入 /vortex 打开设置。
+## Notes-zhTW: 重新美化預設介面並加入實用的小功能。輸入 /vortex 開啟設定。
+## Notes-koKR: 기본 인터페이스를 새로 꾸미고 작은 편의 기능을 더합니다. 설정은 /pui를 입력하세요.
+## Notes-ptBR: Reestiliza a interface padrão e adiciona pequenos recursos de conveniência. Digite /vortex para as opções.
+## Notes-itIT: Ristilizza l'interfaccia predefinita e aggiunge piccole comodità. Scrivi /vortex per le impostazioni.
+## Author: VortexQ8
+#@debug@
+## Version: 2.0.0-beta1
+#@end-debug@
+#@non-debug@
+# ## Version: @project-version@
+#@end-non-debug@
+## Category: User Interface
+## IconTexture: Interface\AddOns\Vortex_UI\Media\Textures\Emblem64
+## SavedVariables: VortexUIDB, VortexUIBugsDB, VortexUIDevDB, VortexUISimDB
+## OptionalDeps: !BugGrabber, Details
+## X-License: MIT
+## X-Website: https://github.com/vortexq89/Vortex_UI
+## X-Curse-Project-ID: 1242528
+## X-Wago-ID: jK8XQjKy
+
+Libs\Libs.xml
+Locales\Locales.xml
+Core\Core.xml
+UI\UI.xml
+Modules\Modules.xml
+Sim\Results.lua
+Core\Changelog.lua
+Core\Init.lua
+UI\MinimapButton.lua

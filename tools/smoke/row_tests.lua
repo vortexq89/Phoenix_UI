@@ -1,5 +1,5 @@
 -- Tests of whole rows on the game's aura container (UI/Auras/Set.lua), of what is shown as missing, of indicators
--- that share a place (Picks.lua), and of what the nameplates make of all that (Phoenix_UI_NamePlates/Auras.lua).
+-- that share a place (Picks.lua), and of what the nameplates make of all that (Vortex_UI_NamePlates/Auras.lua).
 return function(T)
     local env, ns, try, fire = T.env, T.ns, T.try, T.fire
     local UF, NP = ns.modules.UnitFrames, ns.modules.NamePlates
@@ -265,7 +265,7 @@ return function(T)
             assert(table.concat(more, ", ") == "Sunfire, Mighty Bash, Faerie Fire", "to pick from: " .. table.concat(more, ", "))
             assert(ns.SpellAuras.IDs(8921)[164812] and ns.SpellAuras.IDs(1822)[155722] and not ns.SpellAuras.IDs(8921)[155722], "the auras they leave")
             local fired = 0
-            ns.Events:Listen("PUI_AURA_IDS", w, function() fired = fired + 1 end)
+            ns.Events:Listen("VUI_AURA_IDS", w, function() fired = fired + 1 end)
             fire("SPELLS_CHANGED"); w.later()
             assert(fired == 0, "nothing changed, and everybody is told to look again")
             w.cooldowns.Essential[4].isKnown = true

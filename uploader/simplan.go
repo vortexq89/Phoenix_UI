@@ -53,7 +53,7 @@ func mainIsTwoHand(r SimRequest) bool {
 func BuildPlan(r SimRequest) (SimPlan, error) {
 	var p SimPlan
 	var b strings.Builder
-	b.WriteString("# Phoenix UI sim " + r.ID + "\n")
+	b.WriteString("# Vortex UI sim " + r.ID + "\n")
 	for _, l := range r.Profile {
 		b.WriteString(l + "\n")
 	}

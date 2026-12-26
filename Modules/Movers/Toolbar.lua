@@ -4,7 +4,7 @@ local W, Skin = ns.Widgets, ns.Skin
 local M = ns:GetModule("Movers")
 
 --[[ Unlock-mode toolbar: which frame is selected, cycle frames, nudge, scale, opacity, reset, grid/snap,
-    done. A Phoenix-owned, draggable frame; built on first unlock. ]]
+    done. A Vortex-owned, draggable frame; built on first unlock. ]]
 local WIDTH, HEIGHT = 940, 104 -- room between the groups of buttons (it was cramped)
 
 -- The options page that holds a frame's settings, from its mover key: the prefix ("uf.player" -> Unit Frames),

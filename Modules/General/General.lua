@@ -11,7 +11,7 @@ for _, cf in ipairs(ns.Theme.CLASSES) do CLASS_DEFAULTS[cf] = false end
 -- false = the game's colour for that power type / dispel type
 local POWER_DEFAULTS, DISPEL_DEFAULTS = {}, {}
 for _, p in ipairs(ns.Theme.POWERS) do POWER_DEFAULTS[p] = false end
--- Blizzard's mana is pure blue (0, 0, 1), the harshest bar on screen; Phoenix's default is a softer azure
+-- Blizzard's mana is pure blue (0, 0, 1), the harshest bar on screen; Vortex's default is a softer azure
 -- (any power colour can still be picked, and Reset comes back here)
 POWER_DEFAULTS.MANA = { r = 0.16, g = 0.50, b = 0.98 }
 for _, d in ipairs(ns.Theme.DISPELS) do DISPEL_DEFAULTS[d] = false end
@@ -20,18 +20,18 @@ local M = ns:NewModule("General", {
     label = "GENERAL", desc = "GENERAL_DESC", category = "system", order = 1, icon = "general", locked = true,
     defaults = {
         theme = {
-            preset = "phoenix", custom = { r = 1, g = 0.490, b = 0.039 }, fontScale = 1,
+            preset = "vortex", custom = { r = 1, g = 0.490, b = 0.039 }, fontScale = 1,
             uiFont = "", unitFont = "", expressway = false, barTexture = "Light", reduceMotion = false, emblemFX = true, windowArt = true,
             -- the style library defaults every module border set to "Follow Appearance" uses (Core/Style.lua)
             corners = 4, softColors = true, liveEdge = true, -- the look of every bar and frame
-            borderStyle = "phoenix", borderSize = 1, borderColor = false, shadowAlpha = 0.75,
+            borderStyle = "vortex", borderSize = 1, borderColor = false, shadowAlpha = 0.75,
             outline = "NONE", soundChannel = "Master", classColors = CLASS_DEFAULTS,
             powerColors = POWER_DEFAULTS, dispelColors = DISPEL_DEFAULTS,
         },
         -- (6 Dec: re-fonting ~50 Blizzard font objects changed every menu and cut text: off by default)
         blizzardFonts = false, mute = "",
         specIconStyle = "zoomed", -- the shared spec icon look (UI/SpecIcon.lua); sites may override it
-        -- Phoenix's UI scale (UIParent), below the game's 64 % floor too. Off: the game's own setting rules.
+        -- Vortex's UI scale (UIParent), below the game's 64 % floor too. Off: the game's own setting rules.
         scale = { enabled = false, auto = true, value = 0.71 },
         -- layout fit (screen fit): "standard" or "compact" (M.COMPACT, for screens under M.SHORT UI units tall)
         fit = "standard",
@@ -99,7 +99,7 @@ end
 
 ---------------------------------------------------------------- UI scale
 M.SCALE_MIN, M.SCALE_MAX = 0.4, 1.15
-local gameScale -- UIParent's scale before Phoenix first changed it (restored when the setting is turned off)
+local gameScale -- UIParent's scale before Vortex first changed it (restored when the setting is turned off)
 
 -- 768 / physical screen height: one UI unit per screen pixel.
 function M.PixelPerfectScale()
@@ -109,7 +109,7 @@ function M.PixelPerfectScale()
     return 768 / h
 end
 
--- The scale Phoenix wants, or nil when the game's own setting applies.
+-- The scale Vortex wants, or nil when the game's own setting applies.
 function M:WantedScale()
     local s = self.db.scale
     if not (s and s.enabled) then return nil end
@@ -143,7 +143,7 @@ function M:SetScaleMode(mode)
 end
 
 ---------------------------------------------------------------- screen fit
--- What the screen gives Phoenix: physical pixels, UI units and the scale in use. 1080p at the game's own scale is
+-- What the screen gives Vortex: physical pixels, UI units and the scale in use. 1080p at the game's own scale is
 -- 1366x768 UI units, too short to hold every boss-fight overlay beside the raid frames, debuffs and boss frames
 -- (smoke test "default layout"). The player picks the answer: a smaller scale (pixel perfect or any custom value)
 -- for more room, or the compact layout, which keeps the size and makes room in the top right instead.
@@ -290,9 +290,9 @@ function M:OnInitialize()
     ns.Theme:Apply(self.db.theme)
     if self.db.blizzardFonts then faceFonts(true) end
     applyMute(M.ParseMute(self.db.mute))
-    -- the client resets UIParent's scale on these; Phoenix's setting is put back each time
+    -- the client resets UIParent's scale on these; Vortex's setting is put back each time
     -- a module enabled after the compact fit was chosen takes its part of it
-    ns.Events:On("PUI_MODULE_STATE", self, function(_, key, state)
+    ns.Events:On("VUI_MODULE_STATE", self, function(_, key, state)
         if state == "enabled" and self.db.fit == "compact" and key ~= self.key then self:ApplyFit("compact", key) end
     end)
     for _, ev in ipairs({ "PLAYER_ENTERING_WORLD", "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED" }) do
@@ -301,7 +301,7 @@ function M:OnInitialize()
 end
 
 function M:OnSettingChanged(path)
-    if path == "specIconStyle" then return ns.Events:Fire("PUI_SPECICON_STYLE") end
+    if path == "specIconStyle" then return ns.Events:Fire("VUI_SPECICON_STYLE") end
     self:Refresh()
 end
 

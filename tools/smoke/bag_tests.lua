@@ -1,4 +1,4 @@
--- Tests of the bags, the bank and the marks on items (Phoenix_UI_Bags, Core/Marks.lua). The items here lie in slots, are carried
+-- Tests of the bags, the bank and the marks on items (Vortex_UI_Bags, Core/Marks.lua). The items here lie in slots, are carried
 -- by the pointer, sold and marked, as the game's do; how the windows look is tools/windows.py's job (scenes bags, bank …).
 return function(T)
     local env, ns, try = T.env, T.ns, T.try
@@ -89,7 +89,7 @@ return function(T)
                 if w.hand and w.hand.bag then w.held[key(w.hand.bag, w.hand.slot)] = w.hand.item end
                 w.hand = nil
             end,
-            -- (Phoenix's bag window is open while the game's own is)
+            -- (Vortex's bag window is open while the game's own is)
             ContainerFrameCombinedBags = setmetatable({ IsShown = function() return w.open or false end, IsVisible = function() return false end },
                 { __index = T.CreateFrame("Frame", nil, env.UIParent) }),
             MerchantFrame = { IsShown = function() return w.merchant end }, C_MerchantFrame = { SellAllJunkItems = note("sell all") },
@@ -138,7 +138,7 @@ return function(T)
     try("marks on items: what can have which, and what counts as junk", function()
         world(BAGS, SIZE, function()
             local told = 0
-            ns.Events:Listen("PUI_MARKS_CHANGED", BAGS, function() told = told + 1 end)
+            ns.Events:Listen("VUI_MARKS_CHANGED", BAGS, function() told = told + 1 end)
             assert(Marks:Set(101, "keep") and Marks:Get(101) == "keep" and told == 1, "a mark is set and told")
             assert(Marks:Set(101, "keep") and told == 1, "the same mark again is no news")
             assert(not Marks:Set(102, "junk") and Marks:Get(102) == nil, "gear marked as junk: the next pair of those boots would be sold")
@@ -333,7 +333,7 @@ return function(T)
         assert(B:GetWindow():IsShown(), "the window did not open with the game's bags")
         return B:GetWindow()
     end
-    try("phoenix bag window", function()
+    try("vortex bag window", function()
         world(BAGS, SIZE, function(w)
             local win = openBags(w)
             local seen = drawn(win)
@@ -483,7 +483,7 @@ return function(T)
         B:SyncBank(); w.run()
         return B:GetBankWindow()
     end
-    try("phoenix bank window", function()
+    try("vortex bank window", function()
         world(BANK, BANK_SIZE, function(w)
             assert(#B.BankTabs(0) == 2 and B.BankTabs(0)[1].ID == 6 and #B.BankTabs(nil) == 0, "bank tabs read")
             local win = openBank(w)
@@ -519,7 +519,7 @@ return function(T)
             win.blizz.onClick()
             assert(not win:IsShown() and not ns.Skin:IsTucked(env.BankFrame), "the game's bank for this visit")
             T.fire("BANKFRAME_OPENED"); w.run()
-            assert(win:IsShown(), "at the next visit Phoenix's is back")
+            assert(win:IsShown(), "at the next visit Vortex's is back")
             w.leave()
             assert(not win:IsShown(), "the bank is closed")
         end)

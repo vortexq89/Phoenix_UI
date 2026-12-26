@@ -1,10 +1,9 @@
-"""Accent-tinted Phoenix emblem (design v4, owner: "the logo ... colour changing depends on the addon colour").
+"""Accent-tinted Vortex emblem: the emblem follows the colour the player picks.
 
-From the same Flame Crest source as gen_brand.py, writes Media/Textures:
-  EmblemTint64/128/256  the emblem as light only: every facet keeps its shading as a grey level (the brightest
-                        flame is white), so a vertex-colour gradient in game repaints it in the live accent family
-  EmblemShine256        the hottest highlights alone (white, soft), drawn ADD over the tinted emblem for the lit
-                        metal-and-fire sheen
+From the same source as gen_brand.py, writes Media/Textures:
+  EmblemTint64/128/256  the emblem as light only: every blade keeps its shading as a grey level (the core is white),
+                        so a vertex-colour gradient in game repaints it in the live accent family
+  EmblemShine256        the brightest parts alone (white, soft), drawn ADD over the tinted emblem
 Run: python3 tools/media/gen_emblem_tint.py
 """
 import os

@@ -9,7 +9,7 @@ import (
 )
 
 // Privacy, second line. The addon already strips identity when it stores a report (Core/Errors.lua); this repeats
-// the same rules on what is about to leave the PC, so a report stored by an older Phoenix_UI build cannot carry
+// the same rules on what is about to leave the PC, so a report stored by an older Vortex_UI build cannot carry
 // a character name either. The uploader knows more than the addon here: every character and realm on the
 // account is a folder under WTF\Account\<account>\.
 
@@ -26,7 +26,7 @@ var (
 type Scrubber struct{ names []*regexp.Regexp }
 
 // NewScrubber collects the realm and character folder names of the account that owns this SavedVariables file
-// (<account>\SavedVariables\Phoenix_UI.lua -> <account>\<realm>\<character>).
+// (<account>\SavedVariables\Vortex_UI.lua -> <account>\<realm>\<character>).
 func NewScrubber(svFile string) *Scrubber {
 	account := filepath.Dir(filepath.Dir(svFile))
 	seen := map[string]bool{}

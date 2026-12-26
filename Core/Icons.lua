@@ -1,6 +1,6 @@
 local _, ns = ...
 
---[[ ns.Icons — the Phoenix icon system (Phosphor duotone glyphs, MIT; see Media/Icons/LICENSE).
+--[[ ns.Icons — the Vortex icon system (Phosphor duotone glyphs, MIT; see Media/Icons/LICENSE).
     Glyphs are white, with one picture for each size in *physical* pixels (Core/IconData.lua): the game samples a texture
     once per screen pixel and does not mipmap addon TGAs, so a glyph squeezed smaller than its picture broke into dots.
     Every icon takes the size nearest to the one asked for and is drawn at exactly that size, one texel to one pixel;
@@ -34,7 +34,7 @@ local STATE_TOKEN = { hover = "text.primary", active = "accent.primary", danger 
 
 local tracked = setmetatable({}, { __mode = "k" }) -- texture -> { name, size, token, alpha, state, brand, width }
 
---[[ Game-icon fallback. If /pui diag finds that our atlases did not load on this client (or the user picks
+--[[ Game-icon fallback. If /vortex diag finds that our atlases did not load on this client (or the user picks
     "Game icons" on Tools > Diagnostics), glyphs are drawn from stock game files instead. Line-art interface
     files keep the theme tint; full-colour spell icons (sidebar and module art) are drawn untinted and zoomed.
     Anything unmapped shows a small neutral dot rather than a broken square. ]]
@@ -62,7 +62,7 @@ local GAME_ART = {
     about = "INV_Misc_Book_07", fonts = "INV_Inscription_Scroll", textures = "INV_Fabric_Linen_01",
     sound = "INV_Misc_Bell_01", tracker = "INV_Misc_PocketWatch_02", presets = "INV_Enchant_ShardBrilliantLarge",
     -- every other name the UI asks for, so game-icon mode never shows a placeholder dot (smoke-tested)
-    interface = "INV_Misc_Spyglass_03", content = "INV_Misc_Map_01", ["cat-phoenix"] = "INV_Enchant_ShardBrilliantLarge",
+    interface = "INV_Misc_Spyglass_03", content = "INV_Misc_Map_01", ["cat-vortex"] = "INV_Enchant_ShardBrilliantLarge",
     addon = "INV_Misc_Gear_01", bell = "INV_Misc_Bell_01", border = "INV_Fabric_Linen_01", boss = "Ability_Warrior_Rampage",
     ["break"] = "Spell_Nature_Sleep", clock = "INV_Misc_PocketWatch_01", cog = "Trade_Engineering", copy = "INV_Inscription_Scroll",
     deaths = "Ability_Hunter_MarkedForDeath", editmode = "Ability_Rogue_Sprint", encounters = "Ability_Warrior_Rampage",
@@ -151,7 +151,7 @@ function I:Owns(tex)
     return s ~= nil and s.name ~= nil
 end
 
--- Stop treating a texture as a Phoenix glyph (it is about to show game art): no tint, full texture.
+-- Stop treating a texture as a Vortex glyph (it is about to show game art): no tint, full texture.
 function I:Release(tex)
     if not tracked[tex] then return end
     tracked[tex] = nil
@@ -195,7 +195,7 @@ function I:Apply(tex, name, size)
     tex:SetTexCoord(texCoords(t, indexOf(name)))
 end
 
--- Read-only view of every tracked texture (texture -> state) for /pui diag.
+-- Read-only view of every tracked texture (texture -> state) for /vortex diag.
 function I:Tracked() return tracked end
 -- true when the texture currently shows full-colour game art (game-icon mode), not a tinted glyph
 function I:IsArt(tex) local s = tracked[tex]; return s and s.art and true or false end
@@ -238,12 +238,12 @@ function I:Markup(name, size, token)
         math.floor(r * 255 + 0.5), math.floor(gr * 255 + 0.5), math.floor(b * 255 + 0.5))
 end
 
---[[ The window's emblem follows the addon colour. With the Phoenix colours it is the brand art
+--[[ The window's emblem follows the addon colour. With the Vortex colours it is the brand art
     itself; with any other accent it is the light-only emblem painted top to bottom from the light accent to the
     deep one, with the hot highlights (EmblemShine256, ADD) as a lit sheen. ]]
 local function accentEmblem(tex, s)
     local preset = Theme.settings and Theme.settings.preset
-    local own = preset == nil or preset == "phoenix"
+    local own = preset == nil or preset == "vortex"
     local list = BRAND[own and "emblem" or "tinted"]
     local px = physicalPixels(tex, s.width)
     local pick = list[#list]
@@ -280,6 +280,9 @@ function I:AccentEmblem(tex, width)
     accentEmblem(tex, s)
 end
 
+-- The sheen layer of an accent-following emblem.
+function I:Sheen(tex) return state(tex).shine end
+
 -- Coloured brand art (not tinted). width is the on-screen width in UI units.
 function I:Brand(tex, kind, width)
     local s = state(tex)
@@ -315,15 +318,15 @@ function I:Within(root)
     for tex in pairs(tracked) do if tree(tex) then out[#out + 1] = { tex, recolor } end end
     return out
 end
-ns.Events:Listen("PUI_THEME_CHANGED", I, refreshAll)
+ns.Events:Listen("VUI_THEME_CHANGED", I, refreshAll)
 
---[[ Icon source: always Phoenix's own glyphs. The old automatic switch to stock game icons, when a
+--[[ Icon source: always Vortex's own glyphs. The old automatic switch to stock game icons, when a
     diagnostics run found an atlas that had not loaded, swapped the whole window to spell icons; a saved
     "game" choice is cleared once. ]]
 function I:Source()
     local g = ns.DB and ns.DB.sv and ns.DB.sv.global
     if g and g.icons ~= nil then g.icons = nil end
-    return "phoenix"
+    return "vortex"
 end
 
 function I:AtlasFailed()
@@ -350,6 +353,6 @@ function I:SetSource()
 end
 
 ns.Events:On("PLAYER_LOGIN", I, function() I:UpdateSource() end)
-ns.Events:Listen("PUI_DIAG_DONE", I, function() I:UpdateSource() end)
+ns.Events:Listen("VUI_DIAG_DONE", I, function() I:UpdateSource() end)
 ns.Events:On("UI_SCALE_CHANGED", I, refreshAll)
 ns.Events:On("DISPLAY_SIZE_CHANGED", I, refreshAll)

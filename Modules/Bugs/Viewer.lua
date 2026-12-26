@@ -6,7 +6,7 @@ local M = ns:GetModule("Bugs")
 
 --[[ Bug viewer: list (newest first) + detail; filters by session (current, previous, all or one past session),
     addon and search text; copy box, delete, mark as reported, clear, prev/next. The footer says where captures
-    come from (BugGrabber or Phoenix's own handler). Built on first open; refreshed live (PUI_BUG) while shown. ]]
+    come from (BugGrabber or Vortex's own handler). Built on first open; refreshed live (VUI_BUG) while shown. ]]
 local WIDTH, HEIGHT, LIST_W, ROW_H, HEADER_H, FOOTER_H = 900, 580, 330, 46, 56, 72
 local ROWS = math.floor((HEIGHT - HEADER_H - FOOTER_H - 16) / ROW_H)
 local KIND = {
@@ -329,7 +329,7 @@ local function footer(f)
         M:Refresh()
     end
     -- export: every report in the list as one text with the client header, selected for Ctrl+C;
-    -- the companion app saves it as PhoenixBugs_<date>.txt (an addon cannot write files)
+    -- the companion app saves it as VortexBugs_<date>.txt (an addon cannot write files)
     b.export = W:Button(b, L.BUGS_EXPORT, "ghost", "copy", 120)
     b.export:SetPoint("RIGHT", -520, 0)
     b.export.onClick = function()
@@ -387,8 +387,8 @@ local function footer(f)
 end
 
 local function build()
-    local f = CreateFrame("Frame", "PhoenixUI_Bugs", UIParent) -- name required by UISpecialFrames (Esc to close)
-    tinsert(UISpecialFrames, "PhoenixUI_Bugs")
+    local f = CreateFrame("Frame", "VortexUI_Bugs", UIParent) -- name required by UISpecialFrames (Esc to close)
+    tinsert(UISpecialFrames, "VortexUI_Bugs")
     f:SetSize(WIDTH, HEIGHT)
     f:SetPoint("CENTER")
     f:SetFrameStrata("DIALOG")
@@ -477,7 +477,7 @@ local function build()
         self:Refresh()
     end
 
-    ns.Events:Listen("PUI_BUG", f, function() if f:IsShown() then f:Refresh() end end)
+    ns.Events:Listen("VUI_BUG", f, function() if f:IsShown() then f:Refresh() end end)
     f:Hide()
     return f
 end

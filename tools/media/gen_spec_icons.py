@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Generates the masks, rings and overlays for Phoenix's spec icon styles (UI/SpecIcon.lua). All shapes are
-original and procedurally drawn (MIT, Phoenix's own); the icons themselves are the game's spec icons, drawn by the
+"""Generates the masks, rings and overlays for Vortex's spec icon styles (UI/SpecIcon.lua). All shapes are
+original and procedurally drawn (MIT, Vortex's own); the icons themselves are the game's spec icons, drawn by the
 client, so nothing third-party is shipped. Usage: python3 tools/media/gen_spec_icons.py   (repo root)"""
 import math
 import os
@@ -69,7 +69,7 @@ def squircle():
     return pts
 
 
-# Hexagon: Phoenix's action-button hexagon is cut radially (thinner on the flat sides); the spec icon set has its
+# Hexagon: Vortex's action-button hexagon is cut radially (thinner on the flat sides); the spec icon set has its
 # own, cut perpendicular like the others.
 SHAPES = {"Diamond": regular(4, -90), "Octagon": regular(8, 22.5), "Shield": shield(), "Squircle": squircle(),
           "Hex": regular(6, -90)}

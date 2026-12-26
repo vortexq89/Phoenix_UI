@@ -1,5 +1,5 @@
 --[[ Reads AllTheThings (MIT) source DB files at build time and prints plain facts, one per line, for
-    tools/questdata/build_questdata.py. Phoenix's own reader: it gives the DB's constructor names
+    tools/questdata/build_questdata.py. Vortex's own reader: it gives the DB's constructor names
     (q, n, m, header, ...) tiny stand-ins that only record what was passed, so no ATT parser code is used.
 
     lua5.1 tools/questdata/att_extract.lua <retail|forever> <shared-dir> <file.lua> [file.lua ...] > facts.txt

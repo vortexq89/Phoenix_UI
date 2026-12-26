@@ -1,10 +1,10 @@
 local _, ns = ...
 
---[[ ns.Events — the only game-event dispatcher in Phoenix_UI.
+--[[ ns.Events — the only game-event dispatcher in Vortex_UI.
     On(event, owner, fn)              fn(owner, event, ...)
     OnUnit(event, owner, fn, u1, u2)  unit-filtered (RegisterUnitEvent), one frame per owner and unit pair
     Off(event, owner) / OffAll(owner)
-    Listen(msg, owner, fn) / Fire(msg, ...)   internal PUI_* messages: fn(owner, msg, ...) ]]
+    Listen(msg, owner, fn) / Fire(msg, ...)   internal VUI_* messages: fn(owner, msg, ...) ]]
 local E = {}
 ns.Events = E
 
@@ -16,7 +16,7 @@ local safecall = ns.SafeCall
 
 -- Midnight: registering the combat log errors for addons (Patch 12.0.0 API changes).
 local function assertAllowed(event)
-    assert(not event:find("^COMBAT_LOG_EVENT"), "Phoenix_UI: combat-log events are forbidden in 12.x")
+    assert(not event:find("^COMBAT_LOG_EVENT"), "Vortex_UI: combat-log events are forbidden in 12.x")
 end
 
 -- Lua forbids adding keys to a table while next() walks it, so owners that register for the event being
@@ -77,8 +77,8 @@ end
 
 function E:On(event, owner, fn)
     assertAllowed(event)
-    -- Internal PUI_* messages are not game events; RegisterEvent would throw "unknown event". Route them to the bus.
-    if event:find("^PUI_") then return self:Listen(event, owner, fn) end
+    -- Internal VUI_* messages are not game events; RegisterEvent would throw "unknown event". Route them to the bus.
+    if event:find("^VUI_") then return self:Listen(event, owner, fn) end
     local list = handlers[event]
     if not list then
         -- an unknown event (a typo, or a retail-only event on Forever) throws: keep nothing, so a later On retries

@@ -52,7 +52,7 @@ func TestParseRejectsCodeAndJunk(t *testing.T) {
 }
 
 func TestReadBugsDBFixture(t *testing.T) {
-	db, err := ReadBugsDB(filepath.Join("testdata", "Phoenix_UI.lua"))
+	db, err := ReadBugsDB(filepath.Join("testdata", "Vortex_UI.lua"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +106,7 @@ func TestBatches(t *testing.T) {
 }
 
 func TestEndpointPolicy(t *testing.T) {
-	for _, ok := range []string{"https://vq8s.com/phoenix/api/ingest", "http://127.0.0.1:8787/phoenix/api/ingest", "http://localhost:8787/x"} {
+	for _, ok := range []string{"https://vq8s.com/phoenix/api/ingest", "http://127.0.0.1:8787/vortex/api/ingest", "http://localhost:8787/x"} {
 		if CheckEndpoint(ok) != nil {
 			t.Error(ok)
 		}
@@ -150,8 +150,8 @@ func TestCycleEndToEnd(t *testing.T) {
 	root := t.TempDir()
 	sv := filepath.Join(root, "_retail_", "WTF", "Account", "ACCOUNT1", "SavedVariables")
 	_ = os.MkdirAll(sv, 0o755)
-	fixture, _ := os.ReadFile(filepath.Join("testdata", "Phoenix_UI.lua"))
-	_ = os.WriteFile(filepath.Join(sv, "Phoenix_UI.lua"), fixture, 0o644)
+	fixture, _ := os.ReadFile(filepath.Join("testdata", "Vortex_UI.lua"))
+	_ = os.WriteFile(filepath.Join(sv, "Vortex_UI.lua"), fixture, 0o644)
 	data := t.TempDir()
 	app, err := NewApp(data, NewLogger(data, nil), []string{filepath.Join(root, "_retail_")}, srv.URL, "k-123456789", false)
 	if err != nil {
@@ -164,12 +164,12 @@ func TestCycleEndToEnd(t *testing.T) {
 		t.Fatalf("second: %+v", s)
 	}
 	grown := strings.Replace(string(fixture), `["count"] = 12,`, `["count"] = 20,`, 1)
-	_ = os.WriteFile(filepath.Join(sv, "Phoenix_UI.lua"), []byte(grown), 0o644)
+	_ = os.WriteFile(filepath.Join(sv, "Vortex_UI.lua"), []byte(grown), 0o644)
 	if s := app.Cycle(true); s.Pending != 1 || len(got) != 2 || got[1].Reports[0].Count != 20 {
 		t.Fatalf("grown: %+v", s)
 	}
 	app.up.Key = "wrong"
-	_ = os.WriteFile(filepath.Join(sv, "Phoenix_UI.lua"), []byte(strings.Replace(grown, `["count"] = 20,`, `["count"] = 21,`, 1)), 0o644)
+	_ = os.WriteFile(filepath.Join(sv, "Vortex_UI.lua"), []byte(strings.Replace(grown, `["count"] = 20,`, `["count"] = 21,`, 1)), 0o644)
 	if s := app.Cycle(true); s.Err == nil {
 		t.Fatal("a refused key must surface")
 	}
@@ -180,7 +180,7 @@ func itoa(n int) string { b, _ := json.Marshal(n); return string(b) }
 // "Send error reports to the author" off in the addon: nothing is sent for that account, and what was caught
 // while it was off stays unsent after it is switched back on. A missing flag (older addon builds) means on.
 func TestShareFlag(t *testing.T) {
-	fixture, _ := os.ReadFile(filepath.Join("testdata", "Phoenix_UI.lua"))
+	fixture, _ := os.ReadFile(filepath.Join("testdata", "Vortex_UI.lua"))
 	off := strings.Replace(string(fixture), `["schema"] = 1,`, `["schema"] = 1,`+"\n\t[\"share\"] = false,", 1)
 	on := strings.Replace(string(fixture), `["schema"] = 1,`, `["schema"] = 1,`+"\n\t[\"share\"] = true,", 1)
 	dir := t.TempDir()
@@ -205,7 +205,7 @@ func TestShareFlag(t *testing.T) {
 	root := t.TempDir()
 	sv := filepath.Join(root, "_retail_", "WTF", "Account", "ACCOUNT1", "SavedVariables")
 	_ = os.MkdirAll(sv, 0o755)
-	file := filepath.Join(sv, "Phoenix_UI.lua")
+	file := filepath.Join(sv, "Vortex_UI.lua")
 	_ = os.WriteFile(file, []byte(off), 0o644)
 	dry := t.TempDir()
 	probe, err := NewApp(dry, NewLogger(dry, nil), []string{filepath.Join(root, "_retail_")}, srv.URL, "k", true)
@@ -224,7 +224,7 @@ func TestShareFlag(t *testing.T) {
 		t.Fatalf("opted out: %+v sent %d", s, sent)
 	}
 	log, _ := os.ReadFile(filepath.Join(data, "uploader.log"))
-	if !strings.Contains(string(log), "is off in Phoenix UI") {
+	if !strings.Contains(string(log), "is off in Vortex UI") {
 		t.Fatalf("opt-out not logged: %s", log)
 	}
 	_ = os.WriteFile(file, []byte(on), 0o644)
@@ -241,7 +241,7 @@ func TestScrubber(t *testing.T) {
 	acct := filepath.Join(t.TempDir(), "WTF", "Account", "MYACCOUNT")
 	_ = os.MkdirAll(filepath.Join(acct, "Twisting Nether", "Vortexq"), 0o755)
 	_ = os.MkdirAll(filepath.Join(acct, "SavedVariables"), 0o755)
-	s := NewScrubber(filepath.Join(acct, "SavedVariables", "Phoenix_UI.lua"))
+	s := NewScrubber(filepath.Join(acct, "SavedVariables", "Vortex_UI.lua"))
 	r := s.Report(Report{
 		Message: `Vortexq-Twisting Nether: Player-1305-0B1C2D3E Vortexqs Me#12345 C:\Users\Vorte\WTF\Account\MYACCOUNT\x MYACCOUNT`,
 		Stack:   "Interface/AddOns/Foo/Foo.lua:1: in function `Vortexq`",

@@ -37,7 +37,7 @@ return function(T)
             assert(ids[774] and (ids[1430] ~= nil) == FOREVER, "ranks: only on WoW Forever, and all of them")
             -- a spell that leaves an aura with another ID: learned from the first cast outside a fight
             local asked = 0
-            ns.Events:Listen("PUI_AURA_IDS", w, function() asked = asked + 1 end)
+            ns.Events:Listen("VUI_AURA_IDS", w, function() asked = asked + 1 end)
             ns.SpellAuras.Watch({ 102342 })
             assert(not ns.SpellAuras.IDs(102342)[999], "known before it was seen")
             w.near.target = { Ironbark = { spellId = 999 } }
@@ -255,9 +255,9 @@ return function(T)
     try("your spells: live party buttons follow a cast, a fight and the group", function()
         world(function(w) profile(function(p)
             local h = GF.headers.party
-            local name = "PhoenixUI_GF_partyUnitButton9"
+            local name = "VortexUI_GF_partyUnitButton9"
             local b = env.CreateFrame("Button", name, h)
-            h.PhoenixInit(h, name)
+            h.VortexInit(h, name)
             GF:SetButtonUnit(b, "party1")
             assert(b.Spots.native and #b.Spots.buttons == 4 + 3 and #b.flows == 0, "four spells, two kinds of defensives and the dispel edge")
             w.auras("party1", { 8936 })

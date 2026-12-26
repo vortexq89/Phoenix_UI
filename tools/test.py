@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Phoenix UI's tests. They run here, on this machine; GitHub only stores the code (no Actions).
+"""Vortex UI's tests. They run here, on this machine; GitHub only stores the code (no Actions).
 
   python3 tools/test.py            everything, both games (before a push or an install)
   python3 tools/test.py --quick    the same without the long write-every-setting loop (while working)
@@ -45,8 +45,8 @@ def jobs(games, only, quick):
         for part in PARTS:
             if quick and part == "sets":
                 continue
-            smoke += [(f"smoke {part}", g, [*lua, g], {"PUI_PART": part}) for g in games]
-        short.append(("smoke core only", "retail", lua, {"PUI_NOPLUGINS": "1"}))
+            smoke += [(f"smoke {part}", g, [*lua, g], {"VUI_PART": part}) for g in games]
+        short.append(("smoke core only", "retail", lua, {"VUI_NOPLUGINS": "1"}))
     if "journey" in only and not quick:
         smoke += [("journey", g, [py, "tools/journey.py", g], {}) for g in games]
     if "windows" in only and not quick:  # (skips itself without the reference checkouts)
@@ -80,7 +80,7 @@ def run(job):
     name, game, cmd, extra = job
     env = dict(os.environ, **extra)
     if game != "both":
-        env["PUI_FLAVOR"] = game
+        env["VUI_FLAVOR"] = game
     start = time.time()
     r = subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, text=True)
     lines = (r.stdout + r.stderr).strip().splitlines()

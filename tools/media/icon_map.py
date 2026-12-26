@@ -1,4 +1,4 @@
-"""Phoenix icon names -> Phosphor duotone glyphs (tools/media/phosphor/<glyph>-duotone.svg).
+"""Vortex icon names -> Phosphor duotone glyphs (tools/media/phosphor/<glyph>-duotone.svg).
 Order is the atlas order; append new icons at the end so existing indices stay stable."""
 ICONS = [
     # navigation: pages and modules
@@ -10,7 +10,7 @@ ICONS = [
     ("pvp", "sword"), ("chat", "chat-circle-dots"), ("afk", "moon-stars"), ("quality", "magic-wand"),
     ("automation", "robot"), ("mythicplus", "key"), ("profiles", "user-switch"), ("about", "info"),
     # sidebar categories
-    ("cat-combat", "crosshair"), ("cat-utility", "wrench"), ("cat-phoenix", "fire"),
+    ("cat-combat", "crosshair"), ("cat-utility", "wrench"), ("cat-vortex", "fire"),
     # actions and controls
     ("search", "magnifying-glass"), ("close", "x"), ("reload", "arrow-clockwise"), ("editmode", "arrows-out-cardinal"),
     ("check", "check"), ("chevron-right", "caret-right"), ("chevron-down", "caret-down"), ("export", "export"),
@@ -45,7 +45,7 @@ ICONS = [
     ("mail", "envelope-simple"), ("friends", "users"), ("guild", "users-three"), ("bin", "squares-four"),
     # 2.0 S1: encounters (boss timeline, warnings, pull and break timers)
     ("encounters", "siren"), ("break", "coffee"),
-    # 2.0 S2: sim (SimulationCraft through the Phoenix app)
+    # 2.0 S2: sim (SimulationCraft through the Vortex app)
     ("sim", "chart-line-up"),
     # 2.0 S6: settings window v2 (rail groups, apply-to-all, sound preview, style pickers, layout mode)
     ("interface", "app-window"), ("content", "compass"), ("apply-all", "arrows-left-right"), ("play", "play"),

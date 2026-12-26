@@ -6,7 +6,7 @@ import glob, os, sys
 from fontTools.ttLib import TTFont
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-WANT = ('PhoenixFont-', 'Cinzel', 'PTSansNarrow', 'Roboto-', 'JetBrainsMono')
+WANT = ('VortexFont-', 'Cinzel', 'PTSansNarrow', 'Roboto-', 'JetBrainsMono')
 out = ['return {']
 for path in sorted(glob.glob(os.path.join(ROOT, 'Media', 'Fonts', '*.ttf'))):
     name = os.path.basename(path)

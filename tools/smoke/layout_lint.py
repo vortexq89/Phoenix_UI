@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Layout lint for the settings window: reads the scenes tools/smoke/shot.lua writes (PUI_SHOT_OUT) and reports
+"""Layout lint for the settings window: reads the scenes tools/smoke/shot.lua writes (VUI_SHOT_OUT) and reports
 text that overlaps other text, text cut off with an ellipsis, text outside the window, and text with fighting
 anchors (a centre and an edge anchor on one axis). Text is laid out with
 the real font files (shot_render.layout_text), as the game draws it.

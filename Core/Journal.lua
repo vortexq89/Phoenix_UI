@@ -1,7 +1,7 @@
--- © 2026 VortexQ8 / ABDULRAHMAN ALYOUSEF. Phoenix UI. All rights reserved.
+-- © 2026 VortexQ8 / ABDULRAHMAN ALYOUSEF. Vortex UI. All rights reserved.
 local _, ns = ...
 
---[[ ns.Journal: the one place Phoenix reads the game's Encounter Journal (expansions, instances, bosses, the
+--[[ ns.Journal: the one place Vortex reads the game's Encounter Journal (expansions, instances, bosses, the
     ability tree). Used by the journal window (Skins) and the boss modules (Encounters). Secret or missing names
     are skipped; everything is guarded so builds without the journal get empty lists. ]]
 local J = {}

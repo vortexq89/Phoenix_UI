@@ -16,10 +16,11 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 FOREVER_INTERFACE = "16001"  # WoW Forever 1.60.1 (warcraft.wiki.gg/wiki/TOC_format; GetBuildInfo on the client)
-TOCS = [ROOT / "Phoenix_UI.toc", ROOT / "Phoenix_UI_Options" / "Phoenix_UI_Options.toc",
-        ROOT / "Phoenix_UI_Data" / "Phoenix_UI_Data.toc"]
-# plugin folders (docs/PLUGIN_SPLIT.md): Phoenix_UI_<System>/Phoenix_UI_<System>.toc
-TOCS += sorted(t for t in ROOT.glob("Phoenix_UI_*/Phoenix_UI_*.toc")
+TOCS = [ROOT / "Vortex_UI.toc", ROOT / "Vortex_UI_Options" / "Vortex_UI_Options.toc",
+        ROOT / "Vortex_UI_Data" / "Vortex_UI_Data.toc",
+        ROOT / "Phoenix_UI" / "Phoenix_UI.toc"]  # the settings from before the new name (Core/Inherit.lua)
+# plugin folders (docs/PLUGIN_SPLIT.md): Vortex_UI_<System>/Vortex_UI_<System>.toc
+TOCS += sorted(t for t in ROOT.glob("Vortex_UI_*/Vortex_UI_*.toc")
                if not t.stem.endswith("_Forever") and t not in TOCS)
 
 
@@ -30,7 +31,7 @@ def retail_only():
     for key, spec in re.findall(r'^add\("(\w+)"(.*)$', (ROOT / "Core/Plugins.lua").read_text(encoding="utf-8"), re.M):
         own = re.search(r'feature = "(\w+)"', re.sub(r"descWithout = \{[^}]*\}", "", spec))
         if own and own.group(1) in features:
-            out.add("Phoenix_UI_" + key)
+            out.add("Vortex_UI_" + key)
     return out
 
 
@@ -47,7 +48,7 @@ def render(toc):
     if n != 1:
         raise SystemExit(f"{toc.name}: no '## Interface:' line")
     for plugin in RETAIL_ONLY:
-        out = re.sub(rf"^(Options|Previews)\\{plugin.removeprefix('Phoenix_UI_')}\.lua\n", "", out, flags=re.M)
+        out = re.sub(rf"^(Options|Previews)\\{plugin.removeprefix('Vortex_UI_')}\.lua\n", "", out, flags=re.M)
     note = f"# WoW Forever. Generated from {toc.name} by tools/gen_tocs.py; edit that file instead.\n"
     return note + out
 

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "note": "SimulationCraft builds the Phoenix app may download. Each entry is checked by tools/simc/pin.py against the official nightly artifact of simulationcraft/simc-publish (GitHub's own SHA-256 digest of the artifact, then the hash of the .7z inside it). The app refuses any file whose size or SHA-256 differs.",
+  "note": "SimulationCraft builds the Vortex app may download. Each entry is checked by tools/simc/pin.py against the official nightly artifact of simulationcraft/simc-publish (GitHub's own SHA-256 digest of the artifact, then the hash of the .7z inside it). The app refuses any file whose size or SHA-256 differs.",
   "builds": [
     {
       "version": "1210-01",

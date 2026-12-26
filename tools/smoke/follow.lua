@@ -1,4 +1,4 @@
--- Does every sample in the settings follow its settings? (PUI_SHOT_FOLLOW=1 or names of modules; tools/follow.py)
+-- Does every sample in the settings follow its settings? (VUI_SHOT_FOLLOW=1 or names of modules; tools/follow.py)
 -- Each setting on a page with a sample is changed the way a click changes it (Config.SetRowValue), and what the sample draws is
 -- compared with what it drew before. Three chances: as the addon comes, with everything on the page switched on, and in each of
 -- the sample's own states (low health, casting …). Named are
@@ -7,7 +7,7 @@
 --              written back as it is draws it another way, so that every setting would seem to be followed (a glow drawn on
 --              one look and not on the next let 43 settings of the action bars pass)
 -- What a sample puts on for a setting while it is being changed (Previews:Wears) it wears here too, and is compared in it.
--- A setting that was followed for one element of a page is not tried again for the next (PUI_FOLLOW_ALL=1: it is).
+-- A setting that was followed for one element of a page is not tried again for the next (VUI_FOLLOW_ALL=1: it is).
 
 -- Settings a sample has no place for, by their module ("*": everywhere): patterns of the key, and why.
 local QUIET = {
@@ -162,7 +162,7 @@ function F.Run(c)
         if list.of == stage and list.made == made then return list end
         local memo = { [stage] = true }
         local function inside(o)
-            if rawget(o, "puiGrip") or rawget(o, "puiNoMeasure") then return false end -- (handles and notes, not the sample)
+            if rawget(o, "vuiGrip") or rawget(o, "vuiNoMeasure") then return false end -- (handles and notes, not the sample)
             if memo[o] == nil then
                 local p = Geo.parent[o]
                 memo[o] = p ~= nil and inside(p) or false
@@ -324,7 +324,7 @@ function F.Run(c)
     -- Two drawings are the same when every line of one has a partner in the other: the same words, and numbers less than half a
     -- point apart (a size rounded to whole pixels of a sample that was fitted to its room can be reached from above or below).
     -- What is thin, a border, has to be right to a tenth; an icon of ours has the size of the picture that comes nearest.
-    local SHEET = "Interface\\AddOns\\Phoenix_UI\\Media\\Icons\\"
+    local SHEET = "Interface\\AddOns\\Vortex_UI\\Media\\Icons\\"
     local function sized(line) -- an icon of ours: its size, and the line without the sheet that goes with that size
         local size = line:match("^tex .- (%S+ %S+) " .. SHEET)
         return size, size and line:gsub(SHEET .. "%S+ %b()", "icon")
@@ -366,8 +366,8 @@ function F.Run(c)
         local gone, new = difference(a, b)
         return #gone == 0 and #new == 0
     end
-    -- (PUI_FOLLOW_DIFF=1: the lines that differ, for whoever mends it)
-    local DIFF = os.getenv("PUI_FOLLOW_DIFF")
+    -- (VUI_FOLLOW_DIFF=1: the lines that differ, for whoever mends it)
+    local DIFF = os.getenv("VUI_FOLLOW_DIFF")
     local function show(where, a, b)
         if not DIFF then return end
         print("    " .. where)
@@ -402,7 +402,7 @@ function F.Run(c)
     end
 
     local tried, stuck, seen, unseen = 0, {}, {}, {}
-    local ALL, KEY = os.getenv("PUI_FOLLOW_ALL"), os.getenv("PUI_FOLLOW_KEY")
+    local ALL, KEY = os.getenv("VUI_FOLLOW_ALL"), os.getenv("VUI_FOLLOW_KEY")
     local function view(page, m, where)
         local stage = page.preview
         local function still() stage.touched = nil; stage:Redraw(); later(); look(stage); stage:Redraw(); later(); return look(stage) end
@@ -557,7 +557,7 @@ function F.Run(c)
 
     ---------------------------------------------------------------- every page
     local function list(v) return v == "1" and v or " " .. (v or ""):lower():gsub(",", " ") .. " " end
-    local only, but, units = list(os.getenv("PUI_SHOT_FOLLOW")), list(os.getenv("PUI_FOLLOW_BUT")), os.getenv("PUI_SHOT_UNIT")
+    local only, but, units = list(os.getenv("VUI_SHOT_FOLLOW")), list(os.getenv("VUI_FOLLOW_BUT")), os.getenv("VUI_SHOT_UNIT")
     for _, m in ipairs(ns.moduleList) do
         local name = " " .. m.key:lower() .. " "
         if not m.placeholder and (only == "1" or only:find(name, 1, true)) and not but:find(name, 1, true) then

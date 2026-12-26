@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The comments of the addon's code are for whoever reads it next (AGENTS.md 4): they say what the code does and why. No task or
-plan numbers ("t213", "T1-5", "design v4"), and no other addon as the model ("as ElvUI does"). Naming one Phoenix works with
+plan numbers ("t213", "T1-5", "design v4"), and no other addon as the model ("as ElvUI does"). Naming one Vortex works with
 is fine (BigWigs, BugSack, Clique, Details!, LibSharedMedia). Exit code 1 on any find."""
 import pathlib
 import re
@@ -22,7 +22,7 @@ def comments(source):
 
 def main():
     found = 0
-    folders = ["Core", "UI", "Modules"] + sorted(p.name for p in ROOT.glob("Phoenix_UI_*") if p.is_dir())
+    folders = ["Core", "UI", "Modules"] + sorted(p.name for p in ROOT.glob("Vortex_UI_*") if p.is_dir())
     for path in (p for d in folders for p in sorted((ROOT / d).rglob("*.lua"))):
         rel = path.relative_to(ROOT).as_posix()
         for line, text in comments(path.read_text(encoding="utf-8")):

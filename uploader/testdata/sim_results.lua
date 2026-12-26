@@ -1,5 +1,5 @@
--- Written by the Phoenix app (1.2.0). Data only; it is replaced after every sim.
-PhoenixUISimResults = {
+-- Written by the Vortex app (1.2.0). Data only; it is replaced after every sim.
+VortexUISimResults = {
 	["schema"] = 1,
 	["written"] = 1761130001,
 	["results"] = {

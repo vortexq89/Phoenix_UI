@@ -1,9 +1,9 @@
 # Bundled fonts
 
-Phoenix_UI ships 107 font files in 43 families (11.0 MB). All of them may be redistributed
+Vortex_UI ships 107 font files in 43 families (11.0 MB). All of them may be redistributed
 with the addon under the SIL Open Font License 1.1, the Ubuntu Font Licence 1.0 or Apache 2.0, and each
 licence text travels with the files in `Licenses/`. Every face is registered with LibSharedMedia as
-"Phoenix <Family> <Weight>", so other addons can use them too.
+"Vortex <Family> <Weight>", so other addons can use them too.
 
 Everything except Roboto and Roboto Condensed is built by `tools/media/gen_fonts.py` from the google/fonts
 repository:
@@ -17,19 +17,19 @@ repository:
 Fonts without Cyrillic are hidden from the pickers on Russian clients, and text set in them falls back to
 Roboto. Korean and Chinese clients use the game font throughout, since none of these fonts cover CJK.
 
-## Default font: Phoenix Font
+## Default font: Vortex Font
 
-**Phoenix Font** (Regular, SemiBold, Bold; `PhoenixFont-*.ttf`) is the default for every UI text role. It is an
+**Vortex Font** (Regular, SemiBold, Bold; `VortexFont-*.ttf`) is the default for every UI text role. It is an
 SIL OFL 1.1 derivative of Sofia Sans Semi Condensed (weights 540, 670 and 790 of the variable master) with tabular
 figures by default, 7 % larger on the em and a line box centred on the capitals, built by
-`tools/media/phoenix_font/build.py`; the licence is `Licenses/OFL-PhoenixFont.txt`. It covers Latin, Greek and Cyrillic.
+`tools/media/vortex_font/build.py`; the licence is `Licenses/OFL-VortexFont.txt`. It covers Latin, Greek and Cyrillic.
 
-When another addon on the PC already provides **Expressway** (ElvUI, EllesmereUI or a LibSharedMedia pack), Phoenix UI
+When another addon on the PC already provides **Expressway** (ElvUI, EllesmereUI or a LibSharedMedia pack), Vortex UI
 can use it at run time (Appearance > Fonts > "Use Expressway when installed", off by default); Expressway itself is never shipped.
 
 | Family | Weights | Group | Cyrillic | Shipped | Licence | Size |
 |---|---|---|---|---|---|---|
-| Phoenix Font | Regular, SemiBold, Bold | core | yes | modified (OFL) | SIL OFL 1.1 — Licenses/OFL-PhoenixFont.txt | 259 KB |
+| Vortex Font | Regular, SemiBold, Bold | core | yes | modified (OFL) | SIL OFL 1.1 — Licenses/OFL-VortexFont.txt | 259 KB |
 | Roboto | Regular, Medium, Bold | core | yes | as published | Apache 2.0 — Licenses/LICENSE-Roboto.txt | 429 KB |
 | Roboto Condensed | Regular, Medium, SemiBold, Bold | core | yes | as published | Apache 2.0 — Licenses/LICENSE-Roboto.txt | 571 KB |
 | Inter | Regular, Medium, SemiBold, Bold | sans | yes | subset | SIL OFL 1.1 — Licenses/OFL-Inter.txt | 484 KB |
@@ -75,4 +75,4 @@ can use it at run time (Appearance > Fonts > "Use Expressway when installed", of
 | Chivo Mono | Medium, Bold | mono | no | subset | SIL OFL 1.1 — Licenses/OFL-ChivoMono.txt | 71 KB |
 
 Poppins, Changa, Exo, Cinzel Decorative, Fira Code, Chivo Mono and Noto Sans SemiCondensed were added in 2.0 Phase 2. Other
-addons bundle some of these without their licences; Phoenix takes them from the google/fonts originals instead.
+addons bundle some of these without their licences; Vortex takes them from the google/fonts originals instead.

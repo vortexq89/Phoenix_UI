@@ -1,7 +1,7 @@
 local _, ns = ...
 
---[[ ns.Media — fonts, textures and icons shipped with Phoenix_UI, registered with LibSharedMedia under
-    "Phoenix …" so other addons can use them, and users can pick third-party media in our options.
+--[[ ns.Media — fonts, textures and icons shipped with Vortex_UI, registered with LibSharedMedia under
+    "Vortex …" so other addons can use them, and users can pick third-party media in our options.
     The bundled sets are generated: Core/FontData.lua (tools/media/gen_fonts.py, OFL / UFL fonts subset to
     Latin, Greek and Cyrillic) and Core/TextureData.lua (tools/media/gen_textures.py, original art). ]]
 local LSM = LibStub("LibSharedMedia-3.0")
@@ -15,22 +15,22 @@ local function core(key, name, file, family, weight)
     return { key = key, name = name, file = file, family = family, weight = weight }
 end
 M.fonts = {
-    core("Roboto", "Phoenix Roboto", "Roboto-Regular.ttf", "Roboto", "Regular"),
-    core("RobotoMedium", "Phoenix Roboto Medium", "Roboto-Medium.ttf", "Roboto", "Medium"),
-    core("RobotoBold", "Phoenix Roboto Bold", "Roboto-Bold.ttf", "Roboto", "Bold"),
-    core("Condensed", "Phoenix Condensed", "Roboto_Condensed-Regular.ttf", "Roboto Condensed", "Regular"),
-    core("CondensedMedium", "Phoenix Condensed Medium", "Roboto_Condensed-Medium.ttf", "Roboto Condensed", "Medium"),
-    core("CondensedSemiBold", "Phoenix Condensed SemiBold", "Roboto_Condensed-SemiBold.ttf", "Roboto Condensed", "SemiBold"),
-    core("CondensedBold", "Phoenix Condensed Bold", "Roboto_Condensed-Bold.ttf", "Roboto Condensed", "Bold"),
+    core("Roboto", "Vortex Roboto", "Roboto-Regular.ttf", "Roboto", "Regular"),
+    core("RobotoMedium", "Vortex Roboto Medium", "Roboto-Medium.ttf", "Roboto", "Medium"),
+    core("RobotoBold", "Vortex Roboto Bold", "Roboto-Bold.ttf", "Roboto", "Bold"),
+    core("Condensed", "Vortex Condensed", "Roboto_Condensed-Regular.ttf", "Roboto Condensed", "Regular"),
+    core("CondensedMedium", "Vortex Condensed Medium", "Roboto_Condensed-Medium.ttf", "Roboto Condensed", "Medium"),
+    core("CondensedSemiBold", "Vortex Condensed SemiBold", "Roboto_Condensed-SemiBold.ttf", "Roboto Condensed", "SemiBold"),
+    core("CondensedBold", "Vortex Condensed Bold", "Roboto_Condensed-Bold.ttf", "Roboto Condensed", "Bold"),
 }
 for _, m in ipairs(M.fonts) do m.category, m.cyrillic = "core", true end
--- Phoenix Font (OFL, tools/media/phoenix_font/build.py: a Modified Version of Sofia Sans Semi Condensed): the face of
+-- Vortex Font (OFL, tools/media/vortex_font/build.py: a Modified Version of Sofia Sans Semi Condensed): the face of
 -- every text role, in Latin, Greek and Cyrillic.
-for _, w in ipairs({ { "PhoenixFont", "Phoenix Font", "PhoenixFont-Regular.ttf", "Regular" },
-    { "PhoenixFontSemiBold", "Phoenix Font SemiBold", "PhoenixFont-SemiBold.ttf", "SemiBold" },
-    { "PhoenixFontBold", "Phoenix Font Bold", "PhoenixFont-Bold.ttf", "Bold" } }) do
-    local f = core(w[1], w[2], w[3], "Phoenix Font", w[4])
-    f.category, f.cyrillic, f.phoenix = "core", true, true
+for _, w in ipairs({ { "VortexFont", "Vortex Font", "VortexFont-Regular.ttf", "Regular" },
+    { "VortexFontSemiBold", "Vortex Font SemiBold", "VortexFont-SemiBold.ttf", "SemiBold" },
+    { "VortexFontBold", "Vortex Font Bold", "VortexFont-Bold.ttf", "Bold" } }) do
+    local f = core(w[1], w[2], w[3], "Vortex Font", w[4])
+    f.category, f.cyrillic, f.vortex = "core", true, true
     M.fonts[#M.fonts + 1] = f
 end
 for _, m in ipairs(ns.FontData) do M.fonts[#M.fonts + 1] = m end
@@ -40,8 +40,8 @@ M.bars = ns.TextureData.bars
 -- CC0 sounds (Media/Sounds/SOUNDS.md). Keys are saved settings; names are the LibSharedMedia names.
 local S = ns.C.MEDIA .. "Sounds\\"
 M.sounds = {
-    { key = "AlertOnYou", name = "Phoenix: Alert (on you)", label = "SOUND_ALERT_ON_YOU", path = S .. "AlertOnYou.ogg" },
-    { key = "AlertUnderYou", name = "Phoenix: Alert (under you)", label = "SOUND_ALERT_UNDER_YOU", path = S .. "AlertUnderYou.ogg" },
+    { key = "AlertOnYou", name = "Vortex: Alert (on you)", label = "SOUND_ALERT_ON_YOU", path = S .. "AlertOnYou.ogg" },
+    { key = "AlertUnderYou", name = "Vortex: Alert (under you)", label = "SOUND_ALERT_UNDER_YOU", path = S .. "AlertUnderYou.ogg" },
 }
 -- Countdown voices: M:Voice(key, n) -> the file that says n (1-10).
 M.voices = { { key = "Jim", name = "Jim" }, { key = "David", name = "David" } }
@@ -65,7 +65,7 @@ M.textures = {
     -- minimap rectangle masks: the percent of the map's height that stays visible
     MINIMAP_RECT50 = T .. "MinimapRect50", MINIMAP_RECT60 = T .. "MinimapRect60", MINIMAP_RECT70 = T .. "MinimapRect70",
     MINIMAP_RECT80 = T .. "MinimapRect80", MINIMAP_RECT90 = T .. "MinimapRect90",
-    EDGE = T .. "Edge",              -- <thickness>_<corner>: a tooltip's edge for the game to draw (Phoenix_UI_Tooltip/Auras.lua)
+    EDGE = T .. "Edge",              -- <thickness>_<corner>: a tooltip's edge for the game to draw (Vortex_UI_Tooltip/Auras.lua)
     ROUND = T .. "Round",            -- .. 1 to 30: a rounded box per corner size, sliced (Core/Corners.lua)
     ROUND_ICON = T .. "Icon",        -- .. 1 to 32: the same drawn whole, for the game's icons
     ROUND_SWIPE = T .. "RoundSwipe", -- a cooldown's sweep with those corners
@@ -78,12 +78,13 @@ M.textures = {
 -- accent pieces the window tints with the theme's accent.
 local WIN = ns.C.MEDIA .. "Window\\"
 M.window = {
-    SURFACE = WIN .. "Surface.png", RAIL = WIN .. "Rail.png", HEADER_GLOW = WIN .. "HeaderGlow.png",
+    SURFACE = WIN .. "Surface.png", SURFACE_PHOENIX = WIN .. "SurfacePhoenix.png",
+    RAIL = WIN .. "Rail.png", HEADER_GLOW = WIN .. "HeaderGlow.png",
     CORNER = WIN .. "Corner.png",
 }
 
 -- Keys saved by earlier builds, kept working.
-local ALIASES = { Inter = "InterBold", Cinzel = "CinzelBold", PhoenixFontRegular = "PhoenixFont" }
+local ALIASES = { Inter = "InterBold", Cinzel = "CinzelBold", VortexFontRegular = "VortexFont" }
 
 local byKey, halos = {}, {}
 for _, m in ipairs(M.fonts) do m.path = F .. m.file; byKey[m.key] = m end
@@ -113,9 +114,9 @@ function M:PlaySound(key, channel)
     if path then PlaySoundFile(path, channel or ns.Theme.settings.soundChannel or "Master") end
 end
 
---[[ Expressway by reference. Its licence forbids redistribution, so Phoenix never ships or
+--[[ Expressway by reference. Its licence forbids redistribution, so Vortex never ships or
     copies it: when another installed addon already provides it (LibSharedMedia "Expressway", or EllesmereUI's / ElvUI's
-    media folder), the Phoenix Font keys draw with that file instead. M.external = { regular, bold, source } or nil.
+    media folder), the Vortex Font keys draw with that file instead. M.external = { regular, bold, source } or nil.
     Only when the player asks for it: General > Text "Use Expressway when installed" (theme.expressway). ]]
 local function prefers() return ns.Theme and ns.Theme.settings and ns.Theme.settings.expressway == true end
 local EXTERNAL = {
@@ -159,15 +160,15 @@ function M:ResolveExternal()
     self.external = found
     return (old and old.regular) ~= (found and found.regular)
 end
--- What the Phoenix Font keys draw with now: "expressway", source | "phoenix" | "game".
+-- What the Vortex Font keys draw with now: "expressway", source | "vortex" | "game".
 function M:DefaultFontSource()
     if self.needsFallbackFont then return "game" end
     if prefers() and self.external then return "expressway", self.external.source end
-    return "phoenix"
+    return "vortex"
 end
 
 local BOLD = { Bold = true, SemiBold = true, ExtraBold = true, Black = true }
--- key may be one of ours or any LibSharedMedia name. latinOnly: the text is always Latin (the "PHOENIX" brand).
+-- key may be one of ours or any LibSharedMedia name. latinOnly: the text is always Latin (the "VORTEX" brand).
 function M:Font(key, latinOnly)
     if self.needsFallbackFont then return STANDARD_TEXT_FONT end
     local m = byKey[key]
@@ -175,7 +176,7 @@ function M:Font(key, latinOnly)
         if self.needsCyrillic and not m.cyrillic and not latinOnly then
             return (BOLD[m.weight] and byKey.PTSansNarrowBold or byKey.PTSansNarrowRegular).path
         end
-        if m.phoenix and self.external and prefers() then
+        if m.vortex and self.external and prefers() then
             return BOLD[m.weight] and self.external.bold or self.external.regular
         end
         return m.path
@@ -183,7 +184,7 @@ function M:Font(key, latinOnly)
     return LSM:Fetch("font", key, true) or STANDARD_TEXT_FONT
 end
 
--- The face for the Cyrillic letters of a text in this one: itself, a Phoenix face that has them, or nil (a face of another addon,
+-- The face for the Cyrillic letters of a text in this one: itself, a Vortex face that has them, or nil (a face of another addon,
 -- which nobody knows: the game's own).
 local byPath
 local function plainPath(path) return (path:lower():gsub("/", "\\")) end -- (the client may hand a path back in other letters)
@@ -222,9 +223,9 @@ M.SourceOf = sourceOf
 function M:List(kind)
     local out, seen = {}, {}
     if kind == "sound" then
-        out[1] = { value = "", label = ns.L.MEDIA_SOUND_NONE, group = "Phoenix" } -- "" = silent (the default)
+        out[1] = { value = "", label = ns.L.MEDIA_SOUND_NONE, group = "Vortex" } -- "" = silent (the default)
         for _, m in ipairs(self.sounds) do
-            out[#out + 1] = { value = m.key, label = ns.L[m.label], sound = m.path, group = "Phoenix" }
+            out[#out + 1] = { value = m.key, label = ns.L[m.label], sound = m.path, group = "Vortex" }
             seen[m.name] = true
         end
         for _, name in ipairs(LSM:List("sound")) do
@@ -238,14 +239,14 @@ function M:List(kind)
     if kind == "font" then
         for _, m in ipairs(self.fonts) do
             if not (self.needsCyrillic and not m.cyrillic) then
-                out[#out + 1] = { value = m.key, label = m.name:gsub("^Phoenix ", ""), font = m.path, group = m.family,
+                out[#out + 1] = { value = m.key, label = m.name:gsub("^Vortex ", ""), font = m.path, group = m.family,
                     category = m.category }
             end
             seen[m.name] = true
         end
     else
         for _, m in ipairs(self.bars) do
-            out[#out + 1] = { value = m.key, label = m.name:gsub("^Phoenix ", ""), texture = m.path, group = "Phoenix", style = m.style }
+            out[#out + 1] = { value = m.key, label = m.name:gsub("^Vortex ", ""), texture = m.path, group = "Vortex", style = m.style }
             seen[m.name] = true
         end
     end
@@ -264,10 +265,10 @@ local WESTERN, RUSSIAN = LSM.LOCALE_BIT_western, LSM.LOCALE_BIT_ruRU
 for _, m in ipairs(M.fonts) do LSM:Register("font", m.name, m.path, m.cyrillic and WESTERN + RUSSIAN or WESTERN) end
 for _, m in ipairs(M.bars) do LSM:Register("statusbar", m.name, m.path) end
 for _, b in ipairs(ns.TextureData.borders) do LSM:Register("border", b.name, T .. b.file) end
-LSM:Register("background", "Phoenix Base", M.textures.WHITE)
+LSM:Register("background", "Vortex Base", M.textures.WHITE)
 for _, m in ipairs(M.sounds) do LSM:Register("sound", m.name, m.path) end
 
--- Expressway can be registered or loaded after Phoenix: resolve at login and whenever a font is registered.
+-- Expressway can be registered or loaded after Vortex: resolve at login and whenever a font is registered.
 local function reresolve()
     if M:ResolveExternal() and ns.Theme and ns.Theme.Apply then ns.Theme:Apply() end
 end

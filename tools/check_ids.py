@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Game-ID check: every hard-coded game reference in Phoenix exists in the pinned 12.1.7 snapshot.
+"""Game-ID check: every hard-coded game reference in Vortex exists in the pinned 12.1.7 snapshot.
 
 Covers interface file paths (Interface\\Icons\\..., Interface\\Buttons\\...), atlas names (SetAtlas,
 CreateAtlasMarkup, *ATLAS tables, GetClassAtlas results), spell IDs (lines tagged `-- spellIDs: Name, Name`, or `-- spellIDs(retail|forever):` for one game;
@@ -18,8 +18,8 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "ids"))
 import common  # noqa: E402
 
-# PUI_FLAVOR=forever checks the same references against the WoW Forever snapshot (snapshot_forever.json).
-SNAP_FLAVOR = os.environ.get("PUI_FLAVOR", "retail")
+# VUI_FLAVOR=forever checks the same references against the WoW Forever snapshot (snapshot_forever.json).
+SNAP_FLAVOR = os.environ.get("VUI_FLAVOR", "retail")
 SNAP = json.loads(common.snapshot_path(SNAP_FLAVOR).read_text(encoding="utf-8"))
 problems = []
 refs = common.scan(SNAP_FLAVOR)

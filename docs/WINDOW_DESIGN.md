@@ -24,14 +24,15 @@ windows around it, and the game's own windows. The numbers of the controls live 
 | Button, field, dropdown | 28 high, corners 6 |
 | Switch | 38 x 20, a 14 px knob; checkbox 18, corners 5 |
 | Slider | 4 px track, 14 px knob, a value box beside it |
-| Text | body 14, small 12, titles 15, page title 24; Phoenix Font 2 |
+| Text | body 14, small 12, titles 15, page title 24; Vortex Font 2 |
 
 ## Menu
 
 1. **Eight entries, one open at a time** (`Config/Groups.lua`): Home, Layout, Frames, Bars and cooldowns, Combat, Windows, Helpers,
    Look and profiles. A click opens an entry and folds the one before. A new page goes into one of the eight; there is no ninth.
 2. **The same tabs in the same order on every page that has them**: Size and place, Look, Text, then what only this page has, More last.
-   Nameplates sorts by the parts of a plate instead (Plates, Target, Cast bar). Sounds, rarely used switches and rules for when something shows live in More.
+   Nameplates sorts by the parts of a plate instead (Plates, Target, Cast bar). Sounds, rarely used switches and rules for when
+   something shows live in More.
 3. **Simple first.** A new player sees the settings most people use. A page that leaves some out says how many at its end, and one
    click shows them; the search always finds all of them.
 4. **Home starts with what people come for**: the card "What do you want to change?" has six tasks, each one click away.
@@ -42,7 +43,7 @@ Header (module, one line of at most 95 characters, the switch), tabs (six at mos
 that starts with "who draws this" is called General. A toggle that is the first row under a header becomes the card's own switch.
 Every page opens on something that can be seen: a preview, or for Home the player's own frame.
 
-From top to bottom, and the file in `Phoenix_UI_Options/Config` that draws it. They share one table, `Config.Page`, and load in
+From top to bottom, and the file in `Vortex_UI_Options/Config` that draws it. They share one table, `Config.Page`, and load in
 the order of the TOC (Values first, Renderer last).
 
 | Part | File | Stays or scrolls |
@@ -83,10 +84,10 @@ Rules:
     twenty and more frame levels above its rows, so anything merely put over the page lets them show through. A list of results has
     two lines to a row, each hung on the row's own edges: the name above, where it is found below.
 
-## Phoenix's versions of the game's windows
+## Vortex's versions of the game's windows
 
 Bags, bank, merchant, mail, character, friends and the others share one shell (`UI/Widgets/Window.lua`): `W:WindowHead` (title
-band, hairline, close; `M.WindowHead` in `Phoenix_UI_Skins/Replace.lua` adds the way to Blizzard's own window), `W.PaintWindow`,
+band, hairline, close; `M.WindowHead` in `Vortex_UI_Skins/Replace.lua` adds the way to Blizzard's own window), `W.PaintWindow`,
 `W:SearchField`, `W:TabButton`, `W.Ask` (a question or a name), `M.ReplaceList` (one line in the middle of a row, a second line only
 where the row is tall enough) and `W.ItemCard`. A box that nobody shaped takes its corners from `Skin:Panel`: a window the
 theme's, a card inside it at most 4. A line is `Skin:Hairline`: one pixel of the screen, wherever it falls.
@@ -104,15 +105,15 @@ theme's, a card inside it at most 4. A line is `Skin:Hairline`: one pixel of the
 ## The game's own windows
 
 About 120 windows and dialogs of the game (character, group finder, map and quest log, mail, bags, bank, trainers …) keep their
-places, sizes and clicks and get Phoenix's look, on every page. One switch per window (Skins), three styles: Phoenix, Minimal (no
+places, sizes and clicks and get Vortex's look, on every page. One switch per window (Skins), three styles: Vortex, Minimal (no
 title band, no portrait) and Blizzard (the game's metal frame in the theme's colour).
 
-| File in `Phoenix_UI_Skins` | What it does |
+| File in `Vortex_UI_Skins` | What it does |
 |---|---|
 | `Skins.lua` | the list of windows (`M.WINDOWS`), the shell around each, close button, tabs |
 | `Art.lua` | the names: what a picture is (`M.ArtKind`), what kind of control a frame is (`M.ControlOf`), where a frame of ours may live (`M.D.host`) and in which order things lie (`M.D.SUB`) |
 | `ArtFiles.lua` | the game's picture files those lists know, generated (`tools/audit/art_files.py`): a file has only an ID in the game |
-| `Dress.lua` | one walk over a window: each picture by its kind (`M.WEAR`), words take Phoenix's face, new rows are dressed as the game makes them; `M.Shell` draws frame, title band and the ring around the portrait |
+| `Dress.lua` | one walk over a window: each picture by its kind (`M.WEAR`), words take Vortex's face, new rows are dressed as the game makes them; `M.Shell` draws frame, title band and the ring around the portrait |
 | `Controls.lua` | how each kind of control is drawn (`CONTROLS`): fields, buttons, checkboxes, sliders, dropdowns, tabs, headings, category pictures, scroll bars, insets … |
 | `Kit.lua` | rows, cards and plates that a window's own file puts under lists and pages |
 | the others | what only one window has (`WorldMap.lua`, `Gossip.lua`, `Achievements.lua` …); `Others.lua` for the small ones |
@@ -156,10 +157,10 @@ Rules:
 python3 tools/pages.py retail                                                        # every settings page and tab: errors, samples out of place, text on text
 python3 tools/pages.py retail --out /tmp/p --pages Bags,UnitFrames__tab2             # those two as pictures (--focus KEY, --theme moonlight, --locale deDE)
 python3 tools/follow.py retail --pages CastBars --unit boss                          # does the sample follow every setting (all pages without --pages)
-PUI_SHOT_OUT=/tmp/w PUI_SHOT_WINDOWS=1 lua5.1 tools/smoke/harness.lua . retail       # Phoenix's versions of the game's windows
+VUI_SHOT_OUT=/tmp/w VUI_SHOT_WINDOWS=1 lua5.1 tools/smoke/harness.lua . retail       # Vortex's versions of the game's windows
 python3 tools/screen.py retail --out /tmp/s                                          # the game screen in four situations
 python3 tools/windows.py retail --out /tmp/b --windows character,worldmap            # Blizzard's windows, built from the game's own XML
-python3 tools/windows.py retail --out /tmp/b --windows character --plain             # the same without Phoenix, to compare
+python3 tools/windows.py retail --out /tmp/b --windows character --plain             # the same without Vortex, to compare
 python3 tools/windows.py retail --check                                              # all of them: old art, unreadable words, tabs, marks on the game's frames, another theme, and the way back
 python3 tools/windows.py retail --art --windows character                            # the names of the game's pictures still in sight
 python3 tools/smoke/shot_render.py /tmp/p/home.json home.png                         # a scene as a picture
@@ -168,7 +169,7 @@ python3 tools/smoke/layout_lint.py /tmp/p --cuts; python3 tools/smoke/design_lin
 
 `tools/windows.py` needs the reference checkouts (AGENTS.md 2). The windows are filled by hand-written scenes
 (`tools/smoke/blizzard_scenes.lua`, `blizzard_pages.lua` for the other pages of the large windows, `blizzard_map.lua`,
-`blizzard_bags.lua` for bags and bank, the game's and Phoenix's (`--windows bags,bags_drag,bank`), `blizzard_camelot.lua` for WoW
+`blizzard_bags.lua` for bags and bank, the game's and Vortex's (`--windows bags,bags_drag,bank`), `blizzard_camelot.lua` for WoW
 Forever's own); a window without a scene is drawn as its XML leaves it, with every page and every state
 at once. `tools/smoke/dress_tests.lua` tests the same code on small stand-ins, without the checkouts. What neither can show: art the
 game's code sets while it runs.

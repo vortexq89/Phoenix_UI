@@ -1,0 +1,16 @@
+## Interface: 120107
+## Title: |cff2fd3f7Vortex|r |cff9d8cffUI|r (settings from Phoenix UI)
+## Notes: Phoenix UI is now Vortex UI. This folder only lets Vortex UI read the settings you saved before; it runs nothing.
+## Author: VortexQ8
+#@debug@
+## Version: 2.0.0-beta1
+#@end-debug@
+#@non-debug@
+# ## Version: @project-version@
+#@end-non-debug@
+## Category: User Interface
+## IconTexture: Interface\AddOns\Vortex_UI\Media\Textures\Emblem64
+## LoadOnDemand: 1
+## SavedVariables: PhoenixUIDB, PhoenixUIBugsDB, PhoenixUIDevDB, PhoenixUISimDB, Phoenix_UIDB
+## SavedVariablesPerCharacter: Phoenix_UIPerCharDB
+## X-License: MIT

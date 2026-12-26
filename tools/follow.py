@@ -39,9 +39,9 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         metrics = str(pathlib.Path(tmp) / "metrics.lua")
         subprocess.run([sys.executable, "tools/smoke/shot_metrics.py", metrics], cwd=ROOT, capture_output=True, check=False)
-        env = dict(os.environ, PUI_SHOT_FOLLOW=a.pages or "1", PUI_SHOT_OUT=tmp, PUI_SHOT_METRICS=metrics)
-        for key, value in (("PUI_SHOT_UNIT", a.unit), ("PUI_FOLLOW_BUT", a.but), ("PUI_FOLLOW_KEY", a.key),
-                           ("PUI_FOLLOW_ALL", a.all and "1"), ("PUI_FOLLOW_DIFF", a.diff and "1")):
+        env = dict(os.environ, VUI_SHOT_FOLLOW=a.pages or "1", VUI_SHOT_OUT=tmp, VUI_SHOT_METRICS=metrics)
+        for key, value in (("VUI_SHOT_UNIT", a.unit), ("VUI_FOLLOW_BUT", a.but), ("VUI_FOLLOW_KEY", a.key),
+                           ("VUI_FOLLOW_ALL", a.all and "1"), ("VUI_FOLLOW_DIFF", a.diff and "1")):
             if value:
                 env[key] = value
         run = subprocess.Popen(["lua5.1", "tools/smoke/harness.lua", ".", a.game], cwd=ROOT, env=env, text=True, encoding="utf-8",

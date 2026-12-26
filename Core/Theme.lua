@@ -1,6 +1,6 @@
 local _, ns = ...
 
---[[ ns.Theme — design tokens for the "Phoenix Ember" design language (docs/ARCHITECTURE.md §11).
+--[[ ns.Theme — design tokens for the "Vortex Ember" design language (docs/ARCHITECTURE.md §11).
     Modules never hard-code colours, fonts or spacing: they ask the theme. ]]
 local T = {}
 ns.Theme = T
@@ -11,8 +11,8 @@ local function c(h, a)
     return { r, g, b, a or 1 }
 end
 
--- One base theme: Phoenix's own palette. Neutral graphite surfaces, white
--- borders and text at fixed alphas (they adapt to any surface), one accent: Phoenix ember by default.
+-- One base theme: Vortex's own palette. Neutral graphite surfaces, white
+-- borders and text at fixed alphas (they adapt to any surface), one accent: Vortex aqua by default.
 local function w(a) return { 1, 1, 1, a } end
 T.base = {
     ["bg.base"]       = c("101116", 1),              -- panel background
@@ -34,10 +34,12 @@ T.base = {
     ["state.info"]    = c("4DA3FF", 1),
 }
 
--- The accent: Phoenix ember (default), five more for the other themes (Config/Presets.lua), the class colour, or one
+-- The accent: Vortex aqua over violet (default), six more for the other themes (Config/Presets.lua), the class colour, or one
 -- colour you pick. surface leans the graphite of every panel toward the accent's temperature (a factor per channel,
 -- about as bright as before); wash does the same to the window's painted stone, which is warm by itself.
 T.presets = {
+    { key = "vortex",  label = "THEME_VORTEX",  primary = "2FD3F7", secondary = "9DF7EA", glow = "5B3DF5",
+      surface = { 0.84, 0.95, 1.38 }, wash = { 0.72, 0.82, 1 } },
     { key = "phoenix", label = "THEME_PHOENIX", primary = "FF7D0A", secondary = "FFB547", glow = "FF5500" },
     { key = "azure",   label = "THEME_AZURE",   primary = "5AAEFF", secondary = "A9D6FF", glow = "1F7BFF",
       surface = { 0.80, 0.97, 1.34 }, wash = { 0.70, 0.84, 1 } },
@@ -54,29 +56,29 @@ T.presets = {
 }
 
 -- No role below 12: smaller sizes turn into blurry, blocky glyphs once the UI scale goes under 0.7.
--- ONE family for all Phoenix text: Phoenix Font (OFL, a tuned Sofia Sans Semi Condensed), or Expressway where the player
+-- ONE family for all Vortex text: Vortex Font (OFL, a tuned Sofia Sans Semi Condensed), or Expressway where the player
 -- asks for it and another installed addon has it (Media:ResolveExternal). Weights carry the hierarchy: title 21 Bold,
 -- heading 14 Bold, body 15, desc 13. Only the brand wordmark is Cinzel.
 T.fontRoles = {
     brand   = { font = "CinzelBold",          size = 20, flags = "" },
-    title   = { font = "PhoenixFontBold",     size = 21, flags = "" },
-    heading = { font = "PhoenixFontBold",     size = 14, flags = "" },
-    body    = { font = "PhoenixFont",         size = 15, flags = "" },
-    desc    = { font = "PhoenixFont",         size = 13, flags = "" },
-    number  = { font = "PhoenixFontSemiBold", size = 14, flags = "" },
-    small   = { font = "PhoenixFont",         size = 13, flags = "" },
-    unit    = { font = "PhoenixFontSemiBold", size = 13, flags = "OUTLINE" },
-    combat  = { font = "PhoenixFontBold",     size = 18, flags = "OUTLINE" },
+    title   = { font = "VortexFontBold",     size = 21, flags = "" },
+    heading = { font = "VortexFontBold",     size = 14, flags = "" },
+    body    = { font = "VortexFont",         size = 15, flags = "" },
+    desc    = { font = "VortexFont",         size = 13, flags = "" },
+    number  = { font = "VortexFontSemiBold", size = 14, flags = "" },
+    small   = { font = "VortexFont",         size = 13, flags = "" },
+    unit    = { font = "VortexFontSemiBold", size = 13, flags = "OUTLINE" },
+    combat  = { font = "VortexFontBold",     size = 18, flags = "OUTLINE" },
 }
 
 local tokens = {}
 T.tokens = tokens
 local view = tokens -- what Color() reads: the tokens in use, or a set lent for one painting (T:With)
 T.settings = {
-    preset = "phoenix", custom = { r = 1, g = 0.490, b = 0.039 }, fontScale = 1,
+    preset = "vortex", custom = { r = 1, g = 0.490, b = 0.039 }, fontScale = 1,
     uiFont = "", unitFont = "", expressway = false, barTexture = "Light", reduceMotion = false, emblemFX = true, windowArt = true,
     corners = 4, softColors = true, liveEdge = true, -- the look of every bar and frame
-    borderStyle = "phoenix", borderSize = 1, borderColor = false, shadowAlpha = 0.75, outline = "NONE",
+    borderStyle = "vortex", borderSize = 1, borderColor = false, shadowAlpha = 0.75, outline = "NONE",
     soundChannel = "Master", classColors = {},
     powerColors = {}, dispelColors = {},
 }
@@ -237,7 +239,7 @@ function T:Apply(settings)
     local before = lastPreset and lastPreset ~= self.settings.preset and self:Snapshot() or nil
     lastPreset = self.settings.preset
     self:Rebuild()
-    ns.Events:Fire("PUI_THEME_CHANGED")
+    ns.Events:Fire("VUI_THEME_CHANGED")
     if before and self.OnNewColors then self.OnNewColors(before) end -- the settings window fades over (Config/Fade.lua)
 end
 

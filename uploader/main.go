@@ -1,8 +1,8 @@
-// Phoenix Uploader: sends the Phoenix UI addon's saved error reports to vq8s.com, and runs the sims the
+// Vortex Uploader: sends the Vortex UI addon's saved error reports to vq8s.com, and runs the sims the
 // addon's Sim page asks for (SimulationCraft, downloaded on first use only after the player agrees).
 //
 // World of Warcraft addons cannot use the network, so the addon's error catcher writes reports into its
-// SavedVariables (PhoenixUIBugsDB, written when you log out, reload or quit) and this program delivers them.
+// SavedVariables (VortexUIBugsDB, written when you log out, reload or quit) and this program delivers them.
 // It runs quietly in the tray (or with --once, a single pass), only ever reads WoW's files, and keeps a small
 // state file so each report is sent once (again only if its count grows).
 package main
@@ -20,11 +20,15 @@ import (
 func dataDirDefault() string {
 	if runtime.GOOS == "windows" {
 		if d := os.Getenv("LOCALAPPDATA"); d != "" {
-			return filepath.Join(d, "Phoenix UI Uploader")
+			dir, old := filepath.Join(d, "Vortex UI Uploader"), filepath.Join(d, "Phoenix UI Uploader")
+			if _, err := os.Stat(dir); os.IsNotExist(err) {
+				_ = os.Rename(old, dir) // the folder's name until December 2026: what was sent, settings, SimulationCraft
+			}
+			return dir
 		}
 	}
 	if d, err := os.UserConfigDir(); err == nil {
-		return filepath.Join(d, "phoenix-uploader")
+		return filepath.Join(d, "vortex-uploader")
 	}
 	return "."
 }
@@ -59,7 +63,7 @@ func main() {
 	}
 	flag.Parse()
 	if *showVer {
-		fmt.Println("Phoenix Uploader", version)
+		fmt.Println("Vortex Uploader", version)
 		return
 	}
 	if *startOn || *startOff {

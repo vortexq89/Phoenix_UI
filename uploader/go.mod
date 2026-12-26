@@ -1,4 +1,4 @@
-module github.com/vortexq89/Phoenix_UI/uploader
+module github.com/vortexq89/Vortex_UI/uploader
 
 go 1.26.0
 

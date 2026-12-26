@@ -1,7 +1,7 @@
 local _, ns = ...
 local W, Skin = ns.Widgets, ns.Skin
 
---[[ W:IconPicker(): one shared Phoenix popup that picks a game icon (equipment sets, bank tabs). The icons are
+--[[ W:IconPicker(): one shared Vortex popup that picks a game icon (equipment sets, bank tabs). The icons are
     the game's own macro icon lists (GetMacroIcons / GetMacroItemIcons fill a table with file IDs), shown as they
     are, never replaced; 8 x 6 per page, the mouse wheel pages. picker:Open(current, onPick) shows it with the
     current icon outlined; a click calls onPick(fileID) and closes it. ]]

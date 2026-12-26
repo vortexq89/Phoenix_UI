@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-// Report is one entry of PhoenixUIBugsDB.reports, in the shape the website expects (contract v1).
+// Report is one entry of VortexUIBugsDB.reports, in the shape the website expects (contract v1).
 type Report struct {
 	ID           string `json:"id"`
 	Hash         string `json:"hash"`
@@ -39,11 +39,11 @@ type BugsDB struct {
 	Skipped   int // entries that were not usable reports
 }
 
-const savedVariable = "PhoenixUIBugsDB"
+const savedVariable = "VortexUIBugsDB"
 
-// SavedVariablesFiles lists every account's Phoenix_UI.lua under a _retail_ folder.
+// SavedVariablesFiles lists every account's Vortex_UI.lua under a _retail_ folder.
 func SavedVariablesFiles(retail string) []string {
-	m, _ := filepath.Glob(filepath.Join(retail, "WTF", "Account", "*", "SavedVariables", "Phoenix_UI.lua"))
+	m, _ := filepath.Glob(filepath.Join(retail, "WTF", "Account", "*", "SavedVariables", "Vortex_UI.lua"))
 	sort.Strings(m)
 	return m
 }
@@ -77,7 +77,7 @@ func integer(t *Table, k string) int64 {
 	return 0
 }
 
-// ReadBugsDB parses one SavedVariables file. A file without PhoenixUIBugsDB (the error catcher never ran on that
+// ReadBugsDB parses one SavedVariables file. A file without VortexUIBugsDB (the error catcher never ran on that
 // account) is not an error: it returns nil, nil.
 func ReadBugsDB(path string) (*BugsDB, error) {
 	b, err := os.ReadFile(path)

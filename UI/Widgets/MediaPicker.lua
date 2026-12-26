@@ -24,7 +24,7 @@ local SPEC = {
 local SAMPLE = "The quick brown fox · 0123"
 local SAMPLE_RU = "Съешь же ещё · 0123"
 
--- Filter labels: bar styles (MEDIA_STYLE_*), font categories (MEDIA_CAT_*), "phoenix" and "shared" (MEDIA_*).
+-- Filter labels: bar styles (MEDIA_STYLE_*), font categories (MEDIA_CAT_*), "vortex" and "shared" (MEDIA_*).
 local function filterLabel(key)
     local up = key:upper()
     -- probed quietly: the in-game diagnostics counted every guess as a missing translation
@@ -36,9 +36,9 @@ end
 
 local function filterKey(kind, item)
     if item.group == "LibSharedMedia" then return "shared" end
-    if kind == "statusbar" then return item.style or "phoenix" end
-    if kind == "font" then return item.category or "phoenix" end
-    return "phoenix"
+    if kind == "statusbar" then return item.style or "vortex" end
+    if kind == "font" then return item.category or "vortex" end
+    return "vortex"
 end
 
 local function playSound(item)

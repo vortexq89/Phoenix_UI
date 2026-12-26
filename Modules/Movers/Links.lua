@@ -176,7 +176,7 @@ end
 
 local waiting = {}
 function M:WatchLinks()
-    ns.Events:Listen("PUI_SETTING_CHANGED", self, function(_, _, module)
+    ns.Events:Listen("VUI_SETTING_CHANGED", self, function(_, _, module)
         if following or waiting[module] or not next(self.db.links) then return end
         local known = false
         for _, name in pairs(STEADY) do known = known or name == module end

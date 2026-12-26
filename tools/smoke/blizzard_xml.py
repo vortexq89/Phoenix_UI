@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Blizzard's own windows as data: reads the XML of the pinned UI source (PUI_REF, AGENTS.md 2) and writes what
-tools/smoke/blizzard.lua needs to build them in the harness, so tools/windows.py can look at Phoenix's look on them.
+"""Blizzard's own windows as data: reads the XML of the pinned UI source (VUI_REF, AGENTS.md 2) and writes what
+tools/smoke/blizzard.lua needs to build them in the harness, so tools/windows.py can look at Vortex's look on them.
 
   python3 tools/smoke/blizzard_xml.py retail|forever out.lua PVEFrame CharacterFrame ...
 
@@ -11,7 +11,7 @@ import pathlib
 import sys
 import xml.etree.ElementTree as ET
 
-REF = pathlib.Path(os.environ.get("PUI_REF", "/home/claude/ref"))
+REF = pathlib.Path(os.environ.get("VUI_REF", "/home/claude/ref"))
 FRAMES = {"Frame", "Button", "CheckButton", "EditBox", "ScrollFrame", "StatusBar", "Slider", "Cooldown", "ModelScene", "PlayerModel",
           "DressUpModel", "Model", "CinematicModel", "TabardModel", "SimpleHTML", "MessageFrame", "ScrollingMessageFrame", "ColorSelect",
           "GameTooltip", "Browser", "Minimap", "POIFrame", "ArchaeologyDigSiteFrame", "QuestPOIFrame", "UnitPositionFrame", "MovieFrame",

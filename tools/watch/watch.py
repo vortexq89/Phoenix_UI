@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Phoenix UI watch: what changed in the world since the last look, so the build loop stays current.
+"""Vortex UI watch: what changed in the world since the last look, so the build loop stays current.
 
-  - WoW builds (wago.tools): retail `wow` and Forever `wowf`, against the build Phoenix was checked on (AGENTS.md)
+  - WoW builds (wago.tools): retail `wow` and Forever `wowf`, against the build Vortex was checked on (AGENTS.md)
   - Blizzard UI source (Gethe/wow-ui-source `live` and `forever`): new commits against the local references
-  - The addons Phoenix is measured against: their newest release tag (or HEAD) on GitHub, and the version installed
+  - The addons Vortex is measured against: their newest release tag (or HEAD) on GitHub, and the version installed
     in the game folders (the copy we study), so a stale study copy shows up
-  - New Phoenix error reports (tools/pui_reports.py) when the game folder is reachable
+  - New Vortex error reports (tools/vui_reports.py) when the game folder is reachable
 
 Writes tools/watch/report.md (what is new first) and keeps tools/watch/state.json (what was seen). Read-only on
 everything else. No third-party modules; runs in the PC shell and in the cloud workspace.
@@ -18,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 STATE = os.path.join(HERE, "state.json")
 REPORT = os.path.join(HERE, "report.md")
-UA = {"User-Agent": "PhoenixUI-watch/1.0"}
+UA = {"User-Agent": "VortexUI-watch/1.0"}
 
 # The benchmark set: (display name, GitHub repo, AddOns folder whose TOC holds the installed version)
 ADDONS = [
@@ -122,9 +122,9 @@ def main(argv=None):
         live = b.get(k)
         mark = ""
         if live and done.get(k) and live != done[k]:
-            mark = "  **newer than the build Phoenix was checked on (%s): run the Game update prompt**" % done[k]
+            mark = "  **newer than the build Vortex was checked on (%s): run the Game update prompt**" % done[k]
             if state.get("build_" + k) != live:
-                new.append("%s build %s is out (Phoenix checked on %s)" % (label, live, done[k]))
+                new.append("%s build %s is out (Vortex checked on %s)" % (label, live, done[k]))
         lines.append("- %s: %s%s" % (label, live or b.get("error", "?"), mark))
         if live:
             state["build_" + k] = live
@@ -152,21 +152,21 @@ def main(argv=None):
         note = ""
         if tag and seen.get(repo) and seen[repo] != tag:
             note = "new since last look (was %s)" % seen[repo]
-            new.append("%s released %s (was %s): compare its changes with Phoenix" % (name, tag, seen[repo]))
+            new.append("%s released %s (was %s): compare its changes with Vortex" % (name, tag, seen[repo]))
         if tag and inst and inst.lstrip("v") not in tag:
             note = (note + "; " if note else "") + "study copy is %s" % inst
         lines.append("| %s | %s | %s | %s |" % (name, tag or "unreachable", inst or "-", note))
         if tag:
             seen[repo] = tag
 
-    report = ["# Phoenix UI watch", "", "Checked %s." % time.strftime("%Y-%m-%d %H:%M"), "", "## New since last look", ""]
+    report = ["# Vortex UI watch", "", "Checked %s." % time.strftime("%Y-%m-%d %H:%M"), "", "## New since last look", ""]
     report += ["- " + n for n in new] or ["- nothing new"]
     report += [""] + lines
-    pr = os.path.join(ROOT, "tools", "pui_reports.py")
+    pr = os.path.join(ROOT, "tools", "vui_reports.py")
     if wow and os.path.exists(pr):
         out = subprocess.run([sys.executable, pr] + sum([["--wow", w] for w in wow], []), capture_output=True,
                              text=True, timeout=120).stdout.strip()
-        report += ["", "## Phoenix error reports", "", "```", out, "```"]
+        report += ["", "## Vortex error reports", "", "```", out, "```"]
     state["checked"] = int(time.time())
     json.dump(state, open(STATE, "w"), indent=1, sort_keys=True)
     open(REPORT, "w", encoding="utf-8").write("\n".join(report) + "\n")

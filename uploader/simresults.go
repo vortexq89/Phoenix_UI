@@ -1,6 +1,6 @@
 package main
 
-// Writing sim results where the game can read them: Interface\AddOns\Phoenix_UI\Sim\Results.lua, a file the
+// Writing sim results where the game can read them: Interface\AddOns\Vortex_UI\Sim\Results.lua, a file the
 // addon ships (empty) and loads, so a /reload picks up new content. The file is data only, written by a small
 // serializer (strings escaped, finite numbers, keys always bracketed) and replaced atomically. Results stay for
 // 14 days (at most 30), then the addon has long since copied them into its own SavedVariables.
@@ -16,15 +16,15 @@ import (
 	"time"
 )
 
-const resultsVariable = "PhoenixUISimResults"
+const resultsVariable = "VortexUISimResults"
 const resultsKeep = 30
 const resultsDays = 14
 
-// ResultsFile is the results file of a retail folder, or "" when Phoenix UI is not installed there (the app
+// ResultsFile is the results file of a retail folder, or "" when Vortex UI is not installed there (the app
 // never creates addon folders).
 func ResultsFile(retail string) string {
-	addon := filepath.Join(retail, "Interface", "AddOns", "Phoenix_UI")
-	if _, err := os.Stat(filepath.Join(addon, "Phoenix_UI.toc")); err != nil {
+	addon := filepath.Join(retail, "Interface", "AddOns", "Vortex_UI")
+	if _, err := os.Stat(filepath.Join(addon, "Vortex_UI.toc")); err != nil {
 		return ""
 	}
 	return filepath.Join(addon, "Sim", "Results.lua")
@@ -135,7 +135,7 @@ func (w *luaWriter) result(indent int, r SimResult) {
 // RenderResults is the complete file for a set of results.
 func RenderResults(results []SimResult, now time.Time) string {
 	var w luaWriter
-	w.b.WriteString("-- Written by the Phoenix app (" + version + "). Data only; it is replaced after every sim.\n")
+	w.b.WriteString("-- Written by the Vortex app (" + version + "). Data only; it is replaced after every sim.\n")
 	fmt.Fprintf(&w.b, "%s = {\n\t[\"schema\"] = 1,\n\t[\"written\"] = %d,\n\t[\"results\"] = {\n", resultsVariable, now.Unix())
 	for _, r := range results {
 		w.result(2, r)
@@ -233,7 +233,7 @@ func resultFromTable(t *Table) SimResult {
 func WriteResult(retail string, r SimResult, now time.Time) (string, error) {
 	path := ResultsFile(retail)
 	if path == "" {
-		return "", fmt.Errorf("Phoenix UI is not installed in %s", retail)
+		return "", fmt.Errorf("Vortex UI is not installed in %s", retail)
 	}
 	cut := now.Add(-resultsDays * 24 * time.Hour).Unix()
 	all := []SimResult{r}

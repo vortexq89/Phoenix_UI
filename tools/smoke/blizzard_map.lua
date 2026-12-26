@@ -3,7 +3,7 @@
 return function(B, ctx, U)
     local ns = ctx.ns
     local g, icon, title, hide = U.g, U.icon, U.title, U.hide
-    local dark = not os.getenv("PUI_BLIZZARD_PLAIN")
+    local dark = not os.getenv("VUI_BLIZZARD_PLAIN")
     local retail = ns.flavor == "retail"
     local LOG = 333
 

@@ -2,7 +2,7 @@
 """Duplicate settings scan (GUI polish plan §3): finds the same game option or the same setting offered on more than
 one settings page, so each has one owner and every other place becomes a link row.
 
-Reads Phoenix_UI_Options/Options/*.lua (the settings schemas) and the module code:
+Reads Vortex_UI_Options/Options/*.lua (the settings schemas) and the module code:
   cvar     the same game CVar set from two settings pages
   concept  the same specific label (not a generic one like Scale or Font) with the same row type on two pages:
            usually the same idea set separately per frame family (unit frames, group frames, nameplates). These
@@ -20,7 +20,7 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OPT = os.path.join(ROOT, 'Phoenix_UI_Options', 'Options')
+OPT = os.path.join(ROOT, 'Vortex_UI_Options', 'Options')
 GLOBAL_PAGES = {'Fonts', 'Textures', 'Glows'}
 GENERIC_PAGES = 4  # a label on more pages than this is a generic word (Scale, Font, Width …), not one setting
 
@@ -71,11 +71,11 @@ def main():
             rng = tuple((NUM[k].search(body).group(1) if NUM[k].search(body) else '') for k in ('min', 'max', 'step'))
             labels[(lm.group('label'), t)].append((page, km.group('key') if km else '?', rng if t == 'range' else None))
             pages_of_label[lm.group('label')].add(page)
-    # module code that sets CVars for a page (Modules/<X>, Phoenix_UI_<X>)
-    for path in glob.glob(os.path.join(ROOT, 'Modules', '*', '*.lua')) + glob.glob(os.path.join(ROOT, 'Phoenix_UI_*', '*.lua')):
-        if os.sep + 'Phoenix_UI_Options' + os.sep in path:
+    # module code that sets CVars for a page (Modules/<X>, Vortex_UI_<X>)
+    for path in glob.glob(os.path.join(ROOT, 'Modules', '*', '*.lua')) + glob.glob(os.path.join(ROOT, 'Vortex_UI_*', '*.lua')):
+        if os.sep + 'Vortex_UI_Options' + os.sep in path:
             continue
-        owner = os.path.basename(os.path.dirname(path)).replace('Phoenix_UI_', '')
+        owner = os.path.basename(os.path.dirname(path)).replace('Vortex_UI_', '')
         for m in CVAR.finditer(open(path, encoding='utf-8', errors='ignore').read()):
             cvars[m.group('cvar')].add(owner)
 

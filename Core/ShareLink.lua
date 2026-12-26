@@ -3,8 +3,8 @@ local L = ns.L
 
 --[[ ns.ShareLink: a look or a profile as a link in chat.
 
-    The game lets only its own links through chat, so what is sent is plain text, "[Phoenix UI: Title PX-XXXX-XXXX]".
-    A Phoenix that sees it draws it as a link; for everyone else it is readable as it stands. Clicking asks the
+    The game lets only its own links through chat, so what is sent is plain text, "[Vortex UI: Title PX-XXXX-XXXX]".
+    A Vortex that sees it draws it as a link; for everyone else it is readable as it stands. Clicking asks the
     player who posted it for the settings behind the code (ns.Share) and shows them (Config:ShowShare) before
     anything is used. Only codes this player offered are answered; the last few are kept across logins. ]]
 local SL = {}
@@ -14,8 +14,8 @@ local TOPIC = "P"
 local KEEP = 8                        -- offers kept, account-wide
 local AT_ONCE = 3                     -- players served at the same time
 local LINK = "addon:" .. ADDON .. ":share:"
-local MARK = "[Phoenix UI: "
-local PATTERN = "%[Phoenix UI: ([^%[%]|]-) (PX%-%w%w%w%w%-%w%w%w%w)%]"
+local MARK = "[Vortex UI: "
+local PATTERN = "%[Vortex UI: ([^%[%]|]-) (PX%-%w%w%w%w%-%w%w%w%w)%]"
 local serving, active = {}, 0
 
 -- What may stand in a chat text: no brackets, pipes or line breaks, at most 40 letters (pure).
@@ -61,11 +61,11 @@ function SL:ToChat(text)
 end
 
 ---------------------------------------------------------------- reading chat
--- The chat text with its Phoenix texts drawn as links to `author`; the second value says whether there was one (pure).
+-- The chat text with its Vortex texts drawn as links to `author`; the second value says whether there was one (pure).
 function SL.Linkify(msg, author)
     if not msg:find(MARK, 1, true) then return msg, false end
     local out, n = msg:gsub(PATTERN, function(title, code)
-        return ns.Theme:Wrap(("|H%s%s:%s|h[Phoenix UI: %s]|h"):format(LINK, code, author, title), "accent.primary")
+        return ns.Theme:Wrap(("|H%s%s:%s|h[Vortex UI: %s]|h"):format(LINK, code, author, title), "accent.primary")
     end)
     return out, n > 0
 end

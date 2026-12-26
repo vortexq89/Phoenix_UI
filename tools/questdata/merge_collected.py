@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Merges positions recorded by Phoenix UI's local NPC collector into Phoenix_UI_Data/NPCs_Collected.lua.
+"""Merges positions recorded by Vortex UI's local NPC collector into Vortex_UI_Data/NPCs_Collected.lua.
 
 The collector (Modules/Quests/Collector.lua, opt-in, off by default) keeps NPC ID + map + position, and vignette
-ID + map + position, in PhoenixUIDB (WTF/Account/<account>/SavedVariables/Phoenix_UI.lua). It never uploads
+ID + map + position, in VortexUIDB (WTF/Account/<account>/SavedVariables/Vortex_UI.lua). It never uploads
 anything; this script is how a maintainer folds their *own* recordings into the shipped data.
 
-  python3 tools/questdata/merge_collected.py --flavor retail  path/to/Phoenix_UI.lua [more.lua ...]
-  python3 tools/questdata/merge_collected.py --flavor forever path/to/Phoenix_UI.lua --dry-run
+  python3 tools/questdata/merge_collected.py --flavor retail  path/to/Vortex_UI.lua [more.lua ...]
+  python3 tools/questdata/merge_collected.py --flavor forever path/to/Vortex_UI.lua --dry-run
 
 Only the collector's tables are read (no names, realms or GUIDs exist in them). NPCs the AllTheThings slices
 already place on that map are skipped, so the file only adds what the source data lacks. Positions are
@@ -19,7 +19,7 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
-OUT = ROOT / "Phoenix_UI_Data" / "NPCs_Collected.lua"
+OUT = ROOT / "Vortex_UI_Data" / "NPCs_Collected.lua"
 SLICE_FILES = {"retail": ["NPCs_Midnight.lua", "NPCs_WarWithin.lua"], "forever": ["NPCs_Forever.lua"]}
 
 # Reads one SavedVariables file in a sandbox and prints the collector's records, one per line.
@@ -28,7 +28,7 @@ local f = assert(loadfile(arg[1]))
 local env = {}
 setfenv(f, env)
 f()
-local db = env.PhoenixUIDB
+local db = env.VortexUIDB
 local q = type(db) == "table" and type(db.global) == "table" and type(db.global.modules) == "table"
     and db.global.modules.Quests
 if type(q) ~= "table" then return end
@@ -76,7 +76,7 @@ def known(flavor):
     """(npcID, mapID) pairs the source-data slices already place."""
     pairs = set()
     for name in SLICE_FILES[flavor]:
-        path = ROOT / "Phoenix_UI_Data" / name
+        path = ROOT / "Vortex_UI_Data" / name
         if not path.exists():
             continue
         for m in ROW.finditer(path.read_text(encoding="utf-8")):
@@ -87,7 +87,7 @@ def known(flavor):
 
 
 def render(data):
-    lines = ["-- Phoenix_UI_Data NPC positions recorded with Phoenix UI's local collector (Quests > Automation > Record NPC",
+    lines = ["-- Vortex_UI_Data NPC positions recorded with Vortex UI's local collector (Quests > Automation > Record NPC",
              "-- positions) and merged by tools/questdata/merge_collected.py; do not edit. Facts noted in the game client by the",
              "-- maintainer's own characters: NPC ID, map, position (and vignette ID / position). No names, realms or GUIDs.",
              "-- Record: npcID,x,y,kind,sightings (x/y in 0.1 %; kind 0 talked to, 1 quest, 2 vendor, 3 trainer, 5 flight master)",

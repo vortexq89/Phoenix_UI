@@ -87,7 +87,7 @@ func (a *App) folders(force bool) []string {
 // fatalHold is how long background mode waits after an error a retry cannot fix (Upload now still forces a try).
 const fatalHold = 30 * time.Minute
 
-// Cycle scans every account's Phoenix_UI.lua and sends what is new. force = ignore the "unchanged since" cache.
+// Cycle scans every account's Vortex_UI.lua and sends what is new. force = ignore the "unchanged since" cache.
 func (a *App) Cycle(force bool) Summary {
 	var s Summary
 	if !force && time.Now().Before(a.holdUntil) {
@@ -146,7 +146,7 @@ func (a *App) file(path string, s *Summary) bool {
 		return true
 	}
 	if db.Schema != schema {
-		a.log.Printf("skipping %s: PhoenixUIBugsDB schema %d (this uploader speaks %d - update it)", path, db.Schema, schema)
+		a.log.Printf("skipping %s: VortexUIBugsDB schema %d (this uploader speaks %d - update it)", path, db.Schema, schema)
 		return true
 	}
 	if !installIDPattern.MatchString(db.InstallID) {
@@ -161,7 +161,7 @@ func (a *App) file(path string, s *Summary) bool {
 			a.state.MarkSkipped(p)
 		}
 		s.OptedOut++
-		a.log.Printf("skipping %s (account %s): \"Send error reports to the author\" is off in Phoenix UI", path, db.Account)
+		a.log.Printf("skipping %s (account %s): \"Send error reports to the author\" is off in Vortex UI", path, db.Account)
 		return true
 	}
 	pending := a.state.Pending(db.Reports)
@@ -224,7 +224,7 @@ func firstLine(s string) string {
 
 // Loop runs until stop is closed: a cycle every ScanSeconds, or at once when kick fires.
 func (a *App) Loop(stop <-chan struct{}, kick <-chan struct{}) {
-	a.log.Printf("Phoenix Uploader %s running in the background (every %ds, endpoint %s)", version, a.cfg.ScanSeconds, a.cfg.Endpoint)
+	a.log.Printf("Vortex Uploader %s running in the background (every %ds, endpoint %s)", version, a.cfg.ScanSeconds, a.cfg.Endpoint)
 	if a.cfgPath != "" {
 		a.log.Printf("config: %s", a.cfgPath)
 	}

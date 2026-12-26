@@ -1,4 +1,4 @@
--- The made-up world behind the pictures of the game screen (PUI_SHOT_HUD=1, tools/smoke/shot.lua): what the game itself
+-- The made-up world behind the pictures of the game screen (VUI_SHOT_HUD=1, tools/smoke/shot.lua): what the game itself
 -- gives an addon to work with. World.Before runs before login and puts up Blizzard's own frames (action buttons, a chat
 -- window, a minimap, a tooltip), class and power colours, bags, a fight for the damage meter; World.Scenes then plays
 -- through the situations a player spends the evening in, and hands each one to the camera.
@@ -29,7 +29,7 @@ function World.Before(env, fm, CreateFrame, magic)
     rawset(env, "RAID_CLASS_COLORS", map(CLASS))
     rawset(env, "C_ClassColor", { GetClassColor = function(c) return CLASS[c] and color(CLASS[c]) end })
     rawset(env, "PowerBarColor", map(POWER))
-    rawset(env, "UnitName", function(u) return u == "target" and "Ashen Brute" or "Phoenixia", "Realm" end)
+    rawset(env, "UnitName", function(u) return u == "target" and "Ashen Brute" or "Vortexia", "Realm" end)
     local reaction = {}
     for i, t in ipairs({ { .8, .3, .22 }, { .8, .3, .22 }, { .75, .27, 0 }, { .9, .7, 0 }, { 0, .6, .1 }, { 0, .6, .1 }, { 0, .6, .1 }, { 0, .6, .1 } }) do
         reaction[i] = color(t)
@@ -49,7 +49,7 @@ function World.Before(env, fm, CreateFrame, magic)
         return ("%d"):format(v)
     end)
     rawset(env, "BreakUpLargeNumbers", function(v) return tostring(v) end)
-    -- attributes are kept, so the camera can place the buttons as Phoenix's restricted snippet does in the game
+    -- attributes are kept, so the camera can place the buttons as Vortex's restricted snippet does in the game
     fm.SetAttribute = function(self, k, v) local a = rawget(self, "__attr") or {}; a[k] = v; rawset(self, "__attr", a) end
     fm.GetAttribute = function(self, k) local a = rawget(self, "__attr"); return a and a[k] end
     fm.SetFrameRef = function(self, k, f) local a = rawget(self, "__ref") or {}; a[k] = f; rawset(self, "__ref", a) end
@@ -188,7 +188,7 @@ end
 local CHAT = { "|cffffc24b[2. Trade]|r |cff3fc7eb[Thalindra]|r: WTS |cffa335ee[Emberforged Blade]|r, fair price",
     "|cff40ff40[Guild]|r |cfff58cba[Kelthas]|r: raid starts in ten minutes, flasks are in the bank",
     "|cff40ff40[Guild]|r |cff0070de[Oruun]|r: on my way", "|cffaaaaff[Party]|r |cffc79c6e[Brakkar]|r: pulling in 5",
-    "|cffff80ff[Solenne] whispers:|r did you see the new Phoenix look?", "|cffffff00You receive loot: |cff0070dd[Band of the Ashen Path]|r|cffffff00.|r",
+    "|cffff80ff[Solenne] whispers:|r did you see the new Vortex look?", "|cffffff00You receive loot: |cff0070dd[Band of the Ashen Path]|r|cffffff00.|r",
     "|cff40ff40[Guild]|r |cff00ff98[Ihren]|r: gz!", "|cffaaaaff[Party]|r |cffff7d0a[Mirewen]|r: innervate ready" }
 
 local function chat(c)
@@ -232,7 +232,7 @@ end
 local TIP = { { "Emberforged Blade", 1, 14, { .64, .21, .93 } }, { "Item Level 723", 0, 12, { 1, .82, 0 } }, { "Binds when equipped", 0, 12, { 1, 1, 1 } },
     { "Main Hand                                      Sword", 0, 12, { 1, 1, 1 } }, { "4,812 - 8,022 Damage            Speed 2.60", 0, 12, { 1, 1, 1 } },
     { "+1,204 Intellect", 0, 12, { 1, 1, 1 } }, { "+812 Haste", 0, 12, { 0, 1, 0 } }, { "+566 Mastery", 0, 12, { 0, 1, 0 } },
-    { "Equip: Your spells have a chance to call an ember of the Phoenix.", 0, 12, { 0, 1, 0 } } }
+    { "Equip: Your spells have a chance to call an ember of the Vortex.", 0, 12, { 0, 1, 0 } } }
 local function tooltip(c, anchor)
     local M = c.ns.modules.Tooltip
     local tt = c.env.CreateFrame("Frame", nil, c.UI)
@@ -250,7 +250,7 @@ local function tooltip(c, anchor)
     return tt
 end
 
--- item buttons: what Blizzard's template would draw (the icon, the count), under Phoenix's dressing
+-- item buttons: what Blizzard's template would draw (the icon, the count), under Vortex's dressing
 local function bags(c)
     local B = c.ns.modules.Bags
     local make = c.ctx.frameMethods
@@ -299,10 +299,10 @@ local function dungeon(c)
     local ring = AB.db.ring
     ring.enabled, ring.list = true, "133, 116, 30451, 2948, 11366, 12472, 1449, 122"
     AB:RefreshRing()
-    env.PhoenixUI_Ring:ClearAllPoints()
-    env.PhoenixUI_Ring:SetPoint("CENTER", c.UI, "CENTER", 0, -40)
-    env.PhoenixUI_Ring:Show()
-    for _, f in ipairs(c.frames) do if f.name and f.disc and f == env.PhoenixUI_Ring then f.name:SetText("Living Bomb") end end
+    env.VortexUI_Ring:ClearAllPoints()
+    env.VortexUI_Ring:SetPoint("CENTER", c.UI, "CENTER", 0, -40)
+    env.VortexUI_Ring:Show()
+    for _, f in ipairs(c.frames) do if f.name and f.disc and f == env.VortexUI_Ring then f.name:SetText("Living Bomb") end end
     return function()
         for _, f in ipairs(shown) do f:Hide() end
         for i = 1, 4 do if E and E.Bars then E.Bars:StopTimer("picture" .. i) end end
@@ -330,7 +330,7 @@ function World.Scenes(c)
         end
     end
     local function shoot(name) casts(); c.settle(); placeBars(c); c.settle(); c.dump(name) end
-    local want = os.getenv("PUI_SHOT_SCENES") or "solo,raid,town"
+    local want = os.getenv("VUI_SHOT_SCENES") or "solo,raid,town"
     if want:find("solo") then
         for _, m in ipairs({ "UnitFrames", "Auras", "CastBars", "NamePlates" }) do test(m, true) end
         shoot("hud_solo")

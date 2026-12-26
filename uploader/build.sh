@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Builds dist/PhoenixUploader.exe (Windows x64, one self-contained file, no console window) and, for testing,
-# dist/phoenix-uploader-linux-amd64.
+# Builds dist/VortexUploader.exe (Windows x64, one self-contained file, no console window) and, for testing,
+# dist/vortex-uploader-linux-amd64.
 #
 #   ./build.sh                                  # placeholder key: the exe then needs a config.json with "ingestKey"
 #   PHOENIX_INGEST_KEY=xxxx ./build.sh          # bake the release key in (never commit it)
@@ -20,7 +20,7 @@ if [ -x "$WINRES" ]; then
 fi
 go test ./...
 mkdir -p dist
-CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "$LDFLAGS -H windowsgui" -o dist/PhoenixUploader.exe .
-CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "$LDFLAGS" -o dist/phoenix-uploader-linux-amd64 .
-( cd dist && sha256sum PhoenixUploader.exe phoenix-uploader-linux-amd64 > SHA256SUMS )
+CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "$LDFLAGS -H windowsgui" -o dist/VortexUploader.exe .
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "$LDFLAGS" -o dist/vortex-uploader-linux-amd64 .
+( cd dist && sha256sum VortexUploader.exe vortex-uploader-linux-amd64 > SHA256SUMS )
 ls -l dist

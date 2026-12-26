@@ -1,7 +1,7 @@
 # The game screen: one design (23 Dec 2026, turn 69)
 
 The settings window was redrawn in turn 68; this is the same step for what a player looks at all evening. It was judged on
-pictures of the whole screen, drawn offline the way the game draws (`PUI_SHOT_HUD=1`, tools/smoke/world.lua).
+pictures of the whole screen, drawn offline the way the game draws (`VUI_SHOT_HUD=1`, tools/smoke/world.lua).
 
 ## What looked weak, worst first
 
@@ -10,7 +10,7 @@ pictures of the whole screen, drawn offline the way the game draws (`PUI_SHOT_HU
 2. **No common shape**: hard square boxes everywhere, five different borders, beside a rounded settings window.
 3. **Class and power colours at full strength**: white text on white (priest), yellow (rogue) and mint (monk) bars.
 4. **Black outlines around every letter, in a face whose lightest weight was already bold**: no hierarchy, smeared numbers.
-   With ElvUI or EllesmereUI installed, Phoenix even drew in their Expressway.
+   With ElvUI or EllesmereUI installed, Vortex even drew in their Expressway.
 5. **Two colour names that never existed** (`border.default`, `text.disabled`), answered with white: a white box around the
    chat, white rings around bag slots, and white bars for dead and offline players.
 6. **Portraits in boxes**, round pictures with black corners in a square.
@@ -26,10 +26,10 @@ the game screen means "live or yours": your cast, your row in the meter, your ta
 | Part | Rule | Where |
 |---|---|---|
 | Corners | One radius for the whole screen (4 UI units), cut out of fills, icons and portraits with sliced masks whose corners are drawn pixel for pixel. Meter rows 3 at most, minimap round | `Skin:Clip`, `Skin:SetCorners`, `theme.corners`, a border's `round` |
-| Edge | Border style "Phoenix": a dark hairline and a close, faint shadow. Everything follows Appearance; small icons carry no shadow | `Style.Border()` |
+| Edge | Border style "Vortex": a dark hairline and a close, faint shadow. Everything follows Appearance; small icons carry no shadow | `Style.Border()` |
 | Light | `Skin:LiveEdge(bar, shade, strength)`; bar texture "Light" adds light from above | `theme.liveEdge`, `BarLight` |
 | Colour | `U.BarColor(r, g, b)`: 12 % calmer, never brighter than white text can be read on. Names in text keep the game's colours | `theme.softColors` |
-| Type | Phoenix Font 2: Sofia Sans Semi Condensed, regular 540, semibold 670, bold 790, tabular figures, box centred on the capitals; Latin, Greek and Cyrillic | tools/media/phoenix_font/build.py |
+| Type | Vortex Font 2: Sofia Sans Semi Condensed, regular 540, semibold 670, bold 790, tabular figures, box centred on the capitals; Latin, Greek and Cyrillic | tools/media/vortex_font/build.py |
 | Text | On a bar: soft shadow, no outline. On the open world or on an icon: thin outline | `Style.Text(size)` |
 | Portrait | "Blended": the unmasked picture runs half its width into the bar and fades; names and numbers keep clear of it | `M.PortraitCoords`, `f.TextArea` |
 | Layout | Nothing overlaps on 1366x768 UI units and up, with every sample frame shown. Level on the power bar, status icons under the name | smoke test "default layout" |
@@ -82,4 +82,4 @@ themes differ in shape as well as colour.
 - A mark laid over a frame (target line, focus line) passes `round = Skin:CornerOf(border)`.
 - A colour name must exist in Core/Theme.lua (`tools/check_api.py` fails on an unknown one).
 - Look at it in a picture of the whole screen (`tools/screen.py`), over the dusk, dungeon and snow landscapes, before it ships. With
-  the references at hand (`PUI_REF`) the pictures carry the game's own icons: spells, roles, markers, ready checks.
+  the references at hand (`VUI_REF`) the pictures carry the game's own icons: spells, roles, markers, ready checks.

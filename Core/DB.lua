@@ -1,7 +1,7 @@
 local _, ns = ...
 
 --[[ ns.DB — sole owner of SavedVariables (docs/ARCHITECTURE.md §5).
-    PhoenixUIDB = { schema, profiles = { [name] = { modules = { [key] = {...} } } },
+    VortexUIDB = { schema, profiles = { [name] = { modules = { [key] = {...} } } },
                     profileKeys = { [char] = name }, specProfiles = { [char] = { enabled, [specIndex] = name } },
                     global = { modules = { [key] = {...} }, layouts = {}, ui = {} } }
     Defaults are merged in on load and stripped at logout, so only user changes are saved. ]]
@@ -110,10 +110,10 @@ local function savedCopy(self)
 end
 
 function DB:Init()
-    -- fresh: no Phoenix settings at all before this login (first install); the style picker offers itself once
-    self.fresh = type(PhoenixUIDB) ~= "table" or next(PhoenixUIDB) == nil
-    if type(PhoenixUIDB) ~= "table" then PhoenixUIDB = {} end
-    local sv = PhoenixUIDB
+    -- fresh: no Vortex settings at all before this login (first install); the style picker offers itself once
+    self.fresh = type(VortexUIDB) ~= "table" or next(VortexUIDB) == nil
+    if type(VortexUIDB) ~= "table" then VortexUIDB = {} end
+    local sv = VortexUIDB
     sv.profiles = type(sv.profiles) == "table" and sv.profiles or {}
     sv.profileKeys = type(sv.profileKeys) == "table" and sv.profileKeys or {}
     sv.specProfiles = type(sv.specProfiles) == "table" and sv.specProfiles or {}
@@ -157,7 +157,7 @@ function DB:SetProfile(name)
         stripModules(self)
         self:Load(name)
         ns:ReloadModules()
-        ns.Events:Fire("PUI_PROFILE_CHANGED", name)
+        ns.Events:Fire("VUI_PROFILE_CHANGED", name)
     end)
 end
 
@@ -188,7 +188,7 @@ function DB:RenameProfile(old, new)
         if p == old then self.sv.profileKeys[char] = new end
     end
     if self.profileName == old then self.profileName = new end
-    ns.Events:Fire("PUI_PROFILE_CHANGED", self.profileName)
+    ns.Events:Fire("VUI_PROFILE_CHANGED", self.profileName)
     return true
 end
 
@@ -197,7 +197,7 @@ function DB:ResetProfile()
         wipe(self.profile)
         bindModules(self)
         ns:ReloadModules()
-        ns.Events:Fire("PUI_PROFILE_CHANGED", self.profileName)
+        ns.Events:Fire("VUI_PROFILE_CHANGED", self.profileName)
     end)
 end
 
@@ -238,7 +238,7 @@ function DB:SetShared(key, on)
         end
         bindModules(self)
         ns:ReloadModules()
-        ns.Events:Fire("PUI_PROFILE_CHANGED", self.profileName)
+        ns.Events:Fire("VUI_PROFILE_CHANGED", self.profileName)
     end)
     return true
 end
@@ -276,7 +276,7 @@ function DB:SetSpecOwn(key, on)
         end
         bindModules(self)
         ns:ReloadModules()
-        ns.Events:Fire("PUI_PROFILE_CHANGED", self.profileName)
+        ns.Events:Fire("VUI_PROFILE_CHANGED", self.profileName)
     end)
     return true
 end
@@ -291,7 +291,7 @@ function DB:SpecToAll(key)
             for _, mine in pairs(self.profile.specs or {}) do mine[m.key] = nil end
         end
     end
-    ns.Events:Fire("PUI_PROFILE_CHANGED", self.profileName)
+    ns.Events:Fire("VUI_PROFILE_CHANGED", self.profileName)
     return true
 end
 
@@ -325,7 +325,7 @@ function DB:ApplySpec()
         if not own then return end
         bindModules(self)
         ns:ReloadModules()
-        ns.Events:Fire("PUI_PROFILE_CHANGED", self.profileName)
+        ns.Events:Fire("VUI_PROFILE_CHANGED", self.profileName)
     end)
     return own
 end
@@ -348,11 +348,11 @@ function DB:ReplaceModules(map)
         end
         bindModules(self)
         ns:ReloadModules()
-        ns.Events:Fire("PUI_PROFILE_CHANGED", self.profileName)
+        ns.Events:Fire("VUI_PROFILE_CHANGED", self.profileName)
     end)
 end
 
--- Characters that have used Phoenix on this account and the profile each loads ({ { key, profile }, ... }).
+-- Characters that have used Vortex on this account and the profile each loads ({ { key, profile }, ... }).
 function DB:GetCharacters()
     local list = {}
     for char, name in pairs(self.sv.profileKeys) do list[#list + 1] = { key = char, profile = name } end
@@ -374,10 +374,10 @@ end
 
 -- The single write path for settings. Fires live updates.
 function DB:Set(module, path, value)
-    assert(not issecretvalue(value), "Phoenix_UI: secret values cannot be saved")
+    assert(not issecretvalue(value), "Vortex_UI: secret values cannot be saved")
     U.SetPath(module.db, path, value)
     if module.OnSettingChanged then ns.SafeCall(module.OnSettingChanged, module, path, value) end
-    ns.Events:Fire("PUI_SETTING_CHANGED", module.key, path, value)
+    ns.Events:Fire("VUI_SETTING_CHANGED", module.key, path, value)
 end
 
 function DB:Get(module, path)

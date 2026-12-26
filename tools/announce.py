@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Post a Phoenix UI release note to the vq8s.com Discord changelog channel.
+"""Post a Vortex UI release note to the vq8s.com Discord changelog channel.
 
-One message per user-visible release, always in the same shape: an embed in Phoenix's colour (#FF7D0A) whose title
-is "Phoenix UI <version> · <date>", linking to the project page, with a few short lines written for players.
+One message per user-visible release, always in the same shape: an embed in Vortex's colour (#2FD3F7) whose title
+is "Vortex UI <version> · <date>", linking to the project page, with a few short lines written for players.
 
     python3 tools/announce.py notes.txt              # post (notes: one line per change, "- " optional)
     python3 tools/announce.py notes.txt --dry-run    # print the message, send nothing
@@ -24,10 +24,10 @@ import urllib.error
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-NAME = "Phoenix UI"
-COLOUR = 0xFF7D0A  # Core/Theme.lua, the "phoenix" preset's primary colour
-PAGE = "https://vq8s.com/phoenix-ui"
-FOOTER = "Retail and WoW Forever · vq8s.com/phoenix-ui"
+NAME = "Vortex UI"
+COLOUR = 0x2FD3F7  # Core/Theme.lua, the "vortex" preset's primary colour
+PAGE = "https://vq8s.com/vortex-ui"
+FOOTER = "Retail and WoW Forever · vq8s.com/vortex-ui"
 MAX_LINES = 8
 LOG = os.path.join(ROOT, ".release", "announced.log")
 
@@ -46,7 +46,7 @@ def webhook():
 
 
 def toc_version():
-    for line in open(os.path.join(ROOT, "Phoenix_UI.toc"), encoding="utf-8"):
+    for line in open(os.path.join(ROOT, "Vortex_UI.toc"), encoding="utf-8"):
         m = re.match(r"## Version:\s*(\S+)", line)
         if m and "@" not in m.group(1):
             return m.group(1)
@@ -66,7 +66,7 @@ def read_lines(path):
 def build(version, date, lines):
     title = " · ".join(p for p in (NAME, version, date) if p)
     body = "\n".join("• " + l for l in lines[:MAX_LINES])
-    body += "\n\n[Phoenix UI on vq8s.com](" + PAGE + ")"
+    body += "\n\n[Vortex UI on vq8s.com](" + PAGE + ")"
     return {
         "username": NAME,
         "allowed_mentions": {"parse": []},
@@ -93,7 +93,7 @@ def remember(key):
 def post(url, payload):
     req = urllib.request.Request(url + ("&" if "?" in url else "?") + "wait=true",
                                  data=json.dumps(payload).encode("utf-8"),
-                                 headers={"Content-Type": "application/json", "User-Agent": "PhoenixUI-announce"},
+                                 headers={"Content-Type": "application/json", "User-Agent": "VortexUI-announce"},
                                  method="POST")
     with urllib.request.urlopen(req, timeout=20) as r:
         return r.status
@@ -102,7 +102,7 @@ def post(url, payload):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("notes", help="file with one short, player-facing line per change")
-    ap.add_argument("--version", help="defaults to the ## Version of Phoenix_UI.toc")
+    ap.add_argument("--version", help="defaults to the ## Version of Vortex_UI.toc")
     ap.add_argument("--date", help='defaults to today, e.g. "20 Dec 2026"')
     ap.add_argument("--dry-run", action="store_true", help="print the message and send nothing")
     ap.add_argument("--force", action="store_true", help="send even if this exact message was sent before")

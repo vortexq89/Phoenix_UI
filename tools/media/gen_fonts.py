@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds Phoenix_UI's bundled fonts from a google/fonts checkout and writes Core/FontData.lua.
+"""Builds Vortex_UI's bundled fonts from a google/fonts checkout and writes Core/FontData.lua.
 
 Every font is OFL 1.1 (Ubuntu: Ubuntu Font Licence 1.0). Variable fonts are pinned to static instances (the WoW client
 does not select variable-font instances), then subset to the scripts WoW's western and Russian clients need: Latin,
@@ -152,7 +152,7 @@ def main():
         f.write("-- cyrillic: the subset covers А-я, so the font is registered for ruRU clients too.\n")
         f.write("ns.FontData = {\n")
         for key, label, file, family, weight, cat, cyr in rows:
-            f.write(f"    {{ key = {lua_str(key)}, name = {lua_str('Phoenix ' + label)}, file = {lua_str(file)},\n"
+            f.write(f"    {{ key = {lua_str(key)}, name = {lua_str('Vortex ' + label)}, file = {lua_str(file)},\n"
                     f"      family = {lua_str(family)}, weight = {lua_str(weight)}, category = {lua_str(cat)}, cyrillic = {'true' if cyr else 'false'} }},\n")
         f.write("}\n")
     for family, n, b, lic, cyr in report:

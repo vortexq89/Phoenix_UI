@@ -26,7 +26,7 @@ type Config struct {
 	ScanSeconds int      `json:"scanSeconds,omitempty"` // how often the background mode looks for changes (default 60)
 	Disabled    bool     `json:"disabled,omitempty"`    // true: never upload (the uploader still runs and logs)
 
-	// Sims (Phoenix UI's Sim page)
+	// Sims (Vortex UI's Sim page)
 	SimDisabled  bool   `json:"simDisabled,omitempty"`  // true: ignore sim requests
 	SimThreads   int    `json:"simThreads,omitempty"`   // SimC threads (default: all cores but two)
 	SimNotify    *bool  `json:"simNotify,omitempty"`    // false: no "sim finished" window
@@ -109,6 +109,6 @@ func WriteTemplate(dataDir string) {
 	if _, err := os.Stat(p); err == nil {
 		return
 	}
-	b, _ := json.MarshalIndent(Config{Endpoint: defaultEndpoint, IngestKey: "<paste the Phoenix ingest key here>", ScanSeconds: 60}, "", "  ")
+	b, _ := json.MarshalIndent(Config{Endpoint: defaultEndpoint, IngestKey: "<paste the Vortex ingest key here>", ScanSeconds: 60}, "", "  ")
 	_ = os.WriteFile(p, append(b, '\n'), 0o644)
 }

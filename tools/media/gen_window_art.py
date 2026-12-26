@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 VortexQ8 (ABDULRAHMAN ALYOUSEF). All rights reserved. See Media/LICENSE.md.
-"""Phoenix settings-window art, v2 "Forge" (Nov 2026). Every pixel is generated here from seeded noise and
-geometry, plus Phoenix's own wings picture (Media/Art/PhoenixWingsBG) as a faint watermark: nothing is taken
-from another addon. Run from the repo root:  python3 tools/media/gen_window_art.py
+"""Vortex settings-window art, v2 "Forge" (Nov 2026). Every pixel is generated here from seeded noise and
+geometry, plus the Vortex emblem (gen_logo.py) as a faint watermark: nothing is taken from another addon.
+SurfacePhoenix.png, the same surface with the wings of the Phoenix theme, was made by an earlier version of this file. Run from the repo root:  python3 tools/media/gen_window_art.py
 
 Surfaces are neutral graphite so the theme colours stay in charge; the accent pieces are white with alpha and
-get tinted in the game by accent.primary / accent.glow (class colour, custom colour and Phoenix orange alike).
+get tinted in the game by accent.primary / accent.glow (class colour, custom colour and every theme alike).
 
-  Media/Window/Surface.png     1600x1200  content background: smooth graphite lit from above, wings watermark
+  Media/Window/Surface.png     1600x1200  content background: smooth graphite lit from above, emblem watermark
   Media/Window/Rail.png         512x1200  sidebar background: the same graphite, darker
   Media/Window/HeaderGlow.png  1024x64    accent line under the page header, fading out at both ends
   Media/Window/Corner.png       512x512   soft accent light in a bottom corner (mirrored for the other)
@@ -16,7 +16,7 @@ get tinted in the game by accent.primary / accent.glow (class colour, custom col
 """
 import os
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, "Media", "Window")
@@ -44,18 +44,13 @@ def save_alpha(alpha, name, folder=OUT, tga=False):
         img.save(os.path.join(folder, name), optimize=True)
 
 
-def wings_mask(w, h, scale):
-    src = Image.open(os.path.join(ROOT, "Media", "Art", "PhoenixWingsBG.blp")).convert("L")
-    tw = int(w * scale)
-    th = int(src.height * tw / src.width)
-    src = src.resize((tw, th), Image.LANCZOS).filter(ImageFilter.GaussianBlur(1.2))
-    m = np.asarray(src, np.float32) / 255
-    m = np.clip((m - 0.08) / 0.7, 0, 1) ** 1.6  # drop the dark sky, keep the feathers
-    out = np.zeros((h, w), np.float32)
-    x0, y0 = (w - tw) // 2, int(h * 0.30)
-    hh = min(th, h - y0)
-    out[y0:y0 + hh, x0:x0 + tw] = m[:hh]
-    return out
+def emblem_mask(w, h, size, cy):
+    """The emblem as a shape of light, size px wide, its core at the middle of the page and cy down."""
+    e = Image.open(os.path.join(ROOT, "tools", "media", "brand", "vortex_source.png")).resize((size, size), Image.LANCZOS)
+    grey = np.asarray(e.convert("L"), np.float32) / 255 * np.asarray(e.getchannel("A"), np.float32) / 255
+    big = Image.new("F", (w, h), 0)
+    big.paste(Image.fromarray(grey), ((w - size) // 2, int(h * cy) - size // 2))
+    return np.asarray(big, np.float32)
 
 
 def dither(h, w):
@@ -68,7 +63,7 @@ def surface():
     L = np.full((h, w), 20.0, np.float32)
     L += np.clip(1 - radial(w, h, w * 0.5, -h * 0.2, w * 0.95, h * 0.95), 0, 1) ** 1.4 * 15  # light from above
     L -= np.clip(radial(w, h, w / 2, h * 0.42, w * 0.70, h * 0.75) - 0.55, 0, 1) * 9  # the edges fall away
-    L += wings_mask(w, h, 0.78) * 5  # the Phoenix watermark, a breath lighter than the graphite
+    L += emblem_mask(w, h, 1150, 0.52) * 7  # the watermark, a breath lighter than the graphite
     save_rgb(np.dstack([L * 0.95 + dither(h, w), L * 0.98 + dither(h, w), L * 1.14 + dither(h, w)]), "Surface.png")
 
 

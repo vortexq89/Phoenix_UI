@@ -1,6 +1,6 @@
 local _, ns = ...
 
---[[ ns.Share: data from one Phoenix to another over the game's addon messages (whispers), for shared looks and
+--[[ ns.Share: data from one Vortex to another over the game's addon messages (whispers), for shared looks and
     profiles (ShareLink.lua) and bug reports (Modules/Bugs/Share.lua).
 
     The game takes about ten messages at once and then one a second, and answers each with a result: a message it
@@ -11,7 +11,7 @@ local _, ns = ...
     Wire format, one letter per topic:  "P:text"  a short message;  "P#id:i:n:data"  piece i of n. ]]
 local S = {}
 ns.Share = S
-local PREFIX = "PUIShare"
+local PREFIX = "VUIShare"
 local CHUNK = 225          -- of the 255 bytes a message may hold
 local MAX_PIECES = 800     -- about 175 KB; a whole profile is a few KB
 local SILENCE = 20         -- seconds without a piece before a transfer counts as lost
@@ -51,7 +51,7 @@ local function pump()
     end
 end
 
--- A short message to a player's Phoenix, before any transfer that is running. done(ok, reason) is optional.
+-- A short message to a player's Vortex, before any transfer that is running. done(ok, reason) is optional.
 function S:Message(topic, target, text, done)
     table.insert(queue, 1, { target = target, texts = { topic .. ":" .. text }, sent = 0, done = done })
     pump()

@@ -3,26 +3,26 @@
 The Group Finder page (Content → Group Finder, retail only) adds filters, sorting, highlights and sign-up helpers
 to Blizzard's premade group list, and applicant details for group leaders. The ideas are the ones group-finder
 addons share (PremadeGroupsFilter was studied for facts only, docs/research/premade-groups-filter.md); the
-design, the filter language and the code are Phoenix's own.
+design, the filter language and the code are Vortex's own.
 
 ## How filtering works (and why it dims)
 
 Blizzard's list (`LFGListFrame.SearchPanel`) is secure UI. Writing its `results` table, reordering it, or calling
 its selection and sign-up code from an addon taints the panel, and the taint then blocks Blizzard's own sign-up.
-So Phoenix:
+So Vortex:
 
 * **never** writes a Blizzard field, never removes, reorders or selects results, and never calls
   `C_LFGList.ApplyToGroup` (it is not in the public API documentation; Blizzard calls it from its own dialog);
-* **dims** groups that fail a Phoenix filter (`SetAlpha` from a post-hook of `LFGListSearchEntry_Update`), or only
+* **dims** groups that fail a Vortex filter (`SetAlpha` from a post-hook of `LFGListSearchEntry_Update`), or only
   flags them in the tooltip if you prefer, and outlines groups that pass;
 * lets the **game's own advanced filter** do real removal: the *Game filters* (difficulty, needs my role, has
   tank / healer, minimum rating) are saved with `C_LFGList.SaveAdvancedFilter`, starting from
-  `C_LFGList.GetAdvancedFilter()` so your dungeon and playstyle picks stay. Phoenix writes it only when you change
+  `C_LFGList.GetAdvancedFilter()` so your dungeon and playstyle picks stay. Vortex writes it only when you change
   one of those settings;
 * lists the **best matches** in its panel, sorted your way (fit, newest, leader score, best key, item level,
   members, PvP rating). Clicking one flashes it in Blizzard's list, where you sign up as usual.
 
-Some result fields can be secret while chat is locked down (`SecretInChatMessagingLockdown`). Phoenix reads them
+Some result fields can be secret while chat is locked down (`SecretInChatMessagingLockdown`). Vortex reads them
 as *unknown*, and an unknown value never hides a group.
 
 The listing's own key level is not available to addons (the title and comment are protected strings), so the

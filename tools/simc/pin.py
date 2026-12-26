@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pin a SimulationCraft nightly for the Phoenix app (uploader/simc.json).
+"""Pin a SimulationCraft nightly for the Vortex app (uploader/simc.json).
 
 SimulationCraft publishes no checksums or signatures for its Windows nightlies, and downloads.simulationcraft.org
 serves them over plain HTTP. The trust anchor is GitHub itself: the official build workflow

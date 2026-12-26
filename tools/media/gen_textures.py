@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates Phoenix_UI's procedural surface textures (bars, shadow, pill, circle, rounded, vertical fade)
+"""Generates Vortex_UI's procedural surface textures (bars, shadow, pill, circle, rounded, vertical fade)
 as power-of-two TGA. All art here is original and procedurally drawn, so it is reproducible and license-clean.
 Icons: tools/media/gen_icons.py. Emblem and logo: tools/media/gen_brand.py.
 Usage: python3 tools/media/gen_textures.py   (repo root)"""
@@ -52,7 +52,7 @@ def bars():
 
 # ---------------------------------------------------------------- the status bar set
 # Every bar is white/grey (the game tints it with SetStatusBarColor), 256x32, tiles horizontally, and is drawn from
-# a formula: v(x, y) in 0..1 with x, y in pixels. Names are the LibSharedMedia names after "Phoenix ".
+# a formula: v(x, y) in 0..1 with x, y in pixels. Names are the LibSharedMedia names after "Vortex ".
 import math, random
 W, H = 256, 32
 
@@ -238,8 +238,8 @@ def write_data():
         f.write("-- style groups the bar picker; key = the saved setting value, name = the LibSharedMedia name.\n")
         f.write("ns.TextureData = {\n    bars = {\n")
         for file, label, style, _ in BAR_SET:
-            f.write(f"        {{ key = {lua_str(label.replace(' ', ''))}, name = {lua_str('Phoenix ' + label)}, file = {lua_str(file)}, style = {lua_str(style)} }},\n")
-        f.write("    },\n    borders = {\n        { key = \"Solid\", name = \"Phoenix Solid\", file = \"BorderSolid\" },\n    },\n")
+            f.write(f"        {{ key = {lua_str(label.replace(' ', ''))}, name = {lua_str('Vortex ' + label)}, file = {lua_str(file)}, style = {lua_str(style)} }},\n")
+        f.write("    },\n    borders = {\n        { key = \"Solid\", name = \"Vortex Solid\", file = \"BorderSolid\" },\n    },\n")
         f.write("    halos = {\n")
         for key, file, _ in HALOS: f.write(f"        {{ key = {lua_str(key)}, file = {lua_str(file)} }},\n")
         f.write("    },\n}\n")

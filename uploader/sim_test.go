@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-const testProfile = `# Phoenix UI export
+const testProfile = `# Vortex UI export
 mage="Ignis"
 level=90
 race=void_elf
@@ -211,11 +211,11 @@ func TestReadReport(t *testing.T) {
 func TestResultsRoundTrip(t *testing.T) {
 	retail := t.TempDir()
 	if _, err := WriteResult(retail, SimResult{ID: "x1x1x1"}, time.Now()); err == nil {
-		t.Fatal("wrote results without Phoenix_UI installed")
+		t.Fatal("wrote results without Vortex_UI installed")
 	}
-	dir := filepath.Join(retail, "Interface", "AddOns", "Phoenix_UI")
+	dir := filepath.Join(retail, "Interface", "AddOns", "Vortex_UI")
 	_ = os.MkdirAll(filepath.Join(dir, "Sim"), 0o755)
-	_ = os.WriteFile(filepath.Join(dir, "Phoenix_UI.toc"), []byte("## Interface: 120105\n"), 0o644)
+	_ = os.WriteFile(filepath.Join(dir, "Vortex_UI.toc"), []byte("## Interface: 120105\n"), 0o644)
 	now := time.Now()
 	a := SimResult{ID: "aaaaaa", State: "done", Finished: now.Unix(), Seconds: 2.5, Mode: "compare", Char: `Ig"nis\`, Spec: "Fire Mage",
 		Simc: "1210-01", DPS: 229040.5, DPSError: 120, Fight: SimFight{"DungeonSlice", 300, 1},
@@ -248,7 +248,7 @@ func TestResultsRoundTrip(t *testing.T) {
 		t.Fatalf("round trip:\n%+v\n%+v", ga, byID["bbbbbb"])
 	}
 	if _, ok := vars[resultsVariable].(*Table); !ok {
-		t.Fatal("no PhoenixUISimResults table")
+		t.Fatal("no VortexUISimResults table")
 	}
 	// old results age out
 	if _, err := WriteResult(retail, SimResult{ID: "cccccc", State: "done", Finished: now.Unix()}, now.Add(20*24*time.Hour)); err != nil {
@@ -261,8 +261,8 @@ func TestResultsRoundTrip(t *testing.T) {
 
 func TestReadSimRequests(t *testing.T) {
 	dir := t.TempDir()
-	sv := filepath.Join(dir, "Phoenix_UI.lua")
-	src := "PhoenixUISimDB = {\n[\"schema\"] = 1,\n[\"requests\"] = {\n" +
+	sv := filepath.Join(dir, "Vortex_UI.lua")
+	src := "VortexUISimDB = {\n[\"schema\"] = 1,\n[\"requests\"] = {\n" +
 		"[\"req001\"] = {[\"id\"] = \"req001\", [\"created\"] = 1790000000, [\"char\"] = \"Ignis\", [\"mode\"] = \"compare\"," +
 		"[\"fight\"] = {[\"style\"] = \"DungeonSlice\", [\"length\"] = 5000, [\"targets\"] = 0}," +
 		"[\"profile\"] = " + luaString(testProfile) + "," +
@@ -371,9 +371,9 @@ func TestSimcInstallRefusals(t *testing.T) {
 
 func TestSimServiceRun(t *testing.T) {
 	retail := t.TempDir()
-	addon := filepath.Join(retail, "Interface", "AddOns", "Phoenix_UI")
+	addon := filepath.Join(retail, "Interface", "AddOns", "Vortex_UI")
 	_ = os.MkdirAll(filepath.Join(addon, "Sim"), 0o755)
-	_ = os.WriteFile(filepath.Join(addon, "Phoenix_UI.toc"), []byte("x"), 0o644)
+	_ = os.WriteFile(filepath.Join(addon, "Vortex_UI.toc"), []byte("x"), 0o644)
 	data := t.TempDir()
 	app := &App{dataDir: data, log: NewLogger(data, nil), state: LoadState(data)}
 	s := NewSimService(app, false)

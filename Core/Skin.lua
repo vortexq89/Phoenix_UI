@@ -97,7 +97,7 @@ function Sk:Reapply(root)
     end
     waiting[root or "all"] = true
 end
-ns.Events:Listen("PUI_THEME_CHANGED", Sk, reapplyAll)
+ns.Events:Listen("VUI_THEME_CHANGED", Sk, reapplyAll)
 ns.Events:On("UI_SCALE_CHANGED", Sk, reapplyAll)
 ns.Events:On("DISPLAY_SIZE_CHANGED", Sk, reapplyAll)
 
@@ -390,7 +390,7 @@ refit = function()
     for tex in pairs(hairs) do fitHair(tex) end
     if Sk.RefitCorners then Sk.RefitCorners() end
 end
-ns.Events:Listen("PUI_COMBAT_END", Sk, function() if closed then refit() end end)
+ns.Events:Listen("VUI_COMBAT_END", Sk, function() if closed then refit() end end)
 
 -- hides a border made by Sk:Border, arcs included
 local function hideBorder(b)
@@ -631,7 +631,7 @@ Sk.WearFont = wearFont
 function Sk:Text(fs, role, colorToken, size, flags)
     recordFont(fs)
     local path, rsize, rflags = Theme:Font(role, size)
-    -- Phoenix's own interface text never goes under 12 (user text specs are left alone: see TextSpec)
+    -- Vortex's own interface text never goes under 12 (user text specs are left alone: see TextSpec)
     fs:SetFont(path, math.max(12, rsize), flags or rflags)
     if flags == nil and rflags == "" then
         fs:SetShadowColor(0, 0, 0, 0.5) -- a hint of depth; stronger, it doubled every stem and read as a smear
@@ -700,13 +700,13 @@ end
 --[[ The style library: one spec drives every module's borders, shadows and backdrops (Core/Style.lua).
     border spec: { style, size = px, color = {r,g,b,a}|{token="class"}|false, shadow = "auto"|"none"|"soft"|"hard"|"glow",
       shadowSize = px (0 = sized from the border) }
-      phoenix a dark hairline and a soft shadow under it: the recommended look
+      vortex a dark hairline and a soft shadow under it: the recommended look
       theme   follow Appearance (theme.borderStyle, theme.borderSize, and theme.borderColor unless it has its own)
       none    nothing                       pixel   exactly one physical pixel, whatever the size
       solid   size px lines                 thick   double weight (min 2 px)
       inset   lines plus a faint inner highlight, for a pressed-in look
       shadow  lines plus a soft drop shadow glow    tinted outer glow, no lines
-      ember   accent lines plus an accent glow (the Phoenix signature)
+      ember   accent lines plus an accent glow (the Vortex signature)
     A shadow and a glow have pieces of their own, so both can be worn together. A frame that only glows, around another one
     with rounded corners, passes that one's: round = Skin:CornerOf(its border). ]]
 local function hideLines(s, key)
@@ -741,8 +741,8 @@ function Sk:ResolveBorder(spec)
     local style, size = spec.style or "solid", spec.size or 1
     if style == "theme" then
         local t = Theme.settings
-        style, size = t.borderStyle or "phoenix", t.borderSize or size
-        if style == "theme" then style = "phoenix" end
+        style, size = t.borderStyle or "vortex", t.borderSize or size
+        if style == "theme" then style = "vortex" end
     end
     if style == "none" or style == "glow" then return style, size, 0 end
     return style, size, style == "pixel" and 1 or style == "thick" and math.max(2, size * 2) or size
@@ -752,7 +752,7 @@ end
 function Sk:ShadowOf(spec, style)
     if spec.shadow and spec.shadow ~= "auto" then return spec.shadow end
     style = style or self:ResolveBorder(spec)
-    return (style == "shadow" and "soft") or (style == "phoenix" and "rest") or "none"
+    return (style == "shadow" and "soft") or (style == "vortex" and "rest") or "none"
 end
 
 -- The shadow (or outer glow) under a bordered frame.
@@ -854,13 +854,13 @@ end
 -- A bright 2 px line on a status bar's fill edge (anchored to the fill texture, so no maths on a value that can be
 -- secret). `reverse` puts it on the left edge (a reverse-filled bar). Returns the spark texture.
 function Sk:FillSpark(bar, on, reverse, alpha)
-    local t = bar.puiSpark
+    local t = bar.vuiSpark
     if not on then if t then t:Hide() end; return t end
     if not t then
         t = bar:CreateTexture(nil, "ARTWORK", nil, 7) -- (under the texts, which are OVERLAY)
         t:SetTexture(Media.textures.WHITE)
         t:SetBlendMode("ADD")
-        bar.puiSpark = t
+        bar.vuiSpark = t
     end
     local fill, edge = bar:GetStatusBarTexture(), reverse and "LEFT" or "RIGHT"
     t:ClearAllPoints()
@@ -872,18 +872,18 @@ function Sk:FillSpark(bar, on, reverse, alpha)
     return t
 end
 
---[[ The Phoenix signature: a bar burns brightest at its live edge. Its colour starts deep and runs to full strength at the
+--[[ The Vortex signature: a bar burns brightest at its live edge. Its colour starts deep and runs to full strength at the
     end that moves, where a fine line of light sits. shade: a white texture of the bar's own (nil: made here); it hangs on the
-    fill, so it follows values Phoenix is not allowed to read. strength 0..1 is the element's "Bar shading".
+    fill, so it follows values Vortex is not allowed to read. strength 0..1 is the element's "Bar shading".
     General > "Ember edge" (theme.liveEdge) off: an even bar, shaded softly from top to bottom.
     o: { reverse, vertical (bottom to top; reverse: top to bottom), line = false for a bar with an edge of its own } ]]
 function Sk:LiveEdge(bar, shade, strength, o)
     local fill, lit = bar:GetStatusBarTexture(), Theme.settings.liveEdge ~= false
     strength, o = strength or 0, o or {}
     if not shade then -- (a bar without a shade of its own)
-        shade = bar.puiTail or bar:CreateTexture(nil, "ARTWORK", nil, 2)
+        shade = bar.vuiTail or bar:CreateTexture(nil, "ARTWORK", nil, 2)
         shade:SetTexture(WHITE)
-        bar.puiTail = shade
+        bar.vuiTail = shade
     end
     shade:ClearAllPoints()
     shade:SetAllPoints(fill)
@@ -1034,7 +1034,7 @@ function Sk:IsSkinned(obj)
 end
 
 ---------------------------------------------------------------- replacement windows
--- Puts a Blizzard window out of sight while a Phoenix replacement stands in for it: the window keeps its open
+-- Puts a Blizzard window out of sight while a Vortex replacement stands in for it: the window keeps its open
 -- state (so Escape, its events and Blizzard's checks like "is the bank open" still work), it only goes see-through,
 -- stops taking the mouse, and its child frames wait on a hidden holder of ours. Untuck puts every child back
 -- on the window. Never used on a protected window, and never in combat (returns false then) unless anyTime is set:

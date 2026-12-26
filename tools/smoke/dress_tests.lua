@@ -1,4 +1,4 @@
--- Tests of Phoenix's look on the game's own windows (Phoenix_UI_Skins: Art, Dress, Controls, Kit and the files of single windows).
+-- Tests of Vortex's look on the game's own windows (Vortex_UI_Skins: Art, Dress, Controls, Kit and the files of single windows).
 -- The stand-ins here keep what is set on them and have nothing but what a test gives them, as the game's frames do. The real
 -- windows go through the same checks in tools/windows.py --check, where the game's files are at hand.
 return function(T)
@@ -69,10 +69,10 @@ return function(T)
         if kind:find("Button") then rawset(f, "GetFontString", nothing); rawset(f, "GetNormalFontObject", nothing) end
         return f
     end
-    -- what Phoenix put into (or, for a frame that sizes itself, beside) one of theirs
+    -- what Vortex put into (or, for a frame that sizes itself, beside) one of theirs
     local function ours(f, n)
         local list = {}
-        for _, c in ipairs(T.frames) do if Geo.parent[c] == f and rawget(c, "isPhoenix") then list[#list + 1] = c end end
+        for _, c in ipairs(T.frames) do if Geo.parent[c] == f and rawget(c, "isVortex") then list[#list + 1] = c end end
         return n and list[n] or list
     end
     local function near(a, b) return math.abs((a or 0) - (b or 0)) < 0.004 end
@@ -81,13 +81,13 @@ return function(T)
         local tx, ty, tz = Theme:Color(token)
         return near(x, tx) and near(y, ty) and near(z, tz)
     end
-    local function phoenixLook(fn)
-        KEYS.titleStyle, S.db.titleStyle = S.db.titleStyle, "phoenix"
+    local function vortexLook(fn)
+        KEYS.titleStyle, S.db.titleStyle = S.db.titleStyle, "vortex"
         local ok, e = pcall(fn)
         S.db.titleStyle = KEYS.titleStyle
         if not ok then error(e, 0) end
     end
-    local function test(name, fn) try("dressing: " .. name, function() phoenixLook(fn) end) end
+    local function test(name, fn) try("dressing: " .. name, function() vortexLook(fn) end) end
 
     ---------------------------------------------------------------- art by its name
     test("what a picture is, by the name of its art", function()
@@ -117,7 +117,7 @@ return function(T)
         local closed = setmetatable({ IsForbidden = function() return true end },
             { __index = function(_, k) return function() error("forbidden: " .. k) end end })
         S.SkinWindow(closed)
-        rawset(env, "PhoenixTestClosed", closed); ns.WindowDrag:Hook("PhoenixTestClosed"); rawset(env, "PhoenixTestClosed", nil)
+        rawset(env, "VortexTestClosed", closed); ns.WindowDrag:Hook("VortexTestClosed"); rawset(env, "VortexTestClosed", nil)
         -- one of the module's parts breaks while it starts: the ones after it still run, and the module stays on
         local parts, ran, handler = S.PARTS, false, ns.ErrorHandler
         S.PARTS = { "TestBreaks", "TestRuns" }
@@ -155,10 +155,10 @@ return function(T)
     test("a game that does not know our files says so in the report", function()
         local lost, all = S.LostFiles()
         assert(lost == 0 and all > 250, "the list of files is not read")
-        local ids, was = env.GetFileIDFromPath, env.PhoenixUIDevDB
+        local ids, was = env.GetFileIDFromPath, env.VortexUIDevDB
         env.GetFileIDFromPath = function() return 0 end
         local issues, said = ns.DevDiag:Audit("test").issues, false
-        env.GetFileIDFromPath = ids; S.LostFiles(); env.PhoenixUIDevDB = was
+        env.GetFileIDFromPath = ids; S.LostFiles(); env.VortexUIDevDB = was
         for _, i in ipairs(issues) do said = said or i.kind == "skin-files" end
         assert(said, "307 files without an ID, and not a word")
     end)

@@ -39,7 +39,7 @@ Opt.ANCHOR = {
 }
 -- The style library (ns.Skin:BorderSpec). Order is the picker's: follow Appearance first, then plain to loud.
 Opt.BORDER = {
-    { value = "theme", label = "BORDER_THEME" }, { value = "phoenix", label = "BORDER_PHOENIX" }, { value = "none", label = "BORDER_NONE" },
+    { value = "theme", label = "BORDER_THEME" }, { value = "vortex", label = "BORDER_VORTEX" }, { value = "none", label = "BORDER_NONE" },
     { value = "pixel", label = "BORDER_PIXEL" }, { value = "solid", label = "BORDER_SOLID" },
     { value = "thick", label = "BORDER_THICK" }, { value = "inset", label = "BORDER_INSET" },
     { value = "shadow", label = "BORDER_SHADOW" }, { value = "glow", label = "BORDER_GLOW" },

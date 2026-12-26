@@ -212,9 +212,9 @@ func (s *SimService) run(ctx context.Context, q SimRequest) SimResult {
 	if !s.simc.Installed() {
 		switch s.consent(q) {
 		case "no":
-			return fail("declined", "SimulationCraft download declined in the Phoenix app (tray menu > Download SimulationCraft to allow it)")
+			return fail("declined", "SimulationCraft download declined in the Vortex app (tray menu > Download SimulationCraft to allow it)")
 		case "ask":
-			return fail("waiting", "SimulationCraft is not installed yet: allow the download in the Phoenix app")
+			return fail("waiting", "SimulationCraft is not installed yet: allow the download in the Vortex app")
 		}
 		s.setStatus("Sim: downloading SimulationCraft")
 		if err := s.simc.Install(ctx); err != nil {
@@ -246,7 +246,7 @@ func (s *SimService) run(ctx context.Context, q SimRequest) SimResult {
 		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 			return fail("failed", "the sim took longer than 15 minutes and was stopped")
 		}
-		return fail("failed", "the sim was cancelled in the Phoenix app")
+		return fail("failed", "the sim was cancelled in the Vortex app")
 	}
 	if err != nil {
 		return fail("failed", simcError(out, err))
@@ -264,7 +264,7 @@ func (s *SimService) run(ctx context.Context, q SimRequest) SimResult {
 	summary := Summarise(res)
 	s.setStatus("Sim done: " + summary)
 	s.app.log.Printf("sim: %s done in %.1fs: %s", q.ID, res.Seconds, summary)
-	s.notify("Phoenix UI sim finished", summary+"\n\nType /reload in game to see it on the Sim page and on item tooltips.", report)
+	s.notify("Vortex UI sim finished", summary+"\n\nType /reload in game to see it on the Sim page and on item tooltips.", report)
 	s.prune()
 	return res
 }

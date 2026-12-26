@@ -203,7 +203,7 @@ function M:OnEnable()
         hooked = true
     end
     -- Error spam (not ready / out of range ...) is muted only while in combat.
-    -- (only what Phoenix removed is registered back: a frame another addon muted stays muted, 6 Dec audit)
+    -- (only what Vortex removed is registered back: a frame another addon muted stays muted, 6 Dec audit)
     ns.Events:On("PLAYER_REGEN_DISABLED", self, function()
         if self.db.filterErrors and UIErrorsFrame:IsEventRegistered("UI_ERROR_MESSAGE") then
             UIErrorsFrame:UnregisterEvent("UI_ERROR_MESSAGE")

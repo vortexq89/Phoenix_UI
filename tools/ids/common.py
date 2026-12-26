@@ -1,9 +1,9 @@
 """Shared scanner for tools/check_ids.py and tools/ids/refresh.py.
 
-Finds every hard-coded game reference in Phoenix's own Lua (Core/, UI/, Modules/, Phoenix_UI_Options/):
+Finds every hard-coded game reference in Vortex's own Lua (Core/, UI/, Modules/, Vortex_UI_Options/):
   * file paths   "Interface\\...\\Name" literals, `PREFIX .. "Name"` where PREFIX is a local string that starts
                  with Interface\\, and the values of tables listed in TABLE_PREFIX (e.g. Icons.lua GAME_ART);
-                 Phoenix's own Interface\\AddOns\\ paths are checked by check_api.py instead;
+                 Vortex's own Interface\\AddOns\\ paths are checked by check_api.py instead;
   * atlases      SetAtlas("x"), CreateAtlasMarkup("x"), and string values of tables whose name ends in ATLAS;
   * spell IDs    numbers on lines tagged with a `-- spellIDs:` comment (the comment names the spells);
   * sound kits   SOUNDKIT.NAME;
@@ -21,10 +21,10 @@ SNAPSHOTS = {"retail": "snapshot.json", "forever": "snapshot_forever.json"}
 
 
 def snapshot_path(flavor=None):
-    flavor = flavor or os.environ.get("PUI_FLAVOR", "retail")
+    flavor = flavor or os.environ.get("VUI_FLAVOR", "retail")
     return pathlib.Path(__file__).resolve().parent / SNAPSHOTS[flavor]
 
-DIRS = ("Core", "UI", "Modules", "Phoenix_UI_Options") + tuple(sorted(d.name for d in ROOT.glob("Phoenix_UI_*") if d.is_dir() and d.name not in ("Phoenix_UI_Options", "Phoenix_UI_Data")))
+DIRS = ("Core", "UI", "Modules", "Vortex_UI_Options") + tuple(sorted(d.name for d in ROOT.glob("Vortex_UI_*") if d.is_dir() and d.name not in ("Vortex_UI_Options", "Vortex_UI_Data")))
 TABLE_PREFIX = {"GAME_ART": "Interface\\Icons\\"}
 ENUM_ROWS = {"Core/Weekly.lua": "WeeklyRewardChestThresholdType"}
 
@@ -50,7 +50,7 @@ def norm(path):
 
 
 def scan(flavor=None):
-    flavor = flavor or os.environ.get("PUI_FLAVOR", "retail")
+    flavor = flavor or os.environ.get("VUI_FLAVOR", "retail")
     """-> dict kind -> {value: [ 'file:line', ... ]}"""
     refs = {k: {} for k in ("files", "atlases", "spells", "soundkits", "enums", "fileids")}
 

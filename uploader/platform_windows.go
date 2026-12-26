@@ -12,7 +12,7 @@ import (
 )
 
 const runKey = `Software\Microsoft\Windows\CurrentVersion\Run`
-const runName = "Phoenix UI Uploader"
+const runName = "Vortex UI Uploader"
 
 // attachConsole lets the GUI-subsystem exe print when it was started from a terminal (--once, --version, ...).
 func attachConsole() {
@@ -30,7 +30,7 @@ var instanceMutex windows.Handle
 
 // singleInstance holds a per-session named mutex; a second copy sees it and exits quietly.
 func singleInstance() bool {
-	name, _ := windows.UTF16PtrFromString(`Local\PhoenixUIUploader`)
+	name, _ := windows.UTF16PtrFromString(`Local\VortexUIUploader`)
 	h, err := windows.CreateMutex(nil, false, name)
 	if err == windows.ERROR_ALREADY_EXISTS {
 		if h != 0 {
@@ -48,6 +48,7 @@ func setStartup(on bool) error {
 		return err
 	}
 	defer k.Close()
+	_ = k.DeleteValue("Phoenix UI Uploader") // the program's name until December 2026
 	if !on {
 		err := k.DeleteValue(runName)
 		if err == registry.ErrNotExist {

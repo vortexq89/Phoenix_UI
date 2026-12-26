@@ -1,4 +1,4 @@
-"""The game's own window art for the offline pictures of Blizzard's windows (tools/windows.py), from PUI_REF: the tables in
+"""The game's own window art for the offline pictures of Blizzard's windows (tools/windows.py), from VUI_REF: the tables in
 db2/<game>/*.csv (wago.tools: UiTextureAtlas, UiTextureAtlasMember, UiTextureAtlasElement, ManifestInterfaceData), the pictures of
 this very build from wago.tools, fetched once each into art/<game>, and Gethe's wow-ui-textures for any that fails. For looking only: none of it is
 copied into the addon or the repository."""
@@ -12,7 +12,7 @@ import urllib.request
 
 from PIL import Image
 
-REF = pathlib.Path(os.environ.get("PUI_REF", "/home/claude/ref"))
+REF = pathlib.Path(os.environ.get("VUI_REF", "/home/claude/ref"))
 REPO = REF / "wow-ui-textures"
 
 
@@ -29,7 +29,7 @@ def ready():
 
 def drawing_env(game):
     """For shot_render.py: draw the game's own icons where the references are there (else stand-ins are painted)."""
-    return {"PUI_SHOT_ART": game} if ready() else {}
+    return {"VUI_SHOT_ART": game} if ready() else {}
 
 
 def members(game):
@@ -119,7 +119,7 @@ class Art:
             at.parent.mkdir(parents=True, exist_ok=True)
             url = "https://wago.tools/api/casc/%s?version=%s" % (fid, BUILD[self.game])
             try:
-                with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Phoenix_UI-windows"}), timeout=60) as r:
+                with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Vortex_UI-windows"}), timeout=60) as r:
                     at.write_bytes(r.read())
             except OSError:
                 return None

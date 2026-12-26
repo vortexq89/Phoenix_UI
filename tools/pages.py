@@ -41,10 +41,10 @@ def main():
         out = pathlib.Path(a.out) if a.out else tmp / "pages"
         out.mkdir(parents=True, exist_ok=True)
         run([sys.executable, "tools/smoke/shot_metrics.py", str(tmp / "metrics.lua")])
-        env = {"PUI_SHOT_PAGES": a.pages or "ALL", "PUI_SHOT_OUT": str(out), "PUI_SHOT_METRICS": str(tmp / "metrics.lua")}
+        env = {"VUI_SHOT_PAGES": a.pages or "ALL", "VUI_SHOT_OUT": str(out), "VUI_SHOT_METRICS": str(tmp / "metrics.lua")}
         for key, value in (("FOCUS", a.focus), ("THEME", a.theme), ("LOCALE", a.locale), ("UNIT", a.unit), ("LUA", a.lua)):
             if value:
-                env["PUI_SHOT_" + key] = value
+                env["VUI_SHOT_" + key] = value
         r = run(["lua5.1", "tools/smoke/harness.lua", ".", a.game], env)
         lines = (r.stdout + r.stderr).splitlines()
         drawn = [line.split()[1].rstrip(":") for line in lines if line.startswith("  shot ")]

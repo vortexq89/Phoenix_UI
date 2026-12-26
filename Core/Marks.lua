@@ -1,8 +1,8 @@
 local _, ns = ...
 local L = ns.L
 
---[[ Marks a player puts on items, by item ID, for the whole account (PhoenixUIDB.global.marks).
-    "keep": Phoenix never sells it with the junk, sells it by a right-click in the bags, lets it be deleted or offers to disenchant it.
+--[[ Marks a player puts on items, by item ID, for the whole account (VortexUIDB.global.marks).
+    "keep": Vortex never sells it with the junk, sells it by a right-click in the bags, lets it be deleted or offers to disenchant it.
     "junk": counts as a grey item, in the bags and when junk is sold. Gear cannot be junk: the next piece of that name may be better.
     What the game does by itself stays the game's: its own "Sell all junk" button knows no marks. ]]
 local Marks = {}
@@ -26,7 +26,7 @@ function Marks:Set(itemID, mark)
     if type(itemID) ~= "number" or mark == "junk" and self.IsGear(itemID) then return false end
     if all()[itemID] ~= mark then
         all()[itemID] = mark
-        ns.Events:Fire("PUI_MARKS_CHANGED")
+        ns.Events:Fire("VUI_MARKS_CHANGED")
     end
     return true
 end

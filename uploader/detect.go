@@ -57,7 +57,7 @@ func pathsInText(b []byte) []string {
 func DetectRetail(extra []string) []string {
 	var cand []string
 	cand = append(cand, extra...)
-	if v := os.Getenv("PHOENIX_WOW_PATH"); v != "" {
+	if v := os.Getenv("VORTEX_WOW_PATH"); v != "" {
 		cand = append(cand, v)
 	}
 	cand = append(cand, platformCandidates()...)

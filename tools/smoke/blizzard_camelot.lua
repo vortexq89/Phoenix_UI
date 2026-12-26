@@ -59,7 +59,7 @@ return function(B, ctx, T)
     end
 
     B.scenes.character = { window = "CharacterFrame", fill = function()
-        local f, click = character("PaperDollFrame", "Phoenixia")
+        local f, click = character("PaperDollFrame", "Vortexia")
         g("CharacterLevelText"):SetText("Level 60 Mage")
         for i, slot in ipairs({ "Head", "Neck", "Shoulder", "Back", "Chest", "Shirt", "Tabard", "Wrist", "Hands", "Waist", "Legs", "Feet", "Finger0", "Finger1",
             "Trinket0", "Trinket1", "MainHand", "SecondaryHand", "Ranged" }) do

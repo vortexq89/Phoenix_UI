@@ -38,7 +38,7 @@ function W:Popup(title, width, height, icon)
     return f
 end
 
--- A question of Phoenix's own (no StaticPopup, so nothing of Blizzard's is tainted). o = { title, text, ok and cancel (labels),
+-- A question of Vortex's own (no StaticPopup, so nothing of Blizzard's is tainted). o = { title, text, ok and cancel (labels),
 -- icon, input (a text to edit, or nil for none), onOk(value), onCancel() }.
 local question
 local function fit(b) b:SetWidth(math.max(120, math.ceil(b.label:GetUnboundedStringWidth()) + 24)) end

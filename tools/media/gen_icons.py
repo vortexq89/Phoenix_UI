@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rasterizes the Phoenix icon set (Phosphor, MIT). The emblem and logo come from gen_brand.py.
+"""Rasterizes the Vortex icon set (Phosphor, MIT). The emblem and logo come from gen_brand.py.
 
 Outputs (run from the repo root: python3 tools/media/gen_icons.py):
   Media/Icons/IconsSmall.tga, IconsMedium.tga, IconsLarge.tga   the glyphs, white, one block per size
@@ -63,7 +63,7 @@ def render(svg, size):
 
 
 def save_tga(im, path):
-    # Uncompressed, like every other Phoenix texture: RLE TGAs are documented as supported, but the 2.0 atlases
+    # Uncompressed, like every other Vortex texture: RLE TGAs are documented as supported, but the 2.0 atlases
     # (RLE, 1024x2048) rendered nothing on a 12.1.5 client, so the shipped art uses the most conservative format.
     if max(im.size) > MAX_EDGE:
         raise SystemExit(f"{path.name}: {im.size[0]}x{im.size[1]} exceeds {MAX_EDGE} px")

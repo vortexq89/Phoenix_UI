@@ -1,11 +1,11 @@
 # Bundled textures
 
 Every texture in this folder is original art drawn procedurally by `tools/media/gen_textures.py` and is
-licensed with the rest of Phoenix UI under the MIT licence (see `LICENSE` at the repository root). All files are
+licensed with the rest of Vortex UI under the MIT licence (see `LICENSE` at the repository root). All files are
 32-bit TGA with power-of-two sizes. Status bars are 256×32 white/grey faces that tile horizontally. The game
 tints them, so one file works for any colour.
 
-52 status bars are registered with LibSharedMedia as "Phoenix <Name>", grouped in the pickers by style:
+52 status bars are registered with LibSharedMedia as "Vortex <Name>", grouped in the pickers by style:
 flat, gradient, soft, glass, minimal, metal, stripes, pixel, **bold**, **pattern** and **classic**. Sixteen were added
 on 4 Dec 2026 in the spirit of the classic UI texture packs (Aluminium, Steel, Clean, Crystal, Silk, Velvet, Smoke,
 Stone, Marble, Wood, Plasma, Waves, Grid, Checker, Weave, Brick). Like every face here they are drawn by the formula

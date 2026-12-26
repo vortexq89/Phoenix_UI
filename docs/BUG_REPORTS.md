@@ -1,16 +1,16 @@
-# Bug reports (`PhoenixUIBugsDB`)
+# Bug reports (`VortexUIBugsDB`)
 
-Phoenix UI stores the errors it catches in an account-wide SavedVariable. The **Phoenix Uploader** app (Windows)
+Vortex UI stores the errors it catches in an account-wide SavedVariable. The **Vortex Uploader** app (Windows)
 reads it and sends new reports to VQ8S.com. This file is the addon side of the shared contract (schema 1); change
 it only together with the uploader and the website.
 
 ## File
 
-`World of Warcraft\_retail_\WTF\Account\<account>\SavedVariables\Phoenix_UI.lua` (the game writes it on logout and
-`/reload`). The same file also holds `PhoenixUIDB` (settings) and, until migration, `Phoenix_UIDB`.
+`World of Warcraft\_retail_\WTF\Account\<account>\SavedVariables\Vortex_UI.lua` (the game writes it on logout and
+`/reload`). The same file also holds `VortexUIDB` (settings) and, until migration, `Phoenix_UIDB`.
 
 ```lua
-PhoenixUIBugsDB = {
+VortexUIBugsDB = {
     schema = 1,
     installId = "3f9a0c17be42d905",   -- random 16 hex, created once, no personal data
     session = 42,                     -- +1 on every login and /reload
@@ -27,7 +27,7 @@ PhoenixUIBugsDB = {
             count = 3, firstSeen = 1792000000, lastSeen = 1792000420, session = 42,
             addonVersion = "2.0.0", interface = 120105, build = "12.1.5.70448", locale = "enUS",
             flavor = "retail", zone = "Dornogal", combat = false,
-            source = "Foo",                 -- "Phoenix_UI" | "<addon folder>" | "Blizzard" | "Unknown"
+            source = "Foo",                 -- "Vortex_UI" | "<addon folder>" | "Blizzard" | "Unknown"
             uploaded = false,
             reported = true,                -- optional: the player marked it in the viewer; not sent, ignore
         },
@@ -48,7 +48,7 @@ PhoenixUIBugsDB = {
 * **source**: the first `Interface/AddOns/<folder>/` found in the message, else in the stack. `Blizzard_*`
   folders become `"Blizzard"`. When nothing names an addon (rare, e.g. a bare `[string]` chunk) it is
   `"Unknown"`, which the contract's three named values do not list; the server should accept it.
-* **addonVersion**: the TOC `Version` of Phoenix UI (`2.0.0-dev` in an unpackaged checkout).
+* **addonVersion**: the TOC `Version` of Vortex UI (`2.0.0-dev` in an unpackaged checkout).
 * **flavor / zone / combat**: `retail` or `forever`, the zone name when the report was first caught (plain text only), and whether combat lockdown was on. Optional: older reports lack them.
 * **Limits**: message 2000 chars, stack and locals 6000 chars each (cut with `…`). Secret values (12.x) are
   never stored; they appear as `<secret value>`. Locals are not collected during a boss encounter.
@@ -66,7 +66,7 @@ PhoenixUIBugsDB = {
 
 ## Upload
 
-The uploader finds every `WTF\Account\*\SavedVariables\Phoenix_UI.lua`, parses `PhoenixUIBugsDB` and posts new
-reports to `https://vq8s.com/phoenix/api/ingest`. Download it from <https://vq8s.com/phoenix-ui>. The settings page
+The uploader finds every `WTF\Account\*\SavedVariables\Vortex_UI.lua`, parses `VortexUIBugsDB` and posts new
+reports to `https://vq8s.com/phoenix/api/ingest`. Download it from <https://vq8s.com/vortex-ui>. The settings page
 *Bugs → Upload reports to VQ8S.com* holds the **Send error reports to the author** switch and shows the install ID
-so players can quote it. `/pui bugs share` toggles the switch, `/pui bugs share on|off` sets it.
+so players can quote it. `/vortex bugs share` toggles the switch, `/vortex bugs share on|off` sets it.

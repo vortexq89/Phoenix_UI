@@ -17,9 +17,9 @@ ns.SpellAuras = S
         .In(text)    the spells a list names: "774, Regrowth" -> { 774, 8936 }
         .IDsIn(text) the auras of all of them
         .Watch(ids)  the spells somebody looks for on players: what they leave is learned when you cast them outside a fight
-        .Report()    what the Cooldown Manager says about the spells you know, a line for each (for /pui report)
+        .Report()    what the Cooldown Manager says about the spells you know, a line for each (for /vortex report)
 
-    PUI_AURA_IDS fires when any of these answers changed. ]]
+    VUI_AURA_IDS fires when any of these answers changed. ]]
 local groupSpells, signature
 local book            -- what the Cooldown Manager says: { links = { [spellID] = { auraID, … } }, debuffs = { … }, signature = "" }
 local synced = false -- the game has told which group buffs you hide (until then: those it hides by itself)
@@ -187,7 +187,7 @@ local function learn(name, cast)
             if id ~= cast and not (all[name] and all[name][id]) then
                 all[name] = all[name] or {}
                 all[name][id] = true
-                ns.Events:Fire("PUI_AURA_IDS")
+                ns.Events:Fire("VUI_AURA_IDS")
             end
             return
         end
@@ -210,7 +210,7 @@ local function lookAgain()
     wipe(ranks)
     S.Group()
     if knew then readBook() end
-    if signature ~= before or knew and book.signature ~= knew then ns.Events:Fire("PUI_AURA_IDS") end
+    if signature ~= before or knew and book.signature ~= knew then ns.Events:Fire("VUI_AURA_IDS") end
 end
 local function changed()
     if asked or not (groupSpells or book) then return end -- (nobody asked for a list yet)
@@ -223,5 +223,5 @@ ns.Events:On("HIDDEN_GROUP_BUFFS_CHANGED", watched, function() synced = true; ch
 ns.Events:On("SPELL_TEXT_UPDATE", watched, function(_, _, spellID)
     if not textless[spellID] then return end
     wipe(textless)
-    ns.Events:Fire("PUI_AURA_IDS")
+    ns.Events:Fire("VUI_AURA_IDS")
 end)

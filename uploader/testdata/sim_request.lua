@@ -1,4 +1,4 @@
-PhoenixUISimDB = {
+VortexUISimDB = {
 	["requests"] = {
 		["68f8e510c0ffee"] = {
 			["char"] = "Tester-Realm",

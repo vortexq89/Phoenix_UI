@@ -1,5 +1,5 @@
 -- One made-up player from the first login on. Each stage is a login in a fresh Lua: it boots on the settings the stage
--- before saved (PUI_SV), plays, logs out and writes them again (PUI_SV_OUT), as the game does. tools/journey.py runs
+-- before saved (VUI_SV), plays, logs out and writes them again (VUI_SV_OUT), as the game does. tools/journey.py runs
 -- the stages in order. On top of the harness's stubs a journey has:
 --   * timers that run (J.wait), one clock, real frame places and visibility (tools/smoke/geometry.lua)
 --   * combat: moving, showing or changing a protected frame, or one a protected frame hangs on, is refused and counted
@@ -125,8 +125,8 @@ function J.Install(ctx)
         SaveLayouts = function(i) J.clickUsed = true; J.server.layouts = deep(i.layouts) end,
         SetActiveLayout = function(i) J.clickUsed = true; J.server.activeLayout = i end,
         OnLayoutAdded = function(i, on) if on then J.server.activeLayout = i end end })
-    if os.getenv("PUI_SERVER") then
-        local f = loadfile(os.getenv("PUI_SERVER"))
+    if os.getenv("VUI_SERVER") then
+        local f = loadfile(os.getenv("VUI_SERVER"))
         if f then J.server = f() end
     end
     -- the game's own settings are kept from login to login too
@@ -157,7 +157,7 @@ function J.Install(ctx)
     env.C_MythicPlus.GetOwnedKeystoneChallengeMapID = function() return 499 end
     env.C_MythicPlus.GetOwnedKeystoneLevel = function() return 10 end
     env.C_ChallengeMode.GetMapUIInfo = function(id) return "Priory of the Sacred Flame", id, 1950, 525134, 5912547 end
-    J.spec = tonumber(os.getenv("PUI_SPEC")) or 1
+    J.spec = tonumber(os.getenv("VUI_SPEC")) or 1
     if RETAIL then
         env.C_SpecializationInfo.GetSpecialization = function() return J.spec end
         env.C_SpecializationInfo.GetSpecializationInfo = function(i) return 100 + i, "Spec" .. i, "", 0 end
@@ -207,7 +207,7 @@ local function write(v, out, where)
         out[#out + 1] = "}"
     else error("a " .. t .. " was saved: " .. where) end
 end
-local SAVED = { "PhoenixUIDB", "PhoenixUIBugsDB" }
+local SAVED = { "VortexUIDB", "VortexUIBugsDB" }
 local function save(path)
     local f = assert(io.open(path, "w"))
     for _, name in ipairs(SAVED) do
@@ -244,7 +244,7 @@ local function place(key)
 end
 local function near(a, b, what) assert(math.abs(a - b) <= 1.5, ("%s: %.1f, not %.1f"):format(what, a, b)) end
 
--- Every event Phoenix listens to, with a plain unit; the way a busy fight looks to an addon.
+-- Every event Vortex listens to, with a plain unit; the way a busy fight looks to an addon.
 local function storm(rounds)
     local seen, list = {}, {}
     for _, f in ipairs(J.frames) do for ev, on in pairs(rawget(f, "__events") or {}) do
@@ -283,7 +283,7 @@ end
 function STAGES.install()
     step("setup opens", function()
         J.wait(5)
-        slashes.pui("install")
+        slashes.vui("install")
         local I = ns.Config.Installer
         assert(ns.DB.fresh, "a new player is not seen as new")
         for i = 1, #I.STEPS do assert(I.index == i, "setup stuck on step " .. I.index); if i < #I.STEPS then I:Go(i + 1); J.wait(0.5) end end
@@ -293,7 +293,7 @@ function STAGES.install()
         J.clickUsed = false
         ns.Widgets:AskReload().go.onClick()
         assert(J.reloaded == 1, "the reload button did nothing")
-        assert(#J.server.layouts == 2 and J.server.layouts[J.server.activeLayout - 3].layoutName == "Phoenix UI", "no Phoenix game layout")
+        assert(#J.server.layouts == 2 and J.server.layouts[J.server.activeLayout - 3].layoutName == "Vortex UI", "no Vortex game layout")
         assert(ns.DB.sv.global.ui.setupDone, "the setup would come back")
     end)
 end
@@ -307,7 +307,7 @@ function STAGES.arrange()
         -- (until 22 Dec 2026 IsEnabled() was false inside OnEnable: about 70 parts stayed off at every login)
         for _, m in ipairs(ns.moduleList) do if not m.placeholder and m:ShouldEnable() then assert(m:IsEnabled(), m.key .. " is off") end end
         local D = ns.modules.DamageMeter
-        assert(D.db.engine ~= "phoenix" or not D:MeterAvailable() or J.server.cvars.damageMeterEnabled == "0", "both damage meters are on")
+        assert(D.db.engine ~= "vortex" or not D:MeterAvailable() or J.server.cvars.damageMeterEnabled == "0", "both damage meters are on")
         local m = ns:NewModule("JourneyProbe", { label = "MOVERS", defaults = { enabled = true } })
         m.OnEnable = function(self) self.sawOn = self:IsEnabled() end
         m:Enable()
@@ -317,7 +317,7 @@ function STAGES.arrange()
         ns.modules.JourneyProbe = nil
     end)
     step("arrange", function()
-        slashes.pui("layout"); J.wait(0.5)
+        slashes.vui("layout"); J.wait(0.5)
         assert(Mv:IsUnlocked(), "Layout mode did not open")
         local px, py = place("uf.player")
         assert(Mv:SetLink("uf.target", "uf.player"), "could not attach")
@@ -378,7 +378,7 @@ function STAGES.back()
         end
     end)
     step("every page", function()
-        slashes.pui("")
+        slashes.vui("")
         for _, g in ipairs(ns.Config:Groups()) do for _, key in ipairs(g.entries) do ns.Config:Show(key); J.wait(0.1) end end
         ns.Config:Toggle()
     end)
@@ -401,9 +401,9 @@ function STAGES.back()
         near((place("uf.player")), x, "the first profile kept its place")
     end)
     step("the game layout and back", function()
-        assert(ns.EditMode:LeavePhoenixLayout(), "could not go back")
+        assert(ns.EditMode:LeaveVortexLayout(), "could not go back")
         assert(J.server.layouts[J.server.activeLayout - 3].layoutName == "Mine", "not the player's own layout")
-        assert(ns.EditMode:UsePhoenixLayout() and #J.server.layouts == 2, "a second Phoenix layout was made")
+        assert(ns.EditMode:UseVortexLayout() and #J.server.layouts == 2, "a second Vortex layout was made")
     end)
     step("another fight", function() fight(2) end)
 end
@@ -411,7 +411,7 @@ end
 -- 4. Every setting the window lets a player change in a fight, changed in a fight, with the module drawn before and after.
 function STAGES.fiddle()
     J.wait(3)
-    slashes.pui("")
+    slashes.vui("")
     local n = 0
     local function value(item, m, key)
         local now = ns.DB:Get(m, key)
@@ -457,7 +457,7 @@ function STAGES.fiddle()
     print("settings changed in combat: " .. n)
 end
 
--- 5. Leaving: every module off, Restore the game. What Phoenix changed in the game is back.
+-- 5. Leaving: every module off, Restore the game. What Vortex changed in the game is back.
 function STAGES.leave()
     J.wait(3)
     step("leave", function()
@@ -467,7 +467,7 @@ function STAGES.leave()
         for k, v in pairs(J.server.cvars) do if v ~= "1" then left[#left + 1] = k .. "=" .. v end end
         table.sort(left)
         assert(#left == 0, "game settings left changed: " .. table.concat(left, ", "))
-        assert(ns.EditMode:LeavePhoenixLayout())
+        assert(ns.EditMode:LeaveVortexLayout())
     end)
 end
 -- 6. The login after that: modules that go only with a reload are gone too.
@@ -476,7 +476,7 @@ function STAGES.gone()
     step("gone", function()
         local names = {}
         for name, f in pairs(byName) do
-            if name:find("^Phoenix") and visible(f) and Geo.Rect(f) and not name:find("Options") then names[#names + 1] = name end
+            if name:find("^Vortex") and visible(f) and Geo.Rect(f) and not name:find("Options") then names[#names + 1] = name end
         end
         table.sort(names)
         assert(#names == 0, "still on screen: " .. table.concat(names, ", "))
@@ -533,7 +533,7 @@ function STAGES.idle() J.wait(30) end
 function STAGES.look()
     J.wait(3)
     step("look at every page", function()
-        slashes.pui("")
+        slashes.vui("")
         for _, g in ipairs(ns.Config:Groups()) do for _, key in ipairs(g.entries) do ns.Config:Show(key); J.wait(0.1) end end
         ns.Config:Toggle()
     end)
@@ -548,7 +548,7 @@ function J.Run(stage, ctx)
     end
     assert(STAGES[stage], "no stage " .. stage)()
     fire("PLAYER_LOGOUT")
-    if os.getenv("PUI_SV_OUT") then save(os.getenv("PUI_SV_OUT")) end
-    if os.getenv("PUI_SERVER") then saveServer(os.getenv("PUI_SERVER")) end
+    if os.getenv("VUI_SV_OUT") then save(os.getenv("VUI_SV_OUT")) end
+    if os.getenv("VUI_SERVER") then saveServer(os.getenv("VUI_SERVER")) end
 end
 return J

@@ -4,10 +4,10 @@ local W, Skin = ns.Widgets, ns.Skin
 
 --[[ Movers: positioning for the frames Edit Mode cannot reach (ARCHITECTURE §16).
     * Only a curated list of Blizzard frames, each verified against 12.1.5 FrameXML to be outside Edit Mode
-      and the UIParent managed-frame layout, plus Phoenix's own frames (M:Register).
+      and the UIParent managed-frame layout, plus Vortex's own frames (M:Register).
     * A runtime guard refuses anything Edit Mode manages (frame.system, isManagedFrame, or listed in
       EditModeManagerFrame.registeredSystemFrames). Those fields are only read, never written.
-    * We never call StartMoving/SetMovable on a Blizzard frame: the user drags a Phoenix overlay and the
+    * We never call StartMoving/SetMovable on a Blizzard frame: the user drags a Vortex overlay and the
       target only receives ClearAllPoints/SetPoint/SetScale/SetAlpha. Protected targets are touched
       out of combat only (ns.Combat:Run); unlock mode itself closes when combat starts.
     * Positions are per profile: db.frames[key] = { point, x, y (UIParent units), scale, alpha }.
@@ -93,7 +93,7 @@ local function usable(e)
     if not f or f:IsForbidden() then return nil end
     if e.store and e.store.active and not e.store.active() then return nil end
     -- only frames that are on screen get a box (a switched-off module, an empty party frame when solo, a
-    -- Blizzard message frame with nothing to say). Test frames (/pui test) make the group and boss frames show.
+    -- Blizzard message frame with nothing to say). Test frames (/vortex test) make the group and boss frames show.
     if not f:IsVisible() and not M.db.showHidden then return nil end
     if not e.owned and M.IsManaged(f) then
         if not e.refused then e.refused = true; ns:Debug("Movers: %s is managed by Edit Mode, skipped", e.key) end
@@ -246,7 +246,7 @@ function M:ApplyAll()
     end
 end
 
--- Phoenix frames (bug indicator, action bars …) join the list at runtime. `store` is optional (see saved()).
+-- Vortex frames (bug indicator, action bars …) join the list at runtime. `store` is optional (see saved()).
 function M:Register(key, frame, label, store)
     if byKey[key] then byKey[key].target = frame; byKey[key].store = store or byKey[key].store; return end
     local e = { key = key, target = frame, text = label, owned = true, store = store }
@@ -411,7 +411,7 @@ end
 function M.AfterStep(e)
     if overlays[e.key] then syncOverlay(overlays[e.key]) end
     if toolbar then toolbar:Update() end
-    ns.Events:Fire("PUI_MOVERS")
+    ns.Events:Fire("VUI_MOVERS")
 end
 
 -- Every other shown overlay's box, for edge snapping.
@@ -529,7 +529,7 @@ function M:ResetFrame(key)
     M.Moved(e)
     if overlays[key] then syncOverlay(overlays[key]) end
     if toolbar then toolbar:Update() end
-    ns.Events:Fire("PUI_MOVERS")
+    ns.Events:Fire("VUI_MOVERS")
 end
 
 ---------------------------------------------------------------- any frame
@@ -567,7 +567,7 @@ function M:AddAnyFrame(name)
     for _, n in ipairs(list) do if n == clean then return clean end end
     list[#list + 1] = clean
     registerAny(clean)
-    ns.Events:Fire("PUI_MOVERS")
+    ns.Events:Fire("VUI_MOVERS")
     return clean
 end
 
@@ -581,7 +581,7 @@ function M:RemoveAnyFrame(name)
     for i = #entries, 1, -1 do if entries[i].key == key then table.remove(entries, i) end end
     byKey[key] = nil
     if overlays[key] then overlays[key]:Hide(); overlays[key] = nil end
-    ns.Events:Fire("PUI_MOVERS")
+    ns.Events:Fire("VUI_MOVERS")
     return true
 end
 
@@ -635,12 +635,12 @@ function M:ResetAll()
     end
     for _, o in pairs(overlays) do syncOverlay(o) end
     if toolbar then toolbar:Update() end
-    ns.Events:Fire("PUI_MOVERS")
+    ns.Events:Fire("VUI_MOVERS")
 end
 
 -- Hide: the frame fades to nothing but keeps its place, its events and its Show/Hide
 -- logic, so nothing Blizzard does with it changes. Blizzard code that sets the frame's alpha itself is answered by a
--- post-hook (never in combat on a protected frame). Phoenix's own frames (stores) have their own on/off switches,
+-- post-hook (never in combat on a protected frame). Vortex's own frames (stores) have their own on/off switches,
 -- and noAlpha frames animate their alpha themselves, so neither offers it.
 function M.CanHide(e) return e ~= nil and not e.store and not e.noAlpha end
 function M.IsHidden(e)
@@ -683,7 +683,7 @@ function M:SetHidden(key, on)
     if on then hookAlpha(e, f) end
     if overlays[key] then syncOverlay(overlays[key]) end
     if toolbar then toolbar:Update() end
-    ns.Events:Fire("PUI_MOVERS")
+    ns.Events:Fire("VUI_MOVERS")
     return true
 end
 
@@ -745,7 +745,7 @@ local function overlayFor(e)
         syncOverlay(self)
         for _, kid in ipairs(M.Followers(e.key)) do M:SyncOverlay(kid.key) end
         if toolbar then toolbar:Update() end
-        ns.Events:Fire("PUI_MOVERS")
+        ns.Events:Fire("VUI_MOVERS")
     end)
     o:SetScript("OnClick", function(_, button)
         if button == "RightButton" then M:ResetFrame(e.key) else selectEntry(e) end
@@ -883,7 +883,7 @@ function M:SetUnlocked(on)
         if toolbar then toolbar:Hide() end
         if M.ClosePopup then M:ClosePopup() end
     end
-    ns.Events:Fire("PUI_MOVERS")
+    ns.Events:Fire("VUI_MOVERS")
 end
 
 function M:GetSelected() return selected end
@@ -936,7 +936,7 @@ end
 ---------------------------------------------------------------- unlock key
 -- An override binding (ours, owned by a hidden frame) clicks our own toggle button: no Blizzard binding changes.
 local keyOwner = CreateFrame("Frame")
-local toggleButton = CreateFrame("Button", "PhoenixUI_MoversToggle", UIParent)
+local toggleButton = CreateFrame("Button", "VortexUI_MoversToggle", UIParent)
 toggleButton:Hide()
 toggleButton:SetScript("OnClick", function() if not InCombatLockdown() then M:SetUnlocked(not unlocked) end end)
 
@@ -970,7 +970,7 @@ function M:OnEnable()
     end)
     ns.Events:On("ADDON_LOADED", self, function() self:ApplyAll(); self:ApplyWindowScale() end) -- load-on-demand frames
     -- after login and every /reload Blizzard's Edit Mode lays its frames out again from its own layout, after
-    -- Phoenix placed them: the saved spots went back to the defaults. Place them again after it.
+    -- Vortex placed them: the saved spots went back to the defaults. Place them again after it.
     local queued
     local function again()
         if queued then return end
@@ -995,7 +995,7 @@ function M:OnDisable()
     self:ApplyUnlockKey(true)
     EventRegistry:UnregisterCallback("EditMode.Enter", self)
     for _, e in ipairs(entries) do if not e.store then restore(e) end end
-    -- windows Phoenix scaled go back to the game's scale (out of combat for protected ones)
+    -- windows Vortex scaled go back to the game's scale (out of combat for protected ones)
     for f in pairs(scaledHooks) do
         if not f:IsForbidden() then ns.Combat:Run("movers.unscale." .. tostring(f), f.SetScale, f, 1) end
     end

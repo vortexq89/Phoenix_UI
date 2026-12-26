@@ -1,9 +1,9 @@
 local _, ns = ...
 
---[[ Public plugin API (docs/PLUGIN_API.md). The ONE global Phoenix exposes for other addons: `PhoenixUI`.
+--[[ Public plugin API (docs/PLUGIN_API.md). The ONE global Vortex exposes for other addons: `VortexUI`.
     Stable contract, versioned by API_MAJOR (breaking change) and API_MINOR (additions). Everything a plugin needs
     goes through these functions; the internal namespace is not part of the contract.
-    Plugins are ordinary Phoenix modules: they get saved settings in the active profile, live on/off from the
+    Plugins are ordinary Vortex modules: they get saved settings in the active profile, live on/off from the
     module list, a settings page in the v4 Flow layout, Layout-mode movers and the theme. ]]
 
 local API_MAJOR, API_MINOR = 1, 2 -- 1.1: art kit theme API; 1.2: v8.1 slots (DressArt, ArtEnabled), GetState, On returns ok
@@ -13,16 +13,16 @@ api.API_MAJOR, api.API_MINOR = API_MAJOR, API_MINOR
 
 function api:GetVersion() return ns.version, API_MAJOR, API_MINOR end
 
--- True when this Phoenix provides at least major.minor of the API (same major only).
+-- True when this Vortex provides at least major.minor of the API (same major only).
 function api:Supports(major, minor)
     return major == API_MAJOR and (minor or 0) <= API_MINOR
 end
 
--- keys Phoenix keeps for its own plugins (current and planned)
+-- keys Vortex keeps for its own plugins (current and planned)
 local RESERVED = { Raid = true, Cooldowns = true, Reminders = true, Toast = true, Quickdraw = true, Macros = true,
     MythicPlus = true, Movers = true, General = true, Profiles = true }
 
-local function check(cond, msg) if not cond then error("PhoenixUI: " .. msg, 3) end end
+local function check(cond, msg) if not cond then error("VortexUI: " .. msg, 3) end end
 
 -- Register a plugin. key: unique "Vendor_Name" string. def: { label, desc, category ("system" | "interface" |
 -- "combat" | "social" | "utility"), order, icon, defaults, OnInitialize, OnEnable, OnDisable, Refresh,
@@ -31,12 +31,12 @@ local function check(cond, msg) if not cond then error("PhoenixUI: " .. msg, 3) 
 function api:RegisterPlugin(key, def)
     check(type(key) == "string" and key:match("^[%w_]+$"), "plugin key must be letters, digits and _")
     check(type(def) == "table", "plugin definition must be a table")
-    check(def.apiMajor == nil or def.apiMajor == API_MAJOR, ("plugin %s needs API %s, this Phoenix has %d"):format(key,
+    check(def.apiMajor == nil or def.apiMajor == API_MAJOR, ("plugin %s needs API %s, this Vortex has %d"):format(key,
         tostring(def.apiMajor), API_MAJOR))
     check(not ns.modules[key], "plugin key already used: " .. key)
-    -- third-party keys are namespaced ("Vendor_Name"), so a later Phoenix plugin key can never be taken over
-    check(key:find("_", 2, true) and not key:find("^Phoenix") and not (ns.Plugins and ns.Plugins.byKey[key])
-        and not RESERVED[key], "plugin key must be Vendor_Name and not a Phoenix key: " .. key)
+    -- third-party keys are namespaced ("Vendor_Name"), so a later Vortex plugin key can never be taken over
+    check(key:find("_", 2, true) and not key:find("^Vortex") and not (ns.Plugins and ns.Plugins.byKey[key])
+        and not RESERVED[key], "plugin key must be Vendor_Name and not a Vortex key: " .. key)
     local copy = {} -- the module is a copy: one def table registered twice must not share state
     for k, v in pairs(def) do copy[k] = v end
     def = copy
@@ -44,7 +44,7 @@ function api:RegisterPlugin(key, def)
     def.label, def.desc = def.label or key, def.desc or ""
     def.icon = def.icon or "general"
     local m = ns:NewModule(key, def)
-    -- Registered after Phoenix loaded its profile: bind, initialize and (after login) enable now.
+    -- Registered after Vortex loaded its profile: bind, initialize and (after login) enable now.
     if ns.DB.profile then -- NewModule already bound it
         if m.OnInitialize and not ns.SafeCall(m.OnInitialize, m) then m.state = "errored" end
         if IsLoggedIn() and m.state ~= "errored" and m:ShouldEnable() then m:Enable() end
@@ -58,7 +58,7 @@ function api:GetPlugin(key)
 end
 
 -- A plugin's lifecycle state ("disabled" | "enabled" | "errored" ...) and, for a built-in plugin, why it did not load.
--- Watch PUI_MODULE_STATE (Listen) to see it change.
+-- Watch VUI_MODULE_STATE (Listen) to see it change.
 function api:GetState(key)
     local m = ns.modules[key]
     if not m then return nil end
@@ -66,7 +66,7 @@ function api:GetState(key)
     return m.state, p and p.reason or m.lastError
 end
 
--- Settings page rows (same schema as Phoenix's own pages: header, toggle, range, select, color, texture, input,
+-- Settings page rows (same schema as Vortex's own pages: header, toggle, range, select, color, texture, input,
 -- button, description; `key` is a dotted path into module.db). Every change calls module:Refresh() live.
 function api:RegisterSettings(key, rows)
     check(ns.modules[key], "register the plugin before its settings: " .. tostring(key))
@@ -75,7 +75,7 @@ function api:RegisterSettings(key, rows)
 end
 
 -- Layout-mode mover. store = { get = fn -> { point, x, y }, set = fn(v), apply = fn(), reset = fn() } (all optional;
--- without a store Phoenix saves the position itself).
+-- without a store Vortex saves the position itself).
 -- Movers off or not loaded yet: the registration is queued and replayed when it loads (returns false meanwhile).
 local pendingMovers = {}
 local function liveMovers()
@@ -89,7 +89,7 @@ function api:RegisterMover(key, frame, label, store)
     pendingMovers[key] = { frame, label, store }
     return false
 end
-ns.Events:Listen("PUI_MODULE_STATE", pendingMovers, function()
+ns.Events:Listen("VUI_MODULE_STATE", pendingMovers, function()
     local movers = next(pendingMovers) and liveMovers()
     if not movers then return end
     for key, v in pairs(pendingMovers) do movers:Register(key, v[1], v[2], v[3]); pendingMovers[key] = nil end
@@ -114,7 +114,7 @@ end
 function api:OnTheme(frame, fn) ns.Skin:Register(frame, fn) end
 
 ---------------------------------------------------------------- picture art (retired)
--- Phoenix draws its look with Core/Skin.lua now, so there is no picture kit left to swap or paint. The 1.1 calls stay,
+-- Vortex draws its look with Core/Skin.lua now, so there is no picture kit left to swap or paint. The 1.1 calls stay,
 -- and do nothing, so a plugin written for them keeps loading; ArtEnabled() tells it to draw its own look.
 local HANDLE = { Set = function() end, Clear = function() end, Remove = function() end }
 function api:OverrideArt(owner, tokens)
@@ -130,8 +130,8 @@ function api:DressArt() return nil end
 function api:ArtEnabled() return false end
 
 ---------------------------------------------------------------- events
--- Game events and Phoenix messages ("PUI_THEME_CHANGED", "PUI_PROFILE_CHANGED", "PUI_MODULE_STATE",
--- "PUI_SETTING_CHANGED", "PUI_COMBAT_END"). owner: any table, used to unregister.
+-- Game events and Vortex messages ("VUI_THEME_CHANGED", "VUI_PROFILE_CHANGED", "VUI_MODULE_STATE",
+-- "VUI_SETTING_CHANGED", "VUI_COMBAT_END"). owner: any table, used to unregister.
 function api:On(event, owner, fn) return ns.Events:On(event, owner, fn) end
 function api:Off(event, owner) ns.Events:Off(event, owner) end
 function api:Listen(message, owner, fn) ns.Events:Listen(message, owner, fn) end
@@ -143,9 +143,9 @@ function api:IsSecret(v) return ns.Secret.IsSecret ~= nil and ns.Secret.IsSecret
 function api:OpenSettings(key) if ns.Config and ns.Config.Show then ns.Config:Show(key) end end
 
 -- Read-only from the outside: plugins cannot replace the API's functions.
-PhoenixUI = setmetatable({}, {
+VortexUI = setmetatable({}, {
     __index = api,
-    __newindex = function() error("PhoenixUI is read-only", 2) end,
+    __newindex = function() error("VortexUI is read-only", 2) end,
     __metatable = false,
 })
 ns.API = api

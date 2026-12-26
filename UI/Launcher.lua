@@ -2,20 +2,20 @@ local _, ns = ...
 local L = ns.L
 local W, Skin = ns.Widgets, ns.Skin
 
---[[ The settings window lives in a separate load-on-demand addon, Phoenix_UI_Options, so its pages, previews
-    and option schemas cost nothing until you open it. This file stays in Phoenix_UI: it owns ns.Config's
+--[[ The settings window lives in a separate load-on-demand addon, Vortex_UI_Options, so its pages, previews
+    and option schemas cost nothing until you open it. This file stays in Vortex_UI: it owns ns.Config's
     front door (Toggle / Show / ResetPosition load the window first, then the real methods take over the same
     table), the landing page in Options → AddOns, the Addon Compartment entry and the first-install picker.
-    Phoenix_UI_Options reaches this addon's namespace through a global that exists only while it loads. ]]
-local OPTIONS = "Phoenix_UI_Options"
+    Vortex_UI_Options reaches this addon's namespace through a global that exists only while it loads. ]]
+local OPTIONS = "Vortex_UI_Options"
 local Config = ns.Config or {}
 ns.Config = Config
 local Launcher = {}
 ns.Launcher = Launcher
 
--- Version strings of Phoenix_UI and Phoenix_UI_Options (nil when the options folder is missing).
+-- Version strings of Vortex_UI and Vortex_UI_Options (nil when the options folder is missing).
 function Launcher:Versions()
-    return C_AddOns.GetAddOnMetadata("Phoenix_UI", "Version"), C_AddOns.GetAddOnMetadata(OPTIONS, "Version")
+    return C_AddOns.GetAddOnMetadata("Vortex_UI", "Version"), C_AddOns.GetAddOnMetadata(OPTIONS, "Version")
 end
 
 -- Loads the settings addon once; true when the real window code is in place.
@@ -23,9 +23,9 @@ function Launcher:Load()
     if Config.loaded then return true end
     if self.failed then return false end
     local reason
-    PhoenixUI_Bridge = ns
+    VortexUI_Bridge = ns
     local ok, loaded, why = pcall(C_AddOns.LoadAddOn, OPTIONS)
-    PhoenixUI_Bridge = nil
+    VortexUI_Bridge = nil
     if ok and loaded and Config.loaded then
         -- Updating only one of the two folders leaves the window out of step with the addon: say so once.
         local mine, theirs = Launcher:Versions()
@@ -38,7 +38,7 @@ function Launcher:Load()
     return false
 end
 
--- Front-door methods; Phoenix_UI_Options' Window.lua replaces them on the same table.
+-- Front-door methods; Vortex_UI_Options' Window.lua replaces them on the same table.
 for _, name in ipairs({ "Toggle", "Show", "ResetPosition", "ShowStylePicker", "ShowModulePicker", "ShowSetupFinish",
     "RunSetupWizard", "ShowShare" }) do
     local front
@@ -73,7 +73,7 @@ local function buildLanding()
     f.text:SetPoint("TOPLEFT", 36, -130)
     f.text:SetWidth(420)
     f.text:SetText(L.SETTINGS_LANDING)
-    f.open = W:Button(f, L.OPEN_CONFIG, "primary", "cat-phoenix", 200)
+    f.open = W:Button(f, L.OPEN_CONFIG, "primary", "cat-vortex", 200)
     f.open:SetPoint("TOPLEFT", f.text, "BOTTOMLEFT", 0, -20)
     f.open.onClick = openFromSettings
     f.hint = W.Text(f, "small", "text.muted")
@@ -108,7 +108,7 @@ function Config:RegisterBlizzard()
                 end
             end,
             funcOnEnter = function(button)
-                W.ShowTooltip(button, ns.Icons:Markup("cat-phoenix", 14, "accent.primary") .. " " .. ns.title, L.COMPARTMENT_TIP)
+                W.ShowTooltip(button, ns.Icons:Markup("cat-vortex", 14, "accent.primary") .. " " .. ns.title, L.COMPARTMENT_TIP)
             end,
             funcOnLeave = function() W.HideTooltip() end,
         }

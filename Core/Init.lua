@@ -6,7 +6,7 @@ local L = ns.L
     PLAYER_LOGIN  -> enable modules, Blizzard integration, one-time migration notice ]]
 local Init = {}
 -- Fixed English text (not localised) so reports are easy to find and delete on the dashboard.
-ns.TEST_ERROR = "PHOENIX TEST ERROR - safe to delete (/phoenix testerror)"
+ns.TEST_ERROR = "VORTEX TEST ERROR - safe to delete (/vortex testerror)"
 
 -- Actions the slash shortcuts share with their settings controls (no feature needs a typed command).
 -- A harmless, clearly labelled Lua error to try the bug catcher and the uploader end to end; raised on the next
@@ -21,8 +21,8 @@ function ns.SetDebug(on)
     ns:Print(L.SLASH_DEBUG, ns.debug and L.ENABLED or L.DISABLED)
 end
 
---[[ /pui report: the game writes the error log (PhoenixUIBugsDB) to disk only on a reload, logout or exit, so this
-    reloads (tools/pui_reports.py and the Phoenix Uploader read it then). /pui report full first opens and measures
+--[[ /vortex report: the game writes the error log (VortexUIBugsDB) to disk only on a reload, logout or exit, so this
+    reloads (tools/vui_reports.py and the Vortex Uploader read it then). /vortex report full first opens and measures
     every settings page in the game itself (text cuts, overlaps, off-screen parts; Core/DevDiag.lua). ]]
 function Init.Report(full)
     if InCombatLockdown() then ns:Print(L.SLASH_REPORT_COMBAT) return end
@@ -36,7 +36,7 @@ function Init.Report(full)
     C_UI.Reload()
 end
 
--- Phoenix's Layout mode: a box on every frame; drag to move, double-click to open its settings. Without
+-- Vortex's Layout mode: a box on every frame; drag to move, double-click to open its settings. Without
 -- the Movers module (or in combat) Blizzard's Edit Mode opens instead.
 function ns.OpenLayoutMode()
     local movers = ns:GetModule("Movers")
@@ -47,7 +47,7 @@ function ns.OpenLayoutMode()
     end
 end
 
--- /pui <command> …; the page of a module opens by the module's own name.
+-- /vortex <command> …; the page of a module opens by the module's own name.
 local COMMANDS = {
     config = function() ns.Config:Toggle() end,
     settings = function() ns.Config:OpenBlizzardSettings() end,
@@ -67,7 +67,7 @@ local COMMANDS = {
         ns.Config:ResetPosition()
         ns:Print(L.SLASH_RESET_DONE)
     end,
-    pin = function() -- (Phoenix_UI_GroupFrames/Pinned.lua)
+    pin = function() -- (Vortex_UI_GroupFrames/Pinned.lua)
         local groups = ns:GetModule("GroupFrames")
         if groups and groups.PinTarget and groups:IsEnabled() then groups:PinTarget() else ns.Config:Show("GroupFrames") end
     end,
@@ -107,15 +107,19 @@ ns.TestSlash = slash -- the smoke harness drives sub-commands through this
 ns.Events:On("ADDON_LOADED", Init, function(_, _, name)
     if name ~= ADDON then return end
     ns.Events:Off("ADDON_LOADED", Init)
+    local inherited = ns.InheritSettings()
     ns.DB:Init()
     ns.Plugins:Boot()
     ns:InitializeModules()
-    RegisterNewSlashCommand(slash, "pui", "phoenix")
+    RegisterNewSlashCommand(slash, "vortex", "vui")
+    RegisterNewSlashCommand(slash, "pui", "phoenix") -- (the old name's commands)
+    Init.inherited = inherited
 end)
 
 ns.Events:On("PLAYER_LOGIN", Init, function()
     ns:EnableModules()
     ns.SafeCall(ns.Config.RegisterBlizzard, ns.Config)
+    if Init.inherited then ns:Print(L.INHERITED) end
     local report = ns.Migrations.legacyReport
     if report then
         ns:Print(L.MIGRATION_DONE, report.imported)

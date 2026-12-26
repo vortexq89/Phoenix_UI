@@ -1,4 +1,4 @@
-# Windows build of dist\PhoenixUploader.exe. Same flags as build.sh.
+# Windows build of dist\VortexUploader.exe. Same flags as build.sh.
 #   .\build.ps1                       # placeholder key (the exe then needs config.json next to it)
 #   $env:PHOENIX_INGEST_KEY="xxxx"; .\build.ps1
 $ErrorActionPreference = "Stop"
@@ -11,5 +11,5 @@ if (Get-Command go-winres -ErrorAction SilentlyContinue) { go-winres make --arch
 go test ./...
 New-Item -ItemType Directory -Force dist | Out-Null
 $env:CGO_ENABLED = "0"; $env:GOOS = "windows"; $env:GOARCH = "amd64"
-go build -trimpath -ldflags $ld -o dist\PhoenixUploader.exe .
-Get-FileHash dist\PhoenixUploader.exe -Algorithm SHA256
+go build -trimpath -ldflags $ld -o dist\VortexUploader.exe .
+Get-FileHash dist\VortexUploader.exe -Algorithm SHA256

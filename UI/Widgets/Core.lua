@@ -2,7 +2,7 @@ local _, ns = ...
 
 --[[ ns.Widgets — themed controls for the config window. Every widget:
     :SetValue(v) / :GetValue(), .onChange = function(widget, value), :SetEnabledState(bool).
-    Colours always come from ns.Theme; widgets re-theme on PUI_THEME_CHANGED via ns.Skin:Register. ]]
+    Colours always come from ns.Theme; widgets re-theme on VUI_THEME_CHANGED via ns.Skin:Register. ]]
 local W = {}
 ns.Widgets = W
 local Theme, Skin, Media = ns.Theme, ns.Skin, ns.Media
@@ -103,7 +103,7 @@ function W.Color(tex, token, alpha)
     tex:SetVertexColor(r, g, b, alpha or a)
 end
 
--- Tintable glyph from the Phoenix icon set (ns.Icons). Colour with ns.Icons:Tint / :SetState.
+-- Tintable glyph from the Vortex icon set (ns.Icons). Colour with ns.Icons:Tint / :SetState.
 function W.Icon(parent, name, size, token, layer)
     return ns.Icons:Create(parent, name, size or 16, token or "text.secondary", layer)
 end
@@ -115,8 +115,8 @@ function W.TileColor(bg, icon, token, alpha)
     W.Color(bg, art and "bg.sunken" or token, art and 1 or alpha)
     local w = bg:GetWidth()
     if type(w) == "number" and w > 0 then
-        icon.puiGlyph = icon.puiGlyph or icon:GetWidth()
-        local size = art and (w - 4) or icon.puiGlyph
+        icon.vuiGlyph = icon.vuiGlyph or icon:GetWidth()
+        local size = art and (w - 4) or icon.vuiGlyph
         icon:SetSize(size, size)
     end
 end

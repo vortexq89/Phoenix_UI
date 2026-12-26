@@ -1,15 +1,16 @@
 local _, ns = ...
 
---[[ ns.Profiles — share strings: "!PUI2!" .. Base64(Deflate(CBOR(payload))) via C_EncodingUtil.
+--[[ ns.Profiles — share strings: "!VUI2!" .. Base64(Deflate(CBOR(payload))) via C_EncodingUtil.
     v2 payloads carry a header (title, author, client flavor, addon version, date, module list) and a checksum
-    of the settings, so a damaged paste is refused instead of half-applied; "!PUI1!" strings still import.
-    Every string has a short code (PX-XXXX-XXXX, a fingerprint of the settings) that names it on the Phoenix
+    of the settings, so a damaged paste is refused instead of half-applied; "!VUI1!" strings still import,
+    and so do those of the time when Vortex was called Phoenix ("!PUI…").
+    Every string has a short code (PX-XXXX-XXXX, a fingerprint of the settings) that names it on the Vortex
     website's Profiles page and lets two people check they hold the same design.
     A look (P:Export with meta.look) holds only colours, fonts, textures and borders (Config/Look.lua). Chat links and
     the transfer between players: ShareLink.lua and Share.lua. ]]
 local P = {}
 ns.Profiles = P
-local PREFIX, PREFIX1 = "!PUI2!", "!PUI1!"
+local PREFIX, PREFIX1 = "!VUI2!", "!VUI1!"
 local E = C_EncodingUtil
 P.VERSION = 2
 
@@ -96,7 +97,7 @@ function P:Decode(text)
     if type(text) ~= "string" then return nil, "IMPORT_ERR_EMPTY" end
     text = text:gsub("%s", "")
     if text == "" then return nil, "IMPORT_ERR_EMPTY" end
-    local head = text:sub(1, #PREFIX)
+    local head = text:sub(1, #PREFIX):gsub("^!PUI", "!VUI")
     if head ~= PREFIX and head ~= PREFIX1 then return nil, "IMPORT_ERR_PREFIX" end
     local ok, raw = pcall(E.DecodeBase64, text:sub(#PREFIX + 1))
     if not ok or not raw then return nil, "IMPORT_ERR_CORRUPT" end

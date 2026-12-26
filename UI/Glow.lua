@@ -1,6 +1,6 @@
 local _, ns = ...
 
---[[ ns.Glow — Phoenix's own button glows (proc alerts, assisted-combat highlight, preview).
+--[[ ns.Glow — Vortex's own button glows (proc alerts, assisted-combat highlight, preview).
     A glow is a plain child frame laid over its owner; nothing on the owner is touched, so it is safe on
     Blizzard's secure buttons in combat. One driver frame animates every visible glow and only runs while one is
     shown. General → Reduce motion draws each style still.

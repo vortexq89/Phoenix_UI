@@ -1,9 +1,9 @@
-# Phoenix Studio
+# Vortex Studio
 
 The owner's brief (4 Dec 2026): a settings design not seen before, stunning and very easy, where players change
 what they see by touching it, starting with the Player and Target frames and everything attached to them
 (buffs, debuffs, class resource, mana and health bars, their texts), better than EllesmereUI. Concept: the
-"Phoenix Studio" board in the design file "Phoenix UI settings redesign".
+"Vortex Studio" board in the design file "Vortex UI settings redesign".
 
 ## What EllesmereUI does (studied 4 Dec, method only)
 
@@ -15,9 +15,9 @@ what they see by touching it, starting with the Player and Target frames and eve
 - **Gaps**: no direct change on the frame (size, place, text, colour), no per-part inspector (the whole page stays),
   no parts list, no scene states beyond a few, no mirror between Player and Target, no keyboard nudge, no before/after.
 
-## Phoenix Studio (target)
+## Vortex Studio (target)
 
-One mode of the Unit Frames page ("Studio" | "All settings"), built on what Phoenix already has: previews drawn by
+One mode of the Unit Frames page ("Studio" | "All settings"), built on what Vortex already has: previews drawn by
 the real frame builder, hot spots that know their setting keys, edge drag (PreviewDrag.lua) and Undo.
 
 | Area | What it does |

@@ -94,7 +94,7 @@ func (u *Uploader) Send(installID string, rs []Report) (*UploadResult, error) {
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-Phoenix-Key", u.Key)
-	req.Header.Set("User-Agent", "PhoenixUploader/"+version+" (+https://vq8s.com/phoenix-ui)")
+	req.Header.Set("User-Agent", "VortexUploader/"+version+" (+https://vq8s.com/vortex-ui)")
 	res, err := u.Client.Do(req)
 	if err != nil {
 		return nil, &RetryError{After: time.Minute, Err: err}

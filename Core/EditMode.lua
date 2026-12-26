@@ -1,12 +1,12 @@
 local _, ns = ...
 
---[[ ns.EditMode — puts Phoenix-owned frames into Phoenix's Layout mode (Movers). They were also in Blizzard Edit
+--[[ ns.EditMode — puts Vortex-owned frames into Vortex's Layout mode (Movers). They were also in Blizzard Edit
     Mode via LibEditMode until Layout became the one way to move them; LibEditMode is still used for the
     active Edit Mode layout name, so saved spots follow Blizzard's layout switch as before (the encounter bars and
     warnings, M+ timer, spell history, XP bar and data text panels were only in Edit Mode).
-    Positions are stored per Edit Mode layout in PhoenixUIDB.global.layouts[layout][key]; a place set in Layout
-    mode also carries the frame's scale and opacity. Blizzard's own systems are never moved by Phoenix_UI: the player
-    can switch to a game layout made for it (EM:UsePhoenixLayout), and the game places them. ]]
+    Positions are stored per Edit Mode layout in VortexUIDB.global.layouts[layout][key]; a place set in Layout
+    mode also carries the frame's scale and opacity. Blizzard's own systems are never moved by Vortex_UI: the player
+    can switch to a game layout made for it (EM:UseVortexLayout), and the game places them. ]]
 local LEM = LibStub("LibEditMode")
 local EM = {}
 ns.EditMode = EM
@@ -75,7 +75,7 @@ function EM:Register(frame, opts)
     local entry = { key = opts.key, frame = frame, default = opts.default }
     registered[opts.key] = entry
     frame.editModeName = opts.name
-    -- Layout only: Phoenix frames are not part of Blizzard's Edit Mode, so each frame
+    -- Layout only: Vortex frames are not part of Blizzard's Edit Mode, so each frame
     -- has one way to move. Saved spots stay where they were (per Edit Mode layout name, read by apply()).
     local movers = ns.GetModule and ns:GetModule("Movers")
     if movers and movers.Register then
@@ -86,7 +86,7 @@ function EM:Register(frame, opts)
     apply(entry)
 end
 
--- A Phoenix frame's saved place in the active layout ({ point, x, y } in UIParent units), nil when at its default.
+-- A Vortex frame's saved place in the active layout ({ point, x, y } in UIParent units), nil when at its default.
 function EM:GetPlace(key)
     local p = store()[key]
     if not p then return nil end
@@ -94,7 +94,7 @@ function EM:GetPlace(key)
     return { point = p.point, x = p.x * k, y = p.y * k }
 end
 
--- Sets a Phoenix frame's place in the active layout (nil: back to its default), whether or not it is loaded yet.
+-- Sets a Vortex frame's place in the active layout (nil: back to its default), whether or not it is loaded yet.
 function EM:SetPlace(key, pos)
     store()[key] = pos and { point = pos.point, x = pos.x, y = pos.y, ui = true } or nil
     local entry = registered[key]
@@ -104,7 +104,7 @@ function EM:SetPlace(key, pos)
     end
 end
 
--- Layout with this Phoenix frame selected (the frames are in Layout as "em.<key>").
+-- Layout with this Vortex frame selected (the frames are in Layout as "em.<key>").
 function EM:Focus(key)
     local movers = ns.GetModule and ns:GetModule("Movers")
     if movers and movers.Focus then return movers:Focus("em." .. key) end
@@ -117,7 +117,7 @@ function EM:Open()
     end)
 end
 
--- Layout profiles: Phoenix frame spots are kept per Blizzard Edit Mode layout, so switching
+-- Layout profiles: Vortex frame spots are kept per Blizzard Edit Mode layout, so switching
 -- layouts there switches them here. These let the Layout page show the set in use and copy one set to another.
 function EM:ActiveLayout() return LEM:GetActiveLayoutName() or "Default" end
 
@@ -143,13 +143,13 @@ function EM:CopyLayout(from)
     return true
 end
 
--- A game layout made for Phoenix. Blizzard's own pieces (quest tracker, cooldown rows, micro menu, bags, experience
--- bar) stand where the active Edit Mode layout puts them; one made for another UI runs them through Phoenix's frames,
+-- A game layout made for Vortex. Blizzard's own pieces (quest tracker, cooldown rows, micro menu, bags, experience
+-- bar) stand where the active Edit Mode layout puts them; one made for another UI runs them through Vortex's frames,
 -- and Forever's own default has the micro menu under the action bars. This one is the
 -- game's Modern layout with those pieces moved clear and the player's own chat window. It is added beside the
 -- player's layouts, never over one, through C_EditMode only; the caller reloads at once, so nothing Blizzard's Edit
 -- Mode ran inside this click stays tainted.
-local PHOENIX_LAYOUT = "Phoenix UI"
+local VORTEX_LAYOUT, OLD_LAYOUT = "Vortex UI", "Phoenix UI" -- (made before the addon got its new name)
 
 local function presetCount() return Enum.EditModePresetLayoutsMeta.NumValues end
 -- where a saved layout is: its place in the list, and the index the game counts it by (the presets come first)
@@ -161,7 +161,10 @@ local function busy()
     if EditModeManagerFrame and EditModeManagerFrame:IsShown() then return ns.L.GEN_GAME_LAYOUT_EDITING end
 end
 
-function EM:PhoenixLayoutActive() return self:ActiveLayout() == PHOENIX_LAYOUT end
+function EM:VortexLayoutActive()
+    local name = self:ActiveLayout()
+    return name == VORTEX_LAYOUT or name == OLD_LAYOUT
+end
 
 local function moveSystem(systems, system, index, point, relativeTo, relativePoint, x, y)
     for _, s in ipairs(systems) do
@@ -173,9 +176,9 @@ local function moveSystem(systems, system, index, point, relativeTo, relativePoi
     end
 end
 
--- The systems of the Phoenix layout. mine: the layout in use (nil: a preset); height: the screen in UI units.
+-- The systems of the Vortex layout. mine: the layout in use (nil: a preset); height: the screen in UI units.
 local TRACKER_TOP, TRACKER_BOTTOM = 275, 96 -- below the minimap; above the micro menu and bags
-function EM.PhoenixSystems(systems, mine, height)
+function EM.VortexSystems(systems, mine, height)
     local S = Enum.EditModeSystem
     local tracker = moveSystem(systems, S.ObjectiveTracker, nil, "TOPRIGHT", "UIParent", "TOPRIGHT", -110, -TRACKER_TOP)
     -- the setting counts from 400 in steps of 10; taller than the room left, the game pushes it over the minimap
@@ -183,7 +186,7 @@ function EM.PhoenixSystems(systems, mine, height)
     for _, set in ipairs(tracker and tracker.settings or {}) do
         if set.setting == Enum.EditModeObjectiveTrackerSetting.Height then set.value = math.max(0, math.min(60, steps)) end
     end
-    -- the experience and reputation bars go to the top edge: the bottom one is Phoenix's data texts and bars
+    -- the experience and reputation bars go to the top edge: the bottom one is Vortex's data texts and bars
     local bars = Enum.EditModeStatusTrackingBarSystemIndices
     moveSystem(systems, S.StatusTrackingBar, bars.StatusTrackingBar1, "TOP", "UIParent", "TOP", 0, 0)
     moveSystem(systems, S.StatusTrackingBar, bars.StatusTrackingBar2, "TOP", "UIParent", "TOP", 0, -17)
@@ -201,13 +204,14 @@ end
 
 -- Makes the layout when it is not there yet and switches to it. Returns true (the caller must reload), or false and
 -- the reason to show: in combat, Blizzard's Edit Mode is open, or the account has its five layouts already.
-function EM:UsePhoenixLayout()
+function EM:UseVortexLayout()
     local why = busy()
     if why then return false, why end
     local info = C_EditMode.GetLayouts()
     local before = info.activeLayout
     local current = info.layouts[before - presetCount()]
-    local _, index = findLayout(info, PHOENIX_LAYOUT)
+    local _, index = findLayout(info, VORTEX_LAYOUT)
+    if not index then _, index = findLayout(info, OLD_LAYOUT) end
     if index then
         C_EditMode.SetActiveLayout(index)
     else
@@ -217,16 +221,16 @@ function EM:UsePhoenixLayout()
         if at >= Constants.EditModeConsts.EditModeMaxLayoutsPerType then return false, ns.L.GEN_GAME_LAYOUT_FULL end
         local layout = EditModePresetLayoutManager:GetCopyOfPresetLayouts()[1]
         layout.layoutIndex = nil
-        layout.layoutName, layout.layoutType = PHOENIX_LAYOUT, Account
-        EM.PhoenixSystems(layout.systems, current and current.systems, UIParent:GetHeight())
+        layout.layoutName, layout.layoutType = VORTEX_LAYOUT, Account
+        EM.VortexSystems(layout.systems, current and current.systems, UIParent:GetHeight())
         table.insert(info.layouts, at + 1, layout) -- account layouts first, then the character's, as the game keeps them
         C_EditMode.SaveLayouts(info)
         C_EditMode.OnLayoutAdded(presetCount() + at + 1, true, false)
     end
-    -- Phoenix's own frames keep their places, which are saved per game layout
+    -- Vortex's own frames keep their places, which are saved per game layout
     local layouts = ns.DB.sv.global.layouts
-    if layouts[PHOENIX_LAYOUT] == nil and layouts[self:ActiveLayout()] then
-        layouts[PHOENIX_LAYOUT] = CopyTable(layouts[self:ActiveLayout()])
+    if layouts[VORTEX_LAYOUT] == nil and layouts[self:ActiveLayout()] then
+        layouts[VORTEX_LAYOUT] = CopyTable(layouts[self:ActiveLayout()])
     end
     if before ~= index then
         local g = ns.DB.sv.global
@@ -237,7 +241,7 @@ function EM:UsePhoenixLayout()
 end
 
 -- Back to the layout this character used before. Same returns.
-function EM:LeavePhoenixLayout()
+function EM:LeaveVortexLayout()
     local why = busy()
     if why then return false, why end
     local was = (ns.DB.sv.global.gameLayoutBefore or {})[ns.DB.charKey] or {}

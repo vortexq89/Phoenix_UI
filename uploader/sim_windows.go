@@ -35,17 +35,17 @@ func msgBox(title, text string, flags uintptr) int {
 // window that says what is downloaded, from where, how it is checked and where it goes. "No" is the default
 // button.
 func askConsent(b SimcBuild, char, dir string) (bool, bool) {
-	who := "Phoenix UI asked for a simulation"
+	who := "Vortex UI asked for a simulation"
 	if char != "" {
 		who += " of " + char
 	}
 	text := fmt.Sprintf("%s.\n\nSims run on this PC with SimulationCraft, a free program by the SimulationCraft project (GPL-3.0). "+
-		"Phoenix UI does not include it.\n\nDownload SimulationCraft %s (for WoW %s) now?\n\n"+
+		"Vortex UI does not include it.\n\nDownload SimulationCraft %s (for WoW %s) now?\n\n"+
 		"  - about %d MB from downloads.simulationcraft.org\n"+
 		"  - checked against the SHA-256 of the official SimulationCraft build before it is used\n"+
 		"  - kept in %s; nothing else is installed and nothing is uploaded\n\n"+
 		"You can remove it any time: tray icon > Remove SimulationCraft.", who, b.Version, b.WowBuild, b.Size>>20, dir)
-	return msgBox("Phoenix UI - download SimulationCraft?", text, mbYesNo|mbIconQuestion|mbSetForeground|mbDefButton2) == idYes, true
+	return msgBox("Vortex UI - download SimulationCraft?", text, mbYesNo|mbIconQuestion|mbSetForeground|mbDefButton2) == idYes, true
 }
 
 // notifySim offers the full SimC report when a sim finishes.

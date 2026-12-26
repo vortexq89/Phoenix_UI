@@ -1,5 +1,5 @@
 -- What a player would see in Blizzard's windows (tools/smoke/blizzard.lua builds them): titles, tabs, rows, items. Each scene
--- fills one window, lets Phoenix dress it the way it does in the game and takes its picture, with Phoenix's look and without.
+-- fills one window, lets Vortex dress it the way it does in the game and takes its picture, with Vortex's look and without.
 return function(B, ctx)
     local env, ns, Geo = ctx.env, ctx.ns, ctx.Geo
     local function g(name) return rawget(env, name) end
@@ -101,7 +101,7 @@ return function(B, ctx)
         local f, pane = g("CharacterFrame"), g("CharacterStatsPane")
         f:ClearAllPoints(); f:SetPoint("TOPLEFT", ctx.UI, "TOPLEFT", 40, -100)
         f:SetSize(540, 424)
-        title(f, "Phoenixia", "atlas:groupfinder-eye-frame")
+        title(f, "Vortexia", "atlas:groupfinder-eye-frame")
         f.Inset:SetPoint("BOTTOMRIGHT", f, "BOTTOMLEFT", 332, 4)
         f.InsetRight:Show(); pane:Show()
         local click = tabs(f, { g("CharacterFrameTab1"), g("CharacterFrameTab2"), g("CharacterFrameTab3") }, 1)
@@ -248,7 +248,7 @@ return function(B, ctx)
     B.scenes.gossip = { window = "GossipFrame", paper = function() return g("GossipFrame").Background end, fill = function()
         local f = g("GossipFrame")
         title(f, "Archmage Aethas", "atlas:groupfinder-eye-frame")
-        local dark = not os.getenv("PUI_BLIZZARD_PLAIN")
+        local dark = not os.getenv("VUI_BLIZZARD_PLAIN")
         f.Background:SetAtlas(dark and "QuestBG-Parchment-Accessibility4" or "QuestBG-Parchment", true)
         hide(f.FriendshipStatusBar)
         for _, k in ipairs({ "MaterialTopLeft" }) do hide(f.GreetingPanel[k]) end
@@ -274,7 +274,7 @@ return function(B, ctx)
     end }
     B.scenes.gossip2 = { window = "QuestFrame", paper = function() return g("QuestFrameDetailPanel").Bg end, fill = function()
         local f = g("QuestFrame")
-        local dark = not os.getenv("PUI_BLIZZARD_PLAIN")
+        local dark = not os.getenv("VUI_BLIZZARD_PLAIN")
         title(f, "Archmage Aethas", "atlas:groupfinder-eye-frame")
         g("QuestFramePortrait"):Hide(); hide(f.AccountCompletedNotice, f.FriendshipStatusBar)
         hide("QuestFrameRewardPanel", "QuestFrameProgressPanel", "QuestFrameGreetingPanel")
@@ -377,7 +377,7 @@ return function(B, ctx)
         local f = g("TradeFrame")
         title(f, "", "atlas:groupfinder-eye-frame")
         hide("TradeHighlightPlayer", "TradeHighlightRecipient", "TradeHighlightPlayerEnchant", "TradeHighlightRecipientEnchant")
-        g("TradeFramePlayerNameText"):SetText("Phoenixia"); g("TradeFrameRecipientNameText"):SetText("Thalindra")
+        g("TradeFramePlayerNameText"):SetText("Vortexia"); g("TradeFrameRecipientNameText"):SetText("Thalindra")
         f.RecipientOverlay.portrait:SetAtlas("groupfinder-eye-frame")
         for i = 1, 7 do
             for _, side in ipairs({ "Player", "Recipient" }) do
@@ -449,7 +449,7 @@ return function(B, ctx)
         local f = g("GameMenuFrame")
         for _, k in ipairs({ "NewOptionsFrame", "NewExternalEventFrame", "FrameGlow" }) do hide(f[k]) end
         if f.Header then f.Header.Text:SetText("Game Menu") end
-        -- (the game's own order and numbers: MainMenuFrameTemplates.xml, GameMenuFrame.lua; the last two are Phoenix's)
+        -- (the game's own order and numbers: MainMenuFrameTemplates.xml, GameMenuFrame.lua; the last two are Vortex's)
         local list, top = {}, 48
         for i, part in ipairs({ { "GAMEMENU_OPTIONS", "BLIZZARD_STORE" }, { "ADDONS", "GAMEMENU_NEW_BUTTON", "HUD_EDIT_MODE_MENU", "GAMEMENU_SUPPORT",
             "MACROS" }, { "LOG_OUT", "EXIT_GAME" }, { "RETURN_TO_GAME" }, { ns.L.LAUNCHER_TITLE, ns.L.RELOAD_UI } }) do
@@ -465,7 +465,7 @@ return function(B, ctx)
         rawset(f, "buttonPool", { EnumerateActive = function() return pairs(list) end })
         return function()
             local M = ns.modules.Skins
-            if not os.getenv("PUI_BLIZZARD_PLAIN") then for b in pairs(list) do M.SkinMenuButton(b) end; M:SkinGameMenu(f) end
+            if not os.getenv("VUI_BLIZZARD_PLAIN") then for b in pairs(list) do M.SkinMenuButton(b) end; M:SkinGameMenu(f) end
         end
     end }
     B.scenes.popups = { window = "StaticPopup1", fill = function()
@@ -481,7 +481,7 @@ return function(B, ctx)
             b:SetShown(i < 3); b:SetText(({ "Leave", "Stay" })[i] or "")
             b:ClearAllPoints(); b:SetPoint("LEFT", box, "LEFT", (i - 1) * 138, 0); b:SetSize(132, 22)
         end
-        return function() if not os.getenv("PUI_BLIZZARD_PLAIN") then ns.modules.Skins:SkinPopups() end end
+        return function() if not os.getenv("VUI_BLIZZARD_PLAIN") then ns.modules.Skins:SkinPopups() end end
     end }
 
     B.scenes.readycheck = { window = "ReadyCheckListenerFrame", fill = function()
@@ -492,7 +492,7 @@ return function(B, ctx)
         l.Text:SetText("Vortexqq has initiated a ready check.")
         if l.TitleContainer then l.TitleContainer.TitleText:SetText("Ready Check") end
         if l.PortraitContainer then l.PortraitContainer.Portrait:SetAtlas("groupfinder-eye-frame") end
-        return function() if not os.getenv("PUI_BLIZZARD_PLAIN") then ns.modules.Skins:SkinPopups() end end
+        return function() if not os.getenv("VUI_BLIZZARD_PLAIN") then ns.modules.Skins:SkinPopups() end end
     end }
     B.scenes.book = { window = "ItemTextFrame", fill = function()
         local f = g("ItemTextFrame")
@@ -500,7 +500,7 @@ return function(B, ctx)
             "ItemTextStatusBar", "GamepadItemTextPrevPageButton", "GamepadItemTextNextPageButton" }) do hide(g(k)) end
         f.TitleContainer.TitleText:SetText("A Letter from the Lighthouse")
         g("ItemTextCurrentPage"):SetText("Page 1")
-        local light = not os.getenv("PUI_BLIZZARD_PLAIN")
+        local light = not os.getenv("VUI_BLIZZARD_PLAIN")
         g("ItemTextFramePageBg"):SetAtlas(light and "QuestBG-Parchment-Accessibility4" or "QuestBG-Parchment")
         local t = g("ItemTextPageText")
         t:SetPoint("TOPLEFT", 18, -15); t:SetSize(270, 304)
@@ -783,7 +783,7 @@ return function(B, ctx)
         local m = f.MemberList
         m:ClearAllPoints(); m:SetPoint("TOPLEFT", list, "TOPRIGHT", 26, -60); m:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -26, 28)
         m.MemberCount:SetText("8/214 Online"); hide(m.Spinner); m.ShowOfflineButton:Show(); m.ColumnDisplay:Show()
-        local names = { "Thalindra", "Brann", "Korvas", "Mirelle", "Jorund", "Sezzara", "Lampwick", "Phoenixia" }
+        local names = { "Thalindra", "Brann", "Korvas", "Mirelle", "Jorund", "Sezzara", "Lampwick", "Vortexia" }
         rows(m.ScrollBox, "CommunitiesMemberListEntryTemplate", 8, 20, function(r, i)
             r.Level:SetText("90"); r.NameFrame.Name:SetText(names[i]); r.NameFrame.Name:SetTextColor(0.25, 0.78, 0.92); r.NameFrame:ClearAllPoints(); r.NameFrame:SetPoint("LEFT", r, "LEFT", 80, 0)
             r.Class:SetTexCoord(0.25, 0.49, 0, 0.25); r.Zone:SetText("Silvermoon City"); r.Rank:SetText(i == 1 and "Guild Master" or "Keeper"); r.Rank:ClearAllPoints(); r.Rank:SetPoint("LEFT", r, "LEFT", 330, 0)
@@ -896,16 +896,16 @@ return function(B, ctx)
     B.scenes.inspectframe = nil
 
     ---------------------------------------------------------------- the pictures
-    local want = os.getenv("PUI_SHOT_BLIZZARD")
+    local want = os.getenv("VUI_SHOT_BLIZZARD")
     B.Build()
     dofile((ctx.root or ".") .. "/tools/smoke/blizzard_pages.lua")(B, ctx, U)
     local M = ns.modules.Skins
     local order = {}
     for name in pairs(B.scenes) do order[#order + 1] = name end
     table.sort(order)
-    local plain, check, art = os.getenv("PUI_BLIZZARD_PLAIN"), os.getenv("PUI_BLIZZARD_CHECK"), os.getenv("PUI_BLIZZARD_ART")
+    local plain, check, art = os.getenv("VUI_BLIZZARD_PLAIN"), os.getenv("VUI_BLIZZARD_CHECK"), os.getenv("VUI_BLIZZARD_ART")
     local C = (check or art) and dofile((ctx.root or ".") .. "/tools/smoke/blizzard_check.lua")(B, ctx)
-    -- Phoenix's look on or off, the way the switches on the Skins page do it: all of them off at first, then one window at a time
+    -- Vortex's look on or off, the way the switches on the Skins page do it: all of them off at first, then one window at a time
     local default, switch = { worldMap = M.db.worldMap, transmog = M.db.transmog }, { WorldMapFrame = "worldMap", LFGParentFrame = "groupFinder", TransmogFrame = "transmog" }
     for _, e in ipairs(M.WINDOWS) do
         default[e.key] = M.db[e.key]
@@ -930,7 +930,7 @@ return function(B, ctx)
             local ok, after = pcall(s.fill)
             if not ok then print("  error: " .. name .. ": " .. tostring(after)); after = nil end
             f:Show()
-            -- the scripts Phoenix hooked on a window and on all that comes into sight, or goes, with it
+            -- the scripts Vortex hooked on a window and on all that comes into sight, or goes, with it
             local function run(o, script)
                 local fn = ctx.scripts[o] and ctx.scripts[o][script]
                 if fn then fn(o) end
@@ -968,7 +968,7 @@ return function(B, ctx)
         B.RunOwn(function(name) return want == "all" or ("," .. want .. ","):find("," .. name .. ",", 1, true) end)
     end
     for name in pairs(ns.Icons.missing) do print("  error: unknown icon: " .. name) end
-    -- what Phoenix caught on the way (each error once)
+    -- what Vortex caught on the way (each error once)
     local told = {}
     for _, e in ipairs(ctx.errors) do
         local line = tostring(e):gsub("%s+", " "):sub(1, 400)

@@ -1,6 +1,6 @@
 package main
 
-// SimulationCraft for the Phoenix app: which build may be used, asking the player before anything is
+// SimulationCraft for the Vortex app: which build may be used, asking the player before anything is
 // downloaded, and fetching, checking and unpacking it.
 //
 // Trust chain. SimulationCraft publishes its Windows nightlies only on downloads.simulationcraft.org, over plain
@@ -8,11 +8,11 @@ package main
 // code-signed either. Every nightly is however built by the public GitHub workflow simulationcraft/simc-publish
 // ("Nightly"), whose artifact GitHub stores with its own SHA-256 digest. tools/simc/pin.py downloads that
 // artifact, checks GitHub's digest, hashes the .7z inside it and compares it with the file on the download
-// server; the result is pinned in simc.json (embedded in this exe, and refreshed over HTTPS from the Phoenix
+// server; the result is pinned in simc.json (embedded in this exe, and refreshed over HTTPS from the Vortex
 // repository). The app downloads only from the SimulationCraft host, refuses anything whose size or SHA-256
 // differs from the pin, extracts only simc.exe and its licence, and checks simc.exe's own SHA-256 as well.
 //
-// Licence: SimulationCraft is GPL-3.0. Phoenix does not redistribute it; the player's PC downloads it from the
+// Licence: SimulationCraft is GPL-3.0. Vortex does not redistribute it; the player's PC downloads it from the
 // SimulationCraft project and runs it as a separate program. Its COPYING file is kept next to simc.exe.
 
 import (
@@ -41,7 +41,7 @@ var embeddedManifest []byte
 
 // defaultManifestURL is the copy in the repository; it lets a new SimulationCraft build be pinned without a new
 // app release. When it cannot be fetched or is not valid, the embedded copy is used.
-var defaultManifestURL = "https://raw.githubusercontent.com/vortexq89/Phoenix_UI/main/uploader/simc.json"
+var defaultManifestURL = "https://raw.githubusercontent.com/vortexq89/Vortex_UI/main/uploader/simc.json"
 
 // simcHosts are the only places a pinned build may be downloaded from.
 var simcHosts = map[string]bool{"downloads.simulationcraft.org": true}
@@ -169,7 +169,7 @@ func (s *Simc) fetchManifest() (SimcBuild, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, s.manifestURL, nil)
-	req.Header.Set("User-Agent", "PhoenixUploader/"+version)
+	req.Header.Set("User-Agent", "VortexUploader/"+version)
 	res, err := s.client.Do(req)
 	if err != nil {
 		return SimcBuild{}, err
@@ -284,14 +284,14 @@ func (s *Simc) download(ctx context.Context, b SimcBuild, dst string) error {
 	if err != nil {
 		return err
 	}
-	req.Header.Set("User-Agent", "PhoenixUploader/"+version)
+	req.Header.Set("User-Agent", "VortexUploader/"+version)
 	res, err := s.client.Do(req)
 	if err != nil {
 		return fmt.Errorf("download: %w", err)
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
-		return fmt.Errorf("download: HTTP %d (the pinned build may have been replaced by a newer nightly; Phoenix pins the new one soon)", res.StatusCode)
+		return fmt.Errorf("download: HTTP %d (the pinned build may have been replaced by a newer nightly; Vortex pins the new one soon)", res.StatusCode)
 	}
 	if u := res.Request.URL; !simcHosts[strings.ToLower(u.Hostname())] {
 		return fmt.Errorf("download was redirected to %s; refused", u.Hostname())

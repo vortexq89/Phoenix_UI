@@ -1,0 +1,20 @@
+# WoW Forever. Generated from Vortex_UI_PvP.toc by tools/gen_tocs.py; edit that file instead.
+## Interface: 16001
+## Title: |cff2fd3f7Vortex|r |cff9d8cffUI|r PvP
+## Notes: Vortex UI plugin: PvP. Turn it on or off in /vortex > Plugins.
+## Author: VortexQ8
+#@debug@
+## Version: 2.0.0-beta1
+#@end-debug@
+#@non-debug@
+# ## Version: @project-version@
+#@end-non-debug@
+## Category: User Interface
+## IconTexture: Interface\AddOns\Vortex_UI\Media\Textures\Emblem64
+## Dependencies: Vortex_UI
+## LoadOnDemand: 1
+## X-License: MIT
+## X-Website: https://github.com/vortexq89/Vortex_UI
+
+Bridge.lua
+PvP.lua

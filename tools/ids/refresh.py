@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuild tools/ids/snapshot.json from live game data for every game reference Phoenix uses.
+"""Rebuild tools/ids/snapshot.json from live game data for every game reference Vortex uses.
 
     python3 tools/ids/refresh.py [--build 12.1.7.71263] [--ui-source PATH] [--cache DIR]
     python3 tools/ids/refresh.py --flavor forever [--build 1.60.1.71139] ...   # -> snapshot_forever.json
@@ -30,7 +30,7 @@ CLASSES = ["WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "DEATHKNIGHT", "SH
 
 
 def fetch(url):
-    req = urllib.request.Request(url, headers={"User-Agent": "Phoenix_UI-ids-refresh"})
+    req = urllib.request.Request(url, headers={"User-Agent": "Vortex_UI-ids-refresh"})
     with urllib.request.urlopen(req, timeout=120) as r:
         return r.read().decode("utf-8")
 

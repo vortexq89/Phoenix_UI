@@ -1,5 +1,5 @@
 -- Tests of buffs and debuffs on frames through a fight, in a game that answers no question about auras then (aura_world.lua): the
--- unit frames (Phoenix_UI_UnitFrames/Auras.lua), and the party and raid buttons (Phoenix_UI_GroupFrames/Auras.lua).
+-- unit frames (Vortex_UI_UnitFrames/Auras.lua), and the party and raid buttons (Vortex_UI_GroupFrames/Auras.lua).
 return function(T)
     local env, ns, try = T.env, T.ns, T.try
     local UF, GF = ns.modules.UnitFrames, ns.modules.GroupFrames
@@ -344,9 +344,9 @@ return function(T)
     local buttons = 20
     local function member(unit)
         buttons = buttons + 1
-        local h, name = GF.headers.party, "PhoenixUI_GF_partyUnitButton" .. buttons
+        local h, name = GF.headers.party, "VortexUI_GF_partyUnitButton" .. buttons
         local b = env.CreateFrame("Button", name, h)
-        h.PhoenixInit(h, name)
+        h.VortexInit(h, name)
         GF:SetButtonUnit(b, unit)
         return b
     end

@@ -1,7 +1,7 @@
-# Quest data (Phoenix_UI_Data)
+# Quest data (Vortex_UI_Data)
 
 The Quests page (plan v2 stage S14) draws quest-giver and turn-in pins from a separate, **load-on-demand** addon,
-`Phoenix_UI_Data`. Phoenix loads it only while *Quest givers from data*, *Turn-in spots* or *Quest tooltips* is on.
+`Vortex_UI_Data`. Vortex loads it only while *Quest givers from data*, *Turn-in spots* or *Quest tooltips* is on.
 This file records where every fact comes from, what the licences allow, how the data is built and checked, and
 what is still to do.
 
@@ -9,13 +9,13 @@ what is still to do.
 
 | Fact | Source | Licence / terms | Used for |
 |---|---|---|---|
-| Quest giver NPC, giver coordinates (per uiMap), prerequisites (all or *N of*), side, race and class restrictions, minimum level, daily/weekly/repeatable/breadcrumb, English quest and NPC names | [AllTheThings](https://github.com/AllTheThings/AllTheThings) source database, `.contrib/.db` (retail: `standard/02 - Outdoor Zones`; Forever: `forever/zones`) | MIT (`Phoenix_UI_Data/LICENSE-ATT.txt` keeps the notice) | giver pins, availability filter, tooltips |
+| Quest giver NPC, giver coordinates (per uiMap), prerequisites (all or *N of*), side, race and class restrictions, minimum level, daily/weekly/repeatable/breadcrumb, English quest and NPC names | [AllTheThings](https://github.com/AllTheThings/AllTheThings) source database, `.contrib/.db` (retail: `standard/02 - Outdoor Zones`; Forever: `forever/zones`) | MIT (`Vortex_UI_Data/LICENSE-ATT.txt` keeps the notice) | giver pins, availability filter, tooltips |
 | Turn-in spot per quest (retail) | Blizzard client tables `QuestPOIBlob` (objective index −1), `QuestPOIPoint`, `UiMapAssignment`, read as CSV from wago.tools for build 12.1.5.70448 | Game data the client already ships; facts only | turn-in pins |
 | Available quest lines, quest titles (localized), objectives and progress, levels, tags | Runtime API: `C_QuestLine`, `C_QuestLog`, `C_GossipInfo` | the game | everything live |
 
-Phoenix copies **no code** from these projects. `tools/questdata/att_extract.lua` is Phoenix's own reader: it
+Vortex copies **no code** from these projects. `tools/questdata/att_extract.lua` is Vortex's own reader: it
 evaluates the database files in a stub environment (with a small `#if` preprocessor for the build-version
-directives) and prints facts. The facts are rewritten into Phoenix's own packed format.
+directives) and prints facts. The facts are rewritten into Vortex's own packed format.
 
 **Not used:** Wowhead (its terms forbid scraping), Questie/QuestieDB (all rights reserved per its own licence
 note), TrinityCore/CMaNGOS world databases (GPL, and server-side data), HandyNotes/RareScanner data.
@@ -23,13 +23,13 @@ note), TrinityCore/CMaNGOS world databases (GPL, and server-side data), HandyNot
 ## Building
 
 ```
-python3 tools/questdata/build_questdata.py --fetch               # sparse clone of ATT into /tmp/phoenix_questdata
+python3 tools/questdata/build_questdata.py --fetch               # sparse clone of ATT into /tmp/vortex_questdata
 python3 tools/questdata/build_questdata.py --att <ATT checkout>  # or use an existing checkout
 python3 tools/questdata/build_questdata.py --slice midnight      # one slice only
 ```
 
 The generator downloads the three DB2 tables from wago.tools for the pinned build (cached), runs the extractor per
-slice and flavour, and writes `Phoenix_UI_Data/Quests_<Slice>.lua` plus `Manifest.lua` (ATT commit, game builds,
+slice and flavour, and writes `Vortex_UI_Data/Quests_<Slice>.lua` plus `Manifest.lua` (ATT commit, game builds,
 counts). Rules applied: quests removed at or before the pinned build (ATT timelines) are dropped, as are
 unobtainable ones (`u` 1 and 2); a quest without its own coordinates takes its giver NPC's; World Quests,
 treasures, rares, achievements, battle pets, flight paths and zone drops are skipped (the game shows world
@@ -80,7 +80,7 @@ list (and one generated `_Forever.toc`) serves both games.
 4. ~~The opt-in contribution collector~~ — shipped in S17 as a **local** collector (no upload): see
    "NPC locations (S17)" below and `docs/research/NPC_DATA.md`.
 
-Each slice is one more entry in `SLICES` in the generator and one line in `Phoenix_UI_Data.toc`; the module
+Each slice is one more entry in `SLICES` in the generator and one line in `Vortex_UI_Data.toc`; the module
 reads whatever slices the manifest lists and adds an expansion filter row per slice.
 
 ## NPC locations (S17)
@@ -92,8 +92,8 @@ places in the slice's zones, packed per map as `npcID,x,y,kind` (x/y in 0.1 %; k
 
 - **Collector:** opt-in (*Record NPC positions*). NPC ID from `UnitCreatureID("npc")` (never from a GUID), map from
   `C_Map.GetBestMapForUnit`, your own position; vignettes from `C_VignetteInfo`. Open world, out of combat, no
-  secret value; no names, realms or GUIDs. PhoenixUIDB only, never uploaded.
-- **Merge:** `python3 tools/questdata/merge_collected.py --flavor retail|forever <Phoenix_UI.lua> [...]` (add
+  secret value; no names, realms or GUIDs. VortexUIDB only, never uploaded.
+- **Merge:** `python3 tools/questdata/merge_collected.py --flavor retail|forever <Vortex_UI.lua> [...]` (add
   `--dry-run` to see counts). NPCs that the ATT slices already place on that map are skipped; positions are averaged
   with what the file holds, weighted by sightings. Merging the same SavedVariables file twice counts its sightings
   twice, so merge each file once.

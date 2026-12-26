@@ -123,7 +123,7 @@ function W:Button(parent, text, variant, icon, width)
     return b
 end
 
--- One tab of a Phoenix window; b:SetOn(true) marks the open one.
+-- One tab of a Vortex window; b:SetOn(true) marks the open one.
 function W:TabButton(parent, text, width)
     local b = W:Button(parent, text, "tab", nil, width)
     b:SetHeight(26)

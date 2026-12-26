@@ -446,10 +446,10 @@ return function(T)
         local row
         for _, r in ipairs(page.rows) do if r.item.label == "QUESTS_DATA_OFF" then row = r end end
         assert(row and not row.hiddenState, "the page says nothing")
-        rawset(env, "PhoenixUI_QuestData", { slices = {}, quests = {}, npcs = {}, npcNames = {}, questNames = {}, collected = {}, vignettes = {} })
+        rawset(env, "VortexUI_QuestData", { slices = {}, quests = {}, npcs = {}, npcNames = {}, questNames = {}, collected = {}, vignettes = {} })
         row.item.func(Q, page)
         assert(Q.data and row.hiddenState, "still off")
-        rawset(env, "C_AddOns", api); rawset(env, "PhoenixUI_QuestData", nil)
+        rawset(env, "C_AddOns", api); rawset(env, "VortexUI_QuestData", nil)
         Q.data, Q.dataError = data, err
     end)
 end

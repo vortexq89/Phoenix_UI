@@ -35,7 +35,7 @@ end
 
 local popup, row
 local function build()
-    local p = CreateFrame("Frame", "PhoenixUI_MoverPopup", UIParent)
+    local p = CreateFrame("Frame", "VortexUI_MoverPopup", UIParent)
     p:SetFrameStrata("FULLSCREEN_DIALOG")
     p:SetClampedToScreen(true)
     p:EnableMouse(true)

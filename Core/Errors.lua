@@ -1,7 +1,7 @@
 local ADDON, ns = ...
 
 --[[ ns.Errors — the error catcher behind the Bugs module (ARCHITECTURE §15, docs/BUG_REPORTS.md).
-    Installed when this file loads, so everything that runs after Phoenix_UI's Core is seen.
+    Installed when this file loads, so everything that runs after Vortex_UI's Core is seen.
 
     * Lua errors: seterrorhandler(handler). 12.x Blizzard_ScriptErrors installs HandleLuaError the same
       way (its AddLuaErrorHandler hook asserts issecure(), so addons cannot use it). We keep the
@@ -15,10 +15,10 @@ local ADDON, ns = ...
       EventRegistry:TriggerEvent("BugGrabber.BugGrabbed", tostring(errorTable)); older builds fired
       BugGrabber_BugGrabbed(errorTable) through CallbackHandler. Each announcement counts once. The errors it
       caught this session before we loaded are imported when the SavedVariables bind.
-    * Errors from before Phoenix loaded, without BugGrabber: Blizzard's handler (the one we chain to) already
+    * Errors from before Vortex loaded, without BugGrabber: Blizzard's handler (the one we chain to) already
       kept them in ScriptErrorsFrame.errorData (or ScriptErrors.unhandledErrors before that frame exists); they
       are imported once, here, before our handler goes in.
-    * Scope: "all" (every addon, the default) or "phoenix" (only Phoenix UI's own errors).
+    * Scope: "all" (every addon, the default) or "vortex" (only Vortex UI's own errors).
 
     Midnight: an error raised by tainted code may carry a secret message; secrets are never stored,
     compared or concatenated (they become SECRET_TEXT), and |K strings are neutralised like Blizzard does.
@@ -33,17 +33,17 @@ local SECRET_TEXT = "<secret value>"
 local TAINT = "[%s] AddOn '%s' tried to call the protected function '%s'."
 local SCHEMA = 1
 
-E.cap = 500         -- reports kept in PhoenixUIBugsDB (oldest dropped first)
+E.cap = 500         -- reports kept in VortexUIBugsDB (oldest dropped first)
 E.dropped = 0       -- captures refused by the throttle this session
 E.mode = "handler"  -- "handler" or "buggrabber"
 E.imported = 0      -- reports taken over from BugGrabber or Blizzard's error frame this session
 
-local db              -- PhoenixUIBugsDB once bound
+local db              -- VortexUIBugsDB once bound
 local buffer = {}     -- reports caught before the SavedVariables are available
 local bySession = {}  -- hash -> report, this session only
 local active = true   -- capture switch; the chain to the previous handler never stops
 local kinds = { error = true, warning = true, taint = true }
-local scope = "all"   -- "all" | "phoenix"
+local scope = "all"   -- "all" | "vortex"
 local capturing, seq = false, 0
 local tokens, refilled = BURST, 0
 local listener, queued, flushScheduled = nil, {}, false
@@ -142,7 +142,7 @@ local function allow()
 end
 
 ---------------------------------------------------------------- privacy
--- Reports may leave the PC (PhoenixUploader), so identity is removed before anything is stored or hashed:
+-- Reports may leave the PC (VortexUploader), so identity is removed before anything is stored or hashed:
 -- this character's name and realm, player GUIDs, BattleTags, the Windows user and WoW account folders.
 -- Text-like string locals (anything with spaces or non-ASCII: chat lines, tooltips, names of others) are
 -- replaced by their length; short token-like values ("player", "BOTTOMLEFT", "Foo.lua") are kept.
@@ -259,7 +259,7 @@ local function add(kind, h, message, stack, locals, source, count)
 end
 
 -- Public entry for already-captured text (events, BugGrabber, tests). Returns the report.
-local function inScope(source) return scope ~= "phoenix" or source == ADDON end
+local function inScope(source) return scope ~= "vortex" or source == ADDON end
 
 function E:Record(kind, message, stack, locals, source, count)
     if not active or not kinds[kind] then return nil end
@@ -439,17 +439,17 @@ function E:Open(enabled)
         return
     end
     if db then return end
-    local sv = type(PhoenixUIBugsDB) == "table" and PhoenixUIBugsDB or {}
+    local sv = type(VortexUIBugsDB) == "table" and VortexUIBugsDB or {}
     sv.schema = sv.schema or SCHEMA
     if type(sv.installId) ~= "string" or not sv.installId:match("^%x+$") or #sv.installId ~= 16 then
         sv.installId = newInstallId()
     end
     sv.reports = type(sv.reports) == "table" and sv.reports or {}
-    -- share: may PhoenixUploader send this account's reports to the author? On unless the player said no;
+    -- share: may VortexUploader send this account's reports to the author? On unless the player said no;
     -- installs from before the setting existed get it too. The uploader treats a missing value as true.
     if type(sv.share) ~= "boolean" then sv.share = true end
     sv.session = (tonumber(sv.session) or 0) + 1
-    PhoenixUIBugsDB = sv
+    VortexUIBugsDB = sv
     db = sv
     for _, r in ipairs(buffer) do place(r) end
     wipe(buffer)
@@ -462,7 +462,7 @@ function E:SetActive(on)
 end
 
 function E:SetKinds(t) kinds = t end
-function E:SetScope(v) scope = v == "phoenix" and "phoenix" or "all" end
+function E:SetScope(v) scope = v == "vortex" and "vortex" or "all" end
 function E:GetMode() return self.mode end
 function E:SetListener(fn) listener = fn end
 function E:GetSession() return db and db.session or 0 end

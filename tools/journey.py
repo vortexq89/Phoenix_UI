@@ -3,7 +3,7 @@
 start on the settings the last one saved (tools/smoke/journey.lua). Then two logins that change nothing: what they save
 must be what they loaded, or settings drift a little with every login.
 
-  python3 tools/journey.py [retail|forever] [--sv Phoenix_UI.lua]     --sv: start from a real player's settings
+  python3 tools/journey.py [retail|forever] [--sv Vortex_UI.lua]     --sv: start from a real player's settings
 """
 import os
 import pathlib
@@ -16,10 +16,10 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
 def login(stage, game, sv, out, server, spec):
-    env = dict(os.environ, PUI_JOURNEY=stage, PUI_FLAVOR=game, PUI_SV_OUT=str(out), PUI_SERVER=str(server), PUI_SPEC=str(spec))
-    env.pop("PUI_SV", None)
+    env = dict(os.environ, VUI_JOURNEY=stage, VUI_FLAVOR=game, VUI_SV_OUT=str(out), VUI_SERVER=str(server), VUI_SPEC=str(spec))
+    env.pop("VUI_SV", None)
     if sv:
-        env["PUI_SV"] = str(sv)
+        env["VUI_SV"] = str(sv)
     r = subprocess.run(["lua5.1", "tools/smoke/harness.lua", ".", game], cwd=ROOT, env=env, capture_output=True, text=True)
     text = (r.stdout + r.stderr).strip()
     return r.returncode == 0, text
@@ -31,7 +31,7 @@ def flat(path):
     local function walk(t, p) for k, v in pairs(t) do local q = p .. "/" .. tostring(k)
       if type(v) == "table" then if next(v) == nil then print(q .. "\\t{}") else walk(v, q) end
       else print(q .. "\\t" .. (tostring(v):gsub("\\n", " "))) end end end
-    dofile(arg[1]); walk({ PhoenixUIDB = PhoenixUIDB }, "")"""
+    dofile(arg[1]); walk({ VortexUIDB = VortexUIDB }, "")"""
     with tempfile.NamedTemporaryFile("w", suffix=".lua", delete=False) as f:
         f.write(code)
     out = subprocess.run(["lua5.1", f.name, str(path)], capture_output=True, text=True, check=True).stdout
@@ -39,7 +39,7 @@ def flat(path):
     return dict(line.split("\t", 1) for line in out.splitlines() if "\t" in line)
 
 
-KEEP = re.compile(r"^/PhoenixUIDB/(profiles|profileKeys|global/(shared|layouts|modules|heldCVars|cvarOriginal|gameLayoutBefore))/")
+KEEP = re.compile(r"^/VortexUIDB/(profiles|profileKeys|global/(shared|layouts|modules|heldCVars|cvarOriginal|gameLayoutBefore))/")
 
 
 def drift(before, after):
@@ -51,7 +51,7 @@ def drift(before, after):
 def main():
     args = sys.argv[1:]
     real = args[args.index("--sv") + 1] if "--sv" in args else None
-    games = [a for a in args if a in ("retail", "forever")] or [os.environ.get("PUI_FLAVOR") or "retail"]
+    games = [a for a in args if a in ("retail", "forever")] or [os.environ.get("VUI_FLAVOR") or "retail"]
     bad = 0
     for game in games:
         with tempfile.TemporaryDirectory() as tmp:
@@ -70,7 +70,7 @@ def main():
                 # the first login after an update may move settings to their new place; after that nothing may
                 if ok and stage in ("idle", "look", "fiddle") and sv and not (real and n == 1):
                     moved = drift(sv, out)
-                    if stage == "fiddle":  # the game's own values are noted the first time Phoenix changes them
+                    if stage == "fiddle":  # the game's own values are noted the first time Vortex changes them
                         moved = [m for m in moved if "/cvarOriginal/" not in m]
                     if moved:
                         bad += 1

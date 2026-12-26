@@ -3,7 +3,7 @@
 dark until you explore them), from the client's own DB2 tables on wago.tools (product wowf):
   WorldMapOverlay      ID, UiMapArtID, TextureWidth, TextureHeight, OffsetX, OffsetY, ...
   WorldMapOverlayTile  RowIndex, ColIndex, LayerIndex, FileDataID, WorldMapOverlayID
-Only game data is shipped (art IDs, sizes, offsets, texture file IDs); the Lua that draws it is Phoenix's own.
+Only game data is shipped (art IDs, sizes, offsets, texture file IDs); the Lua that draws it is Vortex's own.
 
   python3 tools/mapreveal/build.py            # download the current wowf build and rewrite the data file
   python3 tools/mapreveal/build.py DIR        # use WorldMapOverlay.csv / WorldMapOverlayTile.csv from DIR
@@ -22,7 +22,7 @@ BRANCH = "wowf"
 
 
 def request(url):
-    return urllib.request.Request(url, headers={"User-Agent": "Phoenix_UI-mapreveal"})
+    return urllib.request.Request(url, headers={"User-Agent": "Vortex_UI-mapreveal"})
 
 
 def fetch(name, src):

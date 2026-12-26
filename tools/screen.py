@@ -26,9 +26,9 @@ def run(cmd, env=None):
 
 
 def shoot(game, out, screen, scenes, theme, metrics):
-    env = {"PUI_SHOT_HUD": "1", "PUI_SHOT_GAME": screen, "PUI_SHOT_SCENES": scenes, "PUI_SHOT_OUT": str(out), "PUI_SHOT_METRICS": str(metrics)}
+    env = {"VUI_SHOT_HUD": "1", "VUI_SHOT_GAME": screen, "VUI_SHOT_SCENES": scenes, "VUI_SHOT_OUT": str(out), "VUI_SHOT_METRICS": str(metrics)}
     if theme:
-        env["PUI_SHOT_THEME"] = theme
+        env["VUI_SHOT_THEME"] = theme
     r = run(["lua5.1", "tools/smoke/harness.lua", ".", game], env)
     text = r.stdout + r.stderr
     missing = [s for s in scenes.split(",") if not (out / ("hud_%s.json" % s)).exists()]
@@ -66,7 +66,7 @@ def main():
                 bad.append("%s: %s" % (screen, fault))
         if a.out:
             import game_art
-            env = dict(game_art.drawing_env(a.game), PUI_SHOT_SCENE=a.scene)
+            env = dict(game_art.drawing_env(a.game), VUI_SHOT_SCENE=a.scene)
             for s in a.scenes.split(","):
                 name = str(pathlib.Path(a.out) / ("hud_" + s))
                 r = run([sys.executable, "tools/smoke/shot_render.py", name + ".json", name + ".png"], env)

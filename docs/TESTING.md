@@ -44,6 +44,6 @@ Before you start: `/console scriptErrors 1`, `/console taintLog 2`, a copy of `W
 
 ## 4. Afterwards
 
-- `Logs/taint.log` holds no line that blames Phoenix.
-- `/pui report full`, then `/pui report`: the report is saved for the next work session. The Bugs page lists what went wrong.
+- `Logs/taint.log` holds no line that blames Vortex.
+- `/vortex report full`, then `/vortex report`: the report is saved for the next work session. The Bugs page lists what went wrong.
 - One other language (`/console textLocale deDE`): no empty boxes, no cut words.

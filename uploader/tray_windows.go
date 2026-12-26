@@ -9,21 +9,21 @@ import (
 	"fyne.io/systray"
 )
 
-//go:embed assets/phoenix.ico
+//go:embed assets/vortex.ico
 var trayIcon []byte
 
 func runTray(app *App, stop chan struct{}, kick chan struct{}) {
 	systray.Run(func() {
 		systray.SetIcon(trayIcon)
-		systray.SetTitle("Phoenix Uploader")
-		systray.SetTooltip("Phoenix Uploader " + version)
+		systray.SetTitle("Vortex Uploader")
+		systray.SetTooltip("Vortex Uploader " + version)
 		status := systray.AddMenuItem("Starting…", "")
 		status.Disable()
 		systray.AddSeparator()
 		now := systray.AddMenuItem("Upload now", "Scan the SavedVariables and send anything new")
 		logs := systray.AddMenuItem("Open log", "uploader.log")
 		folder := systray.AddMenuItem("Open data folder", "config, state and log")
-		site := systray.AddMenuItem("Phoenix UI website", "https://vq8s.com/phoenix-ui")
+		site := systray.AddMenuItem("Vortex UI website", "https://vq8s.com/vortex-ui")
 		systray.AddSeparator()
 		simStatus := systray.AddMenuItem("Sim: idle", "")
 		simStatus.Disable()
@@ -48,7 +48,7 @@ func runTray(app *App, stop chan struct{}, kick chan struct{}) {
 				case <-t.C:
 					s := app.Status()
 					status.SetTitle(s)
-					systray.SetTooltip("Phoenix Uploader · " + s)
+					systray.SetTooltip("Vortex Uploader · " + s)
 					if app.sims != nil {
 						simStatus.SetTitle(app.sims.Status())
 						showIf(simReport, app.sims.Report() != "")
@@ -79,7 +79,7 @@ func runTray(app *App, stop chan struct{}, kick chan struct{}) {
 				case <-folder.ClickedCh:
 					open(app.dataDir)
 				case <-site.ClickedCh:
-					open("https://vq8s.com/phoenix-ui")
+					open("https://vq8s.com/vortex-ui")
 				case <-startup.ClickedCh:
 					on := !startup.Checked()
 					if err := setStartup(on); err == nil {

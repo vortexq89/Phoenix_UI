@@ -1,11 +1,11 @@
 local ADDON, ns = ...
 local L = ns.L
 
---[[ More ways into the settings besides /pui (UI/Launcher.lua already adds the AddOns compartment entry and
+--[[ More ways into the settings besides /vortex (UI/Launcher.lua already adds the AddOns compartment entry and
     the Options → AddOns landing page):
     * a minimap button (our own, LibDBIcon-style: round, on the minimap edge, drag to move around it,
-      left-click opens, right-click opens Movers mode); its angle and visibility live in PhoenixUIDB.launcher
-    * "Phoenix UI" and "Reload UI" on the Game Menu (Esc)
+      left-click opens, right-click opens Movers mode); its angle and visibility live in VortexUIDB.launcher
+    * "Vortex UI" and "Reload UI" on the Game Menu (Esc)
     ]]
 local Launcher = ns.Launcher -- UI/Launcher.lua
 local owner = {}
@@ -46,7 +46,7 @@ local function follow()
 end
 
 local function build()
-    button = CreateFrame("Button", "PhoenixUI_MinimapButton", Minimap)
+    button = CreateFrame("Button", "VortexUI_MinimapButton", Minimap)
     button:SetSize(32, 32)
     button:SetFrameStrata("MEDIUM")
     button:SetFrameLevel(Minimap:GetFrameLevel() + 8)

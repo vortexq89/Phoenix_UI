@@ -1,8 +1,8 @@
--- In-game-equivalent screenshots of the settings window, offline (PUI_SHOT_OUT=<dir> lua5.1 tools/smoke/harness.lua .).
--- The harness runs the real Phoenix_UI code; this records what it draws (textures with their colour, gradient, file
+-- In-game-equivalent screenshots of the settings window, offline (VUI_SHOT_OUT=<dir> lua5.1 tools/smoke/harness.lua .).
+-- The harness runs the real Vortex_UI code; this records what it draws (textures with their colour, gradient, file
 -- and tex coords; font strings with text, font file, size, colour and anchors), lays the window out at its real
 -- size and writes one JSON scene per page. tools/smoke/shot_render.py paints a scene with the bundled fonts and
--- icon atlases. Not part of the checks: nothing here runs unless PUI_SHOT_OUT is set.
+-- icon atlases. Not part of the checks: nothing here runs unless VUI_SHOT_OUT is set.
 local S = {}
 local utf8codes -- defined below
 local seq = 0
@@ -195,8 +195,8 @@ function S.Install(ctx)
             if t and t:find("|4", 1, true) then rawset(self, "__text", counted(t)) end
         end
     end
-    -- text measured with the real advance widths (PUI_SHOT_METRICS, tools/smoke/shot_metrics.py)
-    local mpath = os.getenv("PUI_SHOT_METRICS")
+    -- text measured with the real advance widths (VUI_SHOT_METRICS, tools/smoke/shot_metrics.py)
+    local mpath = os.getenv("VUI_SHOT_METRICS")
     local metrics = mpath and dofile(mpath) or {}
     -- (a picture in the text takes as many no-break spaces as fit in its width: shot_render.py does the same and draws it there)
     local function plain(t, size)
@@ -300,7 +300,7 @@ end
 function S.Before(env)
     S.env = env
     -- the game's own words, where the reference checkouts are at hand (AGENTS.md 2): without them such a text reads "<stub>"
-    local words = loadfile((os.getenv("PUI_REF") or "") .. "/bir/Resources/GlobalStrings/enUS.lua")
+    local words = loadfile((os.getenv("VUI_REF") or "") .. "/bir/Resources/GlobalStrings/enUS.lua")
     if words then
         local all = {}
         all._G = all
@@ -341,9 +341,9 @@ function S.Run(ctx)
     local env, out = ctx.env, ctx.out
     local UI = env.UIParent
     local W0, H0 = 1600, 960
-    -- PUI_SHOT_GAME=2560x1440@0.65: that screen at that UI scale, the window at the scale it really takes there and every
+    -- VUI_SHOT_GAME=2560x1440@0.65: that screen at that UI scale, the window at the scale it really takes there and every
     -- "one screen pixel" a real one, so shot_render.py draws what the player sees, pixel for pixel
-    local gw, gh, gs = (os.getenv("PUI_SHOT_GAME") or ""):match("^(%d+)x(%d+)@([%d.]+)$")
+    local gw, gh, gs = (os.getenv("VUI_SHOT_GAME") or ""):match("^(%d+)x(%d+)@([%d.]+)$")
     local px = 1
     gs = tonumber(gs) or 1
     local function scale(o) return gs * Geo.EffectiveScale(o) end
@@ -357,7 +357,7 @@ function S.Run(ctx)
     else
         env.PixelUtil.GetPixelToUIUnitFactor = function() return 1 end -- (one unit, one pixel of the picture)
     end
-    ns.Events:Fire("PUI_THEME_CHANGED")
+    ns.Events:Fire("VUI_THEME_CHANGED")
     local short = env.AbbreviateNumbers
     rawset(env, "AbbreviateNumbers", function(v, how) -- (with the steps the caller asks for)
         for _, step in ipairs(type(v) == "number" and how and how.breakpointData or {}) do
@@ -371,7 +371,7 @@ function S.Run(ctx)
     local ROLE = { TANK = "Tank", HEALER = "Healer", DAMAGER = "DPS" }
     rawset(env, "GetMicroIconForRole", function(role) return "UI-LFG-RoleIcon-" .. (ROLE[role] or "DPS") .. "-Micro-GroupFinder" end)
     -- the game's named colours (wago.tools: GlobalColor)
-    local at = os.getenv("PUI_REF")
+    local at = os.getenv("VUI_REF")
     local named = at and io.open(("%s/db2/%s/GlobalColor.csv"):format(at, ns.flavor == "retail" and "retail" or "forever"))
     for line in named and named:lines() or function() end do
         local name, argb = line:match("^%d+,(DEBUFF_TYPE_[%u_]+),(-?%d+)")
@@ -389,28 +389,28 @@ function S.Run(ctx)
     end)
     Geo.root, Geo.rootW, Geo.rootH = UI, W0, H0
     rawset(UI, "__w", W0); rawset(UI, "__h", H0)
-    -- PUI_SHOT_LOCALE=deDE: the settings in that language (its strings over enUS, as the client does)
-    local loc = os.getenv("PUI_SHOT_LOCALE")
+    -- VUI_SHOT_LOCALE=deDE: the settings in that language (its strings over enUS, as the client does)
+    local loc = os.getenv("VUI_SHOT_LOCALE")
     if loc and loc ~= "enUS" then
         local chunk = assert(loadfile((ctx.root or ".") .. "/Locales/" .. loc .. ".lua"))
         local got
         local saved = env.GetLocale
         rawset(env, "GetLocale", function() return loc end)
         setfenv(chunk, env)
-        chunk("Phoenix_UI", { RegisterLocale = function(_, t) got = t end, L = ns.L })
+        chunk("Vortex_UI", { RegisterLocale = function(_, t) got = t end, L = ns.L })
         rawset(env, "GetLocale", saved)
         for k, v in pairs(got or {}) do ns.L[k] = v end
     end
-    -- PUI_SHOT_FONTSCALE=1.2: General > Font scale
-    local fs = tonumber(os.getenv("PUI_SHOT_FONTSCALE") or "")
-    if fs then ns.Theme.settings.fontScale = fs; ns.Events:Fire("PUI_THEME_CHANGED") end
-    -- PUI_SHOT_SIZE=1100x700: the window size the player gave it
-    local sw, sh = (os.getenv("PUI_SHOT_SIZE") or ""):match("^(%d+)x(%d+)$")
+    -- VUI_SHOT_FONTSCALE=1.2: General > Font scale
+    local fs = tonumber(os.getenv("VUI_SHOT_FONTSCALE") or "")
+    if fs then ns.Theme.settings.fontScale = fs; ns.Events:Fire("VUI_THEME_CHANGED") end
+    -- VUI_SHOT_SIZE=1100x700: the window size the player gave it
+    local sw, sh = (os.getenv("VUI_SHOT_SIZE") or ""):match("^(%d+)x(%d+)$")
     if sw then ns.DB.sv.global.ui.w, ns.DB.sv.global.ui.h, ns.DB.sv.global.ui.v = tonumber(sw), tonumber(sh), 4 end
-    -- PUI_SHOT_FOLLOW=1: does every sample follow its settings? (tools/follow.py)
-    local Follow = os.getenv("PUI_SHOT_FOLLOW") and dofile((ctx.root or ".") .. "/tools/smoke/follow.lua")
+    -- VUI_SHOT_FOLLOW=1: does every sample follow its settings? (tools/follow.py)
+    local Follow = os.getenv("VUI_SHOT_FOLLOW") and dofile((ctx.root or ".") .. "/tools/smoke/follow.lua")
     if Follow then Follow.Timers(env) end
-    ctx.slashes.pui("")
+    ctx.slashes.vui("")
     local C = ns.Config
     local f = C:Build()
     if not gw then f:SetScale(1) end
@@ -699,8 +699,8 @@ function S.Run(ctx)
     local function shoot(key, name)
         local page = C:Show(key)
         page:SetAlpha(1)
-        -- PUI_SHOT_FOCUS="units.@.health.font": the page scrolled to that setting, as a click on the preview does
-        local focus = os.getenv("PUI_SHOT_FOCUS")
+        -- VUI_SHOT_FOCUS="units.@.health.font": the page scrolled to that setting, as a click on the preview does
+        local focus = os.getenv("VUI_SHOT_FOCUS")
         for pass = 1, 3 do
             if pass == 3 then
                 if not (focus and focus ~= "" and page.FocusKey) then break end
@@ -721,7 +721,7 @@ function S.Run(ctx)
         checkBand(page, name)
         dump(name)
     end
-    -- The windows beside the settings: one scene per setup step (setup_look), and shared links: PUI_SHOT_PAGES="setup", and with ALL
+    -- The windows beside the settings: one scene per setup step (setup_look), and shared links: VUI_SHOT_PAGES="setup", and with ALL
     local function setup()
         local window = f
         C:Toggle()
@@ -762,7 +762,7 @@ function S.Run(ctx)
         end
         local box = env.CreateFrame("Frame", nil, UI)
         box:SetSize(300, 60); box:SetPoint("CENTER", UI, "CENTER", 0, 100)
-        local dd = ns.Widgets:Dropdown(box, { { value = 1, label = "Phoenix frames" }, { value = 2, label = "Blizzard frames" },
+        local dd = ns.Widgets:Dropdown(box, { { value = 1, label = "Vortex frames" }, { value = 2, label = "Blizzard frames" },
             { value = 3, label = "None" } })
         dd:SetPoint("CENTER"); dd:SetValue(1)
         local cb = ns.Widgets:Checkbox(box); cb:SetPoint("LEFT", 8, 0); cb:SetValue(true)
@@ -775,9 +775,9 @@ function S.Run(ctx)
         local log = ns.ShowChangelog(); scene("changelog", log); log:Hide()
         local bar = ns.modules.Movers and ns.modules.Movers:BuildToolbar()
         if bar then bar:Show(); if bar.Update then bar:Update() end; scene("layout", bar); bar:Hide() end
-        local E, stack = ns.Errors, "[Core/Fonts.lua]:113: in function 'Face'\n[Phoenix_UI_Skins/Dress.lua]:41: in function <Dress.lua:38>"
+        local E, stack = ns.Errors, "[Core/Fonts.lua]:113: in function 'Face'\n[Vortex_UI_Skins/Dress.lua]:41: in function <Dress.lua:38>"
         E:Record("error", "Core/Fonts.lua:113: FontString:SetFont(): Invalid font height (0.000000): height must be > 0", stack, "size = 0")
-        E:Record("taint", "Interface action failed because of an AddOn", stack, "", "Phoenix_UI_Skins", 12)
+        E:Record("taint", "Interface action failed because of an AddOn", stack, "", "Vortex_UI_Skins", 12)
         local bugs = ns.modules.Bugs:GetViewer(); bugs:Open(); scene("bugs", bugs); bugs:Hide()
         -- what was searched for, over a page with a title, tabs and a sample (25 Dec, Retail: all three showed through)
         local under = C:Show("GroupFrames")
@@ -791,19 +791,19 @@ function S.Run(ctx)
             made = function() return seq end, scripts = scripts })
         return
     end
-    -- PUI_SHOT_HUD=1: the game screen itself, every part in its test state (needs PUI_SHOT_GAME)
-    if os.getenv("PUI_SHOT_HUD") then
-        if os.getenv("PUI_SHOT_THEME") then C:ApplyPreset(os.getenv("PUI_SHOT_THEME")) end
+    -- VUI_SHOT_HUD=1: the game screen itself, every part in its test state (needs VUI_SHOT_GAME)
+    if os.getenv("VUI_SHOT_HUD") then
+        if os.getenv("VUI_SHOT_THEME") then C:ApplyPreset(os.getenv("VUI_SHOT_THEME")) end
         ctx.World.Scenes({ ns = ns, env = env, ctx = ctx, UI = UI, frames = frames,
             scripts = scripts, Geo = Geo, settle = function() for _ = 1, 2 do sizeTexts(); settle() end end,
             dump = function(name) f = UI; dump(name) end, window = f })
         return
     end
-    -- PUI_SHOT_BLIZZARD="groupfinder,character" | "all": Blizzard's own windows with Phoenix's look on them (tools/windows.py)
-    if os.getenv("PUI_SHOT_BLIZZARD") then
-        if os.getenv("PUI_SHOT_THEME") then C:ApplyPreset(os.getenv("PUI_SHOT_THEME")) end
+    -- VUI_SHOT_BLIZZARD="groupfinder,character" | "all": Blizzard's own windows with Vortex's look on them (tools/windows.py)
+    if os.getenv("VUI_SHOT_BLIZZARD") then
+        if os.getenv("VUI_SHOT_THEME") then C:ApplyPreset(os.getenv("VUI_SHOT_THEME")) end
         C:Toggle()
-        dofile(os.getenv("PUI_SCENES") or (ctx.root or ".") .. "/tools/smoke/blizzard_scenes.lua")(ctx.Blizzard, { ns = ns, env = env, Geo = Geo, UI = UI, frames = frames, scripts = scripts,
+        dofile(os.getenv("VUI_SCENES") or (ctx.root or ".") .. "/tools/smoke/blizzard_scenes.lua")(ctx.Blizzard, { ns = ns, env = env, Geo = Geo, UI = UI, frames = frames, scripts = scripts,
             regions = regions, regionMethods = ctx.regionMethods, frameMethods = ctx.frameMethods, fire = ctx.fire, errors = ctx.errors,
             shoot = function(name, frame, beside, above) -- (how much stands to the right of the window, or on it, and belongs to it)
                 f, S.beside, S.above = frame, beside, above
@@ -818,14 +818,14 @@ function S.Run(ctx)
             end })
         return
     end
-    -- PUI_SHOT_WINDOWS=1: Phoenix's versions of Blizzard's windows, each taken as its own test leaves it on the screen
-    if os.getenv("PUI_SHOT_WINDOWS") then
-        if os.getenv("PUI_SHOT_THEME") then C:ApplyPreset(os.getenv("PUI_SHOT_THEME")) end
+    -- VUI_SHOT_WINDOWS=1: Vortex's versions of Blizzard's windows, each taken as its own test leaves it on the screen
+    if os.getenv("VUI_SHOT_WINDOWS") then
+        if os.getenv("VUI_SHOT_THEME") then C:ApplyPreset(os.getenv("VUI_SHOT_THEME")) end
         C:Toggle()
         local fm = ctx.frameMethods
         local hide, setShown = fm.Hide, fm.SetShown
         function S.Watch(label, fn)
-            local name = "win_" .. label:gsub("^phoenix ", ""):gsub(" window$", ""):gsub(" ", "_")
+            local name = "win_" .. label:gsub("^vortex ", ""):gsub(" window$", ""):gsub(" ", "_")
             return function(...)
                 local best = 0
                 -- the fullest picture of the window wins: a test opens it, fills it and closes it, often more than once
@@ -854,19 +854,19 @@ function S.Run(ctx)
         end
         return
     end
-    -- PUI_SHOT_THEME="moonlight": the pages in that theme
-    if os.getenv("PUI_SHOT_THEME") then C:ApplyPreset(os.getenv("PUI_SHOT_THEME")) end
+    -- VUI_SHOT_THEME="moonlight": the pages in that theme
+    if os.getenv("VUI_SHOT_THEME") then C:ApplyPreset(os.getenv("VUI_SHOT_THEME")) end
     local keys, named = {}, { home = "home" } -- named: a page's key by its name in small letters
     for _, g in ipairs(C:Groups()) do for _, key in ipairs(g.entries) do keys[#keys + 1] = key end end
     if not C:PartOf("home") then keys[#keys + 1] = "home" end
     table.sort(keys)
     for _, key in ipairs(keys) do named[key:lower()] = key end
     for key in pairs(C.builders) do named[key:lower()] = named[key:lower()] or key end
-    -- PUI_SHOT_PAGES="ALL": every page of the sidebar and every tab of each (page__tabN), for tools/smoke/layout_lint.py
-    -- PUI_SHOT_LUA: Lua to run first (ns, env), such as another setting; PUI_SHOT_UNIT: the element to pick on the page
-    if os.getenv("PUI_SHOT_LUA") then assert(loadstring("local ns, env = ...; " .. os.getenv("PUI_SHOT_LUA")))(ns, env) end
-    local unit = os.getenv("PUI_SHOT_UNIT")
-    local want = os.getenv("PUI_SHOT_PAGES") or ""
+    -- VUI_SHOT_PAGES="ALL": every page of the sidebar and every tab of each (page__tabN), for tools/smoke/layout_lint.py
+    -- VUI_SHOT_LUA: Lua to run first (ns, env), such as another setting; VUI_SHOT_UNIT: the element to pick on the page
+    if os.getenv("VUI_SHOT_LUA") then assert(loadstring("local ns, env = ...; " .. os.getenv("VUI_SHOT_LUA")))(ns, env) end
+    local unit = os.getenv("VUI_SHOT_UNIT")
+    local want = os.getenv("VUI_SHOT_PAGES") or ""
     if want == "ALL" then
         for _, key in ipairs(keys) do
             local ok, err = pcall(function()
@@ -884,7 +884,7 @@ function S.Run(ctx)
         over()
         return
     end
-    -- PUI_SHOT_PAGES="DamageMeter,UnitFrames__tab2,setup,over": those, one scene each (named as asked, in small letters)
+    -- VUI_SHOT_PAGES="DamageMeter,UnitFrames__tab2,setup,over": those, one scene each (named as asked, in small letters)
     for word in want:gmatch("[^,%s]+") do
         local base, tab = word:match("^(.-)__tab(%d+)$")
         local key = named[(base or word):lower()]

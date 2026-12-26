@@ -7,7 +7,7 @@ local Style = ns.Style
     And, as profile settings:
     * the floating damage font: the client reads the DAMAGE_TEXT_FONT global once, at login (only C reads
       it, no FrameXML Lua does), so it is set here at load and needs a relog;
-    * Phoenix scrolling combat text (Scroll.lua): four areas, four animations, per-event routing, colours, sizes
+    * Vortex scrolling combat text (Scroll.lua): four areas, four animations, per-event routing, colours, sizes
       and sounds, merging, throttling and crit handling, for what the game still tells addons. ]]
 local M = ns:NewModule("CombatText", {
     label = "COMBATTEXT", desc = "COMBATTEXT_DESC", category = "combat", order = 20, locked = true,
@@ -18,7 +18,7 @@ local M = ns:NewModule("CombatText", {
             crit = "sticky", critScale = 1.5, critArea = "same", critSound = "",
             castIcons = true, castNames = false, glyphIcons = true, hideBlizzard = true, subs = "", custom = {}, triggers = {},
             -- the MSBT-style look: a bold condensed face, thick outline and a drop shadow
-            font = Style.Text(20, { font = "PhoenixFontBold", outline = "THICK", shadow = true }),
+            font = Style.Text(20, { font = "VortexFontBold", outline = "THICK", shadow = true }),
             areas = {
                 incoming = { show = true, x = -320, y = 60, width = 260, height = 240, dir = "UP", anim = "parabola", align = "RIGHT",
                     duration = 2.4, scale = 1, iconSide = "LEFT", iconSize = 22, useColor = false, color = { r = 1, g = 0.3, b = 0.25 } },

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Resolve the set of Blizzard UI files actually loaded by the Retail (mainline) client
-from wow-ui-source TOCs + XML includes. Writes $PUI_REF/mainline_files[_forever].txt (see flavor.py)"""
+from wow-ui-source TOCs + XML includes. Writes $VUI_REF/mainline_files[_forever].txt (see flavor.py)"""
 import os, re
 from flavor import UI, OK, GAME, FILES
 SRC = f"{UI}/Interface/AddOns"

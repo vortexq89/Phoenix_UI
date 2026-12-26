@@ -1,9 +1,9 @@
 local _, ns = ...
 
---[[ ns.flavor: which game this client is. Phoenix ships one code base for two games that share Mainline's UI
+--[[ ns.flavor: which game this client is. Vortex ships one code base for two games that share Mainline's UI
     architecture (docs/research/wow-forever.md):
-      "retail"  — World of Warcraft: Midnight (Interface 120107, Phoenix_UI.toc)
-      "forever" — WoW Forever (Interface 16001, game type "forever"/"camelot", Phoenix_UI_Forever.toc)
+      "retail"  — World of Warcraft: Midnight (Interface 120107, Vortex_UI.toc)
+      "forever" — WoW Forever (Interface 16001, game type "forever"/"camelot", Vortex_UI_Forever.toc)
     The client's own interface number decides: it is always plain and set before any addon code runs, while
     WOW_PROJECT_ID read the same as Mainline's on early Forever builds.
 
@@ -59,7 +59,7 @@ ns.FEATURES = {
     lfgList = { retail = true },
     -- Quest turn-in spots come from retail's QuestPOI tables; Forever's are not published (docs/QUEST_DATA.md).
     questTurnins = { retail = true },
-    -- Quest data slices (Phoenix_UI_Data): each client lists only the expansions it has data for.
+    -- Quest data slices (Vortex_UI_Data): each client lists only the expansions it has data for.
     questSliceRetail = { retail = true },
     questSliceForever = { forever = true },
     -- Arena frames, the game's DR tray and trinket (CompactArenaFrame: "ExcludeLoadGameType camelot"), arena-only

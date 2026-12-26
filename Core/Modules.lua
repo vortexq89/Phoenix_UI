@@ -116,7 +116,7 @@ function Module:Enable()
     self.state = "enabled"
     if self.OnEnable then ok = ns.SafeCall(self.OnEnable, self) end
     self.state = ok and "enabled" or "errored"
-    ns.Events:Fire("PUI_MODULE_STATE", self.key, self.state)
+    ns.Events:Fire("VUI_MODULE_STATE", self.key, self.state)
     return ok
 end
 
@@ -125,7 +125,7 @@ function Module:Disable()
     if self.OnDisable then ns.SafeCall(self.OnDisable, self) end
     ns.Events:OffAll(self)
     self.state = "disabled"
-    ns.Events:Fire("PUI_MODULE_STATE", self.key, self.state)
+    ns.Events:Fire("VUI_MODULE_STATE", self.key, self.state)
 end
 
 function Module:Refresh() end
@@ -145,7 +145,7 @@ function ns:SetModuleEnabled(key, enabled)
     end
     if m.reloadOnToggle or m.placeholder then
         m.needsReload = true
-        ns.Events:Fire("PUI_MODULE_STATE", key, m.state)
+        ns.Events:Fire("VUI_MODULE_STATE", key, m.state)
         return
     end
     ns.Combat:Run("module." .. key, function()

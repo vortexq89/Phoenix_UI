@@ -3,7 +3,7 @@ local Skin, Theme, Media = ns.Skin, ns.Theme, ns.Media
 local Secret = ns.Secret
 local M = ns:GetModule("CombatText")
 
---[[ Phoenix scrolling combat text: our own scroll areas for what the 12.x game still tells addons.
+--[[ Vortex scrolling combat text: our own scroll areas for what the 12.x game still tells addons.
     Sources:
     * COMBAT_TEXT_UPDATE (the event Blizzard's own combat text uses; values from C_CombatText.GetCurrentEventInfo,
       documented SecretReturns): damage, heals, avoidance, auras, reactive spells, honour and reputation;
@@ -137,7 +137,7 @@ local function newLine(f)
 end
 
 -- The icon beside a line: left or right of the text, sized by the area; hidden without a texture or when off.
--- A table tex is { glyph = name, color = {r,g,b} }: a Phoenix glyph tinted like the line (step 3: every line has one).
+-- A table tex is { glyph = name, color = {r,g,b} }: a Vortex glyph tinted like the line (step 3: every line has one).
 local function placeIcon(fs, a, tex)
     local ic = fs.icon
     if not (tex and a.iconSide ~= "OFF") then ic:Hide(); return end
@@ -574,7 +574,7 @@ function M:TestScroll()
     return true
 end
 
----------------------------------------------------------------- Phoenix movers: every area is a mover
+---------------------------------------------------------------- Vortex movers: every area is a mover
 -- Each area joins Movers with its own store (point / x / y in the profile, so positions are per profile), the
 -- same drag, grid and edge snap, arrow-key nudge and popup as action bars and frames. Its box draws the area's
 -- scroll path (dots along CombatText.Path), so you see where lines will travel while placing it.
@@ -668,7 +668,7 @@ function M:RemoveTrigger(i)
 end
 
 ---------------------------------------------------------------- MikScrollingBattleText import (step 4b)
--- Reads MSBT's own saved settings (only there while MSBT is enabled) and copies what maps onto Phoenix: area
+-- Reads MSBT's own saved settings (only there while MSBT is enabled) and copies what maps onto Vortex: area
 -- style, direction, alignment, height, on/off; event on/off, colour, area, always sticky and message; ability substitutions. MSBT's data is
 -- only read, never changed. Returns the number of settings written, or nil and a locale key for why not.
 M.MSBT_AREAS = { Incoming = "incoming", Outgoing = "target", Notification = "notify" }

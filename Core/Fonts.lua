@@ -1,8 +1,8 @@
 local _, ns = ...
 local Skin, Theme = ns.Skin, ns.Theme
 
---[[ The game's font objects in Phoenix's face, for words that stay the game's own (Skins: Blizzard's windows).
-    A twin has the size and the outline of the object it stands in for. Latin, Greek and Cyrillic are written in Phoenix's face,
+--[[ The game's font objects in Vortex's face, for words that stay the game's own (Skins: Blizzard's windows).
+    A twin has the size and the outline of the object it stands in for. Latin, Greek and Cyrillic are written in Vortex's face,
     Korean and Chinese in the game's own, so a friend's name never turns into a row of boxes. A button needs objects: it swaps
     its words between three of them by itself (resting, under the mouse, disabled), and a face set on the text alone is gone at
     the first touch of the mouse. ]]
@@ -31,7 +31,7 @@ local function paint(object)
     local r, g, b, a = t.source:GetTextColor()
     if t.token then r, g, b, a = Theme:Color(t.token) elseif Skin.IsGold(r, g, b) then r, g, b, a = Theme:Color("text.primary") end
     object:SetTextColor(r, g, b, a or 1)
-    -- the soft shadow of every Phoenix text; none under dark words (on the accent it only smears them)
+    -- the soft shadow of every Vortex text; none under dark words (on the accent it only smears them)
     object:SetShadowOffset(1, -1)
     object:SetShadowColor(0, 0, 0, 0.3 * r + 0.59 * g + 0.11 * b > 0.35 and 0.5 or 0)
 end
@@ -57,7 +57,7 @@ function Skin:TwinFont(source, token, size)
     local key = (token or "") .. size
     if not list[key] then
         count = count + 1
-        local name = "PhoenixUIFont" .. count
+        local name = "VortexUIFont" .. count
         local object = CreateFont(name)
         local ok, all = pcall(family, source, size, flags or "", name .. "Family")
         if ok and all then object:SetFontObject(all) end
@@ -68,7 +68,7 @@ function Skin:TwinFont(source, token, size)
     end
     return list[key]
 end
-ns.Events:Listen("PUI_THEME_CHANGED", records, function() for object in pairs(records) do paint(object) end end)
+ns.Events:Listen("VUI_THEME_CHANGED", records, function() for object in pairs(records) do paint(object) end end)
 
 -- The game's font object for one kind of line ("P", "H1" …) of a page of rich text. The page keeps a font of its own for each kind,
 -- which cannot be handed back to it; the game's object is the one behind that. Nil: a kind of line nobody gave a font.
@@ -92,7 +92,7 @@ local function namesFamily(face, size, flags)
             members[i] = { alphabet = alphabet, file = file, height = size, flags = flags }
         end
         count = count + 1
-        local ok, made = pcall(CreateFontFamily, "PhoenixUINames" .. count, members)
+        local ok, made = pcall(CreateFontFamily, "VortexUINames" .. count, members)
         families[key] = ok and made or false
     end
     return families[key]
@@ -111,7 +111,7 @@ function Skin:Names(fs)
     fs:SetShadowColor(r, g, b, a); fs:SetShadowOffset(x, y)
 end
 
--- Phoenix's face on a text of the game's own: its size, outline, colour and place in its box stay (Skin:Restore undoes it).
+-- Vortex's face on a text of the game's own: its size, outline, colour and place in its box stay (Skin:Restore undoes it).
 function Skin:Face(fs)
     local source = fs:GetFontObject()
     if source and records[source] then return end -- (it wears a twin already)
@@ -127,7 +127,7 @@ end
 local STATES = { "Normal", "Highlight", "Disabled" }
 local buttons = setmetatable({}, { __mode = "k" }) -- [button of the game] = its own three objects
 
--- The words of a button of the game's in Phoenix's face, in every state. tokens = { resting, hover, disabled }: colours from the
+-- The words of a button of the game's in Vortex's face, in every state. tokens = { resting, hover, disabled }: colours from the
 -- theme (nil: the game's own), size: the size of all three. False: the button names no font of its own.
 function Skin:ButtonFonts(button, size, tokens)
     local own = buttons[button]

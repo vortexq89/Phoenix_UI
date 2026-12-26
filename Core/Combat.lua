@@ -25,7 +25,7 @@ ns.Events:On("PLAYER_REGEN_ENABLED", C, function()
         queue[keys[i]] = nil
         if job then ns.SafeCall(job.fn, unpack(job, 1, job.n)) end
     end
-    ns.Events:Fire("PUI_COMBAT_END")
+    ns.Events:Fire("VUI_COMBAT_END")
 end)
 
 -- Keys still waiting for combat to end (developer diagnostics: leftovers out of combat are a bug).
@@ -35,8 +35,8 @@ function C:Pending()
     return out
 end
 
--- Held CVars: a game setting Phoenix changes for a feature is first written down account-wide with the player's
--- own value (PhoenixUIDB.global.heldCVars), and Release puts that value back when the feature stops (6 Dec audit:
+-- Held CVars: a game setting Vortex changes for a feature is first written down account-wide with the player's
+-- own value (VortexUIDB.global.heldCVars), and Release puts that value back when the feature stops (6 Dec audit:
 -- arena DR and nameplate context settings were never given back). Writes are deferred out of combat.
 local function held()
     local sv = ns.DB and ns.DB.sv
@@ -44,9 +44,9 @@ local function held()
     sv.global.heldCVars = type(sv.global.heldCVars) == "table" and sv.global.heldCVars or {}
     return sv.global.heldCVars
 end
--- For a clean restore: the value each game setting had before Phoenix first wrote it, kept account-wide
--- (PhoenixUIDB.global.cvarOriginal). Every Phoenix CVar write goes through C.SetCVar / C.SetCVarBitfield, so
--- General > Restore the game can put all of them back before Phoenix is removed.
+-- For a clean restore: the value each game setting had before Vortex first wrote it, kept account-wide
+-- (VortexUIDB.global.cvarOriginal). Every Vortex CVar write goes through C.SetCVar / C.SetCVarBitfield, so
+-- General > Restore the game can put all of them back before Vortex is removed.
 local function originals()
     local sv = ns.DB and ns.DB.sv
     if not (sv and sv.global) then return nil end
@@ -65,7 +65,7 @@ function C.SetCVarBitfield(name, index, on)
     remember(name)
     C:Run("cvar." .. name .. "." .. index, C_CVar.SetCVarBitfield, name, index, on and true or false)
 end
--- Every game setting Phoenix changed, back to the value it had first (held ones too). Returns how many.
+-- Every game setting Vortex changed, back to the value it had first (held ones too). Returns how many.
 function C.RestoreCVars()
     local o, h, n = originals() or {}, held() or {}, 0
     for name, was in pairs(h) do if o[name] == nil then o[name] = was end end

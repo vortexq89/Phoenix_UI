@@ -3,8 +3,8 @@
   "RT_MANIFEST": {
     "#1": {
       "0409": {
-        "identity": { "name": "VortexQ8.PhoenixUploader", "version": "1.2.0.0" },
-        "description": "Phoenix UI error report uploader",
+        "identity": { "name": "VortexQ8.VortexUploader", "version": "1.2.0.0" },
+        "description": "Vortex UI error report uploader",
         "minimum-os": "win7",
         "execution-level": "as invoker",
         "dpi-awareness": "per monitor v2",
@@ -19,12 +19,12 @@
         "info": {
           "0409": {
             "CompanyName": "VortexQ8",
-            "FileDescription": "Phoenix Uploader - sends Phoenix UI error reports to vq8s.com",
+            "FileDescription": "Vortex Uploader - sends Vortex UI error reports to vq8s.com",
             "FileVersion": "1.2.0",
-            "InternalName": "PhoenixUploader",
+            "InternalName": "VortexUploader",
             "LegalCopyright": "MIT (c) 2026 VortexQ8",
-            "OriginalFilename": "PhoenixUploader.exe",
-            "ProductName": "Phoenix UI",
+            "OriginalFilename": "VortexUploader.exe",
+            "ProductName": "Vortex UI",
             "ProductVersion": "1.2.0"
           }
         }

@@ -2,14 +2,14 @@ local _, ns = ...
 local Skin, Theme, Media = ns.Skin, ns.Theme, ns.Media
 
 --[[ Spec icon styles (docs/METER_ICONS_ILVL.md §2). The icon is always the game's own spec icon (drawn by the
-    client, nothing redistributed); Phoenix adds its own masks, rings, frames and effects on top, all original
+    client, nothing redistributed); Vortex adds its own masks, rings, frames and effects on top, all original
     (tools/media/gen_spec_icons.py, MIT). One shared look: General > spec icon style; a site may override it (the
     damage meter does). ns.SpecIcon:Apply(tex, style, classFile) styles a texture in place and can be called again
     with another style at any time (every setting is live). ]]
 local SI = {}
 ns.SpecIcon = SI
 
-local T = "Interface\\AddOns\\Phoenix_UI\\Media\\Textures\\"
+local T = "Interface\\AddOns\\Vortex_UI\\Media\\Textures\\"
 local tx = Media.textures
 
 -- key, label (locale key), and how it is drawn
@@ -176,7 +176,7 @@ function SI.Strip(row, getStyle, setStyle)
             b.mark:SetShown(b.key == cur)
         end
     end
-    ns.Events:Listen("PUI_SPECICON_STYLE", h, function() h:SetValue() end)
+    ns.Events:Listen("VUI_SPECICON_STYLE", h, function() h:SetValue() end)
     h:SetValue()
     return h
 end

@@ -2,9 +2,9 @@ local _, ns = ...
 local L, Skin, Theme, W, U = ns.L, ns.Skin, ns.Theme, ns.Widgets, ns.Util
 local M = ns.modules.Quality
 
---[[ Flight timer (both games). A Phoenix bar while you ride a
+--[[ Flight timer (both games). A Vortex bar while you ride a
     flight path: the destination, a progress fill in the accent colour and the time left, plus a Land button
-    (TaxiRequestEarlyLanding, from your click). The game gives no flight duration, so Phoenix learns it:
+    (TaxiRequestEarlyLanding, from your click). The game gives no flight duration, so Vortex learns it:
     every flight that lands on its own stores its time per route (account-wide, from node ID to node ID).
     A route not flown yet is estimated from its hops' world length (C_TaxiMap node positions through
     C_Map.GetWorldPosFromMapPos) and a speed learned from your own landed flights, shown with a "~".
@@ -107,7 +107,7 @@ end
 
 ---------------------------------------------------------------- the bar
 local function build()
-    bar = CreateFrame("Frame", "PhoenixUI_FlightTimer", UIParent)
+    bar = CreateFrame("Frame", "VortexUI_FlightTimer", UIParent)
     bar:SetFrameStrata("MEDIUM")
     bar:SetClampedToScreen(true)
     bar.fill = CreateFrame("StatusBar", nil, bar)

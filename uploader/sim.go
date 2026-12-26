@@ -1,6 +1,6 @@
 package main
 
-// Sim requests: what the Phoenix UI "Sim" page saves in PhoenixUISimDB, checked line by line before anything
+// Sim requests: what the Vortex UI "Sim" page saves in VortexUISimDB, checked line by line before anything
 // reaches SimulationCraft.
 //
 // The addon sends a SimC profile (the same text the SimulationCraft addon exports) plus the items the player
@@ -19,7 +19,7 @@ import (
 	"unicode"
 )
 
-const simVariable = "PhoenixUISimDB"
+const simVariable = "VortexUISimDB"
 const simSchema = 1
 
 // SimItem is one item of a request: an equipped one (from the profile) or a candidate the player ticked.
@@ -39,7 +39,7 @@ type SimFight struct {
 	Targets int64
 }
 
-// SimRequest is one entry of PhoenixUISimDB.requests.
+// SimRequest is one entry of VortexUISimDB.requests.
 type SimRequest struct {
 	ID       string
 	Created  int64
@@ -283,7 +283,7 @@ func ReadSimRequests(path, retail string) ([]SimRequest, []error, error) {
 		return nil, nil, nil
 	}
 	if s := integer(root, "schema"); s != simSchema {
-		return nil, nil, fmt.Errorf("PhoenixUISimDB schema %d (this app speaks %d - update it)", s, simSchema)
+		return nil, nil, fmt.Errorf("VortexUISimDB schema %d (this app speaks %d - update it)", s, simSchema)
 	}
 	rv, _ := root.Get("requests")
 	rt, _ := rv.(*Table)

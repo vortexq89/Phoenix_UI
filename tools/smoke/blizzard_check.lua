@@ -1,4 +1,4 @@
--- Checks on Blizzard's own windows (tools/windows.py --check): what must hold for every one of them in Phoenix's look, and that
+-- Checks on Blizzard's own windows (tools/windows.py --check): what must hold for every one of them in Vortex's look, and that
 -- switching the look off gives every piece back. Uses the windows tools/smoke/blizzard.lua builds.
 return function(B, ctx)
     local ns, Geo = ctx.ns, ctx.Geo
@@ -26,7 +26,7 @@ return function(B, ctx)
     local function each(f, fn, depth, seen)
         seen = seen or {}
         local kind = f:GetObjectType() -- (one stand-in text in a SimpleHTML; a tooltip is the Tooltips page's)
-        if seen[f] or rawget(f, "isPhoenix") or (depth or 0) > 16 or kind == "SimpleHTML" or kind == "GameTooltip" then return end
+        if seen[f] or rawget(f, "isVortex") or (depth or 0) > 16 or kind == "SimpleHTML" or kind == "GameTooltip" then return end
         if isSlot(f) then return end
         seen[f] = true
         fn(f)
@@ -56,7 +56,7 @@ return function(B, ctx)
         return out
     end
     -- what the game's code would read of ours is tainted for it: no field of ours on its frames, and nothing of ours in a frame
-    -- that sizes itself to its children (Phoenix_UI_Skins/Art.lua, D.host)
+    -- that sizes itself to its children (Vortex_UI_Skins/Art.lua, D.host)
     local function fields(o)
         local t = {}
         for k, v in pairs(o) do if type(k) == "string" and k:sub(1, 2) ~= "__" and type(v) ~= "function" then t[k] = true end end
@@ -66,7 +66,7 @@ return function(B, ctx)
         for k in pairs(fields(o)) do if not was[k] then say("a field of ours on the game's: " .. nameOf(o) .. "." .. k) end end
         -- (a popup has its plate and its lines on itself: they lie inside what it measures)
         if o ~= window and type(o.IgnoreLayoutIndex) == "function" and o:IgnoreLayoutIndex() then
-            for _, c in ipairs({ o:GetChildren() }) do if rawget(c, "isPhoenix") then say("a frame of ours in one that sizes itself: " .. nameOf(o)) end end
+            for _, c in ipairs({ o:GetChildren() }) do if rawget(c, "isVortex") then say("a frame of ours in one that sizes itself: " .. nameOf(o)) end end
             for r in pairs(ctx.regions) do if Geo.parent[r] == o and not B.made[r] then say("a picture of ours in a frame that sizes itself: " .. nameOf(o)) end end
         end
     end
@@ -81,18 +81,18 @@ return function(B, ctx)
         end)
     end
 
-    -- the window as it stands in Phoenix's look
+    -- the window as it stands in Vortex's look
     function C.Look(f, say)
         local rows = {}
         each(f, function(o)
             local kind = o:GetObjectType()
             if not shown(o) then return end
-            -- (by its real name: a file that is missing in ArtFiles.lua has none for Phoenix)
+            -- (by its real name: a file that is missing in ArtFiles.lua has none for Vortex)
             local art = kind == "Texture" and alpha(o) > 0 and B.ArtOf(o)
             if art and M.IsOldArt(art) then say("old art: " .. nameOf(o) .. " " .. art) end
             if kind == "FontString" and alpha(o) > 0 and (rawget(o, "__text") or "") ~= "" then
                 local face, c = rawget(o, "__font"), rawget(o, "__tcol")
-                if not (face and tostring(face[1]):find("Phoenix_UI", 1, true)) then say("the game's face: " .. nameOf(o) .. " \"" .. tostring(rawget(o, "__text")):sub(1, 30) .. '"') end
+                if not (face and tostring(face[1]):find("Vortex_UI", 1, true)) then say("the game's face: " .. nameOf(o) .. " \"" .. tostring(rawget(o, "__text")):sub(1, 30) .. '"') end
                 local on = Geo.parent[o] -- (dark words belong on a button in the accent only)
                 if c and 0.3 * c[1] + 0.59 * c[2] + 0.11 * c[3] < 0.22 and not (M.HasButtonFace and M.HasButtonFace(on)) then
                     say(("dark words: %s %.2f %.2f %.2f"):format(nameOf(o), c[1], c[2], c[3]))
@@ -103,7 +103,7 @@ return function(B, ctx)
                 rows[row] = rows[row] or { n = 0, lit = 0 }
                 rows[row].n = rows[row].n + 1
                 for _, c in ipairs(ctx.frames) do
-                    local line = Geo.parent[c] == o and rawget(c, "isPhoenix") and rawget(c, "line")
+                    local line = Geo.parent[c] == o and rawget(c, "isVortex") and rawget(c, "line")
                     if line and line:IsShown() and c:IsShown() then rows[row].lit = rows[row].lit + 1 end
                 end
             end
@@ -127,7 +127,7 @@ return function(B, ctx)
         return false
     end
     function C.Theme(f, say)
-        for _, theme in ipairs({ "moonlight", "ember" }) do
+        for _, theme in ipairs({ "moonlight", "phoenix" }) do
             local r, g, b = ns.Theme:Color("accent.primary")
             local function old(c) return type(c) == "table" and math.abs(c[1] - r) + math.abs(c[2] - g) + math.abs(c[3] - b) < 0.02 end
             ns.Config:ApplyPreset(theme)
@@ -143,7 +143,7 @@ return function(B, ctx)
         each(f, function(o)
             if o:GetObjectType() ~= "Texture" or alpha(o) == 0 then return end
             local a = B.ArtOf(o)
-            if not a or a:find("phoenix_ui", 1, true) or a:find("white8x8", 1, true) then return end
+            if not a or a:find("vortex_ui", 1, true) or a:find("white8x8", 1, true) then return end
             local _, _, w, h = Geo.Rect(o)
             say(a, w or 0, h or 0, nameOf(o))
         end)

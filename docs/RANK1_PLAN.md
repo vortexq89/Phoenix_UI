@@ -1,10 +1,10 @@
-# Phoenix UI: the Rank 1 plan (5 Dec 2026)
+# Vortex UI: the Rank 1 plan (5 Dec 2026)
 
-Goal set by the owner: Phoenix UI becomes the best-rated all-in-one UI on CurseForge and Wago, above EllesmereUI,
+Goal set by the owner: Vortex UI becomes the best-rated all-in-one UI on CurseForge and Wago, above EllesmereUI,
 in features, completion, design and ease of use, on Retail (12.1.7) and WoW Forever (1.60.1).
 
 This plan is built from three things: a study of the top addons as they stand today (benchmark below, sources in
-`docs/research/BENCHMARK_2026-12.md`), an audit of this repository, and the in-game diagnostics Phoenix already
+`docs/research/BENCHMARK_2026-12.md`), an audit of this repository, and the in-game diagnostics Vortex already
 collects. It is the source of the build loop's backlog (`docs/BUILD_LOOP.md`).
 
 ## Where the market stands (Dec 2026)
@@ -23,7 +23,7 @@ collects. It is the source of the build loop's backlog (`docs/BUILD_LOOP.md`).
   (persistent chat history), Details!/BigWigs/DBM (built on `C_DamageMeter` and `C_EncounterTimeline`), Leatrix Plus
   (everything off until enabled, search shows what is on), MoveAny (move any Blizzard frame, chat-link profiles).
 
-## What Phoenix already has that most do not
+## What Vortex already has that most do not
 
 Click-to-edit previews with quick bars and wheel sizing on Unit Frames; Studio (S1, S2); one window for every module;
 Simple view; undo; live previews drawn by the real builders; per-element scope chips with Edit all; Opt.Shows
@@ -39,16 +39,16 @@ skin per window).
    (Studio S6.) Benchmark: EllesmereUI Click to Edit, Platynator designer.
    *Done 6 Dec (turns 47-48)*: a quick bar for every preview part, families over long chip rows (Action Bars, Cast
    Bars, Cooldown Manager), tabs on Damage Meter and Automation, wheel sizing on every family.
-2. **Click to edit in the world**: a key or `/pui edit` turns the live UI into hot spots; clicking a real frame opens
-   its page scoped to it (EllesmereUI `/euiedit`). Phoenix has Layout mode and previews; this joins them.
-   *Done 6 Dec (turn 51)*: `/pui edit` opens Layout mode; a double-click on any frame's box opens its page on that
+2. **Click to edit in the world**: a key or `/vortex edit` turns the live UI into hot spots; clicking a real frame opens
+   its page scoped to it (EllesmereUI `/euiedit`). Vortex has Layout mode and previews; this joins them.
+   *Done 6 Dec (turn 51)*: `/vortex edit` opens Layout mode; a double-click on any frame's box opens its page on that
    frame (its element chip or its row).
 3. **Unlock mode to EllesmereUI's level**: snap to elements, screen and pixel grid, anchor picker, match dimensions,
    arrow-key nudge, undo/redo (Danders). Audit Movers against this list.
    *Done 6 Dec (turn 52)*: undo/redo, the anchor picker keeps the frame in place, snap to the screen's centre
    and edges; grid, frame snapping, nudge, scale and opacity were there. *Done 22 Dec (turn 62)*: a frame attached to another.
 4. **Setup wizard that commits at Finish and resumes after a crash**, with screen-fitted layout sets (Classic centre,
-   Healer, Low profile, Wide) and theme step with live preview. Phoenix has `Config/Installer.lua`: bring it to this.
+   Healer, Low profile, Wide) and theme step with live preview. Vortex has `Config/Installer.lua`: bring it to this.
    *Done 6 Dec (turn 53)*: commit at Finish with Cancel, resume at the step after a crash or reload, layout sets
    Classic, Wide (spread fitted to the screen width), Healer (turn 57) and Low profile. *Theme step with live
    crossfade done 23 Dec (turn 65).* All of item 4 is done.
@@ -62,19 +62,19 @@ skin per window).
    the formatter on Forever's `C_DamageMeter` and fix.
 
 ### T2: lead
-7. **Appearance hub**: every look setting in one page, six themes, live crossfade preview, plus Phoenix's
+7. **Appearance hub**: every look setting in one page, six themes, live crossfade preview, plus Vortex's
    accent-tinted art (EllesmereUI v10 Appearance, beaten with depth and the colour-following emblem).
    *Done 23 Dec (turn 65).* The whole window redrawn with pixel-exact shapes and one control kit 23 Dec (turn 68). The whole game screen in one design of its own 23 Dec (turn 69, `docs/SCREEN_DESIGN.md`). Home, the game's windows and the small HUD parts brought to the same level 23 Dec (turn 70).
 8. **Spec overrides inside one profile** with automatic capture, and profile mirror groups with exclusions. *Mirror groups done 6 Dec (turn 56)* as modules shared by every profile. *Spec overrides done 22 Dec (turn 63).*
 9. **Presets gallery and sharing**: import strings, chat-link sharing between players (ElvUI distributor, MoveAny),
-   a gallery on vq8s.com/phoenix. *Looks and profiles as chat links done 23 Dec (turn 66).* Left: the gallery.
+   a gallery on vq8s.com/vortex. *Looks and profiles as chat links done 23 Dec (turn 66).* Left: the gallery.
 10. **Raid frames designer**: aura and filter designer on the 12.1 containers, simulated test group with hover-to-
     settings, pinned frames, layouts that switch by content (Danders, Cell). *24 Dec (turn 76)*: every spell of yours in its own
     place on the game's aura container, so in fights too; six indicators for spells you pick, as an icon, a square, a bar that runs
     out, the colour of the health bar or an outline, with a glow when a new cast loses nothing and a flash when it lands; set by hand
     on a sample seen up close. Beyond EllesmereUI's buff manager: the last three looks, dragging, and spells found by name in every
     rank on Forever. *Turn 77*: a spell that is missing shows in grey. *Turn 81*: pinned
-    players in a group of their own (right-click, `/pui pin`, or the settings), and every tank instead of the main tanks. Done.
+    players in a group of their own (right-click, `/vortex pin`, or the settings), and every tank instead of the main tanks. Done.
 11. **Nameplate designer**: drag widgets on a live plate (Platynator), interrupt-aware cast bars and important-cast
     emphasis shared with unit frames (EllesmereUI). *24 Dec (turn 77)*: debuffs in a fixed order, a glow from the moment a new
     cast loses nothing, a list of spells never shown, each spell you fight with in a place of its own and in grey while it is
@@ -89,11 +89,11 @@ skin per window).
     break and pull events (BigWigs, DBM); keep Forever's pull/break timers. *Done* (checked 24 Dec): Encounters draws the timeline
     and the warnings itself, with a choice per boss ability, pull and break timers, a voice countdown and a BigWigs/DBM style.
 14. **Global search that also shows what is on**, and a reload marker on options that need one (Leatrix). *Done 6 Dec (turn 54).*
-15. **Clean uninstall/restore** of every CVar, Edit Mode value and chat setting Phoenix changed (EllesmereUI). *Done 6 Dec (turn 55)* for CVars (Phoenix never changes a player's Edit Mode layout; its own one is added only when asked; chat windows restore themselves when Chat is off).
+15. **Clean uninstall/restore** of every CVar, Edit Mode value and chat setting Vortex changed (EllesmereUI). *Done 6 Dec (turn 55)* for CVars (Vortex never changes a player's Edit Mode layout; its own one is added only when asked; chat windows restore themselves when Chat is off).
 16. **Forever extras**: on-next-swing glow, druid form mana bar, Shaman totem bar, classic talents/spellbook skins,
     pet happiness, flight timer polish (EllesmereUI Forever Essentials, NaowhForever). *Audited 6 Dec (turn 58): all present.*
 
-22. ~~**What EllesmereUI 10.2.3 has and Phoenix has not**~~ (read from its settings on the PC, 24 Dec). *Done 24 Dec (turn 73)*: own
+22. ~~**What EllesmereUI 10.2.3 has and Vortex has not**~~ (read from its settings on the PC, 24 Dec). *Done 24 Dec (turn 73)*: own
     categories, protected items, a junk mark, a bank by category, a window that holds still while items leave it. *Done 24 Dec (turn 74)*:
     the meter at a new instance (keep, anew, ask), whole numbers with separators, "Reload UI" on the game menu, bags, bank and item
     counts of your other characters (with one search over all of them), bags as a list.
@@ -103,9 +103,9 @@ skin per window).
     changes to take one back done 24 Dec (turn 81).*
 18. **Scenes**: casting, shielded, low health, many auras, combat, in every preview (Studio S4).
 19. **Motion polish**: relaxed animations off by default, zero cost while off; reduce-motion honoured.
-20. **Public bug and idea hub on vq8s.com/phoenix** with the reports Phoenix already uploads, plain-language
+20. **Public bug and idea hub on vq8s.com/vortex** with the reports Vortex already uploads, plain-language
     release notes, short in-game video guides.
-21. **Performance proof**: `/pui dev perf` numbers published per release; the settings window idle under 0.2 ms.
+21. **Performance proof**: `/vortex dev perf` numbers published per release; the settings window idle under 0.2 ms.
 
 ## From the repository audit (`docs/research/AUDIT_2026-12-05.md`), folded into the tiers above
 - T1 add: **quick bar for every preview part** and the **missing hot spots** (audit 1, 7); **no more typing**:
@@ -123,18 +123,18 @@ skin per window).
   (audit 29, 30).
 
 ## Quality gates (every turn; see the skill `phoenix-ui-master` and `docs/BUILD_LOOP.md`)
-- luacheck, check_api (both games), check_ids, check_locales, smoke harness (both games, real settings via PUI_SV),
+- luacheck, check_api (both games), check_ids, check_locales, smoke harness (both games, real settings via VUI_SV),
   layout lint (0 overlaps, 0 outside), **design lint** (`tools/smoke/design_lint.py`: text under 11 px and WCAG
   contrast; ratchet from the 5 Dec baseline of 77 and 923, only ever lowered), check_flavors.
-- In-game evidence: `/pui report full` then `/pui report`; `tools/pui_reports.py` reads errors and the in-game
+- In-game evidence: `/vortex report full` then `/vortex report`; `tools/vui_reports.py` reads errors and the in-game
   diagnostics of both games.
 - Every fixed bug gets a smoke test that fails without the fix.
 
 ## Tracking loops
-- **Daily watch** (scheduled task "Phoenix UI daily watch", 07:22 Kuwait, on the owner's PC):
+- **Daily watch** (scheduled task "Vortex UI daily watch", 07:22 Kuwait, on the owner's PC):
   `tools/watch/watch.py` reports new WoW builds (wago.tools) against AGENTS.md, new Blizzard UI source commits,
   new releases of the benchmark addons (EllesmereUI, ElvUI, Plater, Details!, BigWigs, DBM, Cell, Bartender4, Masque,
-  Baganator, Platynator, Chattynator, Raider.IO, PGF, Questie), and new Phoenix errors; it writes
+  Baganator, Platynator, Chattynator, Raider.IO, PGF, Questie), and new Vortex errors; it writes
   `bugs/watch_summary.md` with the three most valuable next items. Read-only.
 - **Every turn**: read `bugs/watch_summary.md` and `bugs/reports.md` first.
 - **On a new build**: the Game update prompt (refresh references, diff the API documentation, fix, regenerate).
