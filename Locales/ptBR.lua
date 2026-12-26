@@ -860,7 +860,7 @@ local T = {
     LINK_CURSEFORGE = "CurseForge",
     LINK_WAGO = "Wago",
     LINK_GITHUB = "GitHub",
-    SLASH_HELP_TEXT = "/vortex – abrir opções\n/vui edit – Layout\n/vui editmode – Modo de Edição\n/vui bugs – visualizador de erros (/vortex bugs clear, /vortex bugs options)\n/vui profile <nome> – trocar de perfil\n/vui reset – redefinir a posição da janela\n/vui <módulo> – ir para um módulo\n/gg – render-se numa arena (módulo JxJ)",
+    SLASH_HELP_TEXT = "/vortex – abrir opções\n/vortex edit – Layout\n/vortex editmode – Modo de Edição\n/vortex bugs – visualizador de erros (/vortex bugs clear, /vortex bugs options)\n/vortex profile <nome> – trocar de perfil\n/vortex reset – redefinir a posição da janela\n/vortex <módulo> – ir para um módulo\n/gg – render-se numa arena (módulo JxJ)",
     ABOUT_TOOLS = "Ferramentas",
     ABOUT_OPEN = "Abrir",
     ABOUT_RUN = "Executar",
@@ -2075,7 +2075,7 @@ local T = {
     TIP_COMBAT = "Se alterado em combate, vale quando o combate termina.",
     TIP_RELOAD_APPLY = "Isto assume quadros inteiros da Blizzard, o que o jogo só permite ao carregar: depois de mudar, aparece um botão \"Recarregar necessário\" ao lado do nome.",
     ---------------------------------------------------------------- Slash help
-    SLASH_HELP_MORE = "/vortex help – esta lista\n/vui settings – Vortex nas configurações de addons do jogo\n/vui diag – verificar texturas, ícones e fontes\n/vui bugs share on|off – relatórios de erro ao autor\n/vui pin – fixa seu alvo em um grupo próprio (quadros de grupo)\n/vui debug – saída de depuração ligada ou desligada",
+    SLASH_HELP_MORE = "/vortex help – esta lista\n/vortex settings – Vortex nas configurações de addons do jogo\n/vortex diag – verificar texturas, ícones e fontes\n/vortex bugs share on|off – relatórios de erro ao autor\n/vortex pin – fixa seu alvo em um grupo próprio (quadros de grupo)\n/vortex debug – saída de depuração ligada ou desligada",
     SLASH_UNKNOWN = "Comando desconhecido \"%s\". Digite /vortex help para a lista completa.",
     ---------------------------------------------------------------- Settings addon version
     OPTIONS_VERSION_MISMATCH = "A janela de opções é a versão %s, mas o Vortex UI é %s. Instale as duas pastas do mesmo download.",

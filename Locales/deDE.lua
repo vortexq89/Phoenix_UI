@@ -860,7 +860,7 @@ local T = {
     LINK_CURSEFORGE = "CurseForge",
     LINK_WAGO = "Wago",
     LINK_GITHUB = "GitHub",
-    SLASH_HELP_TEXT = "/vortex – Einstellungen öffnen\n/vui edit – Anordnen\n/vui editmode – Bearbeitungsmodus\n/vui bugs – Fehleranzeige (/vortex bugs clear, /vortex bugs options)\n/vui profile <Name> – Profil wechseln\n/vui reset – Fensterposition zurücksetzen\n/vui <Modul> – zu einem Modul springen\n/gg – Arena aufgeben (Modul PvP)",
+    SLASH_HELP_TEXT = "/vortex – Einstellungen öffnen\n/vortex edit – Anordnen\n/vortex editmode – Bearbeitungsmodus\n/vortex bugs – Fehleranzeige (/vortex bugs clear, /vortex bugs options)\n/vortex profile <Name> – Profil wechseln\n/vortex reset – Fensterposition zurücksetzen\n/vortex <Modul> – zu einem Modul springen\n/gg – Arena aufgeben (Modul PvP)",
     ABOUT_TOOLS = "Werkzeuge",
     ABOUT_OPEN = "Öffnen",
     ABOUT_RUN = "Ausführen",
@@ -2075,7 +2075,7 @@ local T = {
     TIP_COMBAT = "Im Kampf geändert, gilt es nach dem Kampf.",
     TIP_RELOAD_APPLY = "Dies übergibt ganze Blizzard-Fenster, was das Spiel nur beim Laden erlaubt: Nach einer Änderung erscheint neben dem Namen eine Schaltfläche „Neu laden nötig“.",
     ---------------------------------------------------------------- Slash help
-    SLASH_HELP_MORE = "/vortex help – diese Liste\n/vui settings – Vortex in den AddOn-Einstellungen des Spiels\n/vui diag – Texturen, Symbole und Schriften prüfen\n/vui bugs share on|off – Fehlerberichte an den Autor\n/vui pin – dein Ziel in seine eigene Gruppe heften (Gruppenfenster)\n/vui debug – Debug-Ausgabe an oder aus",
+    SLASH_HELP_MORE = "/vortex help – diese Liste\n/vortex settings – Vortex in den AddOn-Einstellungen des Spiels\n/vortex diag – Texturen, Symbole und Schriften prüfen\n/vortex bugs share on|off – Fehlerberichte an den Autor\n/vortex pin – dein Ziel in seine eigene Gruppe heften (Gruppenfenster)\n/vortex debug – Debug-Ausgabe an oder aus",
     SLASH_UNKNOWN = "Unbekannter Befehl „%s“. /vortex help zeigt alle Befehle.",
     ---------------------------------------------------------------- Settings addon version
     OPTIONS_VERSION_MISMATCH = "Das Einstellungsfenster hat Version %s, Vortex UI aber %s. Installiere beide Ordner aus demselben Download.",

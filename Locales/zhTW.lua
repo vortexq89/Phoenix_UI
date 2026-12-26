@@ -860,7 +860,7 @@ local T = {
     LINK_CURSEFORGE = "CurseForge",
     LINK_WAGO = "Wago",
     LINK_GITHUB = "GitHub",
-    SLASH_HELP_TEXT = "/vortex – 開啟設定\n/vui edit – 版面\n/vui editmode – 編輯模式\n/vui bugs – 錯誤檢視器（/vortex bugs clear、/vortex bugs options）\n/vui profile <名稱> – 切換設定檔\n/vui reset – 重置視窗位置\n/vui <模組> – 跳轉到模組\n/gg – 競技場投降（PvP 模組）",
+    SLASH_HELP_TEXT = "/vortex – 開啟設定\n/vortex edit – 版面\n/vortex editmode – 編輯模式\n/vortex bugs – 錯誤檢視器（/vortex bugs clear、/vortex bugs options）\n/vortex profile <名稱> – 切換設定檔\n/vortex reset – 重置視窗位置\n/vortex <模組> – 跳轉到模組\n/gg – 競技場投降（PvP 模組）",
     ABOUT_TOOLS = "工具",
     ABOUT_OPEN = "開啟",
     ABOUT_RUN = "執行",
@@ -2075,7 +2075,7 @@ local T = {
     TIP_COMBAT = "戰鬥中變更將在戰鬥結束後生效。",
     TIP_RELOAD_APPLY = "這會接管整個暴雪框架，遊戲只允許在載入時這麼做：變更後名稱旁會出現「需要重載」按鈕。",
     ---------------------------------------------------------------- Slash help
-    SLASH_HELP_MORE = "/vortex help – 本列表\n/vui settings – 遊戲插件設定中的 Vortex\n/vui diag – 檢查材質、圖示與字型\n/vui bugs share on|off – 向作者傳送錯誤報告\n/vui pin – 將你的目標固定到單獨的小隊（團隊框架）\n/vui debug – 開關除錯輸出",
+    SLASH_HELP_MORE = "/vortex help – 本列表\n/vortex settings – 遊戲插件設定中的 Vortex\n/vortex diag – 檢查材質、圖示與字型\n/vortex bugs share on|off – 向作者傳送錯誤報告\n/vortex pin – 將你的目標固定到單獨的小隊（團隊框架）\n/vortex debug – 開關除錯輸出",
     SLASH_UNKNOWN = "未知指令「%s」。輸入 /vortex help 查看完整列表。",
     ---------------------------------------------------------------- Settings addon version
     OPTIONS_VERSION_MISMATCH = "設定視窗版本為 %s，而 Vortex UI 為 %s。請從同一下載安裝兩個資料夾。",

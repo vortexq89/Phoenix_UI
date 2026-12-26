@@ -860,7 +860,7 @@ local T = {
     LINK_CURSEFORGE = "CurseForge",
     LINK_WAGO = "Wago",
     LINK_GITHUB = "GitHub",
-    SLASH_HELP_TEXT = "/vortex – ouvrir les options\n/vui edit – Disposition\n/vui editmode – Mode Édition\n/vui bugs – liste des erreurs (/vortex bugs clear, /vortex bugs options)\n/vui profile <nom> – changer de profil\n/vui reset – réinitialiser la position de la fenêtre\n/vui <module> – aller à un module\n/gg – abandonner une arène (module JcJ)",
+    SLASH_HELP_TEXT = "/vortex – ouvrir les options\n/vortex edit – Disposition\n/vortex editmode – Mode Édition\n/vortex bugs – liste des erreurs (/vortex bugs clear, /vortex bugs options)\n/vortex profile <nom> – changer de profil\n/vortex reset – réinitialiser la position de la fenêtre\n/vortex <module> – aller à un module\n/gg – abandonner une arène (module JcJ)",
     ABOUT_TOOLS = "Outils",
     ABOUT_OPEN = "Ouvrir",
     ABOUT_RUN = "Lancer",
@@ -2075,7 +2075,7 @@ local T = {
     TIP_COMBAT = "Modifié en combat, il s'applique à la fin du combat.",
     TIP_RELOAD_APPLY = "Ceci reprend des cadres Blizzard entiers, ce que le jeu n'autorise qu'au chargement : après une modification, un bouton « Rechargement requis » apparaît à côté du nom.",
     ---------------------------------------------------------------- Slash help
-    SLASH_HELP_MORE = "/vortex help – cette liste\n/vui settings – Vortex dans les options d'addons du jeu\n/vui diag – vérifier textures, icônes et polices\n/vui bugs share on|off – rapports d'erreurs à l'auteur\n/vui pin – épingle votre cible dans son propre groupe (cadres de groupe)\n/vui debug – sortie de débogage activée ou non",
+    SLASH_HELP_MORE = "/vortex help – cette liste\n/vortex settings – Vortex dans les options d'addons du jeu\n/vortex diag – vérifier textures, icônes et polices\n/vortex bugs share on|off – rapports d'erreurs à l'auteur\n/vortex pin – épingle votre cible dans son propre groupe (cadres de groupe)\n/vortex debug – sortie de débogage activée ou non",
     SLASH_UNKNOWN = "Commande inconnue « %s ». Tapez /vortex help pour la liste complète.",
     ---------------------------------------------------------------- Settings addon version
     OPTIONS_VERSION_MISMATCH = "La fenêtre des options est en version %s mais Vortex UI en %s. Installez les deux dossiers du même téléchargement.",

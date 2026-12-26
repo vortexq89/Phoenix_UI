@@ -860,7 +860,7 @@ local T = {
     LINK_CURSEFORGE = "CurseForge",
     LINK_WAGO = "Wago",
     LINK_GITHUB = "GitHub",
-    SLASH_HELP_TEXT = "/vortex – 설정 열기\n/vui edit – 배치\n/vui editmode – 편집 모드\n/vui bugs – 오류 뷰어 (/vortex bugs clear, /vortex bugs options)\n/vui profile <이름> – 프로필 전환\n/vui reset – 창 위치 초기화\n/vui <모듈> – 모듈로 이동\n/gg – 투기장 항복 (PvP 모듈)",
+    SLASH_HELP_TEXT = "/vortex – 설정 열기\n/vortex edit – 배치\n/vortex editmode – 편집 모드\n/vortex bugs – 오류 뷰어 (/vortex bugs clear, /vortex bugs options)\n/vortex profile <이름> – 프로필 전환\n/vortex reset – 창 위치 초기화\n/vortex <모듈> – 모듈로 이동\n/gg – 투기장 항복 (PvP 모듈)",
     ABOUT_TOOLS = "도구",
     ABOUT_OPEN = "열기",
     ABOUT_RUN = "실행",
@@ -2075,7 +2075,7 @@ local T = {
     TIP_COMBAT = "전투 중에 바꾸면 전투가 끝난 뒤 적용됩니다.",
     TIP_RELOAD_APPLY = "블리자드 창 전체를 넘겨받으며, 게임은 이를 불러올 때만 허용합니다. 변경하면 이름 옆에 \"재시작 필요\" 버튼이 나타납니다.",
     ---------------------------------------------------------------- Slash help
-    SLASH_HELP_MORE = "/vortex help – 이 목록\n/vui settings – 게임 애드온 설정의 Vortex\n/vui diag – 텍스처, 아이콘, 글꼴 점검\n/vui bugs share on|off – 제작자에게 오류 보고 전송\n/vui pin – 대상을 따로 모은 파티에 고정 (파티 프레임)\n/vui debug – 디버그 출력 켜기/끄기",
+    SLASH_HELP_MORE = "/vortex help – 이 목록\n/vortex settings – 게임 애드온 설정의 Vortex\n/vortex diag – 텍스처, 아이콘, 글꼴 점검\n/vortex bugs share on|off – 제작자에게 오류 보고 전송\n/vortex pin – 대상을 따로 모은 파티에 고정 (파티 프레임)\n/vortex debug – 디버그 출력 켜기/끄기",
     SLASH_UNKNOWN = "알 수 없는 명령 \"%s\". 전체 목록은 /vortex help 를 입력하세요.",
     ---------------------------------------------------------------- Settings addon version
     OPTIONS_VERSION_MISMATCH = "설정 창 버전은 %s이지만 Vortex UI는 %s입니다. 두 폴더를 같은 다운로드에서 설치하세요.",
