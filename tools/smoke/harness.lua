@@ -6078,6 +6078,7 @@ try("nothing takes the keyboard while it only stands there", function()
             if page.tabs and t <= #page.tabList then page.tabs.onChange(page.tabs, t) end
             takers("the settings of " .. key .. ", tab " .. t)
         end
+        if page and page.tabs and #page.tabList > 1 then page.tabs.onChange(page.tabs, 1) end -- (as the next test expects it)
     end
     C:Show("home")
     local movers = ns.modules.Movers
