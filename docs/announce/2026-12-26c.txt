@@ -1,0 +1,6 @@
+New settings menu with eight entries: Home, Layout, Frames, Bars and cooldowns, Combat, Windows, Helpers, Look and profiles
+The big pages have the same tabs in the same order: Size and place, Look, Text, More
+Unit Frames has six short tabs instead of one very long page, and opens much faster
+Simple first: you see the main settings, and one click shows all the others. Nothing was removed
+Home now asks what you want to change: move something, colours, bigger texts, party and raid, share your setup
+Close the game fully and start it again to load the new files

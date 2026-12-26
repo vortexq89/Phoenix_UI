@@ -133,3 +133,7 @@ Turns 1 to 74 are in `docs/BUILD_LOG_2026.md`.
   one endless page; **simple first** (the default for everyone who never chose; the end of a page says how many settings it leaves
   out); Home asks what you want to change (six tasks). Rules in `docs/WINDOW_DESIGN.md`, "Menu". Pictures of the simple view:
   `PUI_SIMPLE=1 python3 tools/pages.py …`. The full test still looks at every setting, not only the simple ones.
+- **26 Dec 2026, turn 84, the look in the game (c791677 installed)**: login with 0 bugs, `/pui` opens at the first try, the menu
+  unfolds and folds, the button "4 more settings on this page" stands under the Studio. `/pui report full`: critical 0, high 1 (the
+  owner's own bar 2 over bar 1). Unit Frames took 366 ms to open and is no longer among the six slowest (under 60 ms); all 43 pages
+  1.7 s, the slowest is now Fonts (216 ms). **Next**: the rename to Vortex UI; the owner picks one of four logos first.
