@@ -1,4 +1,4 @@
-Fixed: after yesterday's update, buffs and debuffs did not show on the target frame and other frames. They are back
+Fixed: since the update of 24 Dec, buffs and debuffs did not show on the target frame and other frames. They are back
 Fixed: errors at login, windows of the game that kept their old look, and search in the settings, which was unreadable
 Fixed: the first /pui after a login did nothing, and Enter and other keys were dead while some settings pages were open
 Studio now has nameplates, party and raid frames too: click any part of the sample and only its settings open
