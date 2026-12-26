@@ -497,7 +497,7 @@ local function tryThemes()
     animate(1)
     local cards
     for _, r in ipairs(page.rows) do if r.control and r.control.cards then cards = r.control.cards end end
-    assert(cards and #cards == 6, "no theme cards")
+    assert(cards and #cards == 7, "no theme cards")
     -- what the window wears, read from the colours its own painters ask for
     local color, asked = T.Color, {}
     T.Color = function(self, token) local r, g, b, a = color(self, token); if token == "accent.primary" then asked[r] = true end return r, g, b, a end
