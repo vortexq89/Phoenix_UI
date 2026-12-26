@@ -59,14 +59,14 @@ local function resetModule(page, m)
 end
 
 ---------------------------------------------------------------- the changed settings
-local function changedRows(page)
+local function changedItems(page)
     local out = {}
-    for _, row in ipairs(page.rows or {}) do
-        if row.IsModified and row.item.key ~= "enabled" and row:IsModified() then out[#out + 1] = row end
+    for _, entry in ipairs(page.items or {}) do
+        if not entry.note and entry.item.key ~= "enabled" and Page.IsModified(page, entry) then out[#out + 1] = entry.item end
     end
     return out
 end
-function Config.ChangedCount(page) return #changedRows(page) end
+function Config.ChangedCount(page) return #changedItems(page) end
 
 -- clicking the count walks through the changed settings, one per click
 local function buildChanged(h, page)
@@ -75,10 +75,10 @@ local function buildChanged(h, page)
     W.AttachTooltip(h.changed, L.CHANGED_TITLE, L.CHANGED_DESC)
     h.changed:EnableMouse(true)
     h.changed:SetScript("OnMouseUp", function()
-        local list = changedRows(page)
+        local list = changedItems(page)
         if #list == 0 then return end
         h.walk = (h.walk or 0) % #list + 1
-        page:Focus(list[h.walk].item)
+        page:Focus(list[h.walk])
     end)
 end
 

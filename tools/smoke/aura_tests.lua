@@ -203,6 +203,54 @@ return function(T)
         end)
     end)
 
+    try("auras: the rows of one frame are not made in one picture either", function()
+        world(function(w)
+            local clock, frame, builder = 0, nil, nil
+            for f, on in pairs(T.scripts) do
+                if on.OnUpdate and debug.getinfo(on.OnUpdate, "S").source:find("UI/Auras/Set.lua", 1, true) then frame, builder = f, on.OnUpdate end
+            end
+            builder(frame)
+            local was = rawget(env, "GetTimePreciseSec")
+            rawset(env, "GetTimePreciseSec", function() clock = clock + 0.0021; return clock end)
+            local ok, e = pcall(function()
+                local rows = { size = 20, spacing = 2, perRow = 4, gap = 4, point = "BOTTOMLEFT", on = "TOPLEFT", x = 0, y = 4 }
+                for i, filter in ipairs({ "HARMFUL|PLAYER", "HARMFUL", "HELPFUL", "HELPFUL|PLAYER" }) do
+                    rows[i] = { filter = filter, max = 4, size = 20, style = "icon" }
+                end
+                local f = env.CreateFrame("Frame")
+                local set, sets = ns.AuraSet.New(f, f, f), ns.AuraSet.built.sets
+                set:Layout({}, UF.db.units.target.auras, rows)
+                set:SetUnit("target", "guid")
+                assert(#set.lines >= 1 and #set.lines < 4, #set.lines .. " rows in the first picture")
+                local pictures = 0
+                while #set.lines < 4 and pictures < 9 do
+                    local n = #set.lines
+                    builder(frame); pictures = pictures + 1
+                    assert(#set.lines > n, "a picture went by without a row")
+                end
+                assert(#set.lines == 4 and pictures > 0, "the rows that waited are missing")
+                assert(ns.AuraSet.built.sets == sets + 1, "one frame counts more than once")
+                builder(frame); builder(frame)
+                assert(not frame:IsShown(), "it never rests")
+                w.auras("target", { 1079, bad = true })
+                assert(names(w, set):find("Rip", 1, true), "the rows show nothing: " .. names(w, set))
+                -- the unit goes while rows wait, and comes back
+                local g = env.CreateFrame("Frame")
+                local other = ns.AuraSet.New(g, g, g)
+                other:Layout({}, UF.db.units.target.auras, rows)
+                other:SetUnit("target", "guid"); other:SetUnit(nil)
+                for _ = 1, 3 do builder(frame) end
+                local n = #other.lines
+                assert(n < 4, "rows are made for nobody")
+                other:SetUnit("target", "guid")
+                for _ = 1, 4 do builder(frame) end
+                assert(#other.lines == 4, "the rest never came: " .. #other.lines)
+            end)
+            rawset(env, "GetTimePreciseSec", was)
+            assert(ok, e)
+        end)
+    end)
+
     try("unit frame auras: samples, and back to the real unit", function()
         world(function(w) settings("target", function(u)
             local a = u.auras

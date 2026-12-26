@@ -31,16 +31,18 @@ local function getValue(page, m, item)
 end
 Config.GetRowValue = getValue
 
--- The setting of this page with that key, if it applies now: a row's own, or one in a row's cog. -> item, row
+-- The setting of this page with that key, if it applies now: a row's own, or one in a row's cog.
 function Config.ItemFor(page, m, key)
     local unit = page.scope and page.scope.unit
     local function applies(it)
         return (it.key == key or it.keys ~= nil and tContains(it.keys, key)) and not (it.hidden and it.hidden(m, unit))
             and not (it.disabled and it.disabled(m, unit))
     end
-    for _, row in ipairs(page.rows) do if applies(row.item) then return row.item, row end end
-    for _, row in ipairs(page.rows) do
-        for _, sub in ipairs(not row.hiddenState and row.item.cog or {}) do if applies(sub) then return sub, row end end
+    for _, entry in ipairs(page.items) do if applies(entry.item) then return entry.item end end
+    for _, entry in ipairs(page.items) do
+        for _, sub in ipairs(entry.item.cog or {}) do
+            if applies(sub) and not Page.Hides(page, entry) then return sub end
+        end
     end
 end
 

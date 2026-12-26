@@ -60,10 +60,11 @@ end
 -- the settings of the page that `rank` gives a place, in its order: only controls that apply now
 local function pickItems(page, m, rank)
     local items, order, seen = {}, {}, {}
-    for _, row in ipairs(page.rows) do
-        local it = row.item
+    for _, entry in ipairs(page.items) do
+        local it = entry.item
         local k = it.key
-        local n = k and not seen[k] and QUICK_TYPES[it.type] and not row.hiddenState and rank(it, k)
+        local n = k and not seen[k] and QUICK_TYPES[it.type] and rank(it, k)
+        if n and Page.Hides(page, entry) then n = nil end
         if n and not (it.disabled and it.disabled(m, page.scope and page.scope.unit)) then
             seen[k] = true
             items[#items + 1], order[it] = it, n
@@ -86,7 +87,7 @@ end
 -- key: the setting the clicked part stands for. A part that names its own list (P.Hot's quick) gets exactly that; on element
 -- pages a part brings its own rows (the Studio's mapping); elsewhere the ranges that share the key's prefix.
 function Config.QuickEdit(page, m, key, anchor)
-    if not (key and anchor and page.rows) then return nil end
+    if not (key and anchor and page.items) then return nil end
     if type(anchor.quick) == "table" then return quickPopover(page, m, namedItems(page, m, anchor.quick), anchor) end
     local S = Config.Studio
     local prefixes = S and key:match("^units%.@%.") and S.PrefixesFor(key) or {}

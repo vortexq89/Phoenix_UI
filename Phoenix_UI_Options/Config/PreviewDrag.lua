@@ -58,15 +58,15 @@ end
 -- `prefix` (from a P.Hot part) narrows the search to that element; otherwise the element of the first width /
 -- size row on the page wins, so a corner drag never mixes one bar's width with another's height.
 function D.Pick(page, m, prefix)
-    if not (page and page.rows) then return nil end
+    if not (page and page.items) then return nil end
     if type(prefix) == "table" then
         return { x = ns.Config.ItemFor(page, m, prefix.x), y = ns.Config.ItemFor(page, m, prefix.y) }
     end
     local unit = page.scope and page.scope.unit
     local sets, order = {}, {}
-    for _, row in ipairs(page.rows) do
-        local it = row.item
-        if it and it.type == "range" and type(it.key) == "string" and not it.get
+    for _, entry in ipairs(page.items) do
+        local it = entry.item
+        if it.type == "range" and type(it.key) == "string" and not it.get
             and not (it.hidden and it.hidden(m, unit)) and not (it.disabled and it.disabled(m, unit)) then
             local p, leaf = split(it.key)
             if not prefix or p == prefix then
@@ -352,12 +352,14 @@ end
 
 function D.WheelSize(page, m, key, delta, quick)
     local want = D.WheelKey(key, quick)
-    if not (want and page and page.rows) then return false end
+    if not (want and page and page.items) then return false end
     for _, k in ipairs(want) do
-        for _, row in ipairs(page.rows) do
-            local it, c = row.item, row.control
-            if it.key == k and it.type == "range" and c and c.SetValue and not row.hiddenState
+        for _, entry in ipairs(page.items) do
+            local it = entry.item
+            if it.key == k and it.type == "range" and not ns.Config.Page.Hides(page, entry)
                 and not (it.disabled and it.disabled(m, page.scope and page.scope.unit)) then
+                local row = page:RowOf(entry)
+                local c = row.control
                 local step = it.step or 1
                 local v = (tonumber(c.value) or it.min or 0) + delta * step
                 v = math.max(it.min or v, math.min(it.max or v, v))
@@ -365,7 +367,7 @@ function D.WheelSize(page, m, key, delta, quick)
                 if k:find("debuffSize", 1, true) and (tonumber(c.value) or 0) == 0 then return false end
                 c:SetValue(v)
                 if c.onChange then c.onChange(c, v) end
-                if row.Flash then row:Flash() end
+                row:Flash()
                 return true
             end
         end

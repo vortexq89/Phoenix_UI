@@ -16,7 +16,12 @@ local text = Page.Text
 
     A page is a header that stays put, the element chips and the live preview under it, and one column of sections that
     scrolls (docs/WINDOW_DESIGN.md). The pieces: PageHeader, Elements, PreviewCard, Sections, Rows; what a row reads and
-    writes: Values. ]]
+    writes: Values.
+
+    The rows of a tab are made when it is first opened (page:BuildTab): most of what a page costs is on tabs nobody looks at.
+    What has to know every setting of the page, open or not, goes through page.items, in the order of the schema:
+    { item =, m = its module, tab =, note = true (words, not a setting) }, and page:RowOf(entry) makes the row if need be.
+    page.rows and page.cards hold what is there already. ]]
 local PAD, CARD_GAP, TAB_BAR_H = Page.PAD, 12, 40
 Config.CARD_GAP_MAX = CARD_GAP + 8 -- the page-spacing test: more than this between two sections is an empty band
 Config.TAB_BAR_H = TAB_BAR_H
@@ -82,20 +87,10 @@ local function makeTabs(page, key)
 end
 
 ---------------------------------------------------------------- rows from the schema
--- how many text rows with an inline cog each section (numbered by its header or tab) holds
-local function textsPerSection(schema)
-    local out, n = {}, 0
-    for _, item in ipairs(schema) do
-        if item.type == "header" or item.type == "tab" then n = n + 1
-        elseif item.textRow and Page.IsInline(item) then out[n] = (out[n] or 0) + 1 end
-    end
-    return out
-end
-
-local function addRow(page, card, row)
+local function addRow(card, row, entry)
     row.section, row.card = card.title, card
     card.rows[#card.rows + 1] = row
-    page.rows[#page.rows + 1] = row
+    if entry then entry.row = row end
 end
 
 --[[ A small heading inside a section, over the rows of one thing: an item of the type "group" in the schema, or by itself
@@ -106,20 +101,11 @@ local function addSubhead(page, m, card, item)
     head.isSubhead = true
     card.group, card.groupText = item.label, item.textRow and item or nil -- (whose heading it is: a text's own, or one to come)
     Skin:Register(head, function(self) Skin:Text(self.text, "heading", "accent.primary", 13) end)
-    addRow(page, card, head)
+    addRow(card, head)
 end
 
--- an inline cog's rows follow its row on the page; they take its disabled and hidden rules
-local function addInlineRows(page, m, card, item)
-    for _, sub in ipairs(item.cog) do
-        local subItem = setmetatable({}, { __index = sub })
-        subItem.disabled = ns.Opt.Either(item.disabled, sub.disabled)
-        subItem.hidden = ns.Opt.Either(item.hidden, sub.hidden)
-        addRow(page, card, Page.Row(card, page, m, subItem))
-    end
-end
-
-local function addItem(page, m, card, item, texts)
+local function addItem(page, m, card, entry, texts)
+    local item = entry.item
     if item.type == "group" then return addSubhead(page, m, card, item) end
     local inline = Page.IsInline(item)
     if inline and item.textRow then
@@ -130,8 +116,28 @@ local function addItem(page, m, card, item, texts)
     local short = card.group and (card.groupText == item or text(item.label) == text(card.group)) and SHORT[item.type]
     if short then row.label:SetText(L[short]) end
     if item.gate and item.type == "toggle" and #card.rows == 0 and card.hasHeader then card.gateRow = row end
-    addRow(page, card, row)
-    if inline then addInlineRows(page, m, card, item) end
+    addRow(card, row, entry)
+    for _, sub in ipairs(entry.subs or {}) do addRow(card, Page.Row(card, page, m, sub.item), sub) end
+end
+
+-- What the schema says about an item, before any row of it is there. An inline cog's rows follow its row on the page; they
+-- take its disabled and hidden rules.
+local function describe(page, m, section, item)
+    local function entryOf(it)
+        local e = { item = it, m = Config.RowOwner(m, it), tab = section.tab,
+            note = it.type == "description" or it.type == "group" or nil }
+        page.items[#page.items + 1] = e
+        return e
+    end
+    local entry = entryOf(item)
+    section.entries[#section.entries + 1] = entry
+    if not Page.IsInline(item) then return end
+    if item.textRow then section.texts = section.texts + 1 end
+    entry.subs = {}
+    for i, sub in ipairs(item.cog) do
+        entry.subs[i] = entryOf(setmetatable({ disabled = ns.Opt.Either(item.disabled, sub.disabled),
+            hidden = ns.Opt.Either(item.hidden, sub.hidden) }, { __index = sub }))
+    end
 end
 
 -- Whether a row, or one behind its cog, edits the element picked in the chips.
@@ -157,10 +163,10 @@ local function addScope(page, m, item)
 end
 
 local function addItems(page, m, schema)
-    local texts, section, card = textsPerSection(schema), 0, nil
+    local section
     for _, item in ipairs(schema) do
         local t = item.type
-        if t == "header" or t == "tab" then section, card = section + 1, nil end
+        if t == "header" or t == "tab" then section = nil end
         if t == "tab" then
             addTab(page, item)
         elseif t == "scope" then
@@ -168,17 +174,17 @@ local function addItems(page, m, schema)
         elseif t == "preview" then
             Page.Preview(page, m, item)
         else
-            if not card then
-                card = Page.Section(page, m, page.scroll.child, item, page.scopeGroups and 1 or math.max(1, #page.tabList))
-                page.cards[#page.cards + 1] = card
+            if not section then
+                section = { head = item, tab = page.scopeGroups and 1 or math.max(1, #page.tabList), entries = {}, texts = 0 }
+                page.sections[#page.sections + 1] = section
             end
-            if t ~= "header" then addItem(page, m, card, item, texts[section] or 0) end
+            if t ~= "header" then describe(page, m, section, item) end
             local tab = page.tabList[#page.tabList]
             if tab then tab.scoped = tab.scoped or scoped(item) end
         end
     end
-    if #page.cards == 0 and #page.tops == 0 and not page.pinned then -- a module without settings says so
-        card = W:Card(page.scroll.child, nil)
+    if #page.sections == 0 and #page.tops == 0 and not page.pinned then -- a module without settings says so
+        local card = W:Card(page.scroll.child, nil)
         card.rows, card.tab = { Page.Note(card, page, m, { text = "NO_OPTIONS" }) }, 1
         page.cards[1] = card
     end
@@ -253,6 +259,40 @@ end
 ---------------------------------------------------------------- the page
 local Methods = {}
 
+-- Makes the sections of a tab (nil: the open one) with their rows. -> the new rows, or nil when they were there
+function Methods:BuildTab(tab)
+    tab = self.scopeGroups and 1 or tab or self.tab
+    if self.built[tab] then return nil end
+    self.built[tab] = true
+    local made = {}
+    for _, section in ipairs(self.sections) do
+        if section.tab == tab then
+            section.card = Page.Section(self, self.m, self.scroll.child, section.head, tab)
+            section.card:Hide() -- (until the layout puts it somewhere: its tab may not be the open one)
+            for _, entry in ipairs(section.entries) do addItem(self, self.m, section.card, entry, section.texts) end
+            for _, row in ipairs(section.card.rows) do made[#made + 1] = row end
+        end
+    end
+    if #made == 0 then return nil end
+    wipe(self.cards); wipe(self.rows) -- (in the order of the schema, whichever tab was opened first)
+    for _, section in ipairs(self.sections) do
+        if section.card then
+            self.cards[#self.cards + 1] = section.card
+            for _, row in ipairs(section.card.rows) do self.rows[#self.rows + 1] = row end
+        end
+    end
+    return made
+end
+
+local function openTab(page, tab)
+    for _, row in ipairs(page:BuildTab(tab) or {}) do row:Refresh() end
+end
+
+function Methods:RowOf(entry)
+    openTab(self, entry.tab)
+    return entry.row
+end
+
 -- Whether nothing on the open tab goes by the picked element (then its chips only choose what the sample shows).
 function Methods:TabIsShared()
     local tab = self.tabList[self.tab]
@@ -270,6 +310,7 @@ function Methods:OnTab(card)
 end
 
 function Methods:Layout()
+    openTab(self)
     local child, scroll = self.scroll.child, self.scroll
     local width = math.max(320, child:GetWidth() - 2 * PAD)
     -- header, element chips, preview, "this module is off"; the scroll starts under them
@@ -322,18 +363,16 @@ function Methods:Refresh()
 end
 
 function Methods:FocusKey(k)
-    for _, row in ipairs(self.rows) do
-        if row.item.key == k then self:Focus(row.item); return true end
+    for _, entry in ipairs(self.items) do
+        if entry.item.key == k then self:Focus(entry.item); return true end
     end
     local item = Config.ItemFor(self, self.m, k) -- (in a cog: its row)
     if item then self:Focus(item) end
     return item ~= nil
 end
 
-local function owns(row, item)
-    if row.item == item then return true end
-    for _, sub in ipairs(row.item.cog or {}) do if sub == item then return true end end
-    return false
+local function owns(entry, item)
+    return entry.item == item or entry.item.cog ~= nil and tContains(entry.item.cog, item)
 end
 
 -- brings the row to the screen, whatever hides it (another tab, the simple view, a folded section), and lets it flash
@@ -361,7 +400,10 @@ local function focusRow(page, row)
 end
 
 function Methods:Focus(item)
-    for _, row in ipairs(self.rows) do if owns(row, item) then focusRow(self, row) end end
+    for _, entry in ipairs(self.items) do
+        local row = owns(entry, item) and self:RowOf(entry)
+        if row then focusRow(self, row) end
+    end
 end
 
 Methods.MarkEditing = Page.MarkEditing
@@ -386,6 +428,7 @@ function Config.BuildSchemaPage(parent, m, schema, plain)
     local page = CreateFrame("Frame", nil, parent)
     page.m, page.schema = m, schema or {}
     page.cards, page.rows, page.tops, page.tabList, page.tab = {}, {}, {}, {}, 1
+    page.sections, page.items, page.built = {}, {}, {}
     page.plain, page.headerH = plain, plain and 0 or Page.HeaderHeight()
     page.scroll = W:Scroll(page)
     page.scroll:SetPoint("TOPLEFT", 0, -page.headerH)
@@ -399,6 +442,7 @@ function Config.BuildSchemaPage(parent, m, schema, plain)
     if page.scopeGroups then page:SetScopeGroup(page.tab) end -- its first group's elements, never the whole list
     makeFamily(page, m.key)
     for name, method in pairs(Methods) do page[name] = method end
+    page:BuildTab()
 
     page:HookScript("OnHide", function()
         W.HidePopover()

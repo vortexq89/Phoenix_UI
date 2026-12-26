@@ -432,10 +432,16 @@ local function gatedOff(row)
     return gate ~= nil and gate ~= row and not Config.GetRowValue(row.page, row.m, gate.item)
 end
 
+-- Whether a setting has no row on the page now. about: a row, or an entry of page.items
+function Page.Hides(page, about)
+    local item = about.item
+    return item.hidden and item.hidden(about.m, page.scope and page.scope.unit) or Page.SimpleHides(page, item)
+end
+
 function Row:Refresh()
     local page, m, item, c = self.page, self.m, self.item, self.control
     local unit = page.scope and page.scope.unit
-    self.hiddenState = item.hidden and item.hidden(m, unit) or Page.SimpleHides(page, item)
+    self.hiddenState = Page.Hides(page, self)
     if c and c.SetValue and item.type == "colors" then
         local values = {}
         for i, key in ipairs(item.keys) do values[i] = U.GetPath(m.db, Page.Path(page, key)) end
@@ -463,8 +469,9 @@ function Row:ShowMixed(on)
     if self.mixed then self.mixed:SetShown(on and true or false) end
 end
 
-function Row:IsModified()
-    local page, m, item = self.page, self.m, self.item
+-- Whether a setting is away from its default. about: a row, or an entry of page.items
+function Page.IsModified(page, about)
+    local m, item = about.m, about.item
     if item.type == "colors" then
         for _, key in ipairs(item.keys) do
             local d = Page.Default(page, m, item, key)
@@ -475,6 +482,7 @@ function Row:IsModified()
     local d = Page.Default(page, m, item)
     return d ~= nil and not U.Equal(Config.GetRowValue(page, m, item), d)
 end
+function Row:IsModified() return Page.IsModified(self.page, self) end
 
 function Row:Flash()
     local flash = self.flash

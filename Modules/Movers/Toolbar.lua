@@ -40,11 +40,7 @@ function M.OpenSettings(e)
     local element = e.key:match("^[%a]+%.([%w]+)$")
     if element and page.SelectUnit and page:SelectUnit(element) then return page end
     local want = FOCUS[e.key]
-    if want and page.rows and page.Focus then
-        for _, r in ipairs(page.rows) do
-            if r.item and r.item.key == want then page:Focus(r.item); break end
-        end
-    end
+    if want and page.FocusKey then page:FocusKey(want) end
     return page
 end
 

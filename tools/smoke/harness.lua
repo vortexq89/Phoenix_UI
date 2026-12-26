@@ -246,6 +246,7 @@ local api = {
     strtrim = function(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end,
     wipe = function(t) for k in pairs(t) do t[k] = nil end return t end,
     tIndexOf = function(t, v) for i, have in ipairs(t) do if have == v then return i end end end,
+    GetTimePreciseSec = function() return 0 end, -- (work takes no time here; a test about time brings a clock of its own)
     tContains = function(t, v) for _, have in ipairs(t) do if have == v then return true end end return false end,
     CopyTable = function(t)
         local function copy(v)
@@ -620,6 +621,22 @@ try("load on demand", function()
     ns.Config:Toggle()
     assert(LOD[OPTIONS] == 1, "Phoenix_UI_Options loaded twice")
 end)
+-- A page makes the rows of a tab when it is opened. Most tests ask a page for any of its rows, so from here on every page shown is
+-- opened on all its tabs first; "rows are made with their tab", the journey and the pictures open pages as a player does.
+local lazyShow = ns.Config and ns.Config.Show
+if lazyShow and not Shot then
+    function ns.Config:Show(...)
+        local page = lazyShow(self, ...)
+        if page and type(rawget(page, "built")) == "table" then
+            local new = 0
+            for t = 1, #page.tabList do
+                for _, row in ipairs(page:BuildTab(t) or {}) do row:Refresh(); new = new + 1 end
+            end
+            if new > 0 then page:Layout() end
+        end
+        return page
+    end
+end
 if ns.Config then
     try("Config:Toggle", ns.Config.Toggle, ns.Config)
     for _, key in ipairs({ "home", "profiles", "about", "plugins" }) do try("page " .. key, ns.Config.Show, ns.Config, key) end
@@ -1928,7 +1945,8 @@ try("an open cog closes up around its rows", function()
     local C, m = ns.Config, ns.modules.GroupFrames
     local page = C:Show("GroupFrames")
     local prefix = "profiles.@.indicators.1."
-    local kind, row = C.ItemFor(page, m, prefix .. "kind")
+    local kind, row = C.ItemFor(page, m, prefix .. "kind"), nil
+    for _, r in ipairs(page.rows) do if r.item == kind then row = r end end
     local was = ns.Util.DeepCopy(m:Profile("party").indicators[1])
     local function look()
         local out, high = {}, 0
@@ -2442,10 +2460,57 @@ try("settings window performance budget", function()
     print(("  performance budget: %d pages, largest %s with %d frames"):format(#keys, tostring(worstKey), worst))
 end)
 
+try("rows are made with their tab", function()
+    local C, m = ns.Config, ns.modules.NamePlates
+    local kept, last = C.pages.NamePlates, ns.DB.sv.global.ui.lastTab
+    if kept then kept:Hide() end
+    C.pages.NamePlates, ns.DB.sv.global.ui.lastTab = nil, {}
+    local ok, err = pcall(function()
+        local page = lazyShow(C, "NamePlates")
+        assert(#page.tabList > 2, "a page with tabs is needed here")
+        local first, all = #page.rows, 0
+        for _, e in ipairs(page.items) do if e.item.type ~= "group" then all = all + 1 end end
+        assert(first > 0 and first < all / 2, ("%d of %d rows are made for the first tab"):format(first, all))
+        -- what is changed on a tab nobody has opened is counted, and its row found
+        local entry
+        for _, e in ipairs(page.items) do
+            if e.tab == 3 and not e.note and e.item.type == "toggle" and e.item.key and not e.item.key:find("@", 1, true)
+                and not C.Page.Hides(page, e) then entry = entry or e end
+        end
+        if entry then
+            assert(not entry.row, "tab 3 is there already")
+            local before, was = C.ChangedCount(page), ns.Util.GetPath(m.db, entry.item.key)
+            ns.DB:Set(m, entry.item.key, not was)
+            assert(math.abs(C.ChangedCount(page) - before) == 1, "a change on an unopened tab is not counted")
+            page:FocusKey(entry.item.key)
+            assert(page.tab == 3 and entry.row and entry.row:IsShown() and entry.row.card:IsShown(), "its row does not come up")
+            assert(entry.row.control.value == not was, "a new row does not show its value")
+            ns.DB:Set(m, entry.item.key, was)
+        end
+        -- another tab: its rows, once, and the order is the schema's whichever tab came first
+        page.tabs.onChange(page.tabs, #page.tabList)
+        page.tabs.onChange(page.tabs, 2)
+        local n = #page.rows
+        page.tabs.onChange(page.tabs, #page.tabList)
+        assert(#page.rows == n and n > first, "a tab is made again, or not at all")
+        local tab = 0
+        for _, card in ipairs(page.cards) do
+            assert(card.tab >= tab, "the sections are out of order")
+            tab = card.tab
+            assert(card.tab == page.tab or not card:IsShown(), "a section shows on another tab")
+        end
+        page:Hide()
+    end)
+    C.pages.NamePlates, ns.DB.sv.global.ui.lastTab = kept, last
+    C:Show("home")
+    assert(ok, err)
+end)
+
 try("the full report says how long each settings page takes to open", function()
     local timers, was, clock = env.C_Timer, env.C_Timer.NewTicker, 0
     local tick, over
     timers.NewTicker = function(_, fn) tick = fn; return { Cancel = function() over = true end } end
+    local precise = rawget(env, "GetTimePreciseSec")
     rawset(env, "GetTimePreciseSec", function() clock = clock + 0.025; return clock end)
     -- right after a login the settings are not loaded yet (25 Dec, Retail: it said it was checking, and did nothing)
     local C, load, groups = ns.Config, ns.Launcher.Load, ns.Config.Groups
@@ -2457,7 +2522,7 @@ try("the full report says how long each settings page takes to open", function()
     local got
     assert(ns.DevDiag:AuditPages(function(r) got = r end), "the page walk did not start")
     while not over do tick() end
-    timers.NewTicker = was; rawset(env, "GetTimePreciseSec", nil)
+    timers.NewTicker = was; rawset(env, "GetTimePreciseSec", precise)
     local pages = got.perf.pages
     assert(#pages > 30 and pages[1].ms == 25, "no opening times in the report")
     assert(got.text:find(#pages .. " pages open in " .. #pages * 25 .. " ms, the slowest: ", 1, true), "the report does not say it")

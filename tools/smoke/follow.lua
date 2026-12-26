@@ -299,7 +299,7 @@ function F.Run(c)
             if not OTHERS[item.type] or item.type == "custom" and not item.source or item.hidden and item.hidden(m, unit) or item.disabled and item.disabled(m, unit) then return end
             for _, key in ipairs(item.keys or { item.key or false }) do out[#out + 1] = { item = item, key = key or nil } end
         end
-        for _, row in ipairs(page.rows) do
+        for _, row in ipairs(whole and page.items or page.rows) do -- (the rows of a tab are made when it is opened)
             local it = row.item
             if (whole or not row.card or page:OnTab(row.card)) and not (it.hidden and it.hidden(m, unit)) then
                 if it.disabled and it.disabled(m, unit) then

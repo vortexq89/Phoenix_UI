@@ -52,8 +52,8 @@ local Skin, Media, Secret, Looks = ns.Skin, ns.Media, ns.Secret, ns.AuraLooks
 
     A button the container made is out of bounds while auras are secret, so a new look waits until they are not. What a set
     looks for, whether it is on, and the unit may change at any time. A set makes its container when it first has a unit (frames
-    for a focus or five bosses may wait all evening), in a fight too, and only a few of them in one picture: twenty enemies may
-    come into view at once. ]]
+    for a focus or five bosses may wait all evening), in a fight too, and only a few rows of them in one picture: twenty enemies
+    may come into view at once, and the game makes ten buttons for a row before the first aura is there. ]]
 local Set = {}
 Set.__index = Set
 
@@ -221,8 +221,11 @@ local function counts(set, r)
     return row ~= nil and (row.side == nil or set.side == nil or row.side == set.side)
 end
 
+-- A row the set does not have yet costs ten buttons: one is always made, more of them as long as this picture has time (set.stop).
+-- set.more: some are left for the next picture. (Row after row, for the game puts them in the order they came.)
 local function liveRows(set, c)
-    local rows = set.rows
+    local rows, made = set.rows, false
+    set.more = nil
     if #rows > 0 then flow(set, c) end
     for r, row in ipairs(rows) do
         local key = "row" .. r
@@ -238,7 +241,11 @@ local function liveRows(set, c)
             c:SetAuraGroupSortMethod(key, method, direction)
             c:SetAuraGroupLayout(key, layout)
             for i, b in ipairs(set.lines[r]) do if needed(i, row) then set.want[b] = row end end
+        elseif made and GetTimePreciseSec() >= set.stop then
+            set.more = true
+            break
         else
+            made = true
             set.lines[r] = {}
             c:AddAuraGroup(key, row.filter, { maxFrameCount = row.max, candidateFilters = filters, sortMethod = method,
                 sortDirection = direction, layout = layout, initializeFrame = function(b) born(set, r, b) end })
@@ -264,13 +271,22 @@ local built = { sets = 0, waited = 0, ms = 0, longest = 0 }
 local spent, queue, builder = 0, {}, CreateFrame("Frame")
 builder:Hide()
 
+local function wait(set, first)
+    set.later = true
+    if set.queued then return end
+    set.queued = true
+    table.insert(queue, first and 1 or #queue + 1, set)
+end
+
+-- Brings a set up to date; what is new costs time, and the rest of its rows may have to wait.
 local function build(set)
-    local from = GetTimePreciseSec()
-    set.later = nil
+    local from, new = GetTimePreciseSec(), set.native == nil
+    set.later, set.more, set.stop = nil, nil, from + (ENOUGH - spent) / 1000
     ns.SafeCall(live, set)
     local ms = (GetTimePreciseSec() - from) * 1000
     spent = spent + ms
-    built.sets, built.ms, built.longest = built.sets + 1, built.ms + ms, math.max(built.longest, ms)
+    built.sets, built.ms, built.longest = built.sets + (new and 1 or 0), built.ms + ms, math.max(built.longest, ms)
+    if set.more then wait(set, true) end -- (one that is begun is finished before the next)
     builder:Show()
 end
 
@@ -286,14 +302,9 @@ end)
 
 -- A set that has its container is brought up to date at once.
 local function start(set)
-    set.later = nil
-    if set.native ~= nil then return ns.SafeCall(live, set) end
-    if spent < ENOUGH then return build(set) end
-    set.later = true
-    if set.queued then return end
-    set.queued = true
-    queue[#queue + 1] = set
-    built.waited = built.waited + 1
+    if set.native ~= nil or spent < ENOUGH then return build(set) end
+    if not set.queued then built.waited = built.waited + 1 end
+    wait(set)
 end
 
 ---------------------------------------------------------------- a frame without a unit
