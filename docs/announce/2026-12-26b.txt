@@ -1,0 +1,4 @@
+Settings pages open faster: Nameplates in about a quarter of the time, Group Frames in about half
+The settings window needs about 40% less memory when you look through all of its pages
+Buffs and debuffs of a new frame are drawn in small steps, to avoid a short freeze
+Close the game fully and start it again to load the new files
