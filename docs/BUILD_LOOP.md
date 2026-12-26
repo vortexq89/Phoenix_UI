@@ -125,7 +125,7 @@ Turns 1 to 74 are in `docs/BUILD_LOG_2026.md`.
   the game** (d41246c, `/vortex report full`): 43 pages 2.2 s before, 1.5 s now; Nameplates 207 ms, now 57; Group Frames 184, now 104;
   memory with every page opened 87 MB, now 50. Unit Frames is one long page and stays at 366 ms: it needs real tabs (next turn).
 - **Asked by the owner, 26 Dec**: (1) the settings are a maze, too many pages and tabs: a new, simpler structure; (2) the addon is
-  renamed to **Vortex UI (VUI)**: name, logo, own colour theme (the Vortex theme stays as a choice), repo, website and its intro.
+  renamed to **Vortex UI (VUI)**: name, logo, own colour theme (the Phoenix theme stays as a choice), repo, website and its intro.
   Structure first, then the name. Saved settings have to come along: the game keeps them by the addon's folder name.
 - **26 Dec 2026, turn 84 (the menu)**: the owner called the settings a maze. **Eight entries** instead of a long list with headings
   (`Config/Groups.lua`: Home, Layout, Frames, Bars and cooldowns, Combat, Windows, Helpers, Look and profiles), one open at a time;
@@ -144,3 +144,11 @@ Turns 1 to 74 are in `docs/BUILD_LOG_2026.md`.
   core (`UI/EmblemFX.lua`), the window's watermark is the emblem and in the Phoenix theme still the wings. `/vortex`, `/vui`, `/pui`.
   The uploader takes its data folder along and reads `Vortex_UI.lua`; a new exe needs the ingest key and is not built. **Found on the
   way**: `Skin:Register` keeps one painter for an object, and two cards had given theirs away (Home's "This week", the share window).
+- **26 Dec 2026, turn 85, the look in the game and the rest of the rename (7adc0f6 installed)**: first login says "Phoenix UI is now
+  Vortex UI. Your settings came along.", 0 bugs, frames in their old places, all changed settings the same before and after; the
+  second login says nothing more. `/vortex report full`: critical 0, high 1 (the owner's own bar 2 over bar 1). Forever is tested
+  offline only. **GitHub**: the repo is `vortexq89/Vortex_UI`, the old address leads there. **vq8s.com**: the page is `/vortex-ui`,
+  `/phoenix-ui` leads to it, project 05 on the front page has the new name and emblem; the admin address `/phoenix/admin` stays.
+  Publishing from the PC's Linux shell needs a key nobody filled in: `PUBLISH-SITE.bat` in the site's folder does it with the
+  owner's own sign-in. **Open**: a release under the new name (the download page still has 2.0.0-beta1), CurseForge and Wago, the
+  uploader's new exe.

@@ -1,0 +1,7 @@
+Phoenix UI is now Vortex UI, with a new logo and its own blue and violet look
+Your settings, profiles and frame places come along by themselves at the first login
+The Phoenix look stays: Look and profiles, Theme, Phoenix. There are seven themes now
+Open the settings with /vortex or /vui. The old /pui still works
+Share codes made with Phoenix UI can still be imported
+Updating by hand? Delete the old Phoenix folders first, then copy in all the new ones, the small Phoenix_UI folder too
+Close the game fully and start it again: the addon has new folders
