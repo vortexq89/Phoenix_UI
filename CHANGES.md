@@ -2,7 +2,7 @@
 
 Until 26 December 2026 this addon was called **Phoenix UI**. Entries from before then use the new name too.
 
-## 2.0.0-beta2 (in progress, 30–31 Oct 2026)
+## 2.0.0-beta2 (26 Dec 2026)
 
 ### Changed
 - **Phoenix UI is now Vortex UI** (26 Dec), VUI for short: a new name, a new logo and a look of its own, bright aqua over deep violet. The Phoenix theme stays, one click on the Home page.

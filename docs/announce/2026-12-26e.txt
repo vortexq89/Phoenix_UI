@@ -1,0 +1,6 @@
+2.0.0-beta2 is out: the first download under the name Vortex UI
+There are two zips on GitHub, one for Retail and one for WoW Forever: take the one for your game
+Close the game, then put every folder of the zip into Interface, AddOns
+Coming from Phoenix UI? Delete its old folders first. Your settings come along at the first login
+New to it? The setup asks how it should look and which parts you want
+This is a beta. If something looks wrong, the Bugs page shows it, ready to copy

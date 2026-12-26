@@ -4,7 +4,7 @@
 ## Notes: Quest giver, turn-in and NPC locations for Vortex UI's Quests page. Loads only when quest pins, NPC pins or the NPC search are on.
 ## Author: VortexQ8
 #@debug@
-## Version: 2.0.0-beta1
+## Version: 2.0.0-beta2
 #@end-debug@
 #@non-debug@
 # ## Version: @project-version@

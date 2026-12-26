@@ -4,7 +4,7 @@
 ## Notes: Vortex UI plugin: ActionBars. Turn it on or off in /vortex > Plugins.
 ## Author: VortexQ8
 #@debug@
-## Version: 2.0.0-beta1
+## Version: 2.0.0-beta2
 #@end-debug@
 #@non-debug@
 # ## Version: @project-version@

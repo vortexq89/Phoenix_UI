@@ -152,3 +152,7 @@ Turns 1 to 74 are in `docs/BUILD_LOG_2026.md`.
   Publishing from the PC's Linux shell needs a key nobody filled in: `PUBLISH-SITE.bat` in the site's folder does it with the
   owner's own sign-in. **Open**: a release under the new name (the download page still has 2.0.0-beta1), CurseForge and Wago, the
   uploader's new exe.
+- **26 Dec 2026, turn 86 (the first download, 2.0.0-beta2)**: the owner said yes to a release under the new name. Beta 1 had only
+  carried the Windows uploader, never the addon. `tools/package.py` packs the last commit by the rules of `.pkgmeta`, one zip for
+  each game: the Forever zip leaves out the folders without a `_Forever.toc`. A release is a tag on the tested commit of
+  `feat/phoenix-colors`, marked as a beta, with both zips; `main` stays as it is.

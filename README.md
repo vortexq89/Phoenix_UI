@@ -56,7 +56,7 @@ Whatever WoW Forever does not have is left out there instead of shown broken.
 > Coming from **Phoenix UI**? This is the same addon with a new name. Put all folders in, `Phoenix_UI` too: it hands your settings
 > over at the first login.
 
-1. Get it from CurseForge or Wago, or download a release.
+1. Download the newest [release](https://github.com/vortexq89/Vortex_UI/releases): the Retail zip or the Forever zip.
 2. Put **every** folder of the zip (`Vortex_UI` and all `Vortex_UI_*`) into `World of Warcraft/_retail_/Interface/AddOns`, or into
    `_forever_/Interface/AddOns`.
 3. Log in. The setup asks how you want it to look and which parts you want.
@@ -74,6 +74,7 @@ one switch turns it off. What is stored and sent: [docs/BUG_REPORTS.md](docs/BUG
 ```bash
 python3 tools/test.py               # everything, for both games, on this machine (--quick while working)
 python3 tools/screen.py retail --out pictures   # the game screen as pictures, without the game
+python3 tools/package.py --out dist  # the two zips players download, from the last commit
 tools/install_hooks.sh              # once per clone: only a commit that passed can be pushed
 ```
 

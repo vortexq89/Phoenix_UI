@@ -4,7 +4,7 @@
 ## Notes: The Vortex UI settings window. Loads only when you open it (/vortex).
 ## Author: VortexQ8
 #@debug@
-## Version: 2.0.0-beta1
+## Version: 2.0.0-beta2
 #@end-debug@
 #@non-debug@
 # ## Version: @project-version@

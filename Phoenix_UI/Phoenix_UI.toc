@@ -3,7 +3,7 @@
 ## Notes: Phoenix UI is now Vortex UI. This folder only lets Vortex UI read the settings you saved before; it runs nothing.
 ## Author: VortexQ8
 #@debug@
-## Version: 2.0.0-beta1
+## Version: 2.0.0-beta2
 #@end-debug@
 #@non-debug@
 # ## Version: @project-version@
