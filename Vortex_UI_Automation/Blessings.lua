@@ -1,4 +1,4 @@
--- © 2026 VortexQ8 / ABDULRAHMAN ALYOUSEF. Vortex UI. All rights reserved.
+-- © 2026 VortexQ8. Vortex UI. All rights reserved.
 local _, ns = ...
 local L, W, Skin, Theme = ns.L, ns.Widgets, ns.Skin, ns.Theme
 local M = ns.modules.Automation

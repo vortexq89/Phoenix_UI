@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 VortexQ8 (ABDULRAHMAN ALYOUSEF). All rights reserved.
+# Copyright (c) 2026 VortexQ8. All rights reserved.
 """Draws every rounded corner, corner stroke and disc of the interface at its exact size in screen pixels.
 
 The game samples a texture once per screen pixel and has no mipmaps for addon art, so one large picture squeezed into

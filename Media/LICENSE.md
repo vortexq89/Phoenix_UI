@@ -1,8 +1,8 @@
 # Vortex UI: Design Assets License
 
-Copyright (c) 2026 VortexQ8 (ABDULRAHMAN ALYOUSEF). All rights reserved.
+Copyright (c) 2026 VortexQ8. All rights reserved.
 
-All design files, artwork, textures, logos, icons, themes, previews, specifications and documentation in this folder (including art/, preview_*.png, BUILD_SPEC.md, THEME_API.md and pending_figma_scripts/) are the property of VortexQ8 (ABDULRAHMAN ALYOUSEF).
+All design files, artwork, textures, logos, icons, themes, previews, specifications and documentation in this folder (including art/, preview_*.png, BUILD_SPEC.md, THEME_API.md and pending_figma_scripts/) are the property of VortexQ8.
 
 No part may be copied, redistributed, modified, sold or used outside the Vortex UI addon without prior written permission from the owner. Third-party plugins may load and override themes only through the official Vortex UI Theme API, and may not extract or redistribute these assets.
 

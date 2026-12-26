@@ -1,4 +1,4 @@
--- © 2026 VortexQ8 / ABDULRAHMAN ALYOUSEF. Vortex UI. All rights reserved.
+-- © 2026 VortexQ8. Vortex UI. All rights reserved.
 local _, ns = ...
 
 --[[ ns.Journal: the one place Vortex reads the game's Encounter Journal (expansions, instances, bosses, the

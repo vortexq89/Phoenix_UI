@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 VortexQ8 (ABDULRAHMAN ALYOUSEF). All rights reserved. See Media/LICENSE.md.
+# Copyright (c) 2026 VortexQ8. All rights reserved. See Media/LICENSE.md.
 """Vortex settings-window art, v2 "Forge" (Nov 2026). Every pixel is generated here from seeded noise and
 geometry, plus the Vortex emblem (gen_logo.py) as a faint watermark: nothing is taken from another addon.
 SurfacePhoenix.png, the same surface with the wings of the Phoenix theme, was made by an earlier version of this file. Run from the repo root:  python3 tools/media/gen_window_art.py

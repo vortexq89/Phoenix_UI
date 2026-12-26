@@ -1,4 +1,4 @@
--- Copyright (c) 2026 VortexQ8 (ABDULRAHMAN ALYOUSEF). All rights reserved. See Media/LICENSE.md.
+-- Copyright (c) 2026 VortexQ8. All rights reserved. See Media/LICENSE.md.
 local _, ns = ...
 
 --[[ The settings window's own art (ns.Art): with Window art on, its panels are glass over the background picture
