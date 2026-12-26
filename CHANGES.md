@@ -11,6 +11,7 @@
 - **The sample of the main tanks** (25 Dec) in the settings shows one more tank while "Every tank" is on.
 - **The away screen** (25 Dec) goes at any key, as it says, and when the mouse moves. It stayed over the settings and Layout mode until your character moved or you clicked on it.
 - **The two handles under a sample in the settings** (25 Dec) stay in the corner of the sample's box. Beside a small sample they stood in the middle of nothing.
+- **The first `/pui` after a login or a reload** (26 Dec) opens the settings. It built the window and closed it again in the same moment, so you had to type it twice; the minimap button did the same.
 - **Keys while the settings are open** (25 Dec): on a page with a key to bind (Action Bars > Extra bars, the damage meter's keys, the Layout page) Enter did not open the chat and no key reached the game, until you left that page. Layout mode did the same until the pointer had been on a box. A key is taken now only while you are binding one, and in Layout mode only while the pointer is on a box. Found in the game itself.
 - **Unusable tint on the action bars** (25 Dec): switched on, it is the grey its colour box shows. It was the game's own grey until you picked a colour, so the switch alone did nothing.
 - **Action Bars > Extra bars** (25 Dec) no longer shows a bar above settings that are not about a bar: the extra button, the vehicle exit, the game menu, the bags, the item bar and the ring.

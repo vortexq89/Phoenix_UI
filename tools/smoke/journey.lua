@@ -411,7 +411,7 @@ end
 -- 4. Every setting the window lets a player change in a fight, changed in a fight, with the module drawn before and after.
 function STAGES.fiddle()
     J.wait(3)
-    slashes.pui(""); ns.Config:Toggle()
+    slashes.pui("")
     local n = 0
     local function value(item, m, key)
         local now = ns.DB:Get(m, key)

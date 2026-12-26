@@ -1,6 +1,6 @@
 Fixed: after yesterday's update, buffs and debuffs did not show on the target frame and other frames. They are back
 Fixed: errors at login, windows of the game that kept their old look, and search in the settings, which was unreadable
-Fixed: Enter and your other keys did nothing while some settings pages or Layout mode were open
+Fixed: the first /pui after a login did nothing, and Enter and other keys were dead while some settings pages were open
 Studio now has nameplates, party and raid frames too: click any part of the sample and only its settings open
 Pinned players: right-click somebody in your party or raid and they get a frame of their own, wherever they are in the group
 A sound for any buff or debuff, in fights too: pick a spell, whose it is and when it plays. Buffs & Debuffs > Sounds

@@ -115,3 +115,8 @@ Turns 1 to 74 are in `docs/BUILD_LOG_2026.md`.
   game learned it first** (`SetScript` for keys switches the keyboard on; with the old code the new test named ActionBars tab 4 and
   Layout mode). Typing blind is over as well: after a background look at the game the keyboard is somewhere else, so a command is
   typed only once the chat line is seen open.
+- **26 Dec 2026, turn 82, the third look in the game (ca82185 installed)**: login with 0 bugs; with Extra bars open Enter opens the
+  chat line. **One more the game showed**: the first `/pui` after a login did nothing, the second opened the window. The day before
+  it had been taken for a slip of the keyboard. A new frame is shown, so `Toggle` built the window, took it for open and closed it
+  (`Window.lua` hides it when it is made; the other windows with a toggle did so already). The offline test had typed `/pui` and
+  then called `Toggle` without looking in between: it looks now. Something odd in the game is tried twice before it is explained.

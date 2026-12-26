@@ -662,6 +662,7 @@ end
 function Config:Build()
     if self.frame then return self.frame end
     local f = CreateFrame("Frame", "PhoenixUI_Config", UIParent) -- name required by UISpecialFrames (Esc to close)
+    f:Hide() -- (a new frame is shown: the first Toggle after a login took the window for open and closed it)
     tinsert(UISpecialFrames, "PhoenixUI_Config")
     f:SetFrameStrata("HIGH")
     f:SetToplevel(true)
